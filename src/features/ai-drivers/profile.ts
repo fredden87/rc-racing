@@ -6,6 +6,8 @@ import type { Style } from './tuning';
 
 const GRAVITY = 9.81;
 const SPACING = 0.25;
+/** Speed given up over rollers per 1/m of bend in the line. */
+const ROLLER_BEND = 3;
 
 /** The speed one driver plans to carry at every point of the lap in one car. */
 export interface SpeedProfile {
@@ -79,7 +81,8 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
     grip[i] = (grip[i] ?? 0) * (0.5 + 0.5 * contact);
     corner[i] = (corner[i] ?? 0) * Math.sqrt(0.5 + 0.5 * contact);
     // Hit too fast, the first roller throws the car onto the face of the last one.
-    if (sharp > 0.7) corner[i] = Math.min(corner[i] ?? 0, style.rollers * Math.sqrt(GRAVITY / sharp));
+    // Skimming the crests it cannot steer either: where the line bends over them it has to go slower.
+    if (sharp > 0.7) corner[i] = Math.min(corner[i] ?? 0, (style.rollers * Math.sqrt(GRAVITY / sharp)) / (1 + ROLLER_BEND * (bend[i] ?? 0)));
   }
 
   const index = (s: number): number => {
