@@ -6,11 +6,18 @@ export default defineConfig({
   workers: 3,
   fullyParallel: true,
   reporter: 'list',
-  use: {
-    channel: 'chrome',
-    viewport: { width: 1280, height: 720 },
-    launchOptions: {
-      args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+  use: { viewport: { width: 1280, height: 720 } },
+  projects: [
+    {
+      name: 'chrome',
+      use: {
+        channel: 'chrome',
+        launchOptions: {
+          args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+        },
+      },
     },
-  },
+    // Safari's engine: `npm run e2e:webkit`. Its browser is downloaded once, see AGENTS.md.
+    { name: 'webkit', use: { browserName: 'webkit' } },
+  ],
 });

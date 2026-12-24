@@ -71,6 +71,8 @@ Hard constraints:
 - Install `npm ci` · dev server `npm run dev` · typecheck `npm run typecheck` · lint `npm run lint`
 - Test `npm run test` (one file: `npx vitest run src/features/race`) · build `npm run build`
 - All of the above `npm run check` · browser smoke test on the built file `npm run e2e`
+- The same in Safari's engine `npm run e2e:webkit` (once after `npm ci`: `PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install webkit`,
+  it stays inside node_modules)
 
 ## Architecture: vertical slices
 - `src/app/` bootstrap, loop, slice list. `src/shared/` small kernel without game rules.
