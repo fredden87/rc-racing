@@ -41,6 +41,8 @@ export const vehicleParams = (spec: CarSpec, power: PowerType, setup: CarSetup):
       antiRollFront: c.suspension.antiRollFront * stiff,
       antiRollRear: c.suspension.antiRollRear * stiff,
     },
+    // Fuel cars stop on a steel disc, electric cars on the motor.
+    brakes: isNitro ? { ...c.brakes, torque: c.brakes.torque * 1.15 } : c.brakes,
     hull: { ...c.hull, floor: c.hull.floor - lift * 0.6 },
     tires: { table: tireGripTable(setup.tire), front: gripFront, rear: gripRear },
   };

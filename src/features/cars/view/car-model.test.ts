@@ -1,0 +1,133 @@
+import * as THREE from 'three';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createBarrierField, createHeightGrid, FIXED_DT } from '@/shared';
+import type { PowerType } from '@/features/powertrain';
+import { buildCar, defaultSetup, vehicleParams } from '../build';
+import { CARS } from '../catalog';
+import type { CarSetup, CarSpec } from '../types';
+import { createCarModel } from './car-model';
+
+/** Paint is drawn on a 2D canvas, which node lacks: swallow the calls. */
+const canvas = (): unknown => {
+  const context = new Proxy(
+    {},
+    {
+      get: () => () => ({ addColorStop: () => undefined }),
+      set: () => true,
+    },
+  );
+  return { width: 0, height: 0, getContext: () => context };
+};
+
+beforeAll(() => {
+  vi.stubGlobal('document', { createElement: canvas });
+});
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
+const POWERS: readonly PowerType[] = ['electric', 'nitro'];
+const cases = CARS.flatMap((spec) => POWERS.map((power) => ({ name: `${spec.name} ${power}`, spec, power })));
+
+const model = (spec: CarSpec, power: PowerType, quality: 'low' | 'high', setup: CarSetup = defaultSetup(spec)) =>
+  createCarModel(spec, power, { livery: spec.liveries[0]?.id ?? '', custom: null, number: 42 }, setup, quality);
+
+/** Triangles and draw calls of the close-up version. */
+const cost = (group: THREE.Group): { triangles: number; calls: number } => {
+  const lod = group.children[0] as THREE.LOD;
+  let triangles = 0;
+  let calls = 0;
+  lod.levels[0]?.object.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const g = o.geometry as THREE.BufferGeometry;
+    const count = g.index ? g.index.count : g.getAttribute('position').count;
+    triangles += (count / 3) * (o instanceof THREE.InstancedMesh ? o.count : 1);
+    calls++;
+  });
+  return { triangles, calls };
+};
+
+const allFinite = (group: THREE.Group): boolean => {
+  let ok = true;
+  group.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const a = (o.geometry as THREE.BufferGeometry).getAttribute('position').array;
+    for (let i = 0; i < a.length; i++) ok &&= Number.isFinite(a[i] as number);
+    if (o instanceof THREE.InstancedMesh) for (const v of o.instanceMatrix.array) ok &&= Number.isFinite(v);
+  });
+  return ok;
+};
+
+/** Where wheel `i` is drawn: the tyres are the first instanced mesh of the close-up version. */
+const wheelCentre = (group: THREE.Group, i: number): THREE.Vector3 => {
+  const lod = group.children[0] as THREE.LOD;
+  const tyres = lod.levels[0]?.object.children.find((o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh);
+  if (!tyres) throw new Error('no tyres');
+  const m = new THREE.Matrix4();
+  tyres.getMatrixAt(i, m);
+  return new THREE.Vector3().setFromMatrixPosition(m);
+};
+
+describe.each(cases)('$name model', ({ spec, power }) => {
+  it('stays inside the budget and is made of real numbers', () => {
+    for (const [quality, limit] of [['high', 60_000], ['low', 25_000]] as const) {
+      const car = model(spec, power, quality);
+      const { triangles, calls } = cost(car.group);
+      expect(triangles).toBeLessThan(limit);
+      expect(calls).toBeLessThanOrEqual(25);
+      expect(allFinite(car.group)).toBe(true);
+      car.dispose();
+    }
+  });
+
+  it('stands on its wheels and reports an exhaust only with an engine', () => {
+    const car = model(spec, power, 'low');
+    car.idle(0.1, 0);
+    const p = vehicleParams(spec, power, defaultSetup(spec));
+    expect(wheelCentre(car.group, 0).y).toBeCloseTo(p.wheelRadiusFront - p.cgHeight, 5);
+    expect(wheelCentre(car.group, 2).y).toBeCloseTo(p.wheelRadiusRear - p.cgHeight, 5);
+    expect(wheelCentre(car.group, 0).x).toBeGreaterThan(0);
+    expect(wheelCentre(car.group, 1).x).toBeLessThan(0);
+    if (power === 'nitro') {
+      expect(car.exhaust?.z).toBeLessThan(0);
+      expect(car.exhaust?.x).toBeLessThan(0);
+    } else expect(car.exhaust).toBeNull();
+    car.dispose();
+  });
+
+  it('follows the suspension of a driving car', () => {
+    const ground = createHeightGrid(-5, -5, 0.1, 101, 101);
+    const vehicle = buildCar(spec, power, defaultSetup(spec), ground, createBarrierField([]));
+    vehicle.place(0, 0, 0);
+    vehicle.powertrain.startWarm();
+    vehicle.input.throttle = 0.5;
+    vehicle.input.steer = 1;
+    const car = model(spec, power, 'low');
+    const pose = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    for (let frame = 0; frame < 30; frame++) {
+      for (let i = 0; i < 4; i++) vehicle.step(FIXED_DT);
+      vehicle.readPose(1, pose);
+      car.update(vehicle, pose, 4 * FIXED_DT);
+    }
+    const w = vehicle.wheels[0];
+    expect(wheelCentre(car.group, 0).y).toBeCloseTo(w.mount.y + w.compression, 5);
+    car.setDirt(0.7, [0.4, 0.2, 0.1]);
+    expect(allFinite(car.group)).toBe(true);
+    car.dispose();
+  });
+});
+
+it('every tyre, setup extreme and livery pattern builds', () => {
+  for (const spec of CARS) {
+    for (const tire of ['pin', 'block', 'slick'] as const)
+      for (const rideHeight of [-1, 1]) {
+        const car = model(spec, 'nitro', 'low', { tire, rideHeight, gearing: 1, stiffness: -1 });
+        expect(allFinite(car.group)).toBe(true);
+        car.dispose();
+      }
+    for (const livery of spec.liveries) {
+      const car = createCarModel(spec, 'electric', { livery: livery.id, custom: { base: '#000000', accent: '#ffffff', trim: '#ff0000' }, number: 0 }, defaultSetup(spec), 'low');
+      car.dispose();
+    }
+  }
+});
