@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 62 · Status: baseline playable, independent review approved · Last push: iteration 59
+Iteration: 63 · Status: baseline playable, independent review approved · Last push: iteration 63
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,9 +41,6 @@ Iteration: 62 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-53. A newcomer had no way to know where to drive or when to lift. New slice `racing-line`: dashes on the ground along the line the AI
-    drives, orange where the car is too fast for its own grip and brakes. In easy races and free practice by default, never in replays,
-    in the pits or in the lesson. One mesh, coloured by the graphics card, so it costs nothing per frame.
 54. Measured the racing line with the clumsy driver, 6 runs per track and power. One who misjudges bends (7 for 5 in the speed guess, short
     sight) calls a marshal 0.7 times in two minutes instead of 1.8 when it lifts on orange, and gets 7% less far: the line keeps people
     on the track, it does not make them quick. One who judges bends well gains nothing. A tamer line or slower pace did no better.
@@ -69,6 +66,8 @@ Iteration: 62 · Status: baseline playable, independent review approved · Last 
     finished 1 to 5 s apart on three tracks: a late 2 s splash against a 6.4 s pack swap. The balance over a lap and a race is unchanged.
 62. In a long race the running order hid who was in the pits and who had yet to stop. It says "Pit" instead of the gap and counts the stops, so a
     lead can be read for what it is worth. The setup screen tells that the light goes in a race at dusk.
+63. In a class race a rival could be painted exactly like the player, and nobody could be told apart. Each of the five regulars has colours of
+    their own on every car now, shown on the running order and on the map as well.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

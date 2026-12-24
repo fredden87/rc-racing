@@ -4,6 +4,7 @@ import type { Quality } from '@/shared/render';
 import { castInstanced, disposeTree } from '@/shared/render';
 import type { PowerType } from '@/features/powertrain';
 import type { Pose, Vehicle } from '@/features/vehicle-dynamics';
+import { liveryOf, paintOf } from '../paint';
 import type { CarLook, CarSetup, CarSpec } from '../types';
 import { SWATCH } from './atlas';
 import { buildChassis } from './chassis';
@@ -140,9 +141,8 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   const shape = bodyShape(d);
   const profile = profileOf(shape, d);
   const bounds = boundsOf(profile);
-  const livery = spec.liveries.find((l) => l.id === look.livery) ?? spec.liveries[0];
-  if (!livery) throw new Error(`${spec.id} has no livery`);
-  const colors = look.custom ?? livery;
+  const livery = liveryOf(spec, look);
+  const colors = paintOf(spec, look);
   const detail = DETAIL[quality];
 
   const plastic = new Mesher();

@@ -6,13 +6,13 @@ import { surfaceIndex, TIRES } from '@/features/surfaces';
 import type { TrackDef } from '@/features/tracks';
 import type { EntryConfig, ResultRow } from './types';
 
-/** The regulars of every club race: how good they are anywhere, and the track they grew up on. */
+/** The regulars of every club race: how good they are anywhere, the track they grew up on and the colours they paint every car in. */
 export const DRIVERS = [
-  { name: 'Juno Park', number: 14, skill: 0.62, home: 'foxhole' },
-  { name: 'Teo Marsh', number: 3, skill: 0.6, home: 'boxwood' },
-  { name: 'Ines Calder', number: 88, skill: 0.58, home: 'saltpan' },
-  { name: 'Bo Lindqvist', number: 41, skill: 0.56, home: 'backyard' },
-  { name: 'Priya Dass', number: 27, skill: 0.54, home: 'lanternfield' },
+  { name: 'Juno Park', number: 14, skill: 0.62, home: 'foxhole', paint: { base: '#f0bf1a', accent: '#1d2a44', trim: '#f7f3ea' } },
+  { name: 'Teo Marsh', number: 3, skill: 0.6, home: 'boxwood', paint: { base: '#2277d8', accent: '#f7f3ea', trim: '#10203a' } },
+  { name: 'Ines Calder', number: 88, skill: 0.58, home: 'saltpan', paint: { base: '#efebe2', accent: '#c4283a', trim: '#22262c' } },
+  { name: 'Bo Lindqvist', number: 41, skill: 0.56, home: 'backyard', paint: { base: '#37a04e', accent: '#f3e2b0', trim: '#14301c' } },
+  { name: 'Priya Dass', number: 27, skill: 0.54, home: 'lanternfield', paint: { base: '#c23a8f', accent: '#bfe9ea', trim: '#2a1430' } },
 ] as const;
 
 /** What knowing every bump of a track is worth, and how far a good or a bad day goes. */
@@ -72,7 +72,7 @@ export const createField = (
       carId: spec.id,
       power: (i + seed) % 2 === 0 ? 'electric' : 'nitro',
       setup: { ...defaultSetup(spec), tire: bestTire(track) },
-      look: { livery: rng.pick(spec.liveries).id, custom: null, number: d.number },
+      look: { livery: rng.pick(spec.liveries).id, custom: d.paint, number: d.number },
       skill: form[who] ?? d.skill,
     };
   });

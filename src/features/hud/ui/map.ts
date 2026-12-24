@@ -1,3 +1,4 @@
+import { paintOf } from '@/features/cars';
 import type { Competitor, Session } from '@/features/race';
 import { trackPlan } from '../plan';
 
@@ -29,6 +30,7 @@ export const createMiniMap = (session: Session): MiniMap => {
   const dot = (c: Competitor) => {
     const node = svg('circle', { r: c === me ? radius * 1.3 : radius });
     if (c === me) node.classList.add('is-me');
+    else node.style.fill = paintOf(c.spec, c.entry.look).base;
     return { c, node, u: NaN, v: NaN };
   };
   // The player's dot is drawn last, so it is never hidden.
