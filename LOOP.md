@@ -1,9 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 36 · Status: baseline playable, independent review approved · Last push: iteration 35
+Iteration: 37 · Status: baseline playable, independent review approved · Last push: iteration 35
 
 ## Backlog (in priority order)
-1. Critical play as an experienced player: hard opponents in a class race, a whole championship
+1. Foxhole at dusk is so red that clay, sky and edging run together
+2. Critical play as an experienced player: a whole championship on medium and hard
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -36,10 +37,6 @@ Iteration: 36 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-27. Nitro never pitted: a tank lasted 10 to 13 minutes instead of the documented 8, while the setup screen promised two stops.
-    Nitro burns 15% more (0.0076, tuning) and the forecast is fitted to measured consumption per track, power and pace. In
-    ten-minute races of six nearly every car now stops once, a few gamble on none, nobody runs dry and both powers win.
-    Lantern Endurance mains last 9 to 10 minutes, so that the stop its text speaks of is real.
 28. The mechanic of a box gets up when its car stops and leans over the wall with a fuel gun or a fresh pack, also in the replay,
     and pulls back when the service is done. No marshal takes a car away from the crew any more.
 29. All menus on a phone, upright and on its side (390x844, 844x390, 667x375). On its side the main menu hid Settings and a running
@@ -64,6 +61,9 @@ Iteration: 36 · Status: baseline playable, independent review approved · Last 
     the tabletop's landing (3.9 m) bring that to 1.5. The test now takes four drives and limits their mean too.
 36. Lanternfield bent under the cars while they flew over its tabletop, so everybody left on the same side. Straight there now, 4 m
     wide where jumps land, with a softer ramp: a beginner's marshal calls go from 2.7 to 1.7 in 150 s (64 drives).
+37. A better driver starting last stayed third or worse behind slower cars. Drivers now push for the seconds a pass takes (`push`
+    per difficulty), never into jumps or rollers, and line up for every jump over a straight, not only doubles. Mean place in
+    medium fields 2.1 instead of 3.6; marshal calls in 50 hard races 7. Lining up over a jump in a bend is a disaster: tried, 122 calls.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
