@@ -1,11 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 19 · Status: baseline playable, independent review approved · Last push: iteration 17
+Iteration: 20 · Status: baseline playable, independent review approved · Last push: iteration 20
 
 ## Backlog (in priority order)
 1. First races: the default medium field laps a beginner on keys within two laps. Offer the right field to a new player
 2. Tutorial to first cup as a new player, played with keys
-3. `stage.warmUp()` leaves one small shadow shader that compiles at the start of the race
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -29,7 +28,6 @@ Iteration: 19 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-10. Trees with small leaves, lit round with a sunny and a shaded side; faces, sunglasses and beards for the people.
 11. Marshals react, run to a car that needs help, kneel to set it down and jog back to their post.
 12. Safari's engine checked: 60 fps at 1080p with six cars, smoke tests pass there (`npm run e2e:webkit`). Leaves instead of
     solid balls inside trees and on the horizon.
@@ -50,6 +48,9 @@ Iteration: 19 · Status: baseline playable, independent review approved · Last 
     browser. Holding the throttle over a jump looped the car: about 120 s on the roof in ten 90 s runs, now under 1 s. A marshal could
     set a car down exactly on the gate it missed, which then never counted, for ever: it now gets a 0.8 m run-up.
     The bot shuffled along the pipe for 40 s because it never reversed; the bot was fixed, not the limits.
+20. Health: unused exports, styles, slice boundaries and docs checked. Two audio helpers only tests used moved into the test, two
+    unused names left the tracks API. 60 fps at 1080p with six cars on clay and at night, main thread about 12% busy. The last
+    shader that compiles at the start of a race costs no frame (17 ms), so it is off the backlog.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
