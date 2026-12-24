@@ -2,8 +2,8 @@ import { el, formatTime } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
-import { localAt } from '@/features/race';
-import { surfaceAt, surfaceIndex } from '@/features/surfaces';
+import { bestTire, localAt } from '@/features/race';
+import { surfaceAt, surfaceIndex, TIRES } from '@/features/surfaces';
 import { TimeTrialService } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
 import { TRACKS } from '@/features/tracks';
@@ -65,6 +65,9 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         el('dd', { text: record ? `${formatTime(record.time)}  ${carById(record.carId).name}` : 'No time yet' }),
       ];
     };
+    const tireName = (id: string): string => TIRES.find((t) => t.id === id)?.name ?? id;
+    const suited = bestTire(track);
+    const fitted = flow.ride().setup.tire;
     const local = mode === 'quick' ? localAt(track.id) : null;
     const preview = el(
       'section',
@@ -78,6 +81,8 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         el('dd', { text: surfaceAt(surfaceIndex(track.surface)).name }),
         el('dt', { text: 'Lap' }),
         el('dd', { text: `${Math.round(plan.length)} m` }),
+        el('dt', { text: 'Quickest tyre' }),
+        el('dd', { text: fitted === suited ? `${tireName(suited)}, fitted` : `${tireName(suited)}. You run ${tireName(fitted)}.` }),
         ...(local ? [el('dt', { text: 'Home track of' }), el('dd', { text: local })] : []),
         ...best('electric', 'Best electric'),
         ...best('nitro', 'Best nitro'),

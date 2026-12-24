@@ -37,7 +37,7 @@ const drive = (track: Track, carId: string, power: PowerType): Result => {
           driver: 'ai',
           carId,
           power,
-          setup: { ...defaultSetup(spec), tire: bestTire(spec, track.def) },
+          setup: { ...defaultSetup(spec), tire: bestTire(track.def) },
           look: { livery: spec.liveries[0]?.id ?? '', custom: null, number: 3 },
           skill: 0.8,
         },

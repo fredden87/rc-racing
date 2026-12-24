@@ -57,7 +57,7 @@ export const TIRES: readonly Tire[] = [
     id: 'pin',
     name: 'Mini pin',
     note: 'Short dense pins. Best on packed clay and carpet.',
-    grip: { clay: 1, dirt: 0.93, grass: 0.93, carpet: 1, asphalt: 0.86, sand: 0.88, gravel: 0.9, wood: 1 },
+    grip: { clay: 1, dirt: 0.93, grass: 0.93, carpet: 1, asphalt: 0.84, sand: 0.88, gravel: 0.9, wood: 1 },
   },
   {
     id: 'block',
@@ -69,7 +69,7 @@ export const TIRES: readonly Tire[] = [
     id: 'slick',
     name: 'Slick',
     note: 'Smooth soft rubber. Best on asphalt, useless in the loose.',
-    grip: { clay: 0.82, dirt: 0.68, grass: 0.62, carpet: 0.98, asphalt: 1.04, sand: 0.6, gravel: 0.64, wood: 1.02 },
+    grip: { clay: 0.88, dirt: 0.68, grass: 0.62, carpet: 0.98, asphalt: 1.1, sand: 0.6, gravel: 0.64, wood: 1.02 },
   },
 ];
 

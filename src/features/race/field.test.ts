@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TrackDef } from '@/features/tracks';
 import { TRACKS } from '@/features/tracks';
-import { createField, DRIVERS, localAt } from './index';
+import { bestTire, createField, DRIVERS, localAt } from './index';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => 1000 + i * 97);
 const best = (track: TrackDef, seed: number): string => createField(track, null, 5, seed).reduce((a, b) => (b.skill > a.skill ? b : a)).name;
@@ -28,5 +28,12 @@ describe('the club regulars', () => {
     const duels = new Set(SEEDS.map((seed) => createField(track, null, 1, seed, { lots: true })[0]?.name));
     expect(duels.size).toBe(DRIVERS.length);
     for (const seed of SEEDS) expect(createField(track, null, 5, seed).map((e) => e.name)).toEqual(DRIVERS.map((d) => d.name));
+  });
+});
+
+describe('the tyre for a track', () => {
+  it('is another one on clay, in the loose and on asphalt, so that every set is worth its price', () => {
+    const picks = Object.fromEntries(TRACKS.map((t) => [t.id, bestTire(t)]));
+    expect(picks).toMatchObject({ foxhole: 'pin', boxwood: 'pin', backyard: 'block', saltpan: 'block', lanternfield: 'slick' });
   });
 });
