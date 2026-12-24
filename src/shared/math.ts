@@ -40,7 +40,7 @@ const length3 = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
 /** o may alias a or b. */
 export const cross = (o: Vec3, a: Vec3, b: Vec3): Vec3 =>
   set3(o, a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
-export const normalize = (o: Vec3): Vec3 => {
+const normalize = (o: Vec3): Vec3 => {
   const l = length3(o) || 1;
   return set3(o, o.x / l, o.y / l, o.z / l);
 };
