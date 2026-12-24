@@ -1,5 +1,5 @@
 import type { EventBus } from '@/shared';
-import { createRng, wrap } from '@/shared';
+import { clamp, createRng, wrap } from '@/shared';
 import type { AiDriver, AiSituation, Rival } from '@/features/ai-drivers';
 import { createAiDriver } from '@/features/ai-drivers';
 import { buildCar, carById } from '@/features/cars';
@@ -20,6 +20,10 @@ const LAST_LAP_LIMIT = 40;
 /** Lap races have no such rule: cars a lap down get longer before they are classified as they are. */
 const LAP_RACE_WAIT = 75;
 const STAGGER = 1.5;
+/** Practice starts at once, or as soon as a nitro engine has caught. */
+const SOLO_COUNTDOWN = { electric: 0.6, nitro: 1.6 };
+/** A gate crossed off the track still counts when the car is back on it within this many metres. */
+const REJOIN = 4;
 const JUMP_START_PENALTY = 10;
 
 /** The driver behind the player's car: reads the devices and writes the car's input each step. */
@@ -34,6 +38,8 @@ type Racer = { -readonly [K in keyof Competitor]: Competitor[K] } & {
   missedFor: number;
   /** Signed distance to the next gate on the previous step. */
   gateGap: number;
+  /** Rolled past the next gate beside the track: it counts once the car has rejoined. */
+  wide: boolean;
   /** Seconds after the tone at which the driver may, or an AI driver does, go. */
   readonly go: number;
   readonly slotX: number;
@@ -55,7 +61,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   const line: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
 
   let phase: SessionPhase = 'grid';
-  let countdown = solo ? 0.6 : COUNTDOWN;
+  let countdown = solo ? SOLO_COUNTDOWN[config.entries.some((e) => e.power === 'nitro') ? 'nitro' : 'electric'] : COUNTDOWN;
   let time = 0;
   let waited = 0;
   let final: ResultRow[] | null = null;
@@ -69,7 +75,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     const slot = track.grid[index];
     if (!car || !slot) throw new Error('more entries than grid slots');
     car.place(slot.x, slot.z, slot.yaw);
-    car.powertrain.startWarm();
+    car.powertrain.start();
     car.held = true;
     center.project(slot.x, slot.z, p);
     const isPlayer = entry.driver === 'player';
@@ -117,6 +123,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       against: 0,
       missedFor: 0,
       gateGap: signed(track.startS - p.s),
+      wide: false,
       go: staggered ? index * STAGGER : isPlayer ? 0 : rng.range(0.1, 0.32) - entry.skill * 0.06,
       slotX: slot.x,
       slotZ: slot.z,
@@ -187,6 +194,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     r.s = s;
     r.offset = 0;
     r.gateGap = signed((checkpoints[r.gate] ?? 0) - s);
+    r.wide = false;
     r.missedGate = false;
     r.missedFor = 0;
     r.against = 0;
@@ -237,16 +245,24 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     r.offTrack = Math.abs(p.offset) > width;
 
     const gap = signed((checkpoints[r.gate] ?? 0) - p.s);
-    // A gate counts when the car rolls over it on the track, not when it appears beyond it.
-    if (gap <= 0 && r.gateGap > 0 && r.gateGap - gap < 1.5 && Math.abs(p.offset) < line.half + 2.4) {
+    // A gate counts when the car rolls over it, not when it appears beyond it, and only on the track:
+    // whoever runs wide past one has to rejoin right after it.
+    if (gap <= 0 && r.gateGap > 0 && r.gateGap - gap < 1.5) r.wide = true;
+    else if (gap > 0 || gap < -REJOIN) r.wide = false;
+    if (r.wide && !r.offTrack) {
+      r.wide = false;
       passGate(r);
       r.gateGap = signed((checkpoints[r.gate] ?? 0) - p.s);
     } else r.gateGap = gap;
-    r.missedGate = r.gateGap < -0.3 || r.gateGap > spacing + 6;
+    r.missedGate = (r.gateGap < -0.3 && !r.wide) || r.gateGap > spacing + 6;
     const previous = (r.gate + gates - 1) % gates;
     const started = r.lapTime !== null;
     const base = !started ? 0 : r.lap * length + previous * spacing;
-    if (!r.finished) r.progress = !started ? Math.min(0, -r.gateGap) : base + (r.missedGate ? 0 : Math.max(0, spacing - r.gateGap));
+    if (!r.finished) {
+      const reached = !started ? Math.min(0, -r.gateGap) : base + (r.missedGate ? 0 : clamp(spacing - r.gateGap, 0, spacing));
+      // Nothing is gained beside the track: a marshal puts the car back where it left.
+      r.progress = r.offTrack ? Math.min(r.progress, reached) : reached;
+    }
 
     const v = car.velocity.x * line.tx + car.velocity.z * line.tz;
     r.against = v < -0.8 && !r.pit.inLane ? r.against + dt : v > 0.3 ? 0 : r.against;
@@ -263,8 +279,15 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     if (limit.kind === 'laps' && a.finished !== b.finished) return a.finished ? -1 : 1;
     return b.progress - a.progress;
   };
-  const rank = (): void => {
-    order.sort(compare);
+  /** The result sheet: a car that never took the flag stands behind those that did on the same laps. */
+  const settle = (a: Racer, b: Racer): number => {
+    if (a.lap !== b.lap || a.finished === b.finished) return b.lap - a.lap || (a.finished ? compare(a, b) : b.progress - a.progress);
+    return a.finished ? -1 : 1;
+  };
+  const rank = (by = compare): void => {
+    // The result stands once it is out, whatever the cars still rolling do.
+    if (final) return;
+    order.sort(by);
     for (let i = 0; i < order.length; i++) (order[i] as Racer).place = i + 1;
   };
 
@@ -359,7 +382,11 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       car.step(dt);
     }
     collideVehicles(cars);
-    if (!live) return;
+    if (!live) {
+      // An early starter may cross the line before the tone: the lap is good, the penalty stands.
+      for (const r of racers) track1(r, dt);
+      return;
+    }
 
     for (const r of racers) {
       track1(r, dt);
@@ -372,13 +399,16 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     }
     rank();
     if (phase === 'racing' && !endless) {
-      if (racers.some((r) => r.finished)) waited += dt;
+      // Also when nobody has made it home a last lap's time after the clock ran out.
+      const stranded = limit.kind === 'time' && time > limit.seconds + LAST_LAP_LIMIT + (staggered ? STAGGER * racers.length : 0);
+      if (stranded || racers.some((r) => r.finished)) waited += dt;
       const home = racers.every((r) => r.finished);
       const player = session.player;
       // The last lap of a timed race has a limit for everybody. A lap race waits for the player.
       const over = limit.kind === 'time' ? waited > LAST_LAP_LIMIT : waited > LAP_RACE_WAIT && (!player || player.finished);
       if (home || over) {
         phase = 'finished';
+        rank(settle);
         final = classify();
         bus.emit(SessionFinished, { session, results: final });
       }

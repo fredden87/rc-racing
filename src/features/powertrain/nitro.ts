@@ -3,7 +3,7 @@ import type { NitroSpec, Powertrain, PowertrainState } from './types';
 
 const AMBIENT = 24;
 const RAD_TO_RPM = 60 / (2 * Math.PI);
-const CRANK_TIME = 0.9;
+const CRANK_TIME = 1.2;
 
 /** Two-stroke torque as a fraction of the peak: lazy below the pipe, then it comes alive. */
 export const torqueCurve = (spec: NitroSpec, rpm: number): number => {

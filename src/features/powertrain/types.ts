@@ -45,7 +45,7 @@ export interface Powertrain {
   addEnergy(fraction: number): void;
   /** Extra cooling during a pit stop or practice reset. */
   cool(degrees: number): void;
-  /** Starts a nitro engine: 0.9 s of cranking, then idle. No effect when running. */
+  /** Starts a nitro engine: 1.2 s of cranking, then idle. No effect when running. */
   start(): void;
   /** Runs it warm and idling at once, as on a grid after the warm-up. */
   startWarm(): void;
