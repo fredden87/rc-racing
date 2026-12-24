@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 8 · Status: baseline playable, independent review approved · Last push: iteration 8
+Iteration: 10 · Status: baseline playable, independent review approved · Last push: iteration 8
 
 ## Backlog (in priority order)
 1. Balance margin in 2-minute races is thin: nitro wins only Foxhole, by 0.3%. Less lag (0.052 s) and 7% more torque were
@@ -9,7 +9,7 @@ Iteration: 8 · Status: baseline playable, independent review approved · Last p
 3. Three-leg series and time-trial ghost played through in the browser (Harvest Club Cup is done, start to finish)
 4. Sound judged by ear or by offline render: engine loops, start sequence, mix
 5. Firefox and Safari check (Firefox is not installed on this machine; Safari is)
-6. Trees are cut-out discs up close; people are plain: better foliage and faces, marshals who run to a car
+6. Marshals who run to a stopped car; the hazy bushes on the horizon are still plain blobs
 8. Heat shimmer over hot asphalt
 
 ## Blocked
@@ -43,6 +43,8 @@ None.
 8. AI: doubles are cleared squarely or crawled through, hard drivers take rollers 10% slower. Marshal calls in the
    Foxhole field test fell from 4 to 0, at the price of about 0.7 s a lap for hard drivers there. Squaring up for every
    jump was tried and dropped: it broke the garden for nitro.
+9. Balance: tried less nitro lag and more torque for a wider margin, neither helped, kept the tuning.
+10. Trees with small leaves, lit round with a sunny and a shaded side; faces, sunglasses and beards for the people.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
