@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 28 · Status: baseline playable, independent review approved · Last push: iteration 26
+Iteration: 29 · Status: baseline playable, independent review approved · Last push: iteration 29
 
 ## Backlog (in priority order)
 1. Critical play as an experienced player: the garage, a new car, hard opponents
-2. The lesson, the cup and the setup screen on a phone, held upright and on its side
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -30,10 +29,6 @@ Iteration: 28 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-19. Played as a beginner on keys, with a bot in `championship/beginner.test.ts` (ten 150 s runs) and real key events in the
-    browser. Holding the throttle over a jump looped the car: about 120 s on the roof in ten 90 s runs, now under 1 s. A marshal could
-    set a car down exactly on the gate it missed, which then never counted, for ever: it now gets a 0.8 m run-up.
-    The bot shuffled along the pipe for 40 s because it never reversed; the bot was fixed, not the limits.
 20. Health: unused exports, styles, slice boundaries and docs checked. Two audio helpers only tests used moved into the test, two
     unused names left the tracks API. 60 fps at 1080p with six cars on clay and at night, main thread about 12% busy. The last
     shader that compiles at the start of a race costs no frame (17 ms), so it is off the backlog.
@@ -57,6 +52,9 @@ Iteration: 28 · Status: baseline playable, independent review approved · Last 
     Lantern Endurance mains last 9 to 10 minutes, so that the stop its text speaks of is real.
 28. The mechanic of a box gets up when its car stops and leans over the wall with a fuel gun or a fresh pack, also in the replay,
     and pulls back when the service is done. No marshal takes a car away from the crew any more.
+29. All menus on a phone, upright and on its side (390x844, 844x390, 667x375). On its side the main menu hid Settings and a running
+    series hid its start button: the menu now runs two abreast and the series has a fixed bar like the setup screen. Giving up a
+    series asks in that bar. Upright the map no longer touches the clock. A browser test guards the small screen.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
