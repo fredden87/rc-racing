@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 37 · Status: baseline playable, independent review approved · Last push: iteration 35
+Iteration: 38 · Status: baseline playable, independent review approved · Last push: iteration 38
 
 ## Backlog (in priority order)
-1. Foxhole at dusk is so red that clay, sky and edging run together
-2. Critical play as an experienced player: a whole championship on medium and hard
+1. Critical play as an experienced player: a whole championship on medium and hard
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -37,8 +36,6 @@ Iteration: 37 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-28. The mechanic of a box gets up when its car stops and leans over the wall with a fuel gun or a fresh pack, also in the replay,
-    and pulls back when the service is done. No marshal takes a car away from the crew any more.
 29. All menus on a phone, upright and on its side (390x844, 844x390, 667x375). On its side the main menu hid Settings and a running
     series hid its start button: the menu now runs two abreast and the series has a fixed bar like the setup screen. Giving up a
     series asks in that bar. Upright the map no longer touches the clock. A browser test guards the small screen.
@@ -64,6 +61,8 @@ Iteration: 37 · Status: baseline playable, independent review approved · Last 
 37. A better driver starting last stayed third or worse behind slower cars. Drivers now push for the seconds a pass takes (`push`
     per difficulty), never into jumps or rollers, and line up for every jump over a straight, not only doubles. Mean place in
     medium fields 2.1 instead of 3.6; marshal calls in 50 hard races 7. Lining up over a jump in a bend is a disaster: tried, 122 calls.
+38. Dusk laid an orange filter over everything. Only the sun is warm now, haze and shade take the blue of the evening sky, so grass,
+    clay and edging keep their own colours on all tracks.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
