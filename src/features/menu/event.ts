@@ -1,0 +1,150 @@
+/** Turns what the player picked on the setup screen into sessions. No DOM here. */
+import { formatTime } from '@/shared';
+import type { Difficulty } from '@/features/ai-drivers';
+import { carById, powertrainSpec } from '@/features/cars';
+import type { CarLook, CarSetup } from '@/features/cars';
+import type { PowerType } from '@/features/powertrain';
+import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
+import { createField, gridFromResults } from '@/features/race';
+import type { TimeOfDay, TrackDef } from '@/features/tracks';
+import { trackById } from '@/features/tracks';
+
+export type EventMode = 'quick' | 'trial' | 'practice';
+
+export const LENGTHS = ['2m', '5m', '10m', 'short', 'normal', 'long'] as const;
+/** Minutes plus the last lap, or one of the track's lap counts. */
+export type Length = (typeof LENGTHS)[number];
+
+export interface Choices {
+  readonly trackId: string;
+  readonly time: TimeOfDay;
+  readonly length: Length;
+  readonly opponents: number;
+  readonly difficulty: Difficulty;
+  /** A staggered qualifying heat before the main. */
+  readonly heat: boolean;
+  readonly openClass: boolean;
+}
+
+export const DEFAULT_CHOICES: Choices = {
+  trackId: 'foxhole',
+  time: 'morning',
+  length: '2m',
+  opponents: 5,
+  difficulty: 'medium',
+  heat: false,
+  openClass: false,
+};
+
+export const HEAT_SECONDS = 120;
+/** A rough race pace, the same the AI plans with. */
+const PACE = 6.5;
+
+const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
+  options.includes(value as T) ? (value as T) : fallback;
+
+/** Reads saved choices field by field. Throws only when there is nothing to read. */
+export const parseChoices = (data: unknown): Choices => {
+  if (typeof data !== 'object' || data === null) throw new Error('choices must be an object');
+  const d = data as Record<string, unknown>;
+  const n = d['opponents'];
+  return {
+    trackId: typeof d['trackId'] === 'string' && d['trackId'].length < 64 ? d['trackId'] : DEFAULT_CHOICES.trackId,
+    time: oneOf(d['time'], ['morning', 'noon', 'dusk', 'night'], DEFAULT_CHOICES.time),
+    length: oneOf(d['length'], LENGTHS, DEFAULT_CHOICES.length),
+    opponents: typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5 ? n : DEFAULT_CHOICES.opponents,
+    difficulty: oneOf(d['difficulty'], ['easy', 'medium', 'hard'], DEFAULT_CHOICES.difficulty),
+    heat: d['heat'] === true,
+    openClass: d['openClass'] === true,
+  };
+};
+
+export const raceLimit = (track: TrackDef, length: Length): RaceLimit => {
+  if (length === 'short' || length === 'normal' || length === 'long') return { kind: 'laps', laps: track.laps[length] };
+  return { kind: 'time', seconds: Number.parseInt(length, 10) * 60 };
+};
+
+export interface Ride {
+  readonly carId: string;
+  readonly power: PowerType;
+  readonly setup: CarSetup;
+  readonly look: CarLook;
+}
+
+export const playerEntry = (ride: Ride): EntryConfig => ({
+  name: 'You',
+  driver: 'player',
+  carId: ride.carId,
+  power: ride.power,
+  setup: ride.setup,
+  look: ride.look,
+  skill: 0,
+});
+
+export interface EventPlan {
+  /** What to start now. */
+  readonly first: SessionConfig;
+  /** The main waiting for the heat's grid, when `first` is a heat. */
+  readonly main: SessionConfig | null;
+}
+
+export const planEvent = (
+  mode: EventMode,
+  choices: Choices,
+  ride: Ride,
+  assists: SessionConfig['assists'],
+  seed: number,
+): EventPlan => {
+  const track = trackById(choices.trackId);
+  const base = {
+    mode,
+    trackId: track.id,
+    time: track.times.includes(choices.time) ? choices.time : (track.times[0] ?? 'noon'),
+    seed,
+    assists,
+  };
+  const me = playerEntry(ride);
+  // Time trial and practice: the player alone on an open track.
+  if (mode !== 'quick')
+    return { first: { ...base, limit: { kind: 'open' }, start: 'grid', difficulty: 'medium', entries: [me] }, main: null };
+  const main: SessionConfig = {
+    ...base,
+    limit: raceLimit(track, choices.length),
+    start: 'grid',
+    difficulty: choices.difficulty,
+    entries: createField(track, me, choices.opponents, seed, choices.openClass),
+  };
+  if (!choices.heat) return { first: main, main: null };
+  return { first: { ...main, limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };
+};
+
+/** The main with the grid the heat earned. */
+export const mainAfter = (heat: SessionConfig, results: readonly ResultRow[], main: SessionConfig): SessionConfig => ({
+  ...main,
+  entries: gridFromResults(heat.entries, results),
+});
+
+/** Stops a driver should plan for, from the car's tank or pack and a typical throttle hand. */
+export const expectedStops = (ride: Ride, track: TrackDef, limit: RaceLimit): number => {
+  if (limit.kind === 'open') return 0;
+  const spec = powertrainSpec(carById(ride.carId), ride.power, ride.setup);
+  const runtime = spec.type === 'nitro' ? 1 / (spec.burn * 0.55) : spec.capacity / (spec.maxCurrent * 0.3);
+  const lap =
+    track.nodes.reduce((sum, a, i) => {
+      const b = track.nodes[(i + 1) % track.nodes.length] ?? a;
+      return sum + Math.hypot(b.x - a.x, b.z - a.z);
+    }, 0) / PACE;
+  const duration = limit.kind === 'time' ? limit.seconds + lap / 2 : limit.laps * lap;
+  return Math.max(0, Math.ceil(duration / (runtime * 0.95)) - 1);
+};
+
+/** The time column of a result sheet: the winner's time, then how far behind everyone else is. */
+export const gapText = (row: ResultRow, winner: ResultRow): string => {
+  if (row.index === winner.index) return row.time === null ? '-' : formatTime(row.time);
+  const down = winner.laps - row.laps;
+  if (down > 0) return `+${down} ${down === 1 ? 'lap' : 'laps'}`;
+  if (row.time === null || winner.time === null) return 'DNF';
+  // Staggered heats and penalties can put a quicker clock behind: keep the sign.
+  const gap = row.time - winner.time;
+  return `${gap < 0 ? '-' : '+'}${Math.abs(gap).toFixed(3)}`;
+};

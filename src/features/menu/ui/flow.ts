@@ -1,0 +1,186 @@
+/** Which session is running for the menu, what follows it, and what its result sheet shows. */
+import type { SliceContext } from '@/shared';
+import { carById, defaultSetup } from '@/features/cars';
+import type { ChampionshipState } from '@/features/championship';
+import { ChampionshipService } from '@/features/championship';
+import { GarageService } from '@/features/garage';
+import type { LineItem } from '@/features/progression';
+import { CreditsEarned, ProgressionService } from '@/features/progression';
+import type { ResultRow, Session, SessionConfig } from '@/features/race';
+import { RaceControlService, SessionFinished, SessionStarted } from '@/features/race';
+import type { EventPlan, Ride } from '../event';
+import { mainAfter, playerEntry } from '../event';
+import type { Demo } from './demo';
+
+export interface ResultSheet {
+  readonly config: SessionConfig;
+  readonly rows: readonly ResultRow[];
+  readonly trackName: string;
+  /** After a quick race heat: the main still to run. */
+  readonly main: SessionConfig | null;
+  /** Credits paid for this session, filled as they come in. */
+  readonly earned: readonly LineItem[];
+  readonly championship: {
+    /** The championship as it stood when this session was run, and after booking it. */
+    readonly before: ChampionshipState;
+    readonly after: ChampionshipState;
+  } | null;
+}
+
+export interface Flow {
+  readonly results: ResultSheet | null;
+  /** The player's car as it would go on the grid now. */
+  ride(): Ride;
+  assists(): SessionConfig['assists'];
+  startEvent(plan: EventPlan): void;
+  startMain(): void;
+  startChampionship(): void;
+  /** The same event again, from the heat if it had one. */
+  again(): void;
+  restart(): void;
+  /** Ends whatever is running and shows a screen. */
+  leaveTo(screen: string, params?: Readonly<Record<string, string>>): void;
+  tick(dt: number): void;
+}
+
+/** Seconds between the flag and the result sheet. */
+const RESULT_DELAY = 2.5;
+/** Screens on which the session stays alive. */
+const KEEPS_SESSION: readonly string[] = ['race', 'results', 'replay', 'settings'];
+
+export const createFlow = (ctx: SliceContext, demo: Demo): Flow => {
+  const race = ctx.services.get(RaceControlService);
+  let results: ResultSheet | null = null;
+  let pending: number | null = null;
+  let earned: LineItem[] = [];
+  let main: SessionConfig | null = null;
+  let plan: EventPlan | null = null;
+  /** The session last seen on the race screen, ours to stop when the player wanders off. */
+  let driven: Session | null = null;
+  const booked = new WeakSet<Session>();
+
+  const assists = (): SessionConfig['assists'] => ({
+    steering: ctx.settings.number('driving.steering'),
+    stability: ctx.settings.number('driving.stability'),
+  });
+  const ride = (): Ride => {
+    const { selected } = ctx.services.get(GarageService);
+    const { carId, power, setup, look } = selected;
+    const allowed = ctx.services.get(ProgressionService).allows(carId, setup);
+    return { carId, power, look, setup: allowed ? setup : defaultSetup(carById(carId)) };
+  };
+  /** Changed assists take hold at once, not only in the next race. */
+  const applyAssists = (): void => {
+    const session = race.session;
+    if (!session?.player || session.config.mode === 'tutorial') return;
+    Object.assign(session.player.car.assists, assists());
+  };
+  ctx.settings.onChange((id) => {
+    if (id.startsWith('driving.')) applyAssists();
+  });
+
+  const start = (config: SessionConfig): void => {
+    demo.stop();
+    results = null;
+    race.start(config);
+    ctx.nav.go('race');
+  };
+
+  ctx.bus.on(SessionStarted, () => {
+    earned = [];
+    pending = null;
+  });
+  ctx.bus.on(CreditsEarned, ({ items }) => earned.push(...items));
+  ctx.bus.on(SessionFinished, ({ session, results: rows }) => {
+    const { mode } = session.config;
+    if (demo.owns(session) || (mode !== 'quick' && mode !== 'championship')) return;
+    let championship: ResultSheet['championship'] = null;
+    if (mode === 'championship' && !booked.has(session)) {
+      booked.add(session);
+      const series = ctx.services.get(ChampionshipService);
+      const before = series.active;
+      series.record(rows);
+      const after = series.active;
+      if (before && after) championship = { before, after };
+    }
+    results = {
+      config: session.config,
+      rows,
+      trackName: session.track.def.name,
+      main: session.config.start === 'staggered' && mode === 'quick' ? main : null,
+      earned,
+      championship,
+    };
+    pending = RESULT_DELAY;
+  });
+
+  const startEvent = (next: EventPlan): void => {
+    plan = next;
+    main = next.main;
+    start(next.first);
+  };
+
+  const startChampionship = (): void => {
+    const series = ctx.services.get(ChampionshipService);
+    const state = series.active;
+    if (!state || state.round >= state.def.rounds.length) {
+      api.leaveTo('championship');
+      return;
+    }
+    plan = null;
+    main = null;
+    start(series.nextRace(playerEntry(ride()), assists()));
+  };
+
+  const api: Flow = {
+    get results() {
+      return results;
+    },
+    ride,
+    assists,
+    startEvent,
+    startMain: () => {
+      if (!results?.main) return;
+      const config = mainAfter(results.config, results.rows, results.main);
+      main = null;
+      start(config);
+    },
+    startChampionship,
+    again: () => {
+      if (!plan) return;
+      // Same event and field, a fresh roll of the drivers' luck.
+      const seed = plan.first.seed + 1;
+      startEvent({ first: { ...plan.first, seed }, main: plan.main && { ...plan.main, seed } });
+    },
+    restart: () => {
+      results = null;
+      race.restart();
+      applyAssists();
+    },
+    leaveTo: (screen, params) => {
+      pending = null;
+      driven = null;
+      demo.stop();
+      race.stop();
+      ctx.nav.go(screen, params);
+    },
+    tick: (dt) => {
+      const screen = ctx.nav.current;
+      if (screen === 'race') {
+        driven = race.session;
+        if (pending !== null && !race.paused) {
+          pending -= dt;
+          if (pending <= 0) {
+            pending = null;
+            ctx.nav.go('results');
+          }
+        }
+      } else if (driven && !KEEPS_SESSION.includes(screen)) {
+        // Another slice navigated away from a race without stopping it.
+        if (race.session === driven) race.stop();
+        driven = null;
+      }
+    },
+  };
+  return api;
+};

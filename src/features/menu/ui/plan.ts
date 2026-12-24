@@ -1,0 +1,32 @@
+import type { Track, TrackDef } from '@/features/tracks';
+import { buildTrack } from '@/features/tracks';
+import { trackPlan } from '@/features/hud';
+
+/** Building a track takes a while, so each one is built once, when first looked at. */
+const built = new Map<string, Track>();
+
+export interface PlanDrawing {
+  readonly node: HTMLElement;
+  /** Lap length along the centre line, metres. */
+  readonly length: number;
+}
+
+export const drawPlan = (def: TrackDef): PlanDrawing => {
+  let track = built.get(def.id);
+  if (!track) built.set(def.id, (track = buildTrack(def)));
+  const plan = trackPlan(track);
+  const { x, y, width, height } = plan.viewBox;
+  const node = document.createElement('figure');
+  node.className = 'plan';
+  // Every value below is a number or comes from the plan builder, never from the player.
+  node.innerHTML = `<svg viewBox="${x} ${y} ${width} ${height}" role="img">
+    <path class="verge" d="${plan.line}" stroke-width="${def.width + 0.5}"/>
+    <path class="road" d="${plan.line}" stroke-width="${def.width}"/>
+    <path class="pit" d="${plan.pit}"/>
+    <path class="line" d="${plan.startLine}"/>
+    <path class="arrow" d="${plan.arrow}"/>
+    <rect class="stand" x="${plan.stand.x - 2}" y="${plan.stand.y - 0.4}" width="4" height="0.8"/>
+  </svg>`;
+  node.querySelector('svg')?.setAttribute('aria-label', `Plan of ${def.name}`);
+  return { node, length: track.center.length };
+};

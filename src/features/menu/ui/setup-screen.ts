@@ -1,0 +1,190 @@
+import { el, formatTime } from '@/shared';
+import type { Difficulty } from '@/features/ai-drivers';
+import { carById } from '@/features/cars';
+import { GarageService } from '@/features/garage';
+import { surfaceAt, surfaceIndex } from '@/features/surfaces';
+import { TimeTrialService } from '@/features/time-trial';
+import type { TimeOfDay } from '@/features/tracks';
+import { TRACKS } from '@/features/tracks';
+import type { EventMode, Length } from '../event';
+import { expectedStops, HEAT_SECONDS, planEvent, raceLimit } from '../event';
+import type { ScreenBuilder } from './env';
+import { redraw } from './env';
+import { drawPlan } from './plan';
+
+const TITLES: Record<EventMode, string> = { quick: 'Quick race', trial: 'Time trial', practice: 'Free practice' };
+const TIME_NAMES: Record<TimeOfDay, string> = { morning: 'Morning', noon: 'Noon', dusk: 'Dusk', night: 'Night' };
+const ASSISTS = [
+  { value: 0, label: 'Off' },
+  { value: 0.5, label: 'Some' },
+  { value: 1, label: 'Full' },
+];
+
+export const setupScreen: ScreenBuilder = (env, root, params) => {
+  const { ctx, kit, flow } = env;
+  const mode: EventMode = params['mode'] === 'trial' || params['mode'] === 'practice' ? params['mode'] : 'quick';
+  const back = (): void => ctx.nav.go('menu');
+
+  const render = (): Node[] => {
+    const choices = env.choices();
+    const track = TRACKS.find((t) => t.id === choices.trackId) ?? TRACKS[0];
+    if (!track) return [];
+    const time = track.times.includes(choices.time) ? choices.time : (track.times[0] ?? 'noon');
+    const ride = flow.ride();
+    const car = carById(ride.carId);
+    const limit = raceLimit(track, choices.length);
+    const plan = drawPlan(track);
+    const pick = <K extends keyof typeof choices>(key: K) => (value: (typeof choices)[K]): void => {
+      env.choose({ [key]: value });
+      redraw(env, root, render);
+    };
+
+    const trackList = el(
+      'div',
+      { class: 'track-list', attrs: { role: 'group', 'aria-label': 'Track', 'data-scroll': '' } },
+      ...TRACKS.map((t) =>
+        kit.button(
+          [el('b', { text: t.name }), el('small', { text: t.place })],
+          () => pick('trackId')(t.id),
+          { class: 'track-item', key: `track:${t.id}`, pressed: t.id === track.id },
+        ),
+      ),
+    );
+
+    const trials = ctx.services.get(TimeTrialService);
+    const best = (power: 'electric' | 'nitro', label: string): Node[] => {
+      const record = trials.record(track.id, power);
+      return [
+        el('dt', { text: label }),
+        el('dd', { text: record ? `${formatTime(record.time)}  ${carById(record.carId).name}` : 'No time yet' }),
+      ];
+    };
+    const preview = el(
+      'section',
+      { class: 'setup-preview' },
+      plan.node,
+      el('p', { class: 'blurb', text: track.blurb }),
+      el(
+        'dl',
+        { class: 'facts' },
+        el('dt', { text: 'Surface' }),
+        el('dd', { text: surfaceAt(surfaceIndex(track.surface)).name }),
+        el('dt', { text: 'Lap' }),
+        el('dd', { text: `${Math.round(plan.length)} m` }),
+        ...best('electric', 'Best electric'),
+        ...best('nitro', 'Best nitro'),
+      ),
+    );
+
+    const lengths: { value: Length; label: string }[] = [
+      { value: '2m', label: '2 min' },
+      { value: '5m', label: '5 min' },
+      { value: '10m', label: '10 min' },
+    ];
+    const laps: { value: Length; label: string }[] = (['short', 'normal', 'long'] as const).map((size) => ({
+      value: size,
+      label: `${track.laps[size]} laps`,
+    }));
+    const stops = expectedStops(ride, track, limit);
+    const tank = ride.power === 'nitro' ? 'fuel' : 'a fresh pack';
+    const pitHint = stops === 0 ? `No pit stop expected.` : `Expect ${stops === 1 ? 'a pit stop' : `${stops} pit stops`} for ${tank}.`;
+    const steering = ctx.settings.number('driving.steering');
+    const assistLevel = steering === ctx.settings.number('driving.stability') ? steering : null;
+
+    const options = el(
+      'section',
+      { class: 'setup-options' },
+      kit.field('Time of day', kit.segmented('time', track.times.map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time'))),
+      mode === 'quick' &&
+        kit.field(
+          'Race length',
+          el(
+            'div',
+            { class: 'stack' },
+            kit.segmented('length', lengths, choices.length, pick('length')),
+            kit.segmented('laps', laps, choices.length, pick('length')),
+          ),
+          `${limit.kind === 'time' ? 'Time, then the lap you are on.' : 'A lap race, as at a club fun night.'} ${pitHint}`,
+        ),
+      mode === 'quick' &&
+        kit.field(
+          'Qualifying heat',
+          kit.segmented('heat', [{ value: false, label: 'No' }, { value: true, label: 'Yes' }], choices.heat, pick('heat')),
+          choices.heat ? `${HEAT_SECONDS / 60} minute staggered heat sets the grid for the main.` : 'Straight to the grid, you start at the back.',
+        ),
+      mode === 'quick' &&
+        kit.field('Opponents', kit.segmented('opponents', [1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) })), choices.opponents, pick('opponents'))),
+      mode === 'quick' &&
+        kit.field(
+          'Difficulty',
+          kit.segmented<Difficulty>(
+            'difficulty',
+            [{ value: 'easy', label: 'Easy' }, { value: 'medium', label: 'Medium' }, { value: 'hard', label: 'Hard' }],
+            choices.difficulty,
+            pick('difficulty'),
+          ),
+        ),
+      mode === 'quick' &&
+        kit.field(
+          'Class',
+          kit.segmented('class', [{ value: false, label: 'Class race' }, { value: true, label: 'Open class' }], choices.openClass, pick('openClass')),
+          choices.openClass ? 'Any car that suits the track.' : `Everyone drives a ${car.className.toLowerCase()}.`,
+        ),
+      kit.field(
+        `${car.name} power`,
+        kit.segmented(
+          'power',
+          [{ value: 'electric' as const, label: 'Electric' }, { value: 'nitro' as const, label: 'Nitro' }],
+          ride.power,
+          (to) => {
+            ctx.services.get(GarageService).setPower(ride.carId, to);
+            redraw(env, root, render);
+          },
+        ),
+        ride.power === 'nitro' ? 'Higher top speed, heavier, lag off the corner, refuels.' : 'Instant punch, lighter, lower top speed, swaps packs.',
+      ),
+      kit.field(
+        'Driving assists',
+        kit.segmented('assists', ASSISTS, assistLevel, (v) => {
+          ctx.settings.set('driving.steering', v);
+          ctx.settings.set('driving.stability', v);
+          redraw(env, root, render);
+        }),
+        assistLevel === null ? 'Custom mix, see Settings.' : 'Steering help and stability control.',
+      ),
+    );
+
+    const start = kit.button(
+      mode === 'quick' ? (choices.heat ? 'Start the heat' : 'Start race') : mode === 'trial' ? 'Start time trial' : 'Go practise',
+      // The track shown, even when the saved pick no longer exists.
+      () => flow.startEvent(planEvent(mode, { ...env.choices(), trackId: track.id }, flow.ride(), flow.assists(), Math.floor(Math.random() * 1e9) + 1)),
+      { class: 'btn-primary', key: 'start' },
+    );
+    start.dataset['main'] = '';
+
+    return [
+      el(
+        'div',
+        { class: 'page' },
+        el(
+          'header',
+          { class: 'page-head' },
+          kit.button('Back', back, { class: 'btn-quiet', key: 'back', sound: 'back' }),
+          el('h2', { text: TITLES[mode] }),
+          el('span', { class: `tag tag-${ride.power}`, text: `${car.name} / ${ride.power === 'nitro' ? 'Nitro' : 'Electric'}` }),
+        ),
+        el('div', { class: 'page-body setup-body', attrs: { 'data-scroll': '' } }, trackList, preview, options),
+        el(
+          'footer',
+          { class: 'page-foot' },
+          el('span', { class: 'foot-note', text: mode === 'quick' ? `${track.name}. ${pitHint}` : track.name }),
+          kit.button('Garage', () => flow.leaveTo('garage'), { class: 'btn-quiet', key: 'garage' }),
+          start,
+        ),
+      ),
+    ];
+  };
+
+  redraw(env, root, render);
+  return { back };
+};

@@ -1,0 +1,136 @@
+import { el, formatTime, ordinal } from '@/shared';
+import { ProgressionService } from '@/features/progression';
+import type { ResultRow } from '@/features/race';
+import { ReplayService } from '@/features/replay';
+import { gapText } from '../event';
+import { standingsTable } from './championship-screen';
+import type { ScreenBuilder } from './env';
+import type { ResultSheet } from './flow';
+
+const title = ({ config, championship }: ResultSheet): string => {
+  if (!championship) return config.start === 'staggered' ? 'Qualifying heat' : 'Race result';
+  const { before } = championship;
+  const round = `${before.def.name}, round ${before.round + 1}`;
+  if (before.stage === 'qualifying') return `${round}: qualifying`;
+  return before.def.scoring === 'legs' ? `${round}: A main leg ${before.leg + 1}` : `${round}: main`;
+};
+
+const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
+  const heat = sheet.config.start === 'staggered';
+  const winner = rows[0] as ResultRow;
+  const fastest = Math.min(...rows.map((r) => r.bestLap ?? Infinity));
+  const head: [string, string][] = [
+    [heat ? 'Grid' : 'Pos', ''],
+    ['No', 'optional'],
+    ['Driver', 'grow'],
+    ['Laps', ''],
+    ['Time / gap', ''],
+    ['Best lap', ''],
+    ['Stops', 'optional'],
+    ['Penalty', 'optional'],
+  ];
+  return el(
+    'table',
+    { class: 'sheet' },
+    el('thead', {}, el('tr', {}, ...head.map(([label, cls]) => el('th', { class: cls, text: label })))),
+    el(
+      'tbody',
+      {},
+      ...rows.map((row) => {
+        const entry = sheet.config.entries[row.index];
+        return el(
+          'tr',
+          { class: row.isPlayer ? 'is-me' : '' },
+          el('td', { text: String(row.place) }),
+          el('td', { class: 'optional', text: String(entry?.look.number ?? '') }),
+          el('td', { class: 'grow' }, row.name, el('small', { text: entry?.power === 'nitro' ? 'N' : 'E', title: entry?.power === 'nitro' ? 'Nitro' : 'Electric' })),
+          el('td', { text: String(row.laps) }),
+          el('td', { text: gapText(row, winner) }),
+          el('td', { class: row.bestLap === fastest ? 'is-fastest' : '', text: formatTime(row.bestLap) }),
+          el('td', { class: 'optional', text: String(row.stops) }),
+          el('td', { class: 'optional', text: row.penalty > 0 ? `+${row.penalty} s` : '-' }),
+        );
+      }),
+    ),
+  );
+};
+
+export const resultsScreen: ScreenBuilder = (env, root) => {
+  const { ctx, kit, flow } = env;
+  const sheet = flow.results;
+  if (!sheet) {
+    queueMicrotask(() => {
+      if (ctx.nav.current === 'results') flow.leaveTo('menu');
+    });
+    return { back: null };
+  }
+  const rows = [...sheet.rows].sort((a, b) => a.place - b.place);
+  const me = rows.find((r) => r.isPlayer);
+  const heat = sheet.config.start === 'staggered';
+  const series = sheet.championship;
+  const over = series !== null && series.after.round >= series.after.def.rounds.length;
+  const button = (label: string, key: string, act: () => void): HTMLElement => kit.button(label, act, { key });
+
+  const headline = !me ? 'Result' : heat ? `You qualified P${me.place}` : me.time === null ? 'You did not finish' : `You finished ${ordinal(me.place)}`;
+  const earned = sheet.earned;
+  const total = earned.reduce((sum, i) => sum + i.amount, 0);
+  const pay = el(
+    'section',
+    { class: 'pay' },
+    el('h3', { text: 'Credits' }),
+    el(
+      'ul',
+      {},
+      ...earned.map((i) => el('li', {}, el('span', { text: i.label }), el('b', { text: `+${i.amount}` }))),
+      earned.length === 0 && el('li', {}, el('span', { text: 'Nothing this time' }), el('b', { text: '+0' })),
+      el('li', { class: 'pay-total' }, el('span', { text: `Earned. Balance ${ctx.services.get(ProgressionService).credits}` }), el('b', { text: `+${total}` })),
+    ),
+  );
+
+  let primary: HTMLElement;
+  if (series) {
+    if (over) primary = button('Final standings', 'standings', () => flow.leaveTo('championship'));
+    else {
+      const label = series.before.stage === 'qualifying' ? 'Go to the main' : series.after.stage === 'main' ? 'Next leg' : 'Next round';
+      primary = button(label, 'next', () => flow.startChampionship());
+    }
+  } else if (sheet.main) primary = button('Go to the main', 'main', () => flow.startMain());
+  else if (sheet.config.mode === 'championship') primary = button('Standings', 'standings', () => flow.leaveTo('championship'));
+  else primary = button('Race again', 'again', () => flow.again());
+  primary.classList.add('btn-primary');
+  primary.dataset['main'] = '';
+
+  root.append(
+    el(
+      'div',
+      { class: 'page page-results' },
+      el('header', { class: 'page-head' }, el('h2', { text: title(sheet) }), el('span', { class: 'foot-note', text: sheet.trackName })),
+      el(
+        'div',
+        { class: 'page-body', attrs: { 'data-scroll': '' } },
+        el('p', { class: 'headline', text: headline }),
+        heat && el('p', { class: 'field-note', text: 'This order is the grid for the main.' }),
+        table(sheet, rows),
+        el(
+          'div',
+          { class: 'columns' },
+          pay,
+          series &&
+            series.before.stage === 'main' &&
+            el('section', {}, el('h3', { text: over ? 'Final standings' : 'Championship points' }), standingsTable(series.after)),
+        ),
+      ),
+      el(
+        'footer',
+        { class: 'page-foot' },
+        ctx.services.get(ReplayService).available && button('Replay', 'replay', () => ctx.nav.go('replay')),
+        series && !over && button('Standings', 'standings', () => flow.leaveTo('championship')),
+        button('Garage', 'garage', () => flow.leaveTo('garage')),
+        button('Menu', 'menu', () => flow.leaveTo('menu')),
+        primary,
+      ),
+    ),
+  );
+  env.input.focus();
+  return { back: null };
+};
