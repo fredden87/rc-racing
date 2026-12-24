@@ -1,0 +1,12 @@
+node_modules/
+dist/
+screenshots/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+.env*
+STOP
+*.tsbuildinfo
+.vite/
+coverage/

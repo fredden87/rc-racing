@@ -1,0 +1,123 @@
+# AGENTS.md - working agreement for every AI agent in this repo
+
+## AUTONOMOUS LOOP - READ FIRST
+This section must never be removed, weakened or summarized away.
+
+There is no finished state. Only the user can end the loop, by saying stop or by creating a file
+named STOP in the repo root. Never create or delete that file yourself, and never continue past it.
+Re-read this section at the start of every iteration and after any context compaction or restart.
+
+Each iteration:
+1. Check for STOP. If it exists, leave the repo in a working state, update LOOP.md, commit, push and end.
+2. Read AGENTS.md, LOOP.md and the recent git log. Finish or revert any half-done work first.
+3. Pick the single most valuable next task. Priority: broken build or tests, bugs, driving feel,
+   unfinished roadmap steps, visual quality, gameplay depth, performance, new content.
+4. Implement it as one small, complete change with relevant tests.
+5. Run typecheck, lint, tests and build. Drive the game in a browser, review screenshots critically
+   and fix what looks or behaves poorly.
+6. Fix every failure. Update LOOP.md, and AGENTS.md if needed.
+7. Commit, and push when the push rules say so. Start the next iteration immediately.
+
+Loop rules:
+- Do not stop to ask for permission, report progress or declare the project complete. Make a
+  reasonable decision, log it and continue.
+- When the roadmap is done, play the game as a critical player, find the weakest parts and add
+  improvements to the backlog. Repeat until stopped.
+- After 3 failed attempts at a task, return to the last good commit, log what was tried, mark it
+  blocked and take another task.
+- Every iteration must make a real improvement. No busywork, needless rewrites or changes that only
+  look like progress.
+- Every fifth iteration, focus on health: remove dead code, fix slice boundaries, check performance
+  and correct outdated documentation.
+- Never weaken, skip or delete a test just to make checks pass. Change handling ranges only as a
+  deliberate, logged tuning decision.
+- Work only inside this repo, on the branch "autonomous". Never rewrite pushed history, publish,
+  deploy, spend money or touch secrets. If a task needs any of these, mark it blocked and continue
+  with something else.
+
+Commit (regularly, without asking):
+- At least once per iteration, and whenever a self-contained part of a larger task works. Never
+  leave finished work uncommitted.
+- Only when typecheck, lint, tests and build pass.
+- One logical change per commit. Conventional Commits with the slice as scope, for example:
+  feat(powertrain): add nitro clutch and powerband
+- Review the diff first. Never commit secrets, node_modules, dist, screenshots, logs or the STOP
+  file. Keep .gitignore up to date.
+
+Push (regularly, without asking):
+- To origin/autonomous after every 3 iterations, after each completed roadmap step, and before
+  ending a session or stopping because of STOP.
+- Only commits that pass all checks. Never push to main, and never force push.
+- If the remote has new commits, fetch and merge them, rerun all checks, then push. Never discard
+  someone else's work.
+- If a push fails because of network, authentication or a missing remote, log it in LOOP.md, keep
+  working locally and retry after the next iteration. Never change credentials or remote settings
+  to get around it.
+- Record the iteration number of each push in LOOP.md.
+
+## The game
+A polished RC car racing game for the browser. The player drives detailed radio-controlled model
+cars on purpose-built RC tracks and picks both the car and its power type: nitro or electric.
+Names, cars, liveries, UI and branding are original. Never imitate real RC brands.
+
+Hard constraints:
+- TypeScript strict. No `any`, no `@ts-ignore`.
+- `npm run build` outputs one self-contained dist/index.html that works offline from file://.
+- Three.js for rendering. No external models, textures, fonts or audio: everything is procedural.
+- npm packages only when they clearly earn their place; exact versions, lockfile committed.
+- 60 fps at 1080p with 6 cars on a modern laptop in current Chrome, Safari and Firefox.
+
+## Commands
+- Install `npm ci` · dev server `npm run dev` · typecheck `npm run typecheck` · lint `npm run lint`
+- Test `npm run test` (one file: `npx vitest run src/features/race`) · build `npm run build`
+- All of the above `npm run check` · browser smoke test on the built file `npm run e2e`
+
+## Architecture: vertical slices
+- `src/app/` bootstrap, loop, slice list. `src/shared/` small kernel without game rules.
+  `src/features/<slice>/` everything one feature needs: data, simulation, view, UI, tests.
+- Import another slice only as `@/features/<slice>` (its index.ts), the kernel only as `@/shared`.
+- Dependencies point one way:
+  surfaces -> powertrain -> vehicle-dynamics -> cars; surfaces -> tracks; then pit-stop,
+  ai-drivers -> race -> camera, hud, effects, audio, time-trial, progression, garage, tutorial.
+- Slice anatomy: `index.ts` (public API), data and simulation files at the slice root, `view/` for
+  Three.js, `ui/` for DOM, `*.test.ts` next to the code. Small slices skip what they do not need.
+- Only view/ and ui/ may use Three.js, the DOM or unseeded randomness. ESLint enforces this, deep
+  imports, shared/ importing features and import cycles. Do not disable these rules.
+- Slices talk through public APIs, typed events (`defineEvent`) and services (`defineService`).
+  Each slice exports a `Slice` whose `register(ctx)` adds its systems, screens, settings and saves.
+- Physics is a custom rigid-body model, not Rapier: RC handling lives in the tyre, suspension and
+  in-air model, which we need to own; it is deterministic, headless, allocation-free, tiny and needs
+  no WASM. The world is a heightfield plus barrier segments.
+
+## Recipes
+- New slice: create `src/features/<name>/index.ts` exporting a `Slice`, add it to `src/app/slices.ts`.
+- New car: add a `CarSpec` in `src/features/cars/data/` and list it in the catalog. The driving tests
+  run over the whole catalog, so they cover it automatically.
+- New track: add a `TrackDef` in `src/features/tracks/data/` and list it in the catalog. Track
+  validity and AI race tests run over the whole catalog.
+
+## Direction and quality bar
+- Look: a warm, realistic miniature. Low sun, shallow haze, glossy polycarbonate shells, rubber and
+  anodized metal, real dirt. Everything must read as an RC car on an RC track, never as grey boxes.
+- UI: race-day timing board. Dark ink panels, off-white text, one signal orange accent, condensed
+  uppercase labels, tabular numerals. No gradients-for-decoration, no emoji.
+- Feel: small, light and very quick. Steering answers within 0.1 s, 0-30 km/h in about a second,
+  visible suspension travel, big jumps. In the air throttle raises the nose and braking lowers it.
+- Nitro: lag, powerband, higher top speed, heavier. Electric: instant torque, lighter, lower top
+  speed. Neither may win everywhere; the balance test enforces it.
+- No placeholders, TODOs or dead buttons. Cut content before feel, core systems or visuals.
+
+## Simulation rules
+- Fixed step of 1/240 s (`FIXED_DT`), render interpolation on top. Never read wall time in the sim.
+- All randomness through a seeded `Rng`. The same seed and inputs give the same race.
+- SI units at true model scale: 1 unit = 1 m, a buggy is about 0.4 m long, gravity 9.81.
+- World is y-up. Body axes: +z forward, +y up, +x left. Input steer +1 is right.
+- No allocation inside per-step code; reuse scratch objects.
+
+## Testing and definition of done
+- Vitest next to the code, through public APIs. Handling ranges are design decisions.
+- Done means: `npm run check` and `npm run e2e` pass, the game was driven in a browser, screenshots
+  were judged critically, docs match the code, and the work is committed.
+
+## Known pitfalls
+- three stays below 0.188 until `postprocessing` supports it; TypeScript below 6.1 for typescript-eslint.
