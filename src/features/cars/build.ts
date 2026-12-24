@@ -1,6 +1,7 @@
 import type { BarrierField, Ground } from '@/shared';
 import type { PowerType, PowertrainSpec } from '@/features/powertrain';
 import { createPowertrain } from '@/features/powertrain';
+import { clamp01 } from '@/shared';
 import { SURFACES, tireGripTable } from '@/features/surfaces';
 import type { VehicleBody, VehicleParams } from '@/features/vehicle-dynamics';
 import { createVehicle } from '@/features/vehicle-dynamics';
@@ -42,6 +43,18 @@ export const setupGrip = (setup: CarSetup): Float32Array => {
   });
 };
 
+/** 0..1 in hundredths, how well a car takes bumps and landings: long travel, tall wheels and clearance. */
+export const ruggedness = ({ chassis: c }: CarSpec): number =>
+  Math.round(clamp01((0.55 * c.suspension.travel) / 0.092 + (0.3 * c.wheelRadiusRear) / 0.072 + (0.15 * (c.cgHeight + c.hull.floor)) / 0.055) * 100) / 100;
+
+/** The ruggedness of the first car, for which the surface grips are written, and the grip a full point of it is worth in ruts. */
+const REFERENCE = 0.56;
+const RUGGED_GRIP = 0.22;
+
+/** Grip a car keeps on each surface because its wheels follow the ruts, 1 on everything up to clay. */
+export const ruggedGrip = (spec: CarSpec): Float32Array =>
+  Float32Array.from(SURFACES, ({ bumps }) => 1 + RUGGED_GRIP * (ruggedness(spec) - REFERENCE) * clamp01((bumps - KIT_BUMPS) / 0.004));
+
 /** Chassis numbers after the workshop: this is where power type and setup change the handling. */
 export const vehicleParams = (spec: CarSpec, power: PowerType, setup: CarSetup): VehicleParams => {
   const { rollerMass, gripFront, gripRear, ...c } = spec.chassis;
@@ -49,6 +62,7 @@ export const vehicleParams = (spec: CarSpec, power: PowerType, setup: CarSetup):
   const lift = setup.rideHeight * c.suspension.travel * 0.16;
   const isNitro = power === 'nitro';
   const chassis = setupGrip(setup);
+  const rugged = ruggedGrip(spec);
   return {
     ...c,
     mass: rollerMass + (isNitro ? spec.nitro.mass : spec.electric.mass),
@@ -66,7 +80,7 @@ export const vehicleParams = (spec: CarSpec, power: PowerType, setup: CarSetup):
     // Fuel cars stop on a steel disc, electric cars on the motor.
     brakes: isNitro ? { ...c.brakes, torque: c.brakes.torque * 1.15 } : c.brakes,
     hull: { ...c.hull, floor: c.hull.floor - lift * 0.6 },
-    tires: { table: tireGripTable(setup.tire).map((g, i) => g * (chassis[i] ?? 1)), front: gripFront, rear: gripRear },
+    tires: { table: tireGripTable(setup.tire).map((g, i) => g * (chassis[i] ?? 1) * (rugged[i] ?? 1)), front: gripFront, rear: gripRear },
   };
 };
 
