@@ -1,7 +1,6 @@
 import type { Slice } from '@/shared';
 import { registerAudio } from './view/system';
 
-export { UiSound } from './events';
 export { createEngineCore } from './engine-core';
 export type { EngineCore, EngineParams } from './engine-core';
 export {

@@ -45,7 +45,7 @@ export interface ReplayBar {
   dispose(): void;
 }
 
-export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () => void): ReplayBar => {
+export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () => void, sound: (kind: 'accept' | 'back') => void): ReplayBar => {
   addStyles('replay', CSS);
   let dragging = false;
   const driver = el('span', { class: 'replay-driver' });
@@ -55,6 +55,7 @@ export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () =>
   const button = (cls: string, text: string, press: () => void): HTMLButtonElement => {
     const b = el('button', { class: cls, text, type: 'button' });
     b.addEventListener('click', () => {
+      sound(cls === 'replay-exit' ? 'back' : 'accept');
       press();
       b.blur();
       refresh();
