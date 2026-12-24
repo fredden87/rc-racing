@@ -16,9 +16,8 @@ interface Fields {
   readonly medium: Float32Array;
   readonly fine: Float32Array;
   readonly grain: Float32Array;
-  /** Distance to the nearest and second nearest pebble centre, and that pebble's random value. */
+  /** Distance to the nearest pebble centre, and that pebble's random value. */
   readonly near: Float32Array;
-  readonly edge: Float32Array;
   readonly stone: Float32Array;
 }
 
@@ -27,7 +26,7 @@ const CELLS = 36;
 const makeFields = (size: number): Fields => {
   const n = size * size;
   const make = (): Float32Array => new Float32Array(n);
-  const f = { broad: make(), medium: make(), fine: make(), grain: make(), near: make(), edge: make(), stone: make() };
+  const f = { broad: make(), medium: make(), fine: make(), grain: make(), near: make(), stone: make() };
   const rng = createRng(4177);
   const px = Float32Array.from({ length: CELLS * CELLS }, () => rng.range(0.15, 0.85));
   const py = Float32Array.from({ length: CELLS * CELLS }, () => rng.range(0.15, 0.85));
@@ -46,20 +45,17 @@ const makeFields = (size: number): Fields => {
       const cx = Math.floor(gx);
       const cy = Math.floor(gy);
       let best = 9;
-      let second = 9;
       let value = 0;
       for (let dy = -1; dy <= 1; dy++)
         for (let dx = -1; dx <= 1; dx++) {
           const q = ((cy + dy + CELLS) % CELLS) * CELLS + ((cx + dx + CELLS) % CELLS);
           const d = Math.hypot(cx + dx + (px[q] ?? 0) - gx, cy + dy + (py[q] ?? 0) - gy);
           if (d < best) {
-            second = best;
             best = d;
             value = pv[q] ?? 0;
-          } else if (d < second) second = d;
+          }
         }
       f.near[i] = best;
-      f.edge[i] = second - best;
       f.stone[i] = value;
     }
   return f;
@@ -83,7 +79,6 @@ interface Noise {
   fine: number;
   grain: number;
   near: number;
-  edge: number;
   stone: number;
   /** Same pebble fields at twice the frequency, for aggregate and crumbs. */
   smallNear: number;
@@ -225,7 +220,7 @@ export const bakeLayers = (size: number, hall: boolean): Layers => {
   const bump = new Uint8Array(texels * 4 * count);
   const height = new Float32Array(texels);
   const out: Sample = { r: 0, g: 0, b: 0, h: 0, rough: 1 };
-  const n: Noise = { u: 0, v: 0, broad: 0, medium: 0, fine: 0, grain: 0, near: 0, edge: 0, stone: 0, smallNear: 0, smallStone: 0 };
+  const n: Noise = { u: 0, v: 0, broad: 0, medium: 0, fine: 0, grain: 0, near: 0, stone: 0, smallNear: 0, smallStone: 0 };
   // Heights are in texels, so a smaller texture needs smaller numbers for the same slopes.
   const relief = size / 512;
   SURFACES.forEach((surface, layer) => {
@@ -244,7 +239,6 @@ export const bakeLayers = (size: number, hall: boolean): Layers => {
         n.fine = f.fine[i] ?? 0;
         n.grain = f.grain[i] ?? 0;
         n.near = f.near[i] ?? 0;
-        n.edge = f.edge[i] ?? 0;
         n.stone = f.stone[i] ?? 0;
         n.smallNear = f.near[small] ?? 0;
         n.smallStone = f.stone[small] ?? 0;
