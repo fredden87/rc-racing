@@ -1,6 +1,6 @@
 const REACTION = 0.45;
-/** Arms' length from the car. */
-const REACH = 0.42;
+/** From the marshal's hips to the car: arms' length, with the front boot clear of it. */
+const REACH = 0.74;
 /** Kneeling at the car just before and after it is set down. */
 const SET_DOWN = 0.3;
 const TOP_SPEED = 8;

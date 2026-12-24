@@ -14,7 +14,10 @@ describe('a turn marshal', () => {
         m.update(DT, 3 + metres, -2);
         seen.add(m.pose);
       }
-      expect(Math.hypot(3 + metres - m.x, -2 - m.z)).toBeLessThan(0.5);
+      // Close enough to lift it, too far to stand in it.
+      const gap = Math.hypot(3 + metres - m.x, -2 - m.z);
+      expect(gap).toBeGreaterThan(0.68);
+      expect(gap).toBeLessThan(0.8);
       expect([...seen]).toEqual(['stand', 'run', 'kneel']);
       for (let t = 0; t < 1 + metres; t += DT) m.update(DT, 30, 30);
       expect(Math.hypot(m.x - 3, m.z + 2)).toBeLessThan(0.05);
