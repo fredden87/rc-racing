@@ -1,11 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 18 · Status: baseline playable, independent review approved · Last push: iteration 17
+Iteration: 19 · Status: baseline playable, independent review approved · Last push: iteration 17
 
 ## Backlog (in priority order)
-1. Balance margin in 2-minute races is thin: nitro wins only Foxhole, by 0.3%. Less lag (0.052 s) and 7% more torque were
-   tried in iteration 9 and did not widen it, so the tuning stays: electric for sprints, nitro for distance and speed
-2. Critical play of the garden, the salt pan and the hall as a new player: first five minutes, tutorial to first cup
+1. First races: the default medium field laps a beginner on keys within two laps. Offer the right field to a new player
+2. Tutorial to first cup as a new player, played with keys
 3. `stage.warmUp()` leaves one small shadow shader that compiles at the start of the race
 
 ## Blocked
@@ -22,11 +21,14 @@ Iteration: 18 · Status: baseline playable, independent review approved · Last 
 - Balance (iteration 4): electric has 10% less kV and current and 20% less capacity, nitro 20% more torque, less lag,
   a 15% stronger brake and burns 22% less. Nitro is quicker on Foxhole and Lanternfield and over long distances,
   electric in the garden and on the salt pan; the hall is even. All gaps stay under 7%.
+- Balance (iteration 19, tuning of all six cars): nitro has 5% more torque, 0.052 s lag, a lighter crank and an 8% lighter unit.
+  Two-minute races hang on the launch and the first lap; amps, kV, clutch and gearing hardly move them. Nitro against
+  electric over a lap / short / long race: Foxhole -0.4/-0.3/-3.6%, hall -0.6/+0.5/-0.1%, garden +3.6/+3.9/+4.7%,
+  salt pan +0.4/+0.8/+0.3%, Lanternfield -0.8/0.0/-4.3% (minus: nitro quicker). Sprints on Foxhole remain close.
 - Default assists stop wheelspin properly (a full-throttle Skitter used to spin by itself). Off is still the raw car.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-9. Balance: tried less nitro lag and more torque for a wider margin, neither helped, kept the tuning.
 10. Trees with small leaves, lit round with a sunny and a shaded side; faces, sunglasses and beards for the people.
 11. Marshals react, run to a car that needs help, kneel to set it down and jog back to their post.
 12. Safari's engine checked: 60 fps at 1080p with six cars, smoke tests pass there (`npm run e2e:webkit`). Leaves instead of
@@ -44,6 +46,10 @@ Iteration: 18 · Status: baseline playable, independent review approved · Last 
     clock instead of standing still.
 18. Heat shimmer over the ground at noon: strongest on the gravel pit, faint on clay and lawn, none in the hall. Only distant
     things waver, the car in front stays still. 60 fps at 1600x900.
+19. Played as a beginner on keys, with a bot in `championship/beginner.test.ts` (ten 150 s runs) and real key events in the
+    browser. Holding the throttle over a jump looped the car: about 120 s on the roof in ten 90 s runs, now under 1 s. A marshal could
+    set a car down exactly on the gate it missed, which then never counted, for ever: it now gets a 0.8 m run-up.
+    The bot shuffled along the pipe for 40 s because it never reversed; the bot was fixed, not the limits.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
