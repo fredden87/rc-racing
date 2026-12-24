@@ -1,13 +1,12 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 15 · Status: baseline playable, independent review approved · Last push: iteration 14
+Iteration: 16 · Status: baseline playable, independent review approved · Last push: iteration 14
 
 ## Backlog (in priority order)
 1. Balance margin in 2-minute races is thin: nitro wins only Foxhole, by 0.3%. Less lag (0.052 s) and 7% more torque were
    tried in iteration 9 and did not widen it, so the tuning stays: electric for sprints, nitro for distance and speed
-2. Critical play of all six cars in both power types: garage, race, LOD switch, dirt, lettering
-3. Running marshals are not part of the replay
-4. Heat shimmer over hot asphalt
+2. Running marshals are not part of the replay
+3. Heat shimmer over hot asphalt
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -27,9 +26,6 @@ Iteration: 15 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-6. Twelve review findings fixed: saves shared between tabs, early starts, gates beside the track, races nobody finishes,
-   DNF order, imports in mid-race, key ramps per physics step, key swaps, replay on phones, engine start on the grid,
-   adjustable drag brake, leaking effect passes.
 7. Review approved (Opus, round 2). Soak in Chrome: a race on every track and a whole cup, no errors, steady memory.
    Marshals put a car back where it left, penalty note readable on phones, replay buttons have sound.
 8. AI: doubles are cleared squarely or crawled through, hard drivers take rollers 10% slower. Marshal calls in the
@@ -47,6 +43,8 @@ Iteration: 15 · Status: baseline playable, independent review approved · Last 
     were all zeros; now the round so far is shown, leg by leg, with the best two counted.
 15. Health: hidden things are drawn once while a session loads, so 3 of 4 shaders no longer compile in mid-race. Dead code
     removed and slice APIs cut to what other slices use. 60.0 fps at 1080p with six cars at night, main thread about 80% idle.
+16. All six cars judged close up in both powers after one lap and after a full race. Dirt now shows from the first laps and is
+    thick by the end. In small windows and on phones the gear no longer covers the speed unit and the energy line fits.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
