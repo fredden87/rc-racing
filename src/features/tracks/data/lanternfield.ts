@@ -65,5 +65,6 @@ export const lanternfield: TrackDef = {
   stand: { x: -1, z: -9, height: 2.3 },
   times: ['night', 'dusk'],
   laps: { short: 5, normal: 9, long: 20 },
+  draw: 0.95,
   seed: 71,
 };

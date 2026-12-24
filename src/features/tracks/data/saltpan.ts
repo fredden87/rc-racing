@@ -60,5 +60,6 @@ export const saltpan: TrackDef = {
   stand: { x: -0.6, z: -9, height: 2.3 },
   times: ['noon', 'morning', 'dusk'],
   laps: { short: 5, normal: 9, long: 20 },
+  draw: 0.64,
   seed: 53,
 };

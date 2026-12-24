@@ -25,7 +25,7 @@ export const nitro = (v: Partial<NitroSpec> & Pick<NitroSpec, 'name' | 'ratios'>
   clutchRpm: 12500,
   shiftRpm: 28500,
   tankMass: 0.11,
-  burn: 0.0066,
+  burn: 0.0076,
   heat: 0.045,
   cooling: 0.016,
   ...v,

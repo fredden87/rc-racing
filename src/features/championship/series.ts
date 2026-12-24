@@ -35,13 +35,13 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
   {
     id: 'lantern-endurance',
     name: 'Lantern Endurance',
-    blurb: 'Long mains into the night. No tank or pack lasts: the stop is part of the race.',
+    blurb: 'Long mains into the night. Few tanks or packs last: plan your stop.',
     difficulty: 'hard',
     scoring: 'points',
     rounds: [
-      { trackId: 'saltpan', time: 'dusk', qualifying: minutes(1.5), limit: minutes(6) },
-      { trackId: 'foxhole', time: 'dusk', qualifying: minutes(1.5), limit: minutes(7) },
-      { trackId: 'lanternfield', time: 'night', qualifying: minutes(1.5), limit: minutes(8) },
+      { trackId: 'saltpan', time: 'dusk', qualifying: minutes(1.5), limit: minutes(10) },
+      { trackId: 'foxhole', time: 'dusk', qualifying: minutes(1.5), limit: minutes(9) },
+      { trackId: 'lanternfield', time: 'night', qualifying: minutes(1.5), limit: minutes(9) },
     ],
     prizes: [3200, 1900, 1000],
   },
