@@ -24,6 +24,8 @@ const STAGGER = 1.5;
 const SOLO_COUNTDOWN = { electric: 0.6, nitro: 1.6 };
 /** A gate crossed off the track still counts when the car is back on it within this many metres. */
 const REJOIN = 4;
+/** A marshal never sets a car down closer than this in front of the next gate. */
+const RUN_UP = 0.8;
 const JUMP_START_PENALTY = 10;
 
 /** The driver behind the player's car: reads the devices and writes the car's input each step. */
@@ -179,6 +181,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   /** Sets the car down on the line where it last had valid progress, clear of other cars. */
   const putBack = (r: Racer): void => {
     let s = wrap(track.startS + r.progress, length);
+    // The next gate has to be rolled over: a car set down on its line would never get past it.
+    const gate = checkpoints[r.gate] ?? 0;
+    if (signed(gate - s) < RUN_UP) s = wrap(gate - RUN_UP, length);
     // Jumps need a run-up, so go back to before the take-off.
     for (const j of track.jumps) {
       const past = signed(s - j.takeoff);

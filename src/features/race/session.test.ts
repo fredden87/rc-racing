@@ -192,6 +192,41 @@ describe('race session', () => {
     ]);
   });
 
+  it('sets a car down with a run-up to the gate it missed, never on its line', () => {
+    const { track } = started().s;
+    const length = track.center.length;
+    const spacing = length / track.checkpoints.length;
+    // A jump behind the gate would move the spot back anyway, so take the gates on plain ground.
+    const plain = track.checkpoints.flatMap((gate, i) =>
+      i > 0 && track.jumps.every((j) => wrap(gate - j.takeoff + 4, length) > wrap(j.landing - j.takeoff, length) + 8) ? [i] : [],
+    );
+    expect(plain.length).toBeGreaterThan(3);
+    let trapped = 0;
+    for (const index of plain) {
+      const { s, bus } = started();
+      const me = s.player;
+      if (!me) throw new Error('no player');
+      const travelled = (): number => wrap(me.s - track.startS + 5, length) - 5 - index * spacing;
+      // Wide past that gate for good, then backwards on the track until just past its line.
+      carry(s, bus, 6.5 - travelled(), 8, (at) => {
+        const past = wrap(at - track.startS, length) - index * spacing + 1.4;
+        return past > 0 && past < 9 ? -track.pit.side * 3 : 0;
+      });
+      carry(s, bus, 0.15 - travelled(), 1);
+      // On the line to the millimetre: the furthest a car gets without passing the gate.
+      if (Math.abs(me.progress - index * spacing) > 1e-6) continue;
+      trapped++;
+      s.requestReset(me.index);
+      run(s, 5, () => me.resetting === 0);
+      expect(travelled()).toBeLessThan(-0.5);
+      const before = me.progress;
+      carry(s, bus, 4, 5);
+      expect(me.missedGate).toBe(false);
+      expect(me.progress).toBeGreaterThan(before + 3);
+    }
+    expect(trapped).toBeGreaterThan(1);
+  });
+
   it('counts a gate passed beside the track only once the car has rejoined', () => {
     const wide = (back: boolean): Session => {
       const { s, bus } = started();
