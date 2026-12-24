@@ -42,6 +42,8 @@ export interface Stage {
   setMotionBlur(on: boolean): void;
   /** Call on a camera cut, so motion blur does not smear across it. */
   cut(): void;
+  /** Draws hidden things once in the next frame, so that none of them compiles a shader in the middle of a race. */
+  warmUp(): void;
   render(dt: number): void;
 }
 
@@ -57,6 +59,33 @@ class ChainPass extends EffectPass {
     this.dispose();
   }
 }
+
+/** Shows everything, in view or not, except parts with lamps: those would change every shader. Returns the way back. */
+const revealAll = (scene: THREE.Scene): (() => void) => {
+  const hidden: THREE.Object3D[] = [];
+  const culled: THREE.Object3D[] = [];
+  const visit = (o: THREE.Object3D): void => {
+    if (!o.visible) {
+      let lamp = false;
+      o.traverse((part) => {
+        lamp ||= part instanceof THREE.Light;
+      });
+      if (lamp) return;
+      hidden.push(o);
+      o.visible = true;
+    }
+    if (o.frustumCulled) {
+      culled.push(o);
+      o.frustumCulled = false;
+    }
+    o.children.forEach(visit);
+  };
+  visit(scene);
+  return () => {
+    for (const o of hidden) o.visible = false;
+    for (const o of culled) o.frustumCulled = true;
+  };
+};
 
 export const createStage = (canvas: HTMLCanvasElement): Stage => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
@@ -100,6 +129,7 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
   let quality: Quality = 'medium';
   let wantsDof = false;
   let wantsBlur = false;
+  let cold = false;
   const handlers = new Set<(q: Quality) => void>();
   const focusPoint = new THREE.Vector3();
 
@@ -197,13 +227,19 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
       rebuild();
     },
     cut: () => blur.cut(),
+    warmUp: () => {
+      cold = true;
+    },
     render: (dt) => {
+      const restore = cold ? revealAll(scene) : null;
+      cold = false;
       renderer.info.reset();
       camera.updateMatrixWorld();
       const focusDistance = camera.position.distanceTo(focusPoint);
       dof.cocMaterial.focusDistance = focusDistance;
       blur.track(dt, focusDistance);
       composer.render(dt);
+      restore?.();
     },
   };
 };

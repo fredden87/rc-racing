@@ -53,6 +53,7 @@ export const registerRace = (ctx: SliceContext): void => {
       .map((f) => f.create(next, stage))
       .filter((l) => l !== null);
     stage.cut();
+    stage.warmUp();
     ctx.bus.emit(SessionStarted, { session: next });
     return next;
   };
