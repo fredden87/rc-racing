@@ -15,6 +15,6 @@ export type {
   VenueStyle,
 } from './types';
 export { TRACKS, trackById } from './catalog';
-export { buildTrack } from './build';
+export { buildTrack, EDGE_GAP } from './build';
 export type { TrackView } from './view/track-view';
 export { createTrackView } from './view/track-view';
