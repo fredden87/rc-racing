@@ -4,7 +4,7 @@ import type { Session } from '@/features/race';
 import { CarContact, CarModelsService, CarReset, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
 import type { Vehicle } from '@/features/vehicle-dynamics';
 import type { SliceContext } from '@/shared';
-import { clamp, copy3, copyQuat, FIXED_DT, UiSound } from '@/shared';
+import { clamp, copy3, copyQuat, el, FIXED_DT, UiSound } from '@/shared';
 import type { Stage } from '@/shared/render';
 import { findMoments } from '../moments';
 import type { PlaybackCar } from '../playback';
@@ -39,6 +39,12 @@ interface Controller extends ReplayDeck {
   enter(): void;
   leave(): void;
 }
+
+const download = (blob: Blob, name: string): void => {
+  const url = URL.createObjectURL(blob);
+  el('a', { attrs: { href: url, download: name } }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+};
 
 const NO_CARS: readonly Vehicle[] = [];
 
@@ -146,14 +152,15 @@ export const registerReplay = (ctx: SliceContext): void => {
       const shot: Shot = cut.shots[index] ?? { start: 0, end: duration(), car: winner(), kind: 'stand', anchor: 0 };
       const kind = choice === 'auto' ? shot.kind : choice;
       // With a chosen camera the car stays put too, only the automatic edit switches between cars.
-      const car = choice === 'auto' ? shot.car : (session.player?.index ?? winner());
+      const car = choice === 'auto' ? shot.car : choice === 'free' ? followed : (session.player?.index ?? winner());
       const cars = ctx.services.get(CarModelsService);
       const pose = cars.poses[car];
       const vehicle = vehicles[car];
       if (!pose || !vehicle) return;
       const stale = choice === 'auto' ? index !== shown : shown === -1;
       if (stale || car !== followed || (director.lost() && time - cutAt > MIN_HOLD)) {
-        const when = choice === 'auto' && stale ? shot.anchor : time + 0.9;
+        // The free camera takes over from the one before, so it has to know where the car is now.
+        const when = choice === 'free' ? time : choice === 'auto' && stale ? shot.anchor : time + 0.9;
         recorder.sample(Math.min(duration(), when), car, anchor);
         director.cut(kind, anchor, index + car);
         cutAt = time;
@@ -261,6 +268,20 @@ export const registerReplay = (ctx: SliceContext): void => {
       nextCamera: () => {
         choice = CHOICES[(CHOICES.indexOf(choice) + 1) % CHOICES.length] ?? 'auto';
         shown = -1;
+      },
+      look: (turn, tilt, zoom) => {
+        if (choice !== 'free') {
+          choice = 'free';
+          shown = -1;
+        }
+        director.look(turn, tilt, zoom);
+      },
+      save: () => {
+        // The canvas forgets its picture once the browser has shown it: draw it again and read it in the same breath.
+        stage.render(0);
+        stage.renderer.domElement.toBlob((blob) => {
+          if (blob) download(blob, `tenths-${session.config.trackId}-${time.toFixed(1)}s.png`);
+        }, 'image/png');
       },
       record: () => {
         if (active) return;

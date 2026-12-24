@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 70 · Status: baseline playable, independent review approved · Last push: iteration 68
+Iteration: 71 · Status: baseline playable, independent review approved · Last push: iteration 71
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,9 +41,6 @@ Iteration: 70 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-61. A fuel stop always filled the tank to the brim, also with two laps to go. A fresh pull on the throttle ends it early now, the HUD tells how
-    many laps the fuel is good for, and the AI drivers take what they need plus a margin. In nine-minute hard races nitro and electric
-    finished 1 to 5 s apart on three tracks: a late 2 s splash against a 6.4 s pack swap. The balance over a lap and a race is unchanged.
 62. In a long race the running order hid who was in the pits and who had yet to stop. It says "Pit" instead of the gap and counts the stops, so a
     lead can be read for what it is worth. The setup screen tells that the light goes in a race at dusk.
 63. In a class race a rival could be painted exactly like the player, and nobody could be told apart. Each of the five regulars has colours of
@@ -64,6 +61,8 @@ Iteration: 70 · Status: baseline playable, independent review approved · Last 
     of everybody, all of the player's laps with stops and marshals noted, and the lap that cost the most.
 70. Health: 60 fps from the chase camera and the drivers' stand, longest frame 16.8 ms, no errors in the soak, no dead code. Memory per frame
     is what it was; the note about it named only part of the total.
+71. The replay could only be watched. Dragging the picture takes the camera in hand now, wheel or two fingers go in and out, also while
+    paused, and the picture can be saved without the bars. With a gamepad there is no free camera yet.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

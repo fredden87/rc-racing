@@ -34,3 +34,46 @@ describe("drivers' stand camera", () => {
     }
   });
 });
+
+describe('free camera', () => {
+  const def = TRACKS[0];
+  if (!def) throw new Error('no track');
+  const track = buildTrack(def);
+  const setUp = () => {
+    const lens = new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 400);
+    const shot = createReplayCamera(track, lens);
+    track.center.at(10, point);
+    const car = { position: vec3(point.x, point.y, point.z), rotation: quat() } as Parameters<typeof shot.cut>[1];
+    const show = (): number => {
+      shot.frame(0, car.position, vec3(), 0);
+      return lens.position.distanceTo(car.position);
+    };
+    return { lens, shot, car, show };
+  };
+
+  it('takes over on the side of the car the last camera was on, within arm’s reach', () => {
+    const { lens, shot, car, show } = setUp();
+    shot.cut('stand', car, 0);
+    show();
+    const from = lens.position.clone().sub(car.position).setY(0).normalize();
+    shot.cut('free', car, 0);
+    expect(show()).toBeLessThan(2.4);
+    expect(lens.position.clone().sub(car.position).setY(0).normalize().dot(from)).toBeGreaterThan(0.99);
+  });
+
+  it('stays out of the ground and the car however far it is turned, and where it was after a jump in time', () => {
+    const { lens, shot, car, show } = setUp();
+    shot.cut('free', car, 0);
+    for (const [tilt, zoom] of [[-9, 0.001], [9, 0.001], [-9, 1000], [9, 1000]] as const) {
+      shot.look(1, tilt, zoom);
+      const away = show();
+      expect(away).toBeGreaterThan(0.4);
+      expect(away).toBeLessThan(7.5);
+      expect(lens.position.y).toBeGreaterThan(track.ground.heightAt(lens.position.x, lens.position.z) + 0.05);
+    }
+    const before = lens.position.clone();
+    shot.cut('free', car, 0);
+    show();
+    expect(lens.position.distanceTo(before)).toBeLessThan(1e-6);
+  });
+});

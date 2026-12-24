@@ -21,7 +21,7 @@ export const ReplayService = defineService<Replay>('replay');
 /** A recorded hit, played again as the playback passes it. */
 export const ReplayContact = defineEvent<{ index: number; kind: ContactKind; speed: number; point: Readonly<Vec3> }>('replay.contact');
 
-export type CameraChoice = 'auto' | 'stand' | 'trackside' | 'post' | 'flyby' | 'orbit';
+export type CameraChoice = 'auto' | 'stand' | 'trackside' | 'post' | 'flyby' | 'orbit' | 'free';
 
 /** What the replay screen reads and controls. */
 export interface ReplayDeck {
@@ -39,4 +39,8 @@ export interface ReplayDeck {
   seek(time: number): void;
   cycleSpeed(): void;
   nextCamera(): void;
+  /** Takes the camera in hand and turns it round the car, radians. `zoom` scales the distance. */
+  look(turn: number, tilt: number, zoom: number): void;
+  /** Downloads the picture as it is now, without the bars. */
+  save(): void;
 }

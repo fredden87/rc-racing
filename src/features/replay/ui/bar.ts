@@ -1,4 +1,4 @@
-import { addStyles, el, formatTime } from '@/shared';
+import { addStyles, clamp, el, formatTime } from '@/shared';
 import type { CameraChoice, ReplayDeck } from '../types';
 
 const SEEK = 5;
@@ -9,15 +9,23 @@ const NAMES: Readonly<Record<CameraChoice, string>> = {
   post: 'Marshal post',
   flyby: 'Jump',
   orbit: 'Orbit',
+  free: 'Free',
 };
 
+/** Radians per pixel dragged, and how much a wheel click moves in or out. */
+const TURN = 0.006;
+const WHEEL = 0.0012;
+
 const CSS = `
+.replay-view { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+.replay-view:active { cursor: grabbing; }
+.replay-hint { color: var(--muted); }
 .replay-letter { position: absolute; left: 0; right: 0; background: #07090a; }
 .replay-top { top: 0; height: max(7vh, 44px); display: flex; align-items: center; gap: 18px; padding: 0 24px; text-transform: uppercase; letter-spacing: 0.12em; }
 .replay-tag { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .replay-tag::before { content: ''; width: 10px; height: 10px; background: var(--signal); }
 .replay-driver { font-weight: 600; }
-.replay-cam { margin-left: auto; color: var(--muted); }
+.replay-cam { margin-left: auto; }
 .replay-slow { color: var(--signal); visibility: hidden; }
 .replay-slow.on { visibility: visible; }
 .replay-bottom { bottom: 0; min-height: max(9vh, 68px); display: flex; align-items: center; justify-content: center; padding: 8px 24px; }
@@ -35,6 +43,7 @@ const CSS = `
   .replay-bar { flex-wrap: wrap; justify-content: space-between; }
   .replay-scrub { flex: 1 1 100%; order: -1; }
   .replay-camera { min-width: 0; }
+  .replay-hint { display: none; }
 }
 `;
 
@@ -77,9 +86,53 @@ export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () =>
   };
   window.addEventListener('pointerup', release);
 
+  const save = button('replay-save', 'Save picture', () => {
+    deck.save();
+    save.textContent = 'Saved';
+    clearTimeout(saved);
+    saved = setTimeout(() => (save.textContent = 'Save picture'), 1500);
+  });
+  let saved: ReturnType<typeof setTimeout> | undefined;
+  const hint = el('span', { class: 'replay-hint', text: 'Drag to look round' });
+
+  // The picture itself: drag to turn the camera, wheel or two fingers to go in and out.
+  const view = el('div', { class: 'replay-view' });
+  const fingers = new Map<number, { x: number; y: number }>();
+  const span = (): number => {
+    const [a, b] = [...fingers.values()];
+    return a && b ? Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) : 0;
+  };
+  view.addEventListener('pointerdown', (e) => {
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    view.setPointerCapture(e.pointerId);
+  });
+  view.addEventListener('pointermove', (e) => {
+    const was = fingers.get(e.pointerId);
+    if (!was) return;
+    const before = span();
+    const dx = e.clientX - was.x;
+    const dy = e.clientY - was.y;
+    was.x = e.clientX;
+    was.y = e.clientY;
+    if (before > 0) deck.look(0, 0, before / span());
+    else if (dx !== 0 || dy !== 0) deck.look(-dx * TURN, dy * TURN, 1);
+  });
+  const lift = (e: PointerEvent): void => void fingers.delete(e.pointerId);
+  view.addEventListener('pointerup', lift);
+  view.addEventListener('pointercancel', lift);
+  view.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      deck.look(0, 0, Math.exp(clamp(e.deltaY, -200, 200) * WHEEL));
+    },
+    { passive: false },
+  );
+
   root.append(
-    el('div', { class: 'replay-letter replay-top' }, el('span', { class: 'replay-tag', text: 'Replay' }), driver, slow, cam),
-    el('div', { class: 'replay-letter replay-bottom' }, el('div', { class: 'replay-bar' }, play, now, scrub, total, speed, camera, back)),
+    view,
+    el('div', { class: 'replay-letter replay-top' }, el('span', { class: 'replay-tag', text: 'Replay' }), driver, slow, cam, hint),
+    el('div', { class: 'replay-letter replay-bottom' }, el('div', { class: 'replay-bar' }, play, now, scrub, total, speed, camera, save, back)),
   );
 
   const set = (node: HTMLElement, text: string): void => {
@@ -92,6 +145,7 @@ export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () =>
     set(speed, `${deck.speed}x`);
     set(camera, `Camera: ${NAMES[deck.camera]}`);
     set(now, clock(deck.time));
+    hint.hidden = deck.camera === 'free';
     slow.classList.toggle('on', deck.slow && deck.playing);
     if (!dragging) scrub.value = String(deck.time);
   };
@@ -114,6 +168,7 @@ export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () =>
   return {
     refresh,
     dispose: () => {
+      clearTimeout(saved);
       window.removeEventListener('keydown', keys, true);
       window.removeEventListener('pointerup', release);
     },
