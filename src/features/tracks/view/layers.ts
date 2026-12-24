@@ -164,18 +164,25 @@ const sand: Paint = (n, out) => {
   out.rough = 0.94;
 };
 
+/** How far up a rounded stone of radius `r` a texel is, 0 at its rim and outside. */
+const pebble = (distance: number, r: number): number => clamp01(1 - (distance / r) ** 2);
+
 const gravel: Paint = (n, out) => {
-  // Rolled gravel: sandy fines with stones pressed into them, not a cobbled street.
-  const gap = n.stone > 0.42 ? smoothstep(0.04, 0.2, n.edge) : 0;
-  const dome = gap * clamp01(1 - n.near * 0.9);
-  const warm = n.stone;
-  const k = (0.55 + 0.45 * gap) * (0.7 + ((n.stone * 7.3) % 1) * 0.65 + n.grain * 0.14);
-  tone(out, lerp(0.2, 0.3, warm), lerp(0.19, 0.235, warm), lerp(0.175, 0.16, warm), k);
-  if (n.stone > 0.88) tone(out, 0.42, 0.39, 0.33, k);
-  // Sandy fines between the stones.
-  if (gap < 0.5) tone(out, 0.33, 0.25, 0.14, 0.8 + n.grain * 0.3);
-  out.h = dome * 4.5 + n.fine * 0.6 + n.smallNear * 0.8;
-  out.rough = 0.9;
+  // Sandy fines rolled flat, grit all over and here and there a stone the size of a wheel nut or larger.
+  const uneven = n.fine * 0.1 + n.grain * 0.05;
+  const small = n.smallStone > 0.35 ? pebble(n.smallNear + uneven, 0.2 + n.smallStone * 0.24) : 0;
+  const large = n.stone > 0.86 ? pebble(n.near + uneven, 0.16 + (n.stone - 0.86) * 1.3) : 0;
+  const up = Math.max(small, large);
+  tone(out, 0.3, 0.232, 0.142, 1 + n.broad * 0.22 + n.medium * 0.22 + n.grain * 0.2);
+  if (up > 0) {
+    const v = large > 0 ? n.stone : n.smallStone;
+    // Stones differ in shade and in how warm they are, and darken where they sink into the fines.
+    const shade = (0.62 + ((v * 17.3) % 1) * 0.62 + n.grain * 0.1) * (0.62 + 0.38 * smoothstep(0, 0.35, up));
+    const warm = (v * 41.7) % 1;
+    tone(out, lerp(0.25, 0.34, warm), lerp(0.235, 0.265, warm), lerp(0.205, 0.175, warm), shade);
+  }
+  out.h = n.broad * 2 + n.medium * 1.2 + n.grain * 0.6 + small * 2.2 + large * 4;
+  out.rough = 0.93 - up * 0.08;
 };
 
 const wood: Paint = (n, out) => {
