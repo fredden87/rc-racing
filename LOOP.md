@@ -1,11 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 49 · Status: baseline playable, independent review approved · Last push: iteration 47
+Iteration: 50 · Status: baseline playable, independent review approved · Last push: iteration 50
 
 ## Backlog (in priority order)
-1. Health iteration (50): perf, soak, dead code, documentation
-2. Watch full replays with the new camera placement on every track; poles and spectators can still stand in the way
-3. Play whole races as a newcomer, not only pictures: what confuses or bores between start and result sheet?
+1. Watch full replays with the new camera placement on every track; poles and spectators can still stand in the way
+2. Play whole races as a newcomer, not only pictures: what confuses or bores between start and result sheet?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -41,9 +40,6 @@ Iteration: 49 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-40. Health: 60 fps, no dead code. Shaders were worked out again several times in every frame, because plain and instanced meshes shared
-    materials and three's depth material. Each kind has its own now: garbage per frame on Lanternfield down from about 250 to 209 kB,
-    shadows as before. Times of day are listed in the order of the day.
 41. Raced the easy field with the clumsy keyboard driver of the beginner test: last in 40 of 40 races, mostly 25 to 60% behind, as all five
     newcomers lapped within 4% of each other. Now they are spread out: the best as quick as before, the weakest a third slower round
     a lap. The clumsy driver is still last (it never learns), but near the next car on clay and asphalt; whoever improves gains places. Form still decides who is who, so a club cup is no procession either.
@@ -66,6 +62,8 @@ Iteration: 49 · Status: baseline playable, independent review approved · Last 
     while it loads now and get a new lap to drive instead: every frame around the line is 17 ms.
 49. Looked at races on all five tracks. The gravel of the Saltpan Pit was paved with polygons as wide as a tyre; it is sandy fines with rounded
     grit and a few stones now, and the tyre marks show on it. Looks only, grip and bumps are untouched.
+50. Health: 60 fps, longest frame 16.8 ms, 10% busy, 185 to 192 kB of garbage per frame, no errors in a soak of all tracks and a cup.
+    Eight sessions in a row of three kinds leave the heap at 27 to 35 MB after a collection. A noise field nobody read any more is gone.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

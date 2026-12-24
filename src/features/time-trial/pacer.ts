@@ -26,7 +26,7 @@ export interface Pacer {
 }
 
 /** The same lap driven a little slower or quicker, so that it takes exactly `time`. */
-export const retimed = (ghost: Ghost, time: number): Ghost => {
+const retimed = (ghost: Ghost, time: number): Ghost => {
   const k = ghost.time / time;
   return { time, pose: (t, out) => ghost.pose(t * k, out), timeAt: (metres) => ghost.timeAt(metres) / k };
 };
