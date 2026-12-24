@@ -1,6 +1,8 @@
 import { clamp01, createRng } from '@/shared';
 import type { CarSpec } from '@/features/cars';
 import { CARS, carById, defaultSetup } from '@/features/cars';
+import type { Tire, TireId } from '@/features/surfaces';
+import { TIRES } from '@/features/surfaces';
 import type { TrackDef } from '@/features/tracks';
 import type { EntryConfig, ResultRow } from './types';
 
@@ -69,7 +71,7 @@ export const createField = (
       driver: 'ai',
       carId: spec.id,
       power: (i + seed) % 2 === 0 ? 'electric' : 'nitro',
-      setup: { ...defaultSetup(spec), tire: bestTire(spec, track) },
+      setup: { ...defaultSetup(spec), tire: bestTire(track) },
       look: { livery: rng.pick(spec.liveries).id, custom: null, number: d.number },
       skill: form[who] ?? d.skill,
     };
@@ -77,11 +79,10 @@ export const createField = (
   return player ? [...field, player] : field;
 };
 
-/** The compound an experienced driver would mount here. */
-export const bestTire = (spec: CarSpec, track: TrackDef): CarSpec['defaultTire'] => {
-  if (track.surface === 'asphalt') return 'slick';
-  if (track.surface === 'clay' || track.surface === 'carpet') return spec.style === 'touring' ? 'slick' : 'pin';
-  return 'block';
+/** The compound an experienced driver would mount here: the most grip over the whole lap, whatever the car. */
+export const bestTire = (track: TrackDef): TireId => {
+  const gripOf = (tire: Tire): number => track.nodes.reduce((sum, n) => sum + tire.grip[n.surface ?? track.surface], 0);
+  return TIRES.reduce((a, b) => (gripOf(b) > gripOf(a) ? b : a)).id;
 };
 
 /** The grid a qualifying result earns: fastest first. */

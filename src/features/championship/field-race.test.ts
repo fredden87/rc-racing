@@ -30,7 +30,7 @@ const entry = (track: Track, carId: string, power: PowerType, i = 0): EntryConfi
     driver: 'ai',
     carId,
     power,
-    setup: { ...defaultSetup(spec), tire: bestTire(spec, track.def) },
+    setup: { ...defaultSetup(spec), tire: bestTire(track.def) },
     look: { livery: spec.liveries[0]?.id ?? '', custom: null, number: i },
     skill: 0.3 + i * 0.12,
   };

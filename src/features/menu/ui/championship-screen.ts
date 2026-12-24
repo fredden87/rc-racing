@@ -3,11 +3,19 @@ import { carById } from '@/features/cars';
 import type { ChampionshipDef, ChampionshipState } from '@/features/championship';
 import { ChampionshipService } from '@/features/championship';
 import type { RaceLimit } from '@/features/race';
-import { TRACKS } from '@/features/tracks';
+import { bestTire } from '@/features/race';
+import { TIRES } from '@/features/surfaces';
+import { trackById, TRACKS } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 
 const trackName = (id: string): string => TRACKS.find((t) => t.id === id)?.name ?? id;
+
+/** The compound that is quickest at a round, so that the set can be bought in time. */
+const tireFor = (trackId: string): string => {
+  const best = bestTire(trackById(trackId));
+  return `${TIRES.find((t) => t.id === best)?.name ?? best} tyres`;
+};
 
 const limitText = (limit: RaceLimit): string => {
   if (limit.kind === 'laps') return `${limit.laps} laps`;
@@ -141,7 +149,7 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
           'li',
           { class: i < state.round ? 'is-done' : i === state.round ? 'is-next' : '' },
           el('b', { text: trackName(r.trackId) }),
-          el('span', { text: `heat ${limitText(r.qualifying)}, main ${limitText(r.limit)}, ${r.time}` }),
+          el('span', { text: `heat ${limitText(r.qualifying)}, main ${limitText(r.limit)}, ${r.time}. ${tireFor(r.trackId)}` }),
         ),
       ),
     );

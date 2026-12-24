@@ -10,7 +10,7 @@ describe.each(TRACKS.map((t) => [t.id, t] as const))('a launch on %s', (_id, def
   const track = buildTrack(def);
   it.each(CARS.flatMap((c) => (['electric', 'nitro'] as const).map((power) => [c.id, power, c] as const)))('goes straight in the %s %s', (_car, power, spec) => {
     for (const slot of track.grid) {
-      const car = buildCar(spec, power, { ...defaultSetup(spec), tire: bestTire(spec, def) }, track.ground, track.barriers);
+      const car = buildCar(spec, power, { ...defaultSetup(spec), tire: bestTire(def) }, track.ground, track.barriers);
       car.assists.steering = 0.5;
       car.assists.stability = 0.5;
       car.powertrain.startWarm();
