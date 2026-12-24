@@ -3,7 +3,7 @@ import { registerRace } from './view/system';
 
 export * from './types';
 export { createSession } from './session';
-export { bestTire, createField, DRIVERS, gridFromResults, localAt } from './field';
+export { bestChassis, bestTire, createField, DRIVERS, gridFromResults, localAt } from './field';
 export type { PlayerControl } from './session';
 export type { LayerFrame, RaceControl, SessionLayer, SessionLayerFactory } from './view/control';
 export { PauseChanged, RaceControlService, SessionLayers, SessionStarted } from './view/control';

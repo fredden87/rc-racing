@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TrackDef } from '@/features/tracks';
 import { TRACKS } from '@/features/tracks';
-import { bestTire, createField, DRIVERS, localAt } from './index';
+import { bestChassis, bestTire, createField, DRIVERS, localAt } from './index';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => 1000 + i * 97);
 const best = (track: TrackDef, seed: number): string => createField(track, null, 5, seed).reduce((a, b) => (b.skill > a.skill ? b : a)).name;
@@ -35,5 +35,10 @@ describe('the tyre for a track', () => {
   it('is another one on clay, in the loose and on asphalt, so that every set is worth its price', () => {
     const picks = Object.fromEntries(TRACKS.map((t) => [t.id, bestTire(t)]));
     expect(picks).toMatchObject({ foxhole: 'pin', boxwood: 'pin', backyard: 'block', saltpan: 'block', lanternfield: 'slick' });
+  });
+
+  it('comes with a chassis: stiff and low on carpet, soft and high in the pit, the kit on clay', () => {
+    const picks = Object.fromEntries(TRACKS.map((t) => [t.id, bestChassis(t)]));
+    expect(picks).toMatchObject({ foxhole: 'Kit springs and height', boxwood: 'Stiff and low', saltpan: 'Soft and high' });
   });
 });
