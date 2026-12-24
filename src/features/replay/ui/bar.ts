@@ -1,0 +1,113 @@
+import { addStyles, el, formatTime } from '@/shared';
+import type { CameraChoice, ReplayDeck } from '../types';
+
+const SEEK = 5;
+const NAMES: Readonly<Record<CameraChoice, string>> = {
+  auto: 'Auto',
+  stand: "Drivers' stand",
+  trackside: 'Trackside',
+  post: 'Marshal post',
+  flyby: 'Jump',
+  orbit: 'Orbit',
+};
+
+const CSS = `
+.replay-letter { position: absolute; left: 0; right: 0; background: #07090a; }
+.replay-top { top: 0; height: max(7vh, 44px); display: flex; align-items: center; gap: 18px; padding: 0 24px; text-transform: uppercase; letter-spacing: 0.12em; }
+.replay-tag { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.replay-tag::before { content: ''; width: 10px; height: 10px; background: var(--signal); }
+.replay-driver { font-weight: 600; }
+.replay-cam { margin-left: auto; color: var(--muted); }
+.replay-slow { color: var(--signal); visibility: hidden; }
+.replay-slow.on { visibility: visible; }
+.replay-bottom { bottom: 0; min-height: max(9vh, 68px); display: flex; align-items: center; justify-content: center; padding: 8px 24px; }
+.replay-bar { display: flex; align-items: center; gap: 10px; width: min(980px, 100%); padding: 8px 12px; background: var(--ink-2); border-top: 2px solid var(--signal); }
+.replay-bar button { font: inherit; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; color: var(--paper); background: transparent; border: 1px solid var(--line); border-radius: 2px; padding: 6px 12px; cursor: pointer; }
+.replay-bar button:hover, .replay-bar button:focus-visible { border-color: var(--signal); outline: none; }
+.replay-play { min-width: 82px; }
+.replay-speed { min-width: 62px; }
+.replay-camera { min-width: 176px; }
+.replay-clock { font-variant-numeric: tabular-nums; min-width: 58px; text-align: center; }
+.replay-scrub { flex: 1; min-width: 80px; accent-color: var(--signal); cursor: pointer; }
+`;
+
+const clock = (seconds: number): string => formatTime(seconds, 1);
+
+export interface ReplayBar {
+  refresh(): void;
+  dispose(): void;
+}
+
+export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () => void): ReplayBar => {
+  addStyles('replay', CSS);
+  let dragging = false;
+  const driver = el('span', { class: 'replay-driver' });
+  const slow = el('span', { class: 'replay-slow', text: 'Slow motion' });
+  const cam = el('span', { class: 'replay-cam' });
+  // Buttons give up focus after a click, so the space bar keeps meaning play and pause.
+  const button = (cls: string, text: string, press: () => void): HTMLButtonElement => {
+    const b = el('button', { class: cls, text, type: 'button' });
+    b.addEventListener('click', () => {
+      press();
+      b.blur();
+      refresh();
+    });
+    return b;
+  };
+  const play = button('replay-play', 'Pause', () => deck.toggle());
+  const speed = button('replay-speed', '1x', () => deck.cycleSpeed());
+  const camera = button('replay-camera', 'Camera: Auto', () => deck.nextCamera());
+  const back = button('replay-exit', 'Exit', exit);
+  const now = el('span', { class: 'replay-clock' });
+  const total = el('span', { class: 'replay-clock', text: clock(deck.duration) });
+  const scrub = el('input', { class: 'replay-scrub', type: 'range', attrs: { min: '0', max: String(deck.duration), step: '0.05', 'aria-label': 'Replay position' } });
+  scrub.value = '0';
+  scrub.addEventListener('input', () => deck.seek(Number(scrub.value)));
+  scrub.addEventListener('pointerdown', () => (dragging = true));
+  const release = (): void => {
+    dragging = false;
+  };
+  window.addEventListener('pointerup', release);
+
+  root.append(
+    el('div', { class: 'replay-letter replay-top' }, el('span', { class: 'replay-tag', text: 'Replay' }), driver, slow, cam),
+    el('div', { class: 'replay-letter replay-bottom' }, el('div', { class: 'replay-bar' }, play, now, scrub, total, speed, camera, back)),
+  );
+
+  const set = (node: HTMLElement, text: string): void => {
+    if (node.textContent !== text) node.textContent = text;
+  };
+  const refresh = (): void => {
+    set(driver, deck.driver);
+    set(cam, deck.cameraLabel);
+    set(play, deck.playing ? 'Pause' : 'Play');
+    set(speed, `${deck.speed}x`);
+    set(camera, `Camera: ${NAMES[deck.camera]}`);
+    set(now, clock(deck.time));
+    slow.classList.toggle('on', deck.slow && deck.playing);
+    if (!dragging) scrub.value = String(deck.time);
+  };
+
+  const keys = (e: KeyboardEvent): void => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Escape' || e.code === 'KeyP') exit();
+    else if (e.code === 'Space') deck.toggle();
+    else if (e.code === 'KeyC' || e.code === 'KeyN') deck.nextCamera();
+    else if (e.code === 'ArrowLeft') deck.seek(deck.time - SEEK);
+    else if (e.code === 'ArrowRight') deck.seek(deck.time + SEEK);
+    else return;
+    // Capture phase: the driving controls must not see these while the replay is up.
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  window.addEventListener('keydown', keys, true);
+  refresh();
+
+  return {
+    refresh,
+    dispose: () => {
+      window.removeEventListener('keydown', keys, true);
+      window.removeEventListener('pointerup', release);
+    },
+  };
+};
