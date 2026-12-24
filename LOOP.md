@@ -1,9 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 54 · Status: baseline playable, independent review approved · Last push: iteration 53
+Iteration: 55 · Status: baseline playable, independent review approved · Last push: iteration 53
 
 ## Backlog (in priority order)
-1. Compare the default chase camera with what a newcomer needs to see: is the next bend in the picture early enough?
+1. Held upright a phone shows the track a second ahead only half the time (chase camera, 390x844): wider lens or higher eye there
+2. Play the championship as a newcomer: is the first cup winnable, does the money lead somewhere worth driving for?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -39,8 +40,6 @@ Iteration: 54 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-45. Health: 60 fps, longest frame 16.8 ms, 12% busy, no memory growth, no errors in a soak of all tracks and a cup. The slowest test file
-    is split and shares `race.testkit.ts`: the suite takes 27 s instead of 50, with the same 540 tests.
 46. The ghost in a time trial is now the next mark on the lap board (or your best, or none). The AI drives that lap while the track loads,
     out of sight and in about 0.1 s, so nothing is stored; it is stretched by up to 3% to take exactly the time on the board.
 47. The race behind the menu was specks from one fixed spot. It is shown like a broadcast now, with the cameras of the replay: a car on the
@@ -65,6 +64,9 @@ Iteration: 54 · Status: baseline playable, independent review approved · Last 
     sight) calls a marshal 0.7 times in two minutes instead of 1.8 when it lifts on orange, and gets 7% less far: the line keeps people
     on the track, it does not make them quick. One who judges bends well gains nothing. A tamer line or slower pace did no better.
     Whoever is outpaced in the easy field now gets a tip on the result sheet, with buttons to practise there alone and to the lesson.
+55. In tight bends the chase cameras looked at the edging while the track turned out of the picture. The eyes turn into the bend now, up to
+    24 degrees, with a slider (Look into bends, 70%). The track a second ahead is out of the picture 2% of the time instead of 15 on
+    Foxhole and 22 instead of 42 in the hairpins of the hall. Health: dead code, speed and heap checked, nothing to fix.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
