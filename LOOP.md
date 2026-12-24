@@ -1,9 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 38 · Status: baseline playable, independent review approved · Last push: iteration 38
+Iteration: 39 · Status: baseline playable, independent review approved · Last push: iteration 38
 
 ## Backlog (in priority order)
-1. Critical play as an experienced player: a whole championship on medium and hard
+1. Health iteration (40), then a new critical play to find the next weaknesses
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -36,9 +36,6 @@ Iteration: 38 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-29. All menus on a phone, upright and on its side (390x844, 844x390, 667x375). On its side the main menu hid Settings and a running
-    series hid its start button: the menu now runs two abreast and the series has a fixed bar like the setup screen. Giving up a
-    series asks in that bar. Upright the map no longer touches the clock. A browser test guards the small screen.
 30. Health: 14 exports nobody imported are private and an event nobody heard is gone; no unused styles. 60 fps at 1080p with six cars,
     main thread 12% busy, no memory growth over full races on all tracks and a whole cup, all checks pass in Safari's engine.
 31. Juno Park and Teo Marsh won 56 of 60 races and Priya Dass none: fixed skills, and always the same grid. Every regular now has a
@@ -63,6 +60,9 @@ Iteration: 38 · Status: baseline playable, independent review approved · Last 
     medium fields 2.1 instead of 3.6; marshal calls in 50 hard races 7. Lining up over a jump in a bend is a disaster: tried, 122 calls.
 38. Dusk laid an orange filter over everything. Only the sun is warm now, haze and shade take the blue of the evening sky, so grass,
     clay and edging keep their own colours on all tracks.
+39. Played the medium season, the endurance series and the Triple A from start to finish. A jump start paid off: three seconds' lead
+    could win a whole lap, for 10 s nobody ranks by, and set a fastest lap no car can drive. The 10 s now also come off the time
+    left, and a jumped lap is never a fastest lap. Result sheets give lapped cars their time and gaps instead of "+1 lap" for all.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

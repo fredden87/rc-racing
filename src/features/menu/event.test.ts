@@ -92,11 +92,13 @@ describe('event planning', () => {
     }
   }, 60_000);
 
-  it('writes gaps in seconds on the lead lap and in laps below it', () => {
-    expect(gapText(row(0), row(0))).toBe('1:40.000');
-    expect(gapText(row(2), row(0))).toBe('+2.000');
-    expect(gapText(row(2, { laps: 4 }), row(0))).toBe('+1 lap');
-    expect(gapText(row(2, { time: null }), row(0))).toBe('DNF');
+  it('writes a time for the first car on each number of laps and gaps for those behind it', () => {
+    const late = row(0).time ?? 0;
+    const sheet = [row(0), row(2), row(3, { laps: 4, time: late + 5 }), row(4, { laps: 4, time: late + 5.5 }), row(5, { laps: 3, time: null })];
+    expect(sheet.map((r) => gapText(r, sheet))).toEqual(['1:40.000', '+2.000', '1:45.000', '+0.500', '+2 laps']);
+    const lost = row(2, { time: null });
+    expect(gapText(lost, [row(0), lost])).toBe('DNF');
+    expect(gapText(lost, [lost])).toBe('DNF');
   });
 
   it('points the player at the field that fits', () => {
