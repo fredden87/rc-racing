@@ -18,7 +18,7 @@ const TITLES: Record<EventMode, string> = { quick: 'Quick race', trial: 'Time tr
 const TIMES: readonly TimeOfDay[] = ['morning', 'noon', 'dusk', 'night'];
 const TIME_NAMES: Record<TimeOfDay, string> = { morning: 'Morning', noon: 'Noon', dusk: 'Dusk', night: 'Night' };
 const FIELD_NOTES: Record<Difficulty, string> = {
-  easy: 'Club newcomers. They brake early and leave room.',
+  easy: 'Club newcomers, from the quick one to the first-timer. They leave room.',
   medium: 'Club regulars, some three seconds a lap quicker.',
   hard: 'Finalists. Few mistakes, and they defend.',
 };

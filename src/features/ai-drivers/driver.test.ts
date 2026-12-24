@@ -97,7 +97,7 @@ describe('driver', () => {
     const slot = track.grid[0];
     if (slot) own.place(slot.x, slot.z, slot.yaw);
     const s = track.center.project(own.position.x, own.position.z, { s: 0, offset: 0, distance: 0 }).s;
-    const ai = createAiDriver({ track, car: own, difficulty: 'hard', skill: 0.5, rng: createRng(3), box: 0, rivals: [{ car: rival, s: -100, offset: 0 }] });
+    const ai = createAiDriver({ track, car: own, difficulty: 'hard', skill: 0.5, standing: 1, rng: createRng(3), box: 0, rivals: [{ car: rival, s: -100, offset: 0 }] });
     return { own, ai, s };
   };
 

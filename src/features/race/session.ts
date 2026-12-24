@@ -79,6 +79,13 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   const used = (r: Competitor): number => (r.clock ?? 0) + r.penalty;
   const signed = (a: number): number => a - length * Math.round(a / length);
 
+  /** Share of the other AI drivers this one is better than on the day. Alone it is the best. */
+  const standingOf = (index: number): number => {
+    const mine = config.entries[index]?.skill ?? 0;
+    const others = config.entries.flatMap((e, i) => (e.driver === 'ai' && i !== index ? [{ skill: e.skill, i }] : []));
+    if (config.entries[index]?.driver !== 'ai' || others.length === 0) return 1;
+    return others.filter((o) => o.skill < mine || (o.skill === mine && o.i > index)).length / others.length;
+  };
   const cars = config.entries.map((e) => buildCar(carById(e.carId), e.power, e.setup, track.ground, track.barriers));
   const rivals: Rival[] = [];
   const racers: Racer[] = config.entries.map((entry, index) => {
@@ -125,6 +132,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         car,
         difficulty: config.difficulty,
         skill: entry.skill,
+        standing: standingOf(index),
         rng: createRng(rng.int(1, 1e9)),
         box: index,
         // Filled below, once every car exists.
