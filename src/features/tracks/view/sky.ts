@@ -48,6 +48,10 @@ const HALL: Record<'day' | 'night', Mood> = {
 
 export const moodOf = (venue: VenueStyle, time: TimeOfDay): Mood => (venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : DAY[time]);
 
+/** How much the air over the ground shimmers in the noon sun. Watered clay and lawn stay cooler than gravel. */
+export const heatOf = (venue: VenueStyle, time: TimeOfDay): number =>
+  time === 'noon' ? { beach: 1, claypark: 0.45, backyard: 0.45, floodlit: 0.45, hall: 0 }[venue] : 0;
+
 const VERTEX = /* glsl */ `
 varying vec3 vDirection;
 void main() {
