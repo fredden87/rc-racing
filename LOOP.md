@@ -3,7 +3,8 @@
 Iteration: 8 · Status: baseline playable, independent review approved · Last push: iteration 8
 
 ## Backlog (in priority order)
-1. Balance margin in 2-minute races is thin: electric wins only Foxhole, by 0.3%. Any AI or car change can tip it
+1. Balance margin in 2-minute races is thin: nitro wins only Foxhole, by 0.3%. Less lag (0.052 s) and 7% more torque were
+   tried in iteration 9 and did not widen it, so the tuning stays: electric for sprints, nitro for distance and speed
 2. Critical play of all six cars in both power types: garage, race, LOD switch, dirt, lettering
 3. Three-leg series and time-trial ghost played through in the browser (Harvest Club Cup is done, start to finish)
 4. Sound judged by ear or by offline render: engine loops, start sequence, mix
