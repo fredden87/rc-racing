@@ -13,10 +13,11 @@ export const HUD_CSS = `
 .hud-pos-n small { font-size: 18px; color: var(--muted); }
 .hud-lap { display: flex; flex-direction: column; font-size: 20px; font-weight: 800; line-height: 1.1; }
 .hud-penalty { color: var(--bad); font-size: 13px; }
-.hud-order { list-style: none; margin: 0; padding: 3px 0; width: 172px; font-size: 14px; font-weight: 700; }
-.hud-order li { display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; padding: 1px 8px; white-space: nowrap; }
+.hud-order { list-style: none; margin: 0; padding: 3px 0; width: 188px; font-size: 14px; font-weight: 700; }
+.hud-order li { display: grid; grid-template-columns: 16px 1fr auto auto; gap: 6px; align-items: baseline; padding: 1px 8px; white-space: nowrap; }
 .hud-order li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
-.hud-order li span:last-child { color: var(--muted); }
+.hud-order li span:last-child { color: var(--muted); min-width: 36px; text-align: right; }
+.hud-order .hud-stops { font-size: 11px; opacity: 0.75; }
 .hud-order li.is-me { background: var(--signal); color: var(--ink); }
 .hud-order li.is-me span:last-child { color: var(--ink); }
 

@@ -134,7 +134,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           }),
           'The next mark is driven by a club member in the car named on the board.',
         ),
-      kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time'))),
+      kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time')), time === 'dusk' ? 'The light goes while you race: after nine minutes the first stars are out.' : undefined),
       mode === 'quick' &&
         kit.field(
           'Race length',
