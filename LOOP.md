@@ -1,9 +1,11 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 48 · Status: baseline playable, independent review approved · Last push: iteration 47
+Iteration: 49 · Status: baseline playable, independent review approved · Last push: iteration 47
 
 ## Backlog (in priority order)
-1. Play a race on every track as a critical newcomer and list what confuses, bores or looks unfinished
+1. Health iteration (50): perf, soak, dead code, documentation
+2. Watch full replays with the new camera placement on every track; poles and spectators can still stand in the way
+3. Play whole races as a newcomer, not only pictures: what confuses or bores between start and result sheet?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -39,9 +41,6 @@ Iteration: 48 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-39. Played the medium season, the endurance series and the Triple A from start to finish. A jump start paid off: three seconds' lead
-    could win a whole lap, for 10 s nobody ranks by, and set a fastest lap no car can drive. The 10 s now also come off the time
-    left, and a jumped lap is never a fastest lap. Result sheets give lapped cars their time and gaps instead of "+1 lap" for all.
 40. Health: 60 fps, no dead code. Shaders were worked out again several times in every frame, because plain and instanced meshes shared
     materials and three's depth material. Each kind has its own now: garbage per frame on Lanternfield down from about 250 to 209 kB,
     shadows as before. Times of day are listed in the order of the day.
@@ -65,6 +64,8 @@ Iteration: 48 · Status: baseline playable, independent review approved · Last 
     replays too, now look for a spot that sees the car past hills, edging and marshals, and cut when it is hidden (0 to 6% of the time).
 48. Beating a mark in a time trial dropped a frame or two while the next ghost's car was built. All ghost cars a session can need are built
     while it loads now and get a new lap to drive instead: every frame around the line is 17 ms.
+49. Looked at races on all five tracks. The gravel of the Saltpan Pit was paved with polygons as wide as a tyre; it is sandy fines with rounded
+    grit and a few stones now, and the tyre marks show on it. Looks only, grip and bumps are untouched.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
