@@ -67,7 +67,7 @@ export const HUD_CSS = `
 .hud-speed span + span { display: block; font-size: 11px; letter-spacing: 0.14em; color: var(--muted); }
 .hud-gear { position: absolute; right: 0; bottom: 0; font-size: 20px; font-weight: 800; }
 .hud-power { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; }
-.hud-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 700; margin-top: 5px; }
+.hud-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 700; margin-top: 5px; white-space: nowrap; }
 .hud-bar { height: 7px; background: var(--line); margin-top: 3px; }
 .hud-bar i { display: block; height: 100%; width: 100%; background: var(--paper); transform-origin: left; }
 .hud-bar.is-low i { background: var(--signal); }
@@ -102,6 +102,8 @@ export const HUD_CSS = `
 .hud.has-touch .hud-speed { inset: 20px 0 auto; font-size: 32px; }
 .hud.has-touch .hud-speed span + span { font-size: 9px; }
 .hud.has-touch .hud-power { display: none; }
+.hud.has-touch .hud-gear { font-size: 13px; }
+.hud.has-touch .hud-row { font-size: 12px; gap: 4px; }
 
 @media (max-height: 560px), (max-width: 700px) {
   .hud-order { display: none; }
@@ -121,6 +123,8 @@ export const HUD_CSS = `
   .hud:not(.has-touch) .hud-dial { height: 76px; }
   .hud:not(.has-touch) .hud-speed { inset: 20px 0 auto; font-size: 32px; }
   .hud:not(.has-touch) .hud-power { display: none; }
+  .hud:not(.has-touch) .hud-gear { font-size: 13px; }
+  .hud:not(.has-touch) .hud-row { font-size: 12px; gap: 4px; }
   .hud-marshal, .hud-cam, .hud-pause { min-width: 50px; }
   .hud-steer { width: clamp(140px, 22vw, 200px); height: 132px; }
   .hud-drive { width: clamp(140px, 22vw, 190px); height: 140px; }
