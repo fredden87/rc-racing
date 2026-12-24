@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { carById, CARS, defaultSetup } from '@/features/cars';
 import type { ResultRow } from '@/features/race';
 import { marksOf, newlyBeaten } from '@/features/time-trial';
+import { badgesFor, BADGES } from './badges';
 import { markAwards, prizeAward, raceAwards, trialAward } from './awards';
 import { nextGoal, PARTS } from './index';
 import { createWallet, STARTING_CREDITS } from './wallet';
@@ -126,5 +127,45 @@ describe('progression', () => {
     // In reach: the best of those, not the cheapest.
     expect(with_(3000, ['skitter'])).toMatchObject({ car: { id: 'thunderbox' }, missing: 0 });
     expect(with_(9000, CARS.map((c) => c.id))).toBeNull();
+  });
+});
+
+describe('club badges', () => {
+  const race = (results: ResultRow[], over: Partial<Parameters<typeof badgesFor>[0]> = {}) =>
+    badgesFor({ config: { difficulty: 'easy', start: 'grid' }, results, power: 'nitro', resets: 1, tracks: 1, ...over });
+  const field = (me: number, over: Partial<ResultRow> = {}) => [1, 2, 3, 4].map((p) => row(p, p === me, p === me ? over : {}));
+  const laps = (...times: number[]) => times.map((time) => ({ time, note: 'clean' as const }));
+
+  it('go to the winner for how the race was won', () => {
+    expect(race(field(2))).toEqual([]);
+    expect(race(field(1))).toEqual(['nitro', 'fastest']);
+    expect(race(field(1, { index: 3, bestLap: 30, stops: 1 }), { power: 'electric' })).toEqual(['electric', 'from-back', 'stop']);
+    expect(race(field(1, { time: 121.7, bestLap: 30 }), { config: { difficulty: 'hard', start: 'grid' } })).toEqual(['nitro', 'photo', 'medium', 'hard']);
+    // Two cars are no field, and a car still out there when the race closed has won nothing.
+    expect(race([row(1, true), row(2, false)])).toEqual([]);
+    expect(race(field(1, { time: null }))).toEqual([]);
+  });
+
+  it('go to anybody for clean and steady driving, for pole and for getting about', () => {
+    expect(race(field(4, { time: 310 }), { resets: 0 })).toEqual(['untouched']);
+    expect(race(field(4, { time: 310, penalty: 10 }), { resets: 0 })).toEqual([]);
+    expect(race(field(3, { lapLog: laps(25, 20.1, 20.3, 20, 20.4, 20.2, 20.5) }))).toEqual(['metronome']);
+    // The first lap starts from rest, so it is not one of the six.
+    expect(race(field(3, { lapLog: laps(20.2, 20.1, 20.3, 20, 20.4, 20.2) }))).toEqual([]);
+    expect(race(field(1), { config: { difficulty: 'easy', start: 'staggered' } })).toEqual(['pole']);
+    expect(race(field(4), { tracks: 6 })).toEqual(['tour']);
+  });
+
+  it('are handed out once, and kept', () => {
+    const w = wallet();
+    expect(w.honour(['nitro', 'photo'])).toEqual(['nitro', 'photo']);
+    expect(w.honour(['nitro', 'pole'])).toEqual(['pole']);
+    const again = wallet();
+    again.section.load(JSON.parse(JSON.stringify(w.section.dump())));
+    expect(BADGES.filter((b) => again.service.hasBadge(b.id)).map((b) => b.id)).toEqual(['pole', 'nitro', 'photo']);
+    // A save from before there were badges.
+    again.section.load({ credits: 5, cars: [], liveries: [], parts: [], tracks: [] });
+    expect(again.service.hasBadge('pole')).toBe(false);
+    expect(again.service.credits).toBe(5);
   });
 });

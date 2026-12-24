@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 81 · Status: baseline playable, independent review approved · Last push: iteration 80
+Iteration: 82 · Status: baseline playable, independent review approved · Last push: iteration 80
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -43,8 +43,6 @@ Iteration: 81 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-72. With a gamepad a replay could be opened and left, nothing else. It plays, pauses, jumps, changes speed, turns the free camera and saves the
-    picture from the pad now, and says which button does what.
 73. Bug: the garage and the lessons did not know the gamepad, so a player without a keyboard at hand could enter the garage and never leave.
     The menus' key and pad navigation lives in the input slice now and every screen uses it; an end-to-end test plays with a pad alone.
 74. Measured three-minute races on all tracks: easy and medium fields strung out, the lead hardly ever changed and no rival ever needed a
@@ -69,6 +67,9 @@ Iteration: 81 · Status: baseline playable, independent review approved · Last 
     beds. Its lead for electric went from 4.4% to nothing. 60 fps on the new layouts too, longest frame 16.8 ms; no errors in the soak (races, a whole championship), no leak, no dead code.
 81. The championship page was the plainest in the game: text on the left, nothing on the right. Every round shows the plan of its track now, before
     and during a series, with the next one marked. The page opens at once and the plans follow one by one (`planSoon`), instead of 0.46 s later.
+82. Quick races led nowhere but to credits. The club hands out twelve badges now, once each, for how a race was driven: from the back of the grid, by
+    less than half a second, with a stop, six even laps, untouched for five minutes and so on (`progression/badges.ts`). 2450 credits in all,
+    about a car. They stand on the Records page and lead to a race. Stand view on the new layouts checked: 2 of 72 moments blocked.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

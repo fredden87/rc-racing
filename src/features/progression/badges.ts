@@ -1,0 +1,89 @@
+import type { PowerType } from '@/features/powertrain';
+import type { LapLog, ResultRow, SessionConfig } from '@/features/race';
+import { TRACKS } from '@/features/tracks';
+import type { LineItem } from './types';
+
+export type BadgeId = 'pole' | 'electric' | 'nitro' | 'medium' | 'hard' | 'from-back' | 'photo' | 'fastest' | 'untouched' | 'metronome' | 'stop' | 'tour';
+
+/** What the club hands out once for a piece of good racing. */
+export interface Badge {
+  readonly id: BadgeId;
+  readonly name: string;
+  readonly how: string;
+  /** Up to three characters on the enamel. */
+  readonly mark: string;
+  readonly prize: number;
+}
+
+/** A win counts against this many rivals or more. */
+const FIELD = 3;
+const PHOTO = 0.5;
+const LONG_RACE = 300;
+const STEADY_LAPS = 6;
+const STEADY = 0.5;
+
+export const BADGES: readonly Badge[] = [
+  { id: 'pole', name: 'Pole position', how: 'Win a qualifying heat', mark: 'P1', prize: 100 },
+  { id: 'electric', name: 'Quiet win', how: 'Win with an electric car', mark: 'E', prize: 100 },
+  { id: 'nitro', name: 'Loud win', how: 'Win with a nitro car', mark: 'N', prize: 100 },
+  { id: 'from-back', name: 'Through the field', how: 'Win from the last place on the grid', mark: '6>1', prize: 150 },
+  { id: 'photo', name: 'Photo finish', how: 'Win by less than half a second', mark: '<.5', prize: 150 },
+  { id: 'fastest', name: 'Nothing left', how: 'Win with the fastest lap of the race', mark: 'FL', prize: 150 },
+  { id: 'metronome', name: 'Metronome', how: 'Six clean laps in a row within half a second', mark: '=6', prize: 200 },
+  { id: 'untouched', name: 'Untouched', how: 'Finish a race of 5 minutes without marshal or penalty', mark: '0', prize: 200 },
+  { id: 'stop', name: 'Splash and dash', how: 'Win a race with a pit stop', mark: 'PIT', prize: 250 },
+  { id: 'medium', name: 'Club regular', how: 'Win against medium opponents', mark: 'M', prize: 250 },
+  { id: 'hard', name: 'Finalist', how: 'Win against hard opponents', mark: 'H', prize: 500 },
+  { id: 'tour', name: 'Grand tour', how: `Finish a race on all ${TRACKS.length} tracks`, mark: String(TRACKS.length), prize: 300 },
+];
+
+export interface Feat {
+  readonly config: Pick<SessionConfig, 'difficulty' | 'start'>;
+  readonly results: readonly ResultRow[];
+  readonly power: PowerType;
+  /** Marshal calls of the player's car. */
+  readonly resets: number;
+  /** How many different tracks the player has finished a race on, this one included. */
+  readonly tracks: number;
+}
+
+/** Whether some laps in a row, the first of the race aside, are clean and all within `STEADY` of each other. */
+const steady = (laps: readonly LapLog[]): boolean => {
+  for (let i = 1; i + STEADY_LAPS <= laps.length; i++) {
+    const run = laps.slice(i, i + STEADY_LAPS);
+    const times = run.map((l) => l.time);
+    if (run.every((l) => l.note === 'clean') && Math.max(...times) - Math.min(...times) <= STEADY) return true;
+  }
+  return false;
+};
+
+/** The badges a finished session is good for, whether or not the player has them already. */
+export const badgesFor = ({ config, results, power, resets, tracks }: Feat): BadgeId[] => {
+  const me = results.find((r) => r.isPlayer);
+  if (!me || me.time === null || me.laps === 0) return [];
+  const field = results.length > FIELD;
+  if (config.start === 'staggered') return field && me.place === 1 ? ['pole'] : [];
+  const out: BadgeId[] = [];
+  const add = (id: BadgeId, earned: boolean): void => {
+    if (earned) out.push(id);
+  };
+  const won = field && me.place === 1;
+  const second = results.find((r) => r.place === 2);
+  add(power, won);
+  // Entries stand on the grid in the order of their index.
+  add('from-back', won && me.index === results.length - 1);
+  add('photo', won && second !== undefined && second.time !== null && second.laps === me.laps && second.time - me.time < PHOTO);
+  add('fastest', won && me.bestLap !== null && results.every((r) => r.bestLap === null || (me.bestLap ?? Infinity) <= r.bestLap));
+  add('metronome', steady(me.lapLog));
+  add('untouched', field && me.time >= LONG_RACE && resets === 0 && me.penalty === 0);
+  add('stop', won && me.stops > 0);
+  add('medium', won && config.difficulty !== 'easy');
+  add('hard', won && config.difficulty === 'hard');
+  add('tour', tracks >= TRACKS.length);
+  return out;
+};
+
+export const badgeLine = (id: BadgeId): LineItem => {
+  const badge = BADGES.find((b) => b.id === id);
+  return { label: `Club badge: ${badge?.name ?? id}`, amount: badge?.prize ?? 0 };
+};

@@ -1,6 +1,8 @@
 import type { SaveSection } from '@/shared';
 import type { CarSetup } from '@/features/cars';
 import { CARS } from '@/features/cars';
+import type { BadgeId } from './badges';
+import { BADGES } from './badges';
 import { PARTS } from './parts';
 import type { LineItem, PartId, Progression } from './types';
 
@@ -14,6 +16,10 @@ export interface Wallet {
   pay(items: readonly LineItem[]): void;
   /** Notes a finished race at this track. True the first time. */
   visit(trackId: string): boolean;
+  /** Different tracks with a finished race. */
+  readonly visited: number;
+  /** Hands out the badges the player does not have yet, and returns those. */
+  honour(ids: readonly BadgeId[]): BadgeId[];
 }
 
 export interface WalletHooks {
@@ -34,6 +40,7 @@ export const createWallet = (hooks: WalletHooks): Wallet => {
   let liveries = new Set<string>();
   let parts = new Set<PartId>();
   let tracks = new Set<string>();
+  let badges = new Set<BadgeId>();
   const handlers = new Set<() => void>();
 
   const notify = (): void => {
@@ -75,6 +82,7 @@ export const createWallet = (hooks: WalletHooks): Wallet => {
     ownsCar,
     ownsLivery,
     ownsPart,
+    hasBadge: (id) => badges.has(id),
     allows: (carId: string, setup: CarSetup) => {
       const car = carOf(carId);
       if (!car) return false;
@@ -104,7 +112,7 @@ export const createWallet = (hooks: WalletHooks): Wallet => {
   const section: SaveSection = {
     id: 'progression',
     version: 1,
-    dump: () => ({ credits, cars: [...cars], liveries: [...liveries], parts: [...parts], tracks: [...tracks] }),
+    dump: () => ({ credits, cars: [...cars], liveries: [...liveries], parts: [...parts], tracks: [...tracks], badges: [...badges] }),
     load: (data) => {
       if (typeof data !== 'object' || data === null) throw new Error('progression must be an object');
       const source = data as Record<string, unknown>;
@@ -114,12 +122,15 @@ export const createWallet = (hooks: WalletHooks): Wallet => {
       const savedLiveries = strings(source['liveries'], 'liveries');
       const savedParts = strings(source['parts'], 'parts');
       const savedTracks = strings(source['tracks'], 'tracks');
+      // Saves from before there were badges have none.
+      const savedBadges = strings(source['badges'] ?? [], 'badges');
       credits = money;
       // Ids this build does not know are kept: they may come back.
       cars = new Set(savedCars);
       liveries = new Set(savedLiveries);
       parts = new Set(savedParts.filter((p): p is PartId => PARTS.some((x) => x.id === p)));
       tracks = new Set(savedTracks);
+      badges = new Set(savedBadges.filter((b): b is BadgeId => BADGES.some((x) => x.id === b)));
       notify();
     },
     reset: () => {
@@ -128,6 +139,7 @@ export const createWallet = (hooks: WalletHooks): Wallet => {
       liveries = new Set();
       parts = new Set();
       tracks = new Set();
+      badges = new Set();
       notify();
     },
   };
@@ -141,6 +153,15 @@ export const createWallet = (hooks: WalletHooks): Wallet => {
       tracks.add(trackId);
       hooks.changed();
       return true;
+    },
+    get visited() {
+      return tracks.size;
+    },
+    honour: (ids) => {
+      const fresh = ids.filter((id) => !badges.has(id));
+      for (const id of fresh) badges.add(id);
+      if (fresh.length > 0) changed();
+      return fresh;
     },
   };
 };

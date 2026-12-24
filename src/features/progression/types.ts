@@ -1,5 +1,6 @@
 import { defineEvent, defineService } from '@/shared';
 import type { CarSetup } from '@/features/cars';
+import type { BadgeId } from './badges';
 
 /** Workshop parts work on every car. Tyres a car comes with are always usable on that car. */
 export type PartId = 'tires-pin' | 'tires-block' | 'tires-slick' | 'gear-set' | 'shock-kit';
@@ -15,6 +16,7 @@ export interface Progression {
   ownsCar(carId: string): boolean;
   ownsLivery(carId: string, liveryId: string): boolean;
   ownsPart(part: PartId): boolean;
+  hasBadge(id: BadgeId): boolean;
   /** Whether a setup only uses parts the player owns, given the car's own tyres. */
   allows(carId: string, setup: CarSetup): boolean;
   /** Each buy returns false and changes nothing when unaffordable or already owned. */

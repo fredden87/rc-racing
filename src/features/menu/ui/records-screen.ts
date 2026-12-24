@@ -4,6 +4,8 @@ import { ChampionshipService } from '@/features/championship';
 import { GarageService } from '@/features/garage';
 import type { PowerType } from '@/features/powertrain';
 import { beaten, marksOf, nextMark, TimeTrialService } from '@/features/time-trial';
+import type { Badge } from '@/features/progression';
+import { BADGES, ProgressionService } from '@/features/progression';
 import type { TrackDef } from '@/features/tracks';
 import { TRACKS } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
@@ -15,12 +17,13 @@ const POWERS: readonly { id: PowerType; name: string }[] = [
   { id: 'nitro', name: 'Nitro' },
 ];
 
-/** Everything the player has to their name: the lap boards of all tracks and the cups. A lap leads to its time trial. */
+/** Everything the player has to their name: the lap boards of all tracks, the cups and the club's badges. A lap leads to its time trial. */
 export const recordsScreen: ScreenBuilder = (env, root) => {
   const { ctx, kit, flow } = env;
   const trials = ctx.services.get(TimeTrialService);
   const garage = ctx.services.get(GarageService);
   const series = ctx.services.get(ChampionshipService);
+  const club = ctx.services.get(ProgressionService);
   const back = (): void => ctx.nav.go('menu');
 
   const lap = (track: TrackDef, power: (typeof POWERS)[number]): HTMLElement => {
@@ -47,6 +50,19 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
         key: `record:${track.id}:${power.id}`,
         label: `${track.name}, ${power.name}: ${record ? formatTime(record.time) : 'no time yet'}, ${got} of ${marks.length} marks beaten. ${goal}. Drive a time trial`,
       },
+    );
+  };
+
+  /** A badge leads to where it is won. */
+  const badge = (b: Badge): HTMLElement => {
+    const has = club.hasBadge(b.id);
+    return kit.button(
+      [
+        el('span', { class: 'badge-pin', text: b.mark, attrs: { 'aria-hidden': 'true' } }),
+        el('span', {}, el('b', { text: b.name }), el('small', { text: has ? b.how : `${b.how}: ${b.prize} credits` })),
+      ],
+      () => ctx.nav.go('setup', { mode: 'quick', from: 'records' }),
+      { class: has ? 'badge is-won' : 'badge', key: `badge:${b.id}`, label: `${b.name}, ${has ? 'won' : `not won yet, ${b.prize} credits`}. ${b.how}. Set up a race` },
     );
   };
 
@@ -81,6 +97,12 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
                 el('span', {}, el('b', { text: def.name }), el('small', { text: place === null ? 'Not finished yet' : place === 1 ? 'Champion' : `Best: ${ordinal(place)} overall` })),
               );
             }),
+          ),
+          el(
+            'section',
+            { class: 'badges' },
+            el('h3', { text: `Club badges: ${BADGES.filter((b) => club.hasBadge(b.id)).length} of ${BADGES.length}` }),
+            el('div', { class: 'badge-list' }, ...BADGES.map(badge)),
           ),
         ),
       ),
