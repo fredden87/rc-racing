@@ -65,7 +65,7 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
           const working = scenery.clock === null ? c.pit.servicing : standsInBox(i, scenery.clock);
           trackView.serve(i % boxes.length, working ? (c.entry.power === 'nitro' ? 'fuel' : 'pack') : null);
         });
-        trackView.update(scenery.clock ?? dt, stage.camera.position);
+        trackView.update(scenery.clock ?? dt, stage.camera.position, session.time);
       },
       dispose: () => {
         called();

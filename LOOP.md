@@ -1,9 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 59 · Status: baseline playable, independent review approved · Last push: iteration 59
+Iteration: 60 · Status: baseline playable, independent review approved · Last push: iteration 59
 
 ## Backlog (in priority order)
-1. Lantern Endurance and Triple A as a player who has just won the medium season: is hard fair, and is a ten-minute race worth driving?
+1. Lantern Endurance: ten minutes with one stop. Does the pit stop hold a decision (when, how much), and does the race have a story after half way?
+2. The setup screen could say that the evening falls in a race at dusk
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -41,8 +42,6 @@ Iteration: 59 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-50. Health: 60 fps, longest frame 16.8 ms, 10% busy, 185 to 192 kB of garbage per frame, no errors in a soak of all tracks and a cup.
-    Eight sessions in a row of three kinds leave the heap at 27 to 35 MB after a collection. A noise field nobody read any more is gone.
 51. Watched 60 moments of a replay on every track. The marshal post camera could stare at a trouser leg or a number board for seconds: it looks
     past either side of the marshal now, and films from trackside when no post sees the car. Something is still in the way in 3% of the
     moments, briefly. A ray through the whole scene would find the rest but takes 8 ms, too much for a slower laptop.
@@ -69,6 +68,9 @@ Iteration: 59 · Status: baseline playable, independent review approved · Last 
 59. Measured the lap times of all fields on all tracks. The slowest medium driver was 13% quicker than the winner of the easy field, and all five
     lapped within 4%: who won the club cup came last in the season after it, with nobody to race. Medium is a ladder now. A season
     driven through by the AI in the player's car had 4 winners or pole sitters in five rounds and paid for the next car.
+60. Health: 60 fps, longest frame 16.8 ms, heap 27 to 35 MB over many sessions, no dead code, a line about the fields added to the rules document.
+    Played Lantern Endurance: the hard field is fair (within 5%; only the wrong tyres on the salt pan put the player out of it), but "long mains
+    into the night" had a sun nailed to the sky. The evening falls with the race clock now: long shadows, first stars after 9 minutes.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
