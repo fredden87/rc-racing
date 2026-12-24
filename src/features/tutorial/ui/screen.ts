@@ -12,20 +12,25 @@ const TRACK = 'foxhole';
 const CAR = 'skitter';
 
 const CSS = `
-.tutorial { position: absolute; z-index: 3; left: 50%; bottom: clamp(14px, 9vh, 110px); transform: translateX(-50%);
-  width: clamp(280px, calc(100vw - 500px), 580px); padding: 12px 18px 14px; background: var(--panel); border-top: 2px solid var(--signal);
+/* A low strip: the car above it stays in sight. */
+.tutorial { position: absolute; z-index: 3; left: 50%; bottom: 10px; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto; column-gap: 24px;
+  width: clamp(280px, calc(100vw - 430px), 820px); padding: 8px 16px 10px; background: var(--panel); border-top: 2px solid var(--signal);
   color: var(--paper); font-family: var(--font); text-transform: uppercase; letter-spacing: 0.04em; }
-.tutorial-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.tutorial h2 { margin: 2px 0 4px; font-size: clamp(20px, 3.4vh, 28px); font-weight: 800; line-height: 1.1; }
-.tutorial p { margin: 0 0 4px; font-size: clamp(13px, 2.1vh, 17px); line-height: 1.3; }
+.tutorial-head { grid-column: 1 / -1; display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tutorial h2 { margin: 0 0 2px; font-size: clamp(18px, 3vh, 26px); font-weight: 800; line-height: 1.1; }
+.tutorial p { margin: 0 0 4px; font-size: clamp(13px, 2vh, 17px); line-height: 1.25; }
 .tutorial-note { min-height: 1.3em; color: var(--signal); font-weight: 700; font-variant-numeric: tabular-nums; }
 .tutorial-note.is-done { color: var(--good); }
-.tutorial-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.tutorial-row { grid-column: 2; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
 .tutorial button { font: 700 13px var(--font); text-transform: uppercase; letter-spacing: 0.08em; padding: 7px 14px; cursor: pointer;
   background: transparent; color: var(--paper); border: 1px solid var(--line); border-radius: 2px; }
 .tutorial button:hover, .tutorial button:focus-visible { border-color: var(--signal); }
 .tutorial button.is-primary { background: var(--signal); border-color: var(--signal); color: var(--ink); }
-@media (max-width: 760px) { .tutorial { top: 96px; bottom: auto; width: min(440px, 62vw); } }
+@media (max-width: 760px) { .tutorial { grid-template-columns: 1fr; top: 96px; bottom: auto; width: min(440px, 62vw); }
+  .tutorial-row { grid-column: 1; flex-direction: row; margin-top: 6px; } }
+/* Phones on their side: up under the lap count, clear of the car and the thumb pads. */
+@media (max-height: 480px) { .tutorial { left: 10px; top: 62px; bottom: auto; transform: none; width: min(calc(100vw - 200px), 640px); padding: 6px 12px 8px; background: rgb(from var(--panel) r g b / 0.8); }
+  .tutorial-note { min-height: 0; } .tutorial p { font-size: 13px; } }
 `;
 
 interface Running {
@@ -72,7 +77,8 @@ export const registerTutorial = (ctx: SliceContext): void => {
       const text = el('div');
       const note = el('p', { class: 'tutorial-note', attrs: { 'aria-live': 'polite' } });
       const row = el('div', { class: 'tutorial-row' });
-      const panel = el('div', { class: 'tutorial' }, el('div', { class: 'tutorial-head' }, count, car), title, text, note, row);
+      const copy = el('div', {}, title, text, note);
+      const panel = el('div', { class: 'tutorial' }, el('div', { class: 'tutorial-head' }, count, car), copy, row);
       root.append(panel);
 
       const button = (label: string, act: () => void, primary = false): HTMLButtonElement => {
@@ -112,7 +118,7 @@ export const registerTutorial = (ctx: SliceContext): void => {
         text.replaceChildren(...lines.map((line) => el('p', { text: line })));
         row.replaceChildren(
           ...(summary
-            ? [button('Drive it again', restart), button('Back to the pits', leave, true)]
+            ? [button('Drive it again', restart), button('Back to the pits', leave), button('On to a race', () => ctx.nav.go('setup', { mode: 'quick' }), true)]
             : paused
               ? [button('Leave the lesson', leave), button('Resume', () => race.setPaused(false), true)]
               : [button('Leave the lesson', leave), button('Skip step', () => lesson.skip())]),
