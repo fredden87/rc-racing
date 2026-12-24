@@ -1,20 +1,49 @@
-import { createRng } from '@/shared';
+import { clamp01, createRng } from '@/shared';
 import type { CarSpec } from '@/features/cars';
 import { CARS, carById, defaultSetup } from '@/features/cars';
 import type { TrackDef } from '@/features/tracks';
 import type { EntryConfig, ResultRow } from './types';
 
-/** The regulars of every club race. */
+/** The regulars of every club race: how good they are anywhere, and the track they grew up on. */
 export const DRIVERS = [
-  { name: 'Juno Park', number: 14, skill: 0.92 },
-  { name: 'Teo Marsh', number: 3, skill: 0.75 },
-  { name: 'Ines Calder', number: 88, skill: 0.62 },
-  { name: 'Bo Lindqvist', number: 41, skill: 0.45 },
-  { name: 'Priya Dass', number: 27, skill: 0.3 },
+  { name: 'Juno Park', number: 14, skill: 0.62, home: 'foxhole' },
+  { name: 'Teo Marsh', number: 3, skill: 0.6, home: 'boxwood' },
+  { name: 'Ines Calder', number: 88, skill: 0.58, home: 'saltpan' },
+  { name: 'Bo Lindqvist', number: 41, skill: 0.56, home: 'backyard' },
+  { name: 'Priya Dass', number: 27, skill: 0.54, home: 'lanternfield' },
 ] as const;
+
+/** What knowing every bump of a track is worth, and how far a good or a bad day goes. */
+const HOME = 0.14;
+const FORM = 0.22;
+
+/** The regular who knows this track best. */
+export const localAt = (trackId: string): string | null => DRIVERS.find((d) => d.home === trackId)?.name ?? null;
+
+/** One form per driver, event and track: the same in the heat and the main, another at the next round. */
+const formOf = (track: TrackDef, seed: number): number[] => {
+  let mixed = seed;
+  for (let i = 0; i < track.id.length; i++) mixed = (Math.imul(mixed, 31) + track.id.charCodeAt(i)) >>> 0;
+  const rng = createRng(mixed);
+  return DRIVERS.map((d) => clamp01(d.skill + (d.home === track.id ? HOME : 0) + rng.range(-FORM, FORM)));
+};
 
 const suits = (spec: CarSpec, track: TrackDef): boolean =>
   spec.style === 'touring' ? track.surface === 'asphalt' || track.surface === 'carpet' : true;
+
+/** Who races and who stands where when no heat decides it: drawn from a hat, as a club does. */
+const drawLots = (seed: number): number[] => {
+  const rng = createRng(seed ^ 0x5bd1e995);
+  const lots = DRIVERS.map(() => rng.next());
+  return DRIVERS.map((_, i) => i).sort((a, b) => (lots[a] ?? 0) - (lots[b] ?? 0));
+};
+
+interface FieldOptions {
+  /** Cars of every class instead of the player's own. */
+  readonly openClass?: boolean;
+  /** Draw the rivals and their order; otherwise they come in the order of DRIVERS. */
+  readonly lots?: boolean;
+}
 
 /**
  * Opponents, half of them nitro. A class race gives everyone the player's kind of car, as at a real
@@ -25,12 +54,15 @@ export const createField = (
   player: EntryConfig | null,
   opponents: number,
   seed: number,
-  openClass = false,
+  { openClass = false, lots = false }: FieldOptions = {},
 ): EntryConfig[] => {
   const rng = createRng(seed);
   const pool = CARS.filter((c) => suits(c, track));
   const mine = player ? carById(player.carId) : null;
-  const field = DRIVERS.slice(0, opponents).map((d, i): EntryConfig => {
+  const form = formOf(track, seed);
+  const order = lots ? drawLots(seed) : DRIVERS.map((_, i) => i);
+  const field = order.slice(0, opponents).map((who, i): EntryConfig => {
+    const d = DRIVERS[who] as (typeof DRIVERS)[number];
     const spec = mine && !openClass ? mine : rng.pick(pool);
     return {
       name: d.name,
@@ -39,7 +71,7 @@ export const createField = (
       power: (i + seed) % 2 === 0 ? 'electric' : 'nitro',
       setup: { ...defaultSetup(spec), tire: bestTire(spec, track) },
       look: { livery: rng.pick(spec.liveries).id, custom: null, number: d.number },
-      skill: d.skill,
+      skill: form[who] ?? d.skill,
     };
   });
   return player ? [...field, player] : field;

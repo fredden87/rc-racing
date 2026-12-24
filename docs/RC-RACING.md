@@ -13,6 +13,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
   45 to 60 [E2 2.5]. Results are laps first, then time.
 - Game: the default race is timed, "time plus last lap". A lap-count race is also offered (required by
   PROMPT.md; club fun races do it). A race day can be a qualifying heat followed by a main; the heat sets the grid.
+  House rule: without a heat the grid is drawn by lot and the player starts last.
 
 ## Starts
 - Real, qualifying: staggered. Cars are called off the line one by one, 1 to 3 s apart, and each has its
