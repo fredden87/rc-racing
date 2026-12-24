@@ -5,6 +5,7 @@ import type { Quality } from '@/shared/render';
 import { StageService } from '@/shared/render';
 import { ActionPressed, PlayerInputService } from '@/features/input';
 import { CarContact, CarModelsService, SessionLayers } from '@/features/race';
+import { gazeInto } from '../gaze';
 
 export type CameraMode = 'chase' | 'low' | 'stand';
 const MODES: readonly CameraMode[] = ['chase', 'low', 'stand'];
@@ -30,6 +31,7 @@ export const registerCamera = (ctx: SliceContext): void => {
     id: 'camera.mode', kind: 'choice', group: 'Driving', label: 'Camera', initial: 'chase',
     options: [{ value: 'chase', label: 'Chase' }, { value: 'low', label: 'Low chase' }, { value: 'stand', label: "Drivers' stand" }],
   });
+  ctx.settings.add({ id: 'camera.gaze', kind: 'slider', group: 'Driving', label: 'Look into bends', hint: 'How far the chase cameras turn to where the track goes', min: 0, max: 1, step: 0.05, initial: 0.7 });
   ctx.settings.add({ id: 'camera.shake', kind: 'slider', group: 'Graphics', label: 'Camera shake', min: 0, max: 1, step: 0.05, initial: 0.6 });
   ctx.settings.add({ id: 'camera.quality', kind: 'choice', group: 'Graphics', label: 'Quality', initial: 'medium',
     options: [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }] });
@@ -62,6 +64,7 @@ export const registerCamera = (ctx: SliceContext): void => {
       const aim = new THREE.Vector3();
       const want = new THREE.Vector3();
       let heading = 0;
+      let gaze = 0;
       let height = 0;
       let fov = 58;
       let shake = 0;
@@ -108,6 +111,7 @@ export const registerCamera = (ctx: SliceContext): void => {
             if (fresh) {
               heading = face;
               height = p.y;
+              gaze = 0;
             }
             heading += wrapAngle(face - heading) * (input.lookingBack ? 1 : damp(8.5, dt));
             // Slow on the way up so jumps read as jumps.
@@ -119,7 +123,12 @@ export const registerCamera = (ctx: SliceContext): void => {
             eye.set(p.x - sx * back, height + k.up, p.z - sz * back);
             const ground = session.track.ground.heightAt(eye.x, eye.z) + 0.1;
             eye.y = Math.max(eye.y, ground);
-            aim.set(p.x + sx * k.ahead, lerp(height, p.y, 0.5) + k.aim, p.z + sz * k.ahead);
+            const free = input.lookingBack || c.wrongWay || c.pit.inLane || session.phase === 'countdown';
+            const bend = free ? 0 : gazeInto(session.track, p, c.s, moving, heading) * ctx.settings.number('camera.gaze');
+            gaze += (bend - gaze) * damp(3.2, dt);
+            // Only the eyes turn, about the camera: the car keeps its place on the road.
+            const reach = back + k.ahead;
+            aim.set(eye.x + Math.sin(heading + gaze) * reach, lerp(height, p.y, 0.5) + k.aim, eye.z + Math.cos(heading + gaze) * reach);
             fov = lerp(fov, k.fov + speed * 12, fresh ? 1 : damp(4, dt));
           }
           const s = shake * ctx.settings.number('camera.shake') * 0.02;
