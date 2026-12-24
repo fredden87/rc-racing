@@ -28,7 +28,7 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
   id: 'world',
   order: 0,
   create: (session, stage) => {
-    const trackView = createTrackView(session.track, session.config.time, stage);
+    const trackView = createTrackView(session.track, session.config.time, session.config.weather ?? 'dry', stage);
     shared.models = session.competitors.map((c) => createCarModel(c.spec, c.entry.power, c.entry.look, c.entry.setup, stage.quality));
     shared.poses = session.competitors.map(() => ({ position: vec3(), rotation: quat() }));
     for (const m of shared.models) stage.scene.add(m.group);

@@ -4,7 +4,7 @@ import { PlayerInputService } from '@/features/input';
 import type { Session, SessionLayer } from '@/features/race';
 import { CarContact, CarModelsService } from '@/features/race';
 import { ReplayContact, ReplayService } from '@/features/replay';
-import { surfaceAt } from '@/features/surfaces';
+import { surfaceAt, SURFACES } from '@/features/surfaces';
 import type { ContactKind, Vehicle, WheelState } from '@/features/vehicle-dynamics';
 import type { Rng, SliceContext, Vec3 } from '@/shared';
 import { clamp, createRng, rotate, set3, vec3 } from '@/shared';
@@ -20,11 +20,14 @@ import {
   GRAIN,
   GRAIN_RATE,
   markStrength,
+  MIST,
+  MIST_SHARE,
   SMOKE,
   smokeRate,
   SPARK,
-  SPRAY,
+  splashing,
   throwing,
+  throwOf,
 } from '../emission';
 import { createMarks } from '../marks';
 import { createEmission, createParticles } from '../particles';
@@ -46,6 +49,8 @@ const SLOTS = 13;
 export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: Stage): SessionLayer => {
   const count = session.competitors.length;
   const ground = session.track.ground;
+  const wet = session.config.weather === 'wet';
+  const thrown = SURFACES.map((surface) => throwOf(surface, session.config.weather ?? 'dry'));
   const rng: Rng = createRng(session.config.seed ^ 0x5eed);
   const budget = BUDGET[stage.quality];
   const puffs = createParticles(BUDGET.high.puffs);
@@ -106,7 +111,8 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
       return;
     }
     const surface = surfaceAt(w.surface);
-    const spray = SPRAY[surface.id];
+    const spray = thrown[w.surface];
+    if (!spray) return;
     const c = w.contact;
     const cos = Math.cos(w.steer);
     const sin = Math.sin(w.steer);
@@ -115,14 +121,22 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
     const v = car.velocity;
     // How much faster the tread runs than the ground passes: what it flings backwards.
     const spin = clamp(w.omega * w.radius - (v.x * wx + v.z * wz), -5, 8);
-    const force = throwing(speed, w.slideSpeed, w.load);
+    const force = (wet ? splashing : throwing)(speed, w.slideSpeed, w.load);
     const slot = i * SLOTS + k * 3;
 
-    for (let n = due(carry, slot, DUST_RATE * spray.dust * force * rate * dt); n > 0; n--) {
+    if (wet)
+      for (let n = due(carry, slot, DUST_RATE * MIST_SHARE * spray.dust * force * rate * dt); n > 0; n--) {
+        place(c.x + jitter(0.02), c.y + rng.range(0.01, 0.05), c.z + jitter(0.02), c.y);
+        aim(v.x * 0.5 - wx * (0.5 + spin * 0.2) + jitter(0.3), rng.range(0.35, 1.05) * (0.5 + force), v.z * 0.5 - wz * (0.5 + spin * 0.2) + jitter(0.3));
+        paint(spray.colour, rng.range(0.95, 1.15));
+        emit.size = 0.7 + 0.6 * force;
+        puffs.spawn(MIST, emit, rng);
+      }
+    else for (let n = due(carry, slot, DUST_RATE * spray.dust * force * rate * dt); n > 0; n--) {
       place(c.x + jitter(0.03), c.y + 0.02, c.z + jitter(0.03), c.y);
       aim(v.x * 0.22 - wx * spin * 0.14 + jitter(0.28), rng.range(0.15, 0.55) + force * 0.15, v.z * 0.22 - wz * spin * 0.14 + jitter(0.28));
       // Dust in the air catches more light than the ground it came from.
-      paint(surface.dust, rng.range(1.05, 1.3));
+      paint(spray.colour, rng.range(1.05, 1.3));
       emit.alpha = 0.55 + 0.45 * force;
       emit.size = 0.75 + 0.55 * force;
       puffs.spawn(DUST, emit, rng);
@@ -131,7 +145,7 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
       const back = spin * rng.range(0.12, 0.45);
       place(c.x + jitter(0.015), c.y + 0.012, c.z + jitter(0.015), c.y);
       aim(v.x * 0.55 - wx * back + jitter(0.35), rng.range(0.25, 1.2) * (0.45 + force), v.z * 0.55 - wz * back + jitter(0.35));
-      paint(surface.dust, rng.range(0.55, 1.05));
+      paint(spray.colour, rng.range(0.55, 1.05));
       emit.size = rng.range(0.5, 1.5);
       chips.spawn(GRAIN, emit, rng);
     }
@@ -204,22 +218,22 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
     for (let k = 0; k < 4; k++) {
       const w = car.wheels[k];
       if (!w?.grounded) continue;
-      const surface = surfaceAt(w.surface);
-      const spray = SPRAY[surface.id];
+      const spray = thrown[w.surface];
+      if (!spray) continue;
       const c = w.contact;
       for (let n = Math.round(9 * spray.dust * strength * rate); n > 0; n--) {
         const a = rng.range(0, Math.PI * 2);
         const out = rng.range(0.4, 1.3) * strength;
         place(c.x + Math.cos(a) * 0.04, c.y + 0.02, c.z + Math.sin(a) * 0.04, c.y);
         aim(car.velocity.x * 0.2 + Math.cos(a) * out, rng.range(0.1, 0.5), car.velocity.z * 0.2 + Math.sin(a) * out);
-        paint(surface.dust, rng.range(1.05, 1.3));
+        paint(spray.colour, rng.range(1.05, 1.3));
         emit.size = 1.25;
-        puffs.spawn(DUST, emit, rng);
+        puffs.spawn(wet ? MIST : DUST, emit, rng);
       }
       for (let n = Math.round(7 * spray.grain * strength * rate); n > 0; n--) {
         place(c.x, c.y + 0.012, c.z, c.y);
         aim(car.velocity.x * 0.4 + jitter(0.9), rng.range(0.4, 1.4) * strength, car.velocity.z * 0.4 + jitter(0.9));
-        paint(surface.dust, rng.range(0.55, 1));
+        paint(spray.colour, rng.range(0.55, 1));
         chips.spawn(GRAIN, emit, rng);
       }
     }
@@ -253,11 +267,13 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
       paint(n % 2 === 0 ? [0.03, 0.03, 0.035] : hit.dust, rng.range(0.7, 1.1));
       chips.spawn(DEBRIS, emit, rng);
     }
-    const loose = SPRAY[hit.id].dust;
+    const spray = thrown[under.surface];
+    if (!spray) return;
+    const loose = spray.dust;
     for (let n = Math.round(Math.min(7, speed * 2) * loose * rate); n > 0; n--) {
       place(point.x + jitter(0.05), floor + 0.03, point.z + jitter(0.05), floor);
       aim(jitter(0.5), rng.range(0.1, 0.4), jitter(0.5));
-      paint(hit.dust, 1.2);
+      paint(spray.colour, 1.2);
       puffs.spawn(DUST, emit, rng);
     }
   };

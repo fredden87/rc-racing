@@ -16,7 +16,7 @@ export interface CarNoise {
 /** Lifts the tyres to where they are heard under a nitro engine and beside an electric motor. */
 const PRESENCE = 2.4;
 
-export const createCarNoise = (desk: Desk): CarNoise => {
+export const createCarNoise = (desk: Desk, wet: boolean): CarNoise => {
   const { ctx } = desk;
   const pan = ctx.createStereoPanner();
   pan.connect(desk.effects);
@@ -73,9 +73,10 @@ export const createCarNoise = (desk: Desk): CarNoise => {
         glide(desk, rollGain.gain, s.rollGain * fast * share * 0.55);
         glide(desk, scrub.frequency, s.scrub * (0.85 + speed / 60));
         glide(desk, scrub.Q, s.scrubQ);
-        glide(desk, scrubGain.gain, s.scrubGain * slip);
-        glide(desk, dustGain.gain, ground.loose * (clamp01((speed - 3) / 12) * 0.08 + slip * 0.14), 0.12);
-        glide(desk, gritGain.gain, s.grain * clamp01(speed / 9 + slip) * share * 0.7);
+        // On a film of water tyres hiss instead of squeal.
+        glide(desk, scrubGain.gain, s.scrubGain * slip * (wet ? 0.45 : 1));
+        glide(desk, dustGain.gain, wet ? clamp01((speed - 1) / 11) * 0.13 + slip * 0.08 : ground.loose * (clamp01((speed - 3) / 12) * 0.08 + slip * 0.14), 0.12);
+        glide(desk, gritGain.gain, s.grain * clamp01(speed / 9 + slip) * share * (wet ? 0.35 : 0.7));
         glide(desk, grit.playbackRate, 0.6 + speed / 16);
       }
       glide(desk, scrapeGain.gain, clamp01(scraping / 3) * 0.3, 0.02);

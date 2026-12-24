@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 90 · Status: baseline playable, independent review approved · Last push: iteration 88
+Iteration: 91 · Status: baseline playable, independent review approved · Last push: iteration 90
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 90 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-81. The championship page was the plainest in the game: text on the left, nothing on the right. Every round shows the plan of its track now, before
-    and during a series, with the next one marked. The page opens at once and the plans follow one by one (`planSoon`), instead of 0.46 s later.
 82. Quick races led nowhere but to credits. The club hands out twelve badges now, once each, for how a race was driven: from the back of the grid, by
     less than half a second, with a stop, six even laps, untouched for five minutes and so on (`progression/badges.ts`). 2450 credits in all,
     about a car. They stand on the Records page and lead to a race. Stand view on the new layouts checked: 2 of 72 moments blocked.
@@ -71,6 +69,9 @@ Iteration: 90 · Status: baseline playable, independent review approved · Last 
     the test file itself. The cache is off and everything ran afresh. All that had slipped through came from 89: the lap boards of the garden and salt pan, the
     garden's battery forecast, and newcomers on their roofs at Lanternfield, now that they steer with the real keys. Its rollers and jumps are lower (1.6 to
     0.6 calls), boards and forecast are measured again, balance stays within 5.3%. No leak over 12 races, no dead code but one type.
+91. New: races and practice "after rain" on the five outdoor tracks. `Weather` sits in the surfaces slice as a second grip table: slicks float, clay wants
+    blocks, asphalt wants pins, wet sand is quicker than dry. Laps are 4 to 12% longer, nitro and electric within 1%. The ground darkens and shines, puddles
+    stand off the line, tyres throw water and hiss, the sky is pale. Rivals change tyres and the setup screen names the set. Trials stay dry.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

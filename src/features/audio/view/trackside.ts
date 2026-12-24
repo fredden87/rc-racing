@@ -56,7 +56,7 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
     pan.connect(desk.engine);
     const gain = gainTo(ctx, 0, pan);
     voice.node.connect(gain);
-    return { voice, gain, pan, noise: createCarNoise(desk), params: createEngineParams(), distance: 0, doppler: 1, compression: 0, air: 0, quiet: 0 };
+    return { voice, gain, pan, noise: createCarNoise(desk, session.config.weather === 'wet'), params: createEngineParams(), distance: 0, doppler: 1, compression: 0, air: 0, quiet: 0 };
   });
   const ambience: Ambience = createAmbience(desk, ambiencePlan(session.track.def.venue, session.config.time));
   const distances = new Float32Array(cars.length);

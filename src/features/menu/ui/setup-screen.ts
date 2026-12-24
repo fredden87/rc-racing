@@ -6,9 +6,9 @@ import { bestChassis, bestTire, localAt } from '@/features/race';
 import { surfaceAt, surfaceIndex, TIRES } from '@/features/surfaces';
 import { marksOf, TimeTrialService } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
-import { TRACKS } from '@/features/tracks';
+import { TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
-import { expectedStops, HEAT_SECONDS, planEvent, raceLimit, runtime } from '../event';
+import { expectedStops, HEAT_SECONDS, planEvent, raceLimit, runtime, weatherFor } from '../event';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { drawPlan } from './plan';
@@ -38,6 +38,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const track = TRACKS.find((t) => t.id === choices.trackId) ?? TRACKS[0];
     if (!track) return [];
     const time = track.times.includes(choices.time) ? choices.time : (track.times[0] ?? 'noon');
+    const weather = weatherFor(mode, track, choices.weather);
     const ride = flow.ride();
     const car = carById(ride.carId);
     const limit = raceLimit(track, choices.length);
@@ -82,7 +83,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       );
     };
     const tireName = (id: string): string => TIRES.find((t) => t.id === id)?.name ?? id;
-    const suited = bestTire(track);
+    const suited = bestTire(track, weather);
     const fitted = flow.ride().setup.tire;
     const local = mode === 'quick' ? localAt(track.id) : null;
     const preview = el(
@@ -115,8 +116,8 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       value: size,
       label: `${track.laps[size]} laps`,
     }));
-    const stops = expectedStops(ride, track, limit, choices.difficulty);
-    const lasts = `${ride.power === 'nitro' ? 'A tank' : 'A pack'} lasts about ${Math.round(runtime(ride, track, choices.difficulty) / 60)} min`;
+    const stops = expectedStops(ride, track, limit, choices.difficulty, weather);
+    const lasts = `${ride.power === 'nitro' ? 'A tank' : 'A pack'} lasts about ${Math.round(runtime(ride, track, choices.difficulty, weather) / 60)} min`;
     const pitHint = stops === 0 ? `No pit stop expected.` : `${lasts}: expect ${stops === 1 ? 'a pit stop' : `${stops} pit stops`}.`;
     const steering = ctx.settings.number('driving.steering');
     const assistLevel = steering === ctx.settings.number('driving.stability') ? steering : null;
@@ -135,6 +136,13 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           'The next mark is driven by a club member in the car named on the board.',
         ),
       kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time')), time === 'dusk' ? 'The light goes while you race: after nine minutes the first stars are out.' : undefined),
+      mode !== 'trial' &&
+        weathersOf(track).length > 1 &&
+        kit.field(
+          'Track',
+          kit.segmented('weather', [{ value: 'dry' as const, label: 'Dry' }, { value: 'wet' as const, label: 'After rain' }], weather, pick('weather')),
+          weather === 'wet' ? 'Slicks float and clay turns greasy, but wet sand packs down hard. Rivals change their tyres: check yours.' : undefined,
+        ),
       mode === 'quick' &&
         kit.field(
           'Race length',

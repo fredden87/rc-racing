@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp01, lerp } from '@/shared';
+import type { Weather } from '@/features/surfaces';
 import type { Stage } from '@/shared/render';
 import type { TimeOfDay, VenueStyle } from '../types';
 
@@ -60,6 +61,29 @@ const HALL: Record<'day' | 'night', Mood> = {
   day: { ...DAY.noon, sunDirection: [0.26, 0.9, -0.34], sun: '#fff3e2', sunIntensity: 1.9, fog: '#8b8d92', fogNear: 30, fogFar: 140, exposure: 1.02, bloom: 0.42, environment: 1.05 },
   night: { ...DAY.night, sunDirection: [0.26, 0.9, -0.34], sun: '#e6ecff', sunIntensity: 1.8, fog: '#23262f', fogNear: 20, fogFar: 110, exposure: 1.4, bloom: 0.6, environment: 0.95 },
 };
+
+/** The colour with this share of its saturation left. */
+const washed = (hex: string, left: number): string => {
+  const c = new THREE.Color(hex);
+  const grey = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
+  return `#${c.lerpColors(new THREE.Color(grey, grey, grey), c, left).getHexString()}`;
+};
+
+/** The same hour after a shower: high cloud breaking up, a paler sun through it and moist air. */
+const afterRain = (m: Mood): Mood => ({
+  ...m,
+  sun: washed(m.sun, 0.75),
+  sunIntensity: m.sunIntensity * 0.6,
+  zenith: washed(m.zenith, 0.4),
+  horizon: washed(m.horizon, 0.5),
+  cloud: washed(m.cloud, 0.5),
+  cover: m.cover - 0.2,
+  stars: m.stars * 0.3,
+  disc: m.disc * 0.5,
+  fog: washed(m.fog, 0.5),
+  fogNear: m.fogNear * 0.7,
+  fogFar: m.fogFar * 0.85,
+});
 
 const moodOf = (venue: VenueStyle, time: TimeOfDay): Mood => (venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : DAY[time]);
 
@@ -221,8 +245,9 @@ const createEvening = (stage: Stage, uniforms: DomeUniforms, from: Mood, to: Moo
   };
 };
 
-export const createSky = (root: THREE.Object3D, stage: Stage, venue: VenueStyle, time: TimeOfDay): Sky => {
-  const mood = moodOf(venue, time);
+export const createSky = (root: THREE.Object3D, stage: Stage, venue: VenueStyle, time: TimeOfDay, weather: Weather): Sky => {
+  const under = (m: Mood): Mood => (weather === 'wet' ? afterRain(m) : m);
+  const mood = under(moodOf(venue, time));
   const uniforms = domeUniforms(mood);
   const dome = createDome(uniforms, 130);
   root.add(dome);
@@ -246,6 +271,6 @@ export const createSky = (root: THREE.Object3D, stage: Stage, venue: VenueStyle,
   const later = laterMood(venue, time);
   return {
     follow: (x, y, z) => dome.position.set(x, y, z),
-    advance: later ? createEvening(stage, uniforms, mood, later, fog, background) : () => undefined,
+    advance: later ? createEvening(stage, uniforms, mood, under(later), fog, background) : () => undefined,
   };
 };

@@ -91,7 +91,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     if (config.entries[index]?.driver !== 'ai' || others.length === 0) return 1;
     return others.filter((o) => o.skill < mine || (o.skill === mine && o.i > index)).length / others.length;
   };
-  const cars = config.entries.map((e) => buildCar(carById(e.carId), e.power, e.setup, track.ground, track.barriers));
+  const cars = config.entries.map((e) => buildCar(carById(e.carId), e.power, e.setup, track.ground, track.barriers, config.weather));
   const rivals: Rival[] = [];
   const racers: Racer[] = config.entries.map((entry, index) => {
     const car = cars[index];
