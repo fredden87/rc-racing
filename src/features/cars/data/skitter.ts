@@ -32,7 +32,7 @@ export const skitter: CarSpec = {
     gripRear: 1.2,
   },
   electric: { spec: electric({ name: 'Volta 13.5', gearRatio: 8.1 }), mass: 0.46 },
-  nitro: { spec: nitro({ name: 'Sizzle .12', ratios: [12.3, 8.0] }), mass: 0.62 },
+  nitro: { spec: nitro({ name: 'Sizzle .12', ratios: [12.3, 8.0] }), mass: 0.57 },
   liveries: [
     { id: 'tangerine', name: 'Tangerine Dash', base: '#ef5a1c', accent: '#f6efe0', trim: '#17212b', pattern: 'sweep', price: 0 },
     { id: 'lagoon', name: 'Lagoon', base: '#0f7f8c', accent: '#f3c53c', trim: '#0d2430', pattern: 'bolt', price: 400 },
