@@ -1,11 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 53 · Status: baseline playable, independent review approved · Last push: iteration 53
+Iteration: 54 · Status: baseline playable, independent review approved · Last push: iteration 53
 
 ## Backlog (in priority order)
-1. Does the racing line help? The clumsy driver of the tests cannot see it. Give it a version that lifts on orange, compare lap times
-2. Advice on the result sheet for whoever is outpaced in the easy field: How to drive, free practice, more driving assists
-3. Compare the default chase camera with what a newcomer needs to see: is the next bend in the picture early enough?
+1. Compare the default chase camera with what a newcomer needs to see: is the next bend in the picture early enough?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -41,9 +39,6 @@ Iteration: 53 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-44. A time trial had nothing to chase after the first good lap. Every track now has a lap board per power: newcomers, club regulars and
-    the local's track record, each paying once (100, 250, 600). The kit car cannot beat the record in AI hands, a better one can.
-    A test laps every board with the AI, so tuning cannot make the times a lie.
 45. Health: 60 fps, longest frame 16.8 ms, 12% busy, no memory growth, no errors in a soak of all tracks and a cup. The slowest test file
     is split and shares `race.testkit.ts`: the suite takes 27 s instead of 50, with the same 540 tests.
 46. The ghost in a time trial is now the next mark on the lap board (or your best, or none). The AI drives that lap while the track loads,
@@ -66,6 +61,10 @@ Iteration: 53 · Status: baseline playable, independent review approved · Last 
 53. A newcomer had no way to know where to drive or when to lift. New slice `racing-line`: dashes on the ground along the line the AI
     drives, orange where the car is too fast for its own grip and brakes. In easy races and free practice by default, never in replays,
     in the pits or in the lesson. One mesh, coloured by the graphics card, so it costs nothing per frame.
+54. Measured the racing line with the clumsy driver, 6 runs per track and power. One who misjudges bends (7 for 5 in the speed guess, short
+    sight) calls a marshal 0.7 times in two minutes instead of 1.8 when it lifts on orange, and gets 7% less far: the line keeps people
+    on the track, it does not make them quick. One who judges bends well gains nothing. A tamer line or slower pace did no better.
+    Whoever is outpaced in the easy field now gets a tip on the result sheet, with buttons to practise there alone and to the lesson.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

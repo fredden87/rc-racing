@@ -129,6 +129,14 @@ const FIELDS: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 /** This much slower round a lap than the middle of the field is no race. */
 const OUTPACED = 1.1;
 
+/** Whether the player laps so much slower than the middle of the field that there was nobody to race. */
+export const outpaced = (results: readonly ResultRow[]): boolean => {
+  const me = results.find((r) => r.isPlayer);
+  const laps = results.flatMap((r) => (r.isPlayer || r.bestLap === null ? [] : [r.bestLap])).sort((a, b) => a - b);
+  const middle = laps[laps.length >> 1];
+  return me !== undefined && middle !== undefined && (me.bestLap ?? Infinity) > middle * OUTPACED;
+};
+
 /** Another field that would race the player closer than this one did, or null when it fits. */
 export const betterField = (raced: Difficulty, results: readonly ResultRow[]): Difficulty | null => {
   const me = results.find((r) => r.isPlayer);
@@ -136,10 +144,7 @@ export const betterField = (raced: Difficulty, results: readonly ResultRow[]): D
   if (!me || rivals.length === 0) return null;
   const at = FIELDS.indexOf(raced);
   if (me.place === 1 && me.time !== null) return FIELDS[at + 1] ?? null;
-  const laps = rivals.flatMap((r) => (r.bestLap === null ? [] : [r.bestLap])).sort((a, b) => a - b);
-  const middle = laps[laps.length >> 1];
-  if (middle === undefined || (me.bestLap ?? Infinity) <= middle * OUTPACED) return null;
-  return FIELDS[at - 1] ?? null;
+  return outpaced(results) ? (FIELDS[at - 1] ?? null) : null;
 };
 
 /** How hard each field drives, as a share of what the medium one takes out of a tank or pack. */
