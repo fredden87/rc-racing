@@ -1,4 +1,7 @@
 import { defineConfig } from '@playwright/test';
+import { gpuArgs, gpuEnv } from './scripts/gpu.mjs';
+
+const env = Object.fromEntries(Object.entries({ ...process.env, ...gpuEnv }).flatMap(([k, v]) => (v === undefined ? [] : [[k, v]])));
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -13,11 +16,14 @@ export default defineConfig({
       use: {
         channel: 'chrome',
         launchOptions: {
-          args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+          env,
+          args: [...gpuArgs, '--autoplay-policy=no-user-gesture-required'],
         },
       },
     },
-    // Safari's engine: `npm run e2e:webkit`. Its browser is downloaded once, see AGENTS.md.
+    // `npm run e2e:firefox` and `npm run e2e:webkit` (Safari's engine). Their browsers are downloaded once, see AGENTS.md.
+    // Without a window Firefox has no WebGL on Linux: there it needs a display, real or from xvfb-run.
+    { name: 'firefox', use: { browserName: 'firefox', headless: process.platform !== 'linux', launchOptions: { env, firefoxUserPrefs: { 'webgl.force-enabled': true } } } },
     { name: 'webkit', use: { browserName: 'webkit' } },
   ],
 });
