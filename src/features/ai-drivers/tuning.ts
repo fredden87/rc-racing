@@ -1,0 +1,31 @@
+import type { Difficulty } from './types';
+
+/** How one kind of driver drives. The car and its physics are always the player's. */
+export interface Style {
+  /** Share of the tyre's grip used in corners, and the extra a skill of 1 adds. */
+  readonly grip: number;
+  readonly gripSkill: number;
+  /** Share of the braking the car is capable of. */
+  readonly braking: number;
+  /** Largest trigger pull and the speed the driver never exceeds, m/s. */
+  readonly throttle: number;
+  readonly top: number;
+  /** How far past the end of a down slope the driver is happy to land, m. */
+  readonly overshoot: number;
+  /** Speed over rollers, as a multiple of the speed at which a wheel just leaves the crest. */
+  readonly rollers: number;
+  /** Chance of a slip each time one could happen. */
+  readonly mistakes: number;
+  /** Share of the racing line's offset actually used. */
+  readonly line: number;
+  /** How fast the thumb moves the steering wheel, full locks per second. */
+  readonly wheel: number;
+  /** Moves over to hold a place. */
+  readonly defends: boolean;
+}
+
+export const STYLES: Readonly<Record<Difficulty, Style>> = {
+  easy: { grip: 0.46, gripSkill: 0.08, braking: 0.4, throttle: 0.7, top: 9.5, overshoot: 0.35, rollers: 1.7, mistakes: 0.6, line: 0.8, wheel: 7, defends: false },
+  medium: { grip: 0.66, gripSkill: 0.08, braking: 0.55, throttle: 0.9, top: 14, overshoot: 0.85, rollers: 2.1, mistakes: 0.33, line: 0.92, wheel: 11, defends: true },
+  hard: { grip: 0.85, gripSkill: 0.07, braking: 0.72, throttle: 1, top: 40, overshoot: 1.3, rollers: 2.5, mistakes: 0.12, line: 1, wheel: 16, defends: true },
+};

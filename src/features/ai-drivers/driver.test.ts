@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { createRng, FIXED_DT } from '@/shared';
+import type { PowerType } from '@/features/powertrain';
+import { buildCar, carById, defaultSetup } from '@/features/cars';
+import { buildTrack, trackById } from '@/features/tracks';
+import { createAiDriver } from './driver';
+import { flightSpeed, planJumps } from './jumps';
+import { createSpeedProfile } from './profile';
+import { STYLES } from './tuning';
+import type { AiSituation, Difficulty } from './types';
+
+const track = buildTrack(trackById('foxhole'));
+const car = (power: PowerType = 'electric') => {
+  const spec = carById('quadrel');
+  const built = buildCar(spec, power, defaultSetup(spec), track.ground, track.barriers);
+  built.powertrain.startWarm();
+  return built;
+};
+const situation = (s: number): AiSituation => ({ s, offset: 0, remaining: Infinity, held: false, pitServed: false });
+
+describe('jump plans', () => {
+  it('needs more speed to fly further', () => {
+    expect(flightSpeed(4, 0.4, 0.3)).toBeGreaterThan(flightSpeed(2, 0.4, 0.3));
+    expect(flightSpeed(2, 0, 0)).toBe(Infinity);
+  });
+
+  it('gives a take-off window for every jump, with a minimum only for gaps', () => {
+    const plans = planJumps(track, STYLES.hard.overshoot);
+    expect(plans).toHaveLength(track.jumps.length);
+    for (const j of plans) {
+      expect(j.max).toBeGreaterThan(3);
+      expect(j.max).toBeGreaterThan(j.min);
+    }
+    expect(plans.filter((j) => j.min > 0)).toHaveLength(track.def.features.filter((f) => f.kind === 'double').length);
+  });
+});
+
+describe('speed profile', () => {
+  const profile = (difficulty: Difficulty) => createSpeedProfile(track, car(), STYLES[difficulty], 0.5, planJumps(track, STYLES[difficulty].overshoot));
+
+  it('brakes ahead of corners instead of stepping down', () => {
+    const p = profile('hard');
+    for (let s = 0; s < track.center.length; s += 0.5) {
+      const now = p.at(s);
+      const next = p.at(s + 0.5);
+      expect(now).toBeGreaterThan(1.5);
+      // No harder than the brakes: 14 m/s2 at the very most.
+      expect(now * now - next * next).toBeLessThan(2 * 14 * 0.5 + 1);
+    }
+  });
+
+  it('asks more of a hard driver than an easy one', () => {
+    const lap = (difficulty: Difficulty): number => {
+      const p = profile(difficulty);
+      let seconds = 0;
+      for (let s = 0; s < track.center.length; s += 0.25) seconds += 0.25 / p.at(s);
+      return seconds;
+    };
+    expect(lap('hard')).toBeLessThan(lap('medium') * 0.95);
+    expect(lap('medium')).toBeLessThan(lap('easy') * 0.95);
+  });
+
+  it('slows down where something went wrong', () => {
+    const p = profile('medium');
+    // The slowest point of the lap is held by the corner itself, not by braking for something later.
+    let apex = 0;
+    for (let s = 0; s < track.center.length; s += 0.25) if (p.at(s) < p.at(apex)) apex = s;
+    const before = p.at(apex);
+    p.ease(apex, 0.8);
+    expect(p.at(apex)).toBeLessThan(before);
+  });
+});
+
+describe('driver', () => {
+  const driver = (rival = car()) => {
+    const own = car();
+    const slot = track.grid[0];
+    if (slot) own.place(slot.x, slot.z, slot.yaw);
+    const s = track.center.project(own.position.x, own.position.z, { s: 0, offset: 0, distance: 0 }).s;
+    const ai = createAiDriver({ track, car: own, difficulty: 'hard', skill: 0.5, rng: createRng(3), box: 0, rivals: [{ car: rival, s: -100, offset: 0 }] });
+    return { own, ai, s };
+  };
+
+  it('keeps its hands off while held', () => {
+    const { own, ai, s } = driver();
+    own.input.throttle = 1;
+    ai.update(FIXED_DT, { ...situation(s), held: true });
+    expect(own.input).toEqual({ steer: 0, throttle: 0, brake: 0 });
+  });
+
+  it('opens the throttle when released', () => {
+    const { own, ai, s } = driver();
+    ai.update(FIXED_DT, situation(s));
+    expect(own.input.throttle).toBeGreaterThan(0.2);
+    expect(own.input.brake).toBe(0);
+  });
+
+  it('asks for a marshal when it lies on its roof', () => {
+    const { own, ai, s } = driver();
+    own.rotation.x = 1;
+    own.rotation.w = 0;
+    for (let t = 0; t < 2; t += FIXED_DT) ai.update(FIXED_DT, situation(s));
+    expect(ai.wantsReset).toBe(true);
+    ai.update(FIXED_DT, { ...situation(s), held: true });
+    expect(ai.wantsReset).toBe(false);
+  });
+});
