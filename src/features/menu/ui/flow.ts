@@ -1,5 +1,6 @@
 /** Which session is running for the menu, what follows it, and what its result sheet shows. */
 import type { SliceContext } from '@/shared';
+import type { Difficulty } from '@/features/ai-drivers';
 import { carById, defaultSetup } from '@/features/cars';
 import type { ChampionshipState } from '@/features/championship';
 import { ChampionshipService } from '@/features/championship';
@@ -35,8 +36,8 @@ export interface Flow {
   startEvent(plan: EventPlan): void;
   startMain(): void;
   startChampionship(): void;
-  /** The same event again, from the heat if it had one. */
-  again(): void;
+  /** The same event again, from the heat if it had one, or against another field. */
+  again(difficulty?: Difficulty): void;
   restart(): void;
   /** Ends whatever is running and shows a screen. */
   leaveTo(screen: string, params?: Readonly<Record<string, string>>): void;
@@ -147,11 +148,11 @@ export const createFlow = (ctx: SliceContext, demo: Demo): Flow => {
       start(config);
     },
     startChampionship,
-    again: () => {
-      if (!plan) return;
+    again: (difficulty = plan?.first.difficulty) => {
+      if (!plan || !difficulty) return;
       // Same event and field, a fresh roll of the drivers' luck.
       const seed = plan.first.seed + 1;
-      startEvent({ first: { ...plan.first, seed }, main: plan.main && { ...plan.main, seed } });
+      startEvent({ first: { ...plan.first, seed, difficulty }, main: plan.main && { ...plan.main, seed, difficulty } });
     },
     restart: () => {
       results = null;

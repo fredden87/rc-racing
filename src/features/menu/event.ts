@@ -31,7 +31,7 @@ export const DEFAULT_CHOICES: Choices = {
   time: 'morning',
   length: '2m',
   opponents: 5,
-  difficulty: 'medium',
+  difficulty: 'easy',
   heat: false,
   openClass: false,
 };
@@ -123,6 +123,23 @@ export const mainAfter = (heat: SessionConfig, results: readonly ResultRow[], ma
   ...main,
   entries: gridFromResults(heat.entries, results),
 });
+
+const FIELDS: readonly Difficulty[] = ['easy', 'medium', 'hard'];
+/** This much slower round a lap than the middle of the field is no race. */
+const OUTPACED = 1.1;
+
+/** Another field that would race the player closer than this one did, or null when it fits. */
+export const betterField = (raced: Difficulty, results: readonly ResultRow[]): Difficulty | null => {
+  const me = results.find((r) => r.isPlayer);
+  const rivals = results.filter((r) => !r.isPlayer);
+  if (!me || rivals.length === 0) return null;
+  const at = FIELDS.indexOf(raced);
+  if (me.place === 1 && me.time !== null) return FIELDS[at + 1] ?? null;
+  const laps = rivals.flatMap((r) => (r.bestLap === null ? [] : [r.bestLap])).sort((a, b) => a - b);
+  const middle = laps[laps.length >> 1];
+  if (middle === undefined || (me.bestLap ?? Infinity) <= middle * OUTPACED) return null;
+  return FIELDS[at - 1] ?? null;
+};
 
 /** Stops a driver should plan for, from the car's tank or pack and a typical throttle hand. */
 export const expectedStops = (ride: Ride, track: TrackDef, limit: RaceLimit): number => {
