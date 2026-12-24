@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 35 · Status: baseline playable, independent review approved · Last push: iteration 35
+Iteration: 36 · Status: baseline playable, independent review approved · Last push: iteration 35
 
 ## Backlog (in priority order)
 1. Critical play as an experienced player: hard opponents in a class race, a whole championship
-2. Lanternfield asks a beginner for 2 to 3 marshal calls in 150 s, the most of all tracks: find where and why
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -37,9 +36,6 @@ Iteration: 35 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-26. The timing board showed cars closer than the one ahead of them (gaps from different gates). Gaps now run on between gates and
-    always follow the order. All 14 jumps land a car on the track at 6 to 12 m/s when it leaves the lip straight, so cars that
-    fly off were crooked: fair, and now a test for every new track.
 27. Nitro never pitted: a tank lasted 10 to 13 minutes instead of the documented 8, while the setup screen promised two stops.
     Nitro burns 15% more (0.0076, tuning) and the forecast is fitted to measured consumption per track, power and pace. In
     ten-minute races of six nearly every car now stops once, a few gamble on none, nobody runs dry and both powers win.
@@ -66,6 +62,8 @@ Iteration: 35 · Status: baseline playable, independent review approved · Last 
 35. Health: 60 fps at 1080p with six cars as before, no unused code. The beginner test hung on a hair, and sixteen drives a side showed why:
     Foxhole, the first track, needed a marshal four times in 150 s. Lower rollers (0.10 m, were 0.13) and a wider lane round
     the tabletop's landing (3.9 m) bring that to 1.5. The test now takes four drives and limits their mean too.
+36. Lanternfield bent under the cars while they flew over its tabletop, so everybody left on the same side. Straight there now, 4 m
+    wide where jumps land, with a softer ramp: a beginner's marshal calls go from 2.7 to 1.7 in 150 s (64 drives).
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
