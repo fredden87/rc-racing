@@ -45,7 +45,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
           'nav',
           { class: 'menu-list', attrs: { 'aria-label': 'Main menu' } },
           entry('Quick race', 'Five rivals, your rules', () => ctx.nav.go('setup', { mode: 'quick' }), true),
-          entry('Time trial', 'Beat the ghost', () => ctx.nav.go('setup', { mode: 'trial' })),
+          entry('Time trial', 'Lap board and ghost', () => ctx.nav.go('setup', { mode: 'trial' })),
           entry('Championship', 'Heats, mains, prizes', () => ctx.nav.go('championship')),
           entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
           entry('Garage', 'Cars, paint, setup', () => flow.leaveTo('garage')),

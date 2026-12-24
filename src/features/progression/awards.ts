@@ -1,5 +1,6 @@
 import { ordinal } from '@/shared';
 import type { ResultRow, SessionConfig } from '@/features/race';
+import type { Mark } from '@/features/time-trial';
 import type { LineItem } from './types';
 
 const PER_LAP = 6;
@@ -53,6 +54,9 @@ export const raceAwards = ({ config, results, resets, newTrack, trackName }: Rac
   if (me.penalty === 0 && resets === 0) add('Clean race: no penalty, no marshal', 50);
   return items;
 };
+
+/** Every mark on the lap board pays once: when the best lap first gets under it. */
+export const markAwards = (beaten: readonly Mark[]): LineItem[] => beaten.map((m) => ({ label: `Lap board: ${m.name}`, amount: m.prize }));
 
 /** The series prize, when the player's final place earns one. */
 export const prizeAward = (series: string, place: number, prize: number): LineItem | null =>

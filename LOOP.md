@@ -1,9 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 43 · Status: baseline playable, independent review approved · Last push: iteration 41
+Iteration: 44 · Status: baseline playable, independent review approved · Last push: iteration 44
 
 ## Backlog (in priority order)
-1. Critical play of time trial and garage as an owner of several cars: is there a reason to come back?
+1. Ghosts for the lap board: chase the club regulars or the record holder, not only yourself
 2. Physics and AI allocate about 80 kB per frame in boxed numbers (`screenshots/alloc.mjs`); no hitches seen so far
 
 ## Blocked
@@ -38,8 +38,6 @@ Iteration: 43 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-34. Raced the whole fleet on every track. The touring car was the quickest on gravel and the dearest car slow everywhere. Now
-    the truggy leads on the salt pan and the short course truck in the garden, the Needle only where it is smooth.
 35. Health: 60 fps at 1080p with six cars as before, no unused code. The beginner test hung on a hair, and sixteen drives a side showed why:
     Foxhole, the first track, needed a marshal four times in 150 s. Lower rollers (0.10 m, were 0.13) and a wider lane round
     the tabletop's landing (3.9 m) bring that to 1.5. The test now takes four drives and limits their mean too.
@@ -64,6 +62,9 @@ Iteration: 43 · Status: baseline playable, independent review approved · Last 
     phantom gamepad no longer changes how keys feel, and lesson and HUD name the buttons of the device used last.
 43. Gamepad rumble: landings and knocks on the heavy motor, rough ground and sliding tyres faintly on the light one, only while the pad is
     in use, with a slider under Controls. Tested with a stand-in pad; nobody has felt it on a real one yet.
+44. A time trial had nothing to chase after the first good lap. Every track now has a lap board per power: newcomers, club regulars and
+    the local's track record, each paying once (100, 250, 600). The kit car cannot beat the record in AI hands, a better one can.
+    A test laps every board with the AI, so tuning cannot make the times a lie.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

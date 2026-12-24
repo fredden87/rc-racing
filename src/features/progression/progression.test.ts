@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { carById, defaultSetup } from '@/features/cars';
 import type { ResultRow } from '@/features/race';
-import { prizeAward, raceAwards, trialAward } from './awards';
+import { marksOf, newlyBeaten } from '@/features/time-trial';
+import { markAwards, prizeAward, raceAwards, trialAward } from './awards';
 import { PARTS } from './index';
 import { createWallet, STARTING_CREDITS } from './wallet';
 import type { LineItem } from './index';
@@ -91,6 +92,8 @@ describe('progression', () => {
     expect(trialAward(20, null)?.amount).toBe(40);
     expect(trialAward(19, 20)?.amount).toBe(80);
     expect(trialAward(21, 20)).toBeNull();
+    // One very good first lap clears the whole lap board.
+    expect(markAwards(newlyBeaten(marksOf('foxhole', 'electric'), 15, null)).map((l) => l.amount)).toEqual([100, 250, 600]);
   });
 
   it('saves and restores, and rejects nonsense without changing anything', () => {
