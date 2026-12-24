@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 30 · Status: baseline playable, independent review approved · Last push: iteration 29
+Iteration: 31 · Status: baseline playable, independent review approved · Last push: iteration 29
 
 ## Backlog (in priority order)
-1. Rivals: Juno Park and Teo Marsh win 56 of 60 races, Priya Dass none, whatever the track
-2. Critical play as an experienced player: the garage, a new car, hard opponents
+1. Critical play as an experienced player: the garage, a new car, hard opponents
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -30,8 +29,6 @@ Iteration: 30 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-21. New players start against the easy field (it laps 15 to 25% slower than medium). The setup screen says who the fields are, and the
-    result sheet offers another one after a win or when the player is over 10% off the middle of the field.
 22. The driving lesson played with real keys, about a minute from start to end. Its panel covered the player's car, and on phones
     the Marshal button it asks for: now a low strip under the car, on phones at the top. It ends on the way to a race.
 23. The first cup played from the menu to the final standings. Keyboard drivers of five skills showed the easy field is in reach
@@ -55,6 +52,9 @@ Iteration: 30 · Status: baseline playable, independent review approved · Last 
     series asks in that bar. Upright the map no longer touches the clock. A browser test guards the small screen.
 30. Health: 14 exports nobody imported are private and an event nobody heard is gone; no unused styles. 60 fps at 1080p with six cars,
     main thread 12% busy, no memory growth over full races on all tracks and a whole cup, all checks pass in Safari's engine.
+31. Juno Park and Teo Marsh won 56 of 60 races and Priya Dass none: fixed skills, and always the same grid. Every regular now has a
+    home track (shown on the setup screen) and a form of the day, and without a heat lots decide who comes and who stands where.
+    All five win; all five won at least one of ten club cups. The average strength of the field is as before.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
