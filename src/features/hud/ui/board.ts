@@ -57,8 +57,9 @@ export const createBoard = (
   const rows = (solo ? [] : competitors).map(() => {
     const place = text('');
     const name = text('');
+    const stops = text('hud-stops');
     const gap = text('');
-    return { node: el('li', {}, place.node, name.node, gap.node), place, name, gap };
+    return { node: el('li', {}, place.node, name.node, stops.node, gap.node), place, name, stops, gap };
   });
   const order = el('ol', { class: 'hud-order hud-box' }, ...rows.map((r) => r.node));
   order.hidden = solo;
@@ -315,7 +316,12 @@ export const createBoard = (
       row.node.classList.toggle('is-me', car === me);
       row.place.set(String(car.place));
       row.name.set(surname(car.entry.name));
-      row.gap.set(gapTo(car, leader));
+      // Who has stopped and who has yet to: without it the order of a long race says little.
+      const { stops, inLane } = car.pit;
+      row.stops.node.hidden = stops === 0;
+      row.stops.set(`${stops} ${stops === 1 ? 'stop' : 'stops'}`);
+      const gap = gapTo(car, leader);
+      row.gap.set(inLane && !car.finished ? 'Pit' : gap);
     });
   };
 
