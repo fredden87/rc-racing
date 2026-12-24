@@ -362,4 +362,25 @@ describe('race session', () => {
     expect(jump(true)).toBe(10);
     expect(jump(false)).toBe(0);
   });
+
+  it('takes a jump start out of the time left, and never calls the early lap a fastest lap', () => {
+    const drive = (early: boolean): Session => {
+      const bus = createEventBus();
+      const base = config([entry('player')], 1);
+      const s = createSession({ ...base, limit: { kind: 'time', seconds: 60 } }, bus, () => undefined);
+      run(s, 2);
+      if (early) carry(s, bus, 5, 5);
+      run(s, 6, () => s.phase === 'racing');
+      expect(s.remaining(0)).toBeCloseTo(early ? 50 : 60, 1);
+      carry(s, bus, s.track.center.length + (early ? 0 : 5), 9);
+      return s;
+    };
+    const jumped = drive(true).player;
+    expect(jumped?.lap).toBe(1);
+    expect(jumped?.lastLap).not.toBeNull();
+    expect(jumped?.bestLap).toBeNull();
+    const clean = drive(false).player;
+    expect(clean?.lap).toBe(1);
+    expect(clean?.bestLap).not.toBeNull();
+  });
 });

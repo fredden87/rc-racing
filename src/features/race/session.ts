@@ -75,6 +75,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   let waited = 0;
   let final: ResultRow[] | null = null;
 
+  /** Race time used up. A penalty counts at once, so ten seconds can never cost less than ten seconds of racing. */
+  const used = (r: Competitor): number => (r.clock ?? 0) + r.penalty;
   const signed = (a: number): number => a - length * Math.round(a / length);
 
   const cars = config.entries.map((e) => buildCar(carById(e.carId), e.power, e.setup, track.ground, track.barriers));
@@ -159,7 +161,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     },
     remaining: (index) => {
       const r = racers[index];
-      return limit.kind === 'time' && r ? Math.max(0, limit.seconds - (r.clock ?? 0)) : null;
+      return limit.kind === 'time' && r ? Math.max(0, limit.seconds - used(r)) : null;
     },
     step: (dt) => step(dt),
     requestReset: (index) => {
@@ -233,12 +235,13 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     const t = r.lapTime;
     r.lapTimes.push(t);
     r.lastLap = t;
-    const best = r.bestLap === null || t < r.bestLap;
+    // A lap begun before the tone is shorter than any other: it counts, but not as a fastest lap.
+    const best = (r.lap > 1 || r.penalty === 0) && (r.bestLap === null || t < r.bestLap);
     if (best) r.bestLap = t;
     r.lapTime = 0;
     bus.emit(LapCompleted, { session, index: r.index, lap: r.lap, time: t, best });
     const clock = r.clock ?? time;
-    const done = limit.kind === 'laps' ? r.lap >= limit.laps : limit.kind === 'time' && clock >= limit.seconds;
+    const done = limit.kind === 'laps' ? r.lap >= limit.laps : limit.kind === 'time' && used(r) >= limit.seconds;
     if (done) {
       r.finished = true;
       r.finishTime = clock;
@@ -332,7 +335,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     if (limit.kind === 'laps') return Math.max(0, limit.laps * length - r.progress);
     const clock = r.clock ?? 0;
     const pace = r.progress > length ? r.progress / Math.max(1, clock) : 6.5;
-    const total = Math.ceil((r.progress + Math.max(0, limit.seconds - clock) * pace) / length) * length;
+    const total = Math.ceil((r.progress + Math.max(0, limit.seconds - used(r)) * pace) / length) * length;
     return Math.max(0, total - r.progress);
   };
 
@@ -372,7 +375,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         if (r.lapTime !== null) r.lapTime += dt;
         if (!r.lastLapCalled)
           r.lastLapCalled =
-            limit.kind === 'laps' ? r.lapTime !== null && r.lap === limit.laps - 1 : limit.kind === 'time' && r.clock !== null && r.clock >= limit.seconds;
+            limit.kind === 'laps' ? r.lapTime !== null && r.lap === limit.laps - 1 : limit.kind === 'time' && r.clock !== null && used(r) >= limit.seconds;
       }
       const asAi = r.entry.driver === 'ai' || r.finished;
       if (asAi) {
@@ -421,7 +424,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     if (phase === 'racing' && !endless) {
       // Also when nobody has made it home a last lap's time after the clock ran out.
       const stranded = limit.kind === 'time' && time > limit.seconds + LAST_LAP_LIMIT + (staggered ? STAGGER * racers.length : 0);
-      if (stranded || racers.some((r) => r.finished)) waited += dt;
+      // An early starter may be home before the time is up, which must not shorten the others' last lap.
+      const flagged = racers.some((r) => r.finished) && (limit.kind === 'laps' || time >= limit.seconds);
+      if (stranded || flagged) waited += dt;
       const home = racers.every((r) => r.finished);
       const player = session.player;
       // The last lap of a timed race has a limit for everybody. A lap race waits for the player.
