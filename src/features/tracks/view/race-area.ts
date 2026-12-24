@@ -142,7 +142,7 @@ export const startArea = (k: Kit): void => {
   });
 };
 
-/** Painted boxes, the pit wall, mechanics behind it and their tables. */
+/** Painted boxes, the pit wall and the tables behind it. */
 export const pitLane = (k: Kit): void => {
   const { site, sets, shapes, rng } = k;
   const { track } = site;
@@ -192,13 +192,6 @@ export const pitLane = (k: Kit): void => {
     sets.metal.frame();
     sets.metal.link(shapes.rod, '#9aa0a6', board.x, board.y + 0.26, board.z, board.x, board.y + 0.4, board.z, 0.012);
     for (const dir of [1, -1]) sign(sets.signs, plateRect(i + 1), board.x + nx * 0.01 * dir, board.y + 0.5, board.z + nz * 0.01 * dir, nx * dir, nz * dir, 0.22, 0.22);
-
-    const spot = site.beside(box.s + 0.55, side * (half + outer + 0.62));
-    if (site.clearance(spot.x, spot.z) > 0.15) {
-      const [mx, mz] = inward(spot);
-      // Down on one knee, out of the sightline from the stand.
-      figure(sets.matte, shapes, spot.x, spot.y, spot.z, Math.atan2(mx, mz), randomLook(rng), 'kneel', rng.range(0.94, 1));
-    }
 
     const table = site.beside(box.s - 0.1, side * (half + outer + 1.75));
     if (freeSpot(site, table.x, table.z, 0.7)) {

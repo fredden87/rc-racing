@@ -2,7 +2,7 @@ import type { Rng } from '@/shared';
 import type { Builder, Shapes } from './kit';
 
 /** Grown-ups at their real height, about 1.75 m, next to cars of 40 cm. */
-export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer' | 'run';
+export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer' | 'run' | 'fuel' | 'pack';
 
 export interface Look {
   readonly shirt: string;
@@ -69,9 +69,11 @@ export const figure = (
   };
   const drop = ([thigh, shin]: readonly [number, number]): number => THIGH * Math.cos(thigh) + SHIN * Math.cos(shin);
   // A runner's hips ride on the leg that carries: the foot is on the ground, but for a short flight between steps.
-  const hipY = pose === 'kneel' ? 0.52 : pose === 'sit' ? 0.55 : pose === 'run' ? Math.max(0.85, 0.09 + Math.max(drop(swing(1)), drop(swing(-1)))) : 0.93;
-  const chestY = hipY + (pose === 'kneel' ? 0.38 : 0.47);
-  const lean = pose === 'run' ? 0.1 : pose === 'kneel' ? 0.36 : pose === 'sit' ? -0.04 : 0;
+  /** Leaning far over the pit wall to a car. */
+  const reach = pose === 'fuel' || pose === 'pack';
+  const hipY = reach ? 0.84 : pose === 'kneel' ? 0.52 : pose === 'sit' ? 0.55 : pose === 'run' ? Math.max(0.85, 0.09 + Math.max(drop(swing(1)), drop(swing(-1)))) : 0.93;
+  const chestY = hipY + (reach ? 0.16 : pose === 'kneel' ? 0.38 : 0.47);
+  const lean = reach ? 0.5 : pose === 'run' ? 0.1 : pose === 'kneel' ? 0.36 : pose === 'sit' ? -0.04 : 0;
 
   for (const side of [1, -1]) {
     let knee: number[] = [side * 0.11, 0.5, 0.01];
@@ -85,6 +87,11 @@ export const figure = (
       knee = side > 0 ? [0.17, 0.5, 0.34] : [-0.12, 0.08, 0.1];
       ankle = side > 0 ? [0.19, 0.09, 0.26] : [-0.13, 0.16, -0.3];
       if (side < 0) toes = 1.1;
+    } else if (reach) {
+      // One foot back against the weight of the arms.
+      knee = side > 0 ? [0.12, 0.49, 0.08] : [-0.12, 0.49, -0.12];
+      ankle = side > 0 ? [0.13, 0.09, 0.02] : [-0.13, 0.12, -0.34];
+      if (side < 0) toes = 0.4;
     } else if (pose === 'run') {
       const [thigh, shin] = swing(side);
       knee = [side * 0.1, hipY - THIGH * Math.cos(thigh), THIGH * Math.sin(thigh)];
@@ -114,8 +121,8 @@ export const figure = (
     part(s.tube, '#d9dde0', 0, chestY - 0.22, lean * (1 - 0.22 / back), 0.17, 0.045, 0.118, Math.atan2(lean, back));
     part(s.ball, look.vest, 0, chestY - 0.02, lean, 0.17, 0.1, 0.132);
   }
-  const headY = chestY + 0.25;
-  const headZ = pose === 'kneel' ? lean + 0.1 : lean * 1.35;
+  const headY = chestY + (reach ? 0.15 : 0.25);
+  const headZ = reach || pose === 'kneel' ? lean + 0.1 : lean * 1.35;
   link(s.rod, look.skin, [0, chestY + 0.02, lean], [0, headY - 0.07, headZ], 0.05);
   part(s.ball, look.skin, 0, headY, headZ, 0.103, 0.125, 0.11);
   part(s.dome, look.cap ?? look.hair, 0, headY + 0.028, headZ - 0.008, 0.112, 0.105, 0.12, -0.12);
@@ -149,6 +156,9 @@ export const figure = (
       const arm = -0.8 * Math.sin(cycle(side));
       elbow = [side * 0.27, chestY - 0.27 * Math.cos(arm), lean + 0.27 * Math.sin(arm)];
       hand = [side * 0.21, (elbow[1] ?? 0) + 0.06 + 0.1 * arm, (elbow[2] ?? 0) + 0.23];
+    } else if (reach) {
+      elbow = [side * 0.25, chestY - 0.25, lean + 0.17];
+      hand = [side * 0.075, 0.47, lean + 0.37];
     } else if (pose === 'kneel') {
       // Down to the car in front.
       elbow = [side * 0.27, chestY - 0.27, lean + 0.12];
@@ -162,6 +172,15 @@ export const figure = (
     part(s.bead, look.skin, hand[0] ?? 0, hand[1] ?? 0, hand[2] ?? 0, 0.036, 0.045, 0.036);
   }
 
+  if (pose === 'fuel') {
+    // A fuel gun: the bottle in both hands, the long spout to the tank.
+    link(s.rod, '#e9e4d6', [0, 0.58, lean + 0.3], [0, 0.4, lean + 0.46], 0.048);
+    link(s.rod, '#c6402c', [0, 0.4, lean + 0.46], [0, 0.375, lean + 0.485], 0.03);
+    link(s.rod, '#8d9298', [0, 0.375, lean + 0.485], [0, 0.15, lean + 0.66], 0.009);
+  } else if (pose === 'pack') {
+    part(s.box, '#f26a1b', 0, 0.4, lean + 0.43, 0.2, 0.055, 0.1, 0.35);
+    part(s.box, '#15181d', 0, 0.415, lean + 0.425, 0.09, 0.05, 0.102, 0.35);
+  }
   if (pose === 'drive') {
     const ty = chestY - 0.27;
     part(s.box, '#181a1f', 0, ty, 0.31, 0.17, 0.085, 0.07);

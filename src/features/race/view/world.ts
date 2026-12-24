@@ -4,7 +4,7 @@ import { createCarModel } from '@/features/cars';
 import type { TrackView } from '@/features/tracks';
 import { createTrackView } from '@/features/tracks';
 import type { EventBus } from '@/shared';
-import { defineService, quat, vec3 } from '@/shared';
+import { copy3, defineService, quat, vec3 } from '@/shared';
 import { CarReset } from '../types';
 import type { SessionLayerFactory } from './control';
 
@@ -38,6 +38,19 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
       const pose = shared.poses[e.index];
       if (e.session === session && pose) trackView.callMarshal(e.post, pose.position, e.seconds);
     });
+    const { boxes } = session.track.pit;
+    const before = session.competitors.map(() => vec3());
+    /** A replay knows only where the cars are: one that stands in its own box is being worked on. */
+    const standsInBox = (i: number, clock: number): boolean => {
+      const box = boxes[i % boxes.length];
+      const pose = shared.poses[i];
+      const was = before[i];
+      if (!box || !pose || !was) return false;
+      const { x, z } = pose.position;
+      const moved = Math.hypot(x - was.x, z - was.z);
+      copy3(was, pose.position);
+      return Math.hypot(x - box.x, z - box.z) < 0.6 && moved <= clock * 0.1;
+    };
     return {
       update: ({ dt, alpha }) => {
         if (scenery.clock === null)
@@ -48,6 +61,10 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
             c.car.readPose(alpha, pose);
             model.update(c.car, pose, dt);
           });
+        session.competitors.forEach((c, i) => {
+          const working = scenery.clock === null ? c.pit.servicing : standsInBox(i, scenery.clock);
+          trackView.serve(i % boxes.length, working ? (c.entry.power === 'nitro' ? 'fuel' : 'pack') : null);
+        });
         trackView.update(scenery.clock ?? dt, stage.camera.position);
       },
       dispose: () => {

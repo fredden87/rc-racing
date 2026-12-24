@@ -8,6 +8,8 @@ import type { TimeOfDay, Track, VenueStyle } from '../types';
 import { createAtlas } from './atlas';
 import { Cloth } from './cloth';
 import type { Wind } from './cloth';
+import type { Service } from './crew';
+import { createCrew } from './crew';
 import { cornerDots, createEdging } from './edging';
 import { createCanopy, meadow } from './foliage';
 import type { MeadowOptions } from './foliage';
@@ -33,6 +35,8 @@ export interface TrackView {
   readonly callMarshal: CallMarshal;
   /** Every marshal back at the post at once, for jumps in a replay. */
   recallMarshals(): void;
+  /** What the mechanic of a pit box hands to its car right now, null for nothing. */
+  serve(box: number, service: Service | null): void;
   update(dt: number, cameraPosition: Readonly<Vec3>): void;
   dispose(): void;
 }
@@ -178,6 +182,7 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
 interface World {
   readonly callMarshal: Marshals['call'];
   readonly recallMarshals: Marshals['recall'];
+  serve(box: number, service: Service | null): void;
   update(dt: number, eye: Readonly<Vec3>): void;
   dispose(): void;
 }
@@ -207,6 +212,7 @@ const buildWorld = (track: Track, time: TimeOfDay, stage: Stage, wind: Wind): Wo
   });
   const venue = dressVenue(kit, canopy, terrain, root);
   const marshals = createMarshals(site, kit, shapes, root);
+  const crew = createCrew(site, shapes, root);
   meadow(site, root, wind, MEADOWS[def.venue]);
   meshSets(sets, createAtlas(def.name), root);
   canopy.finish(root, wind);
@@ -217,13 +223,16 @@ const buildWorld = (track: Track, time: TimeOfDay, stage: Stage, wind: Wind): Wo
   return {
     callMarshal: marshals.call,
     recallMarshals: marshals.recall,
+    serve: crew.serve,
     update: (dt, eye) => {
       sky.follow(eye.x, eye.y, eye.z);
       venue.update(wind.uTime.value);
       marshals.update(dt, eye);
+      crew.update(dt);
     },
     dispose: () => {
       marshals.dispose();
+      crew.dispose();
       venue.dispose();
       ground.dispose();
       disposeTree(root);
@@ -243,6 +252,7 @@ export const createTrackView = (track: Track, time: TimeOfDay, stage: Stage): Tr
   return {
     callMarshal: (post, car, seconds, passed) => world.callMarshal(post, car, seconds, passed),
     recallMarshals: () => world.recallMarshals(),
+    serve: (box, service) => world.serve(box, service),
     update: (dt, cameraPosition) => {
       wind.uTime.value += dt;
       world.update(dt, cameraPosition);
