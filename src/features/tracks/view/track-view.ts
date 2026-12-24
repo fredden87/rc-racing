@@ -19,7 +19,7 @@ import type { Shapes, Site } from './kit';
 import type { Pose } from './people';
 import { figure, randomLook } from './people';
 import { driversStand, pitLane, startArea } from './race-area';
-import { createSky, heatOf, moodOf } from './sky';
+import { createSky, heatOf } from './sky';
 import { facingTrack } from './surroundings';
 import { dressVenue, venueTerrain } from './venues';
 import type { Kit } from './props';
@@ -37,7 +37,8 @@ export interface TrackView {
   recallMarshals(): void;
   /** What the mechanic of a pit box hands to its car right now, null for nothing. */
   serve(box: number, service: Service | null): void;
-  update(dt: number, cameraPosition: Readonly<Vec3>): void;
+  /** `raced` is the race clock: at dusk the light goes with it. */
+  update(dt: number, cameraPosition: Readonly<Vec3>, raced: number): void;
   dispose(): void;
 }
 
@@ -182,7 +183,7 @@ interface World {
   readonly callMarshal: Marshals['call'];
   readonly recallMarshals: Marshals['recall'];
   serve(box: number, service: Service | null): void;
-  update(dt: number, eye: Readonly<Vec3>): void;
+  update(dt: number, eye: Readonly<Vec3>, raced: number): void;
   dispose(): void;
 }
 
@@ -191,8 +192,7 @@ const buildWorld = (track: Track, time: TimeOfDay, stage: Stage, wind: Wind): Wo
   stage.scene.add(root);
   const { def } = track;
   const site = createSite(track, time, stage.quality);
-  const night = time === 'night';
-  const sky = createSky(root, stage, moodOf(def.venue, time), def.venue, night);
+  const sky = createSky(root, stage, def.venue, time);
   stage.setHeat(heatOf(def.venue, time));
   const terrain = venueTerrain(site);
   const ground = createGround(site, root, terrain.pools, terrain.lamp, terrain.horizon);
@@ -223,8 +223,9 @@ const buildWorld = (track: Track, time: TimeOfDay, stage: Stage, wind: Wind): Wo
     callMarshal: marshals.call,
     recallMarshals: marshals.recall,
     serve: crew.serve,
-    update: (dt, eye) => {
+    update: (dt, eye, raced) => {
       sky.follow(eye.x, eye.y, eye.z);
+      sky.advance(raced);
       venue.update(wind.uTime.value);
       marshals.update(dt, eye);
       crew.update(dt);
@@ -252,9 +253,9 @@ export const createTrackView = (track: Track, time: TimeOfDay, stage: Stage): Tr
     callMarshal: (post, car, seconds, passed) => world.callMarshal(post, car, seconds, passed),
     recallMarshals: () => world.recallMarshals(),
     serve: (box, service) => world.serve(box, service),
-    update: (dt, cameraPosition) => {
+    update: (dt, cameraPosition, raced) => {
       wind.uTime.value += dt;
-      world.update(dt, cameraPosition);
+      world.update(dt, cameraPosition, raced);
     },
     dispose: () => {
       unsubscribe();

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clamp01, lerp } from '@/shared';
 import type { Stage } from '@/shared/render';
 import type { TimeOfDay, VenueStyle } from '../types';
 
@@ -41,12 +42,26 @@ const DAY: Record<TimeOfDay, Mood> = {
   },
 };
 
+/** What a race that starts at dusk ends in: the sun on the hedges, the first stars out, still light enough to drive. */
+const LAST_LIGHT: Mood = {
+  sunDirection: [-0.86, 0.15, -0.3], sun: '#ff935c', sunIntensity: 2.4, zenith: '#101a48', horizon: '#a8747e', soil: '#23232e', cloud: '#c4757a', cover: 0.46,
+  stars: 0.5, disc: 1.1, fog: '#565272', fogNear: 20, fogFar: 92, exposure: 1.42, bloom: 0.55, environment: 0.62,
+};
+/** Seconds from dusk to last light. */
+const EVENING = 540;
+
+/** The mood a time of day turns into while people race, null when it stays as it is. */
+const laterMood = (venue: VenueStyle, time: TimeOfDay): Mood | null => (time === 'dusk' && venue !== 'hall' ? LAST_LIGHT : null);
+
+/** How far the evening has fallen after this many seconds of racing, 0..1. */
+const eveningAt = (seconds: number): number => clamp01(seconds / EVENING);
+
 const HALL: Record<'day' | 'night', Mood> = {
   day: { ...DAY.noon, sunDirection: [0.26, 0.9, -0.34], sun: '#fff3e2', sunIntensity: 1.9, fog: '#8b8d92', fogNear: 30, fogFar: 140, exposure: 1.02, bloom: 0.42, environment: 1.05 },
   night: { ...DAY.night, sunDirection: [0.26, 0.9, -0.34], sun: '#e6ecff', sunIntensity: 1.8, fog: '#23262f', fogNear: 20, fogFar: 110, exposure: 1.4, bloom: 0.6, environment: 0.95 },
 };
 
-export const moodOf = (venue: VenueStyle, time: TimeOfDay): Mood => (venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : DAY[time]);
+const moodOf = (venue: VenueStyle, time: TimeOfDay): Mood => (venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : DAY[time]);
 
 /** How much the air over the ground shimmers in the noon sun. Watered clay and lawn stay cooler than gravel. */
 export const heatOf = (venue: VenueStyle, time: TimeOfDay): number =>
@@ -115,24 +130,29 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-const createDome = (mood: Mood, radius: number): THREE.Mesh => {
+const domeUniforms = (mood: Mood) => {
   const color = (v: string): THREE.Uniform<THREE.Color> => new THREE.Uniform(new THREE.Color(v));
+  return {
+    uZenith: color(mood.zenith),
+    uHorizon: color(mood.horizon),
+    uSoil: color(mood.soil),
+    uCloud: color(mood.cloud),
+    uSunColor: color(mood.sun),
+    uSunDirection: new THREE.Uniform(new THREE.Vector3(...mood.sunDirection).normalize()),
+    uCover: new THREE.Uniform(mood.cover),
+    uStars: new THREE.Uniform(mood.stars),
+    uDisc: new THREE.Uniform(mood.disc),
+  };
+};
+type DomeUniforms = ReturnType<typeof domeUniforms>;
+
+const createDome = (uniforms: DomeUniforms, radius: number): THREE.Mesh => {
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: {
-      uZenith: color(mood.zenith),
-      uHorizon: color(mood.horizon),
-      uSoil: color(mood.soil),
-      uCloud: color(mood.cloud),
-      uSunColor: color(mood.sun),
-      uSunDirection: new THREE.Uniform(new THREE.Vector3(...mood.sunDirection).normalize()),
-      uCover: new THREE.Uniform(mood.cover),
-      uStars: new THREE.Uniform(mood.stars),
-      uDisc: new THREE.Uniform(mood.disc),
-    },
+    uniforms,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 20), material);
   dome.frustumCulled = false;
@@ -163,7 +183,7 @@ const environmentScene = (mood: Mood, venue: VenueStyle, night: boolean): THREE.
     softbox(scene, '#3f7fc4', night ? 1.5 : 0.5, 28, 4, 0, 30, 2);
     return scene;
   }
-  scene.add(createDome(mood, 80));
+  scene.add(createDome(domeUniforms(mood), 80));
   if (night) for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) softbox(scene, '#eef3ff', 9, x * 24, 17, z * 18, 3.4, 2);
   return scene;
 };
@@ -171,12 +191,42 @@ const environmentScene = (mood: Mood, venue: VenueStyle, night: boolean): THREE.
 export interface Sky {
   /** Keeps the dome around the camera. */
   follow(x: number, y: number, z: number): void;
+  /** Moves the light on to where it is after this many seconds of racing. */
+  advance(seconds: number): void;
 }
 
-export const createSky = (root: THREE.Object3D, stage: Stage, mood: Mood, venue: VenueStyle, night: boolean): Sky => {
-  const dome = createDome(mood, 130);
+/** Slides every colour and number of the sky and the light from one mood to another. */
+const createEvening = (stage: Stage, uniforms: DomeUniforms, from: Mood, to: Mood, fog: THREE.Fog, background: THREE.Color): ((seconds: number) => void) => {
+  const a = domeUniforms(from);
+  const b = domeUniforms(to);
+  const haze = [new THREE.Color(from.fog), new THREE.Color(to.fog)] as const;
+  let shown = 0;
+  return (seconds) => {
+    const k = eveningAt(seconds);
+    if (k === shown) return;
+    shown = k;
+    for (const key of ['uZenith', 'uHorizon', 'uSoil', 'uCloud', 'uSunColor'] as const) uniforms[key].value.lerpColors(a[key].value, b[key].value, k);
+    for (const key of ['uCover', 'uStars', 'uDisc'] as const) uniforms[key].value = lerp(a[key].value, b[key].value, k);
+    uniforms.uSunDirection.value.lerpVectors(a.uSunDirection.value, b.uSunDirection.value, k).normalize();
+    stage.sunDirection.copy(uniforms.uSunDirection.value);
+    stage.sun.color.copy(uniforms.uSunColor.value);
+    stage.sun.intensity = lerp(from.sunIntensity, to.sunIntensity, k);
+    stage.scene.environmentIntensity = lerp(from.environment, to.environment, k);
+    stage.setExposure(lerp(from.exposure, to.exposure, k));
+    stage.setBloom(lerp(from.bloom, to.bloom, k));
+    fog.color.lerpColors(haze[0], haze[1], k);
+    background.copy(fog.color);
+    fog.near = lerp(from.fogNear, to.fogNear, k);
+    fog.far = lerp(from.fogFar, to.fogFar, k);
+  };
+};
+
+export const createSky = (root: THREE.Object3D, stage: Stage, venue: VenueStyle, time: TimeOfDay): Sky => {
+  const mood = moodOf(venue, time);
+  const uniforms = domeUniforms(mood);
+  const dome = createDome(uniforms, 130);
   root.add(dome);
-  const env = environmentScene(mood, venue, night);
+  const env = environmentScene(mood, venue, time === 'night');
   stage.setEnvironment(env, mood.environment);
   env.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
@@ -189,7 +239,13 @@ export const createSky = (root: THREE.Object3D, stage: Stage, mood: Mood, venue:
   stage.sun.intensity = mood.sunIntensity;
   stage.setExposure(mood.exposure);
   stage.setBloom(mood.bloom);
-  stage.scene.background = new THREE.Color(mood.fog);
-  stage.scene.fog = new THREE.Fog(mood.fog, mood.fogNear, mood.fogFar);
-  return { follow: (x, y, z) => dome.position.set(x, y, z) };
+  const background = new THREE.Color(mood.fog);
+  const fog = new THREE.Fog(mood.fog, mood.fogNear, mood.fogFar);
+  stage.scene.background = background;
+  stage.scene.fog = fog;
+  const later = laterMood(venue, time);
+  return {
+    follow: (x, y, z) => dome.position.set(x, y, z),
+    advance: later ? createEvening(stage, uniforms, mood, later, fog, background) : () => undefined,
+  };
 };
