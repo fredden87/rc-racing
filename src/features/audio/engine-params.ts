@@ -2,11 +2,6 @@ import type { PowertrainState } from '@/features/powertrain';
 import { clamp01, lerp, smoothstep } from '@/shared';
 import type { EngineParams } from './engine-core';
 
-/** A two-stroke fires once per turn. */
-export const firingFrequency = (rpm: number): number => rpm / 60;
-/** A two-pole brushless motor commutates six times per turn. */
-export const commutationFrequency = (rpm: number): number => (rpm / 60) * 6;
-
 /** Seconds from the start of a session until a nitro engine idles cleanly. */
 export const START_SECONDS = 2.4;
 
