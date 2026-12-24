@@ -1,0 +1,98 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+// The built single file, opened the way a player opens it: straight from disk, without a server.
+const file = resolve('dist/index.html');
+
+const open = async (page: Page): Promise<string[]> => {
+  const problems: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') problems.push(m.text());
+  });
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('request', (r) => {
+    if (/^https?:/.test(r.url())) problems.push(`network request: ${r.url()}`);
+  });
+  await page.goto(pathToFileURL(file).href);
+  return problems;
+};
+
+const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).first().click();
+const speed = async (page: Page): Promise<number> => Number.parseInt((await page.locator('.hud-speed').innerText()) || '0', 10);
+
+/** How many different colours a coarse grid over the picture holds: a dead canvas has one. */
+const colours = async (page: Page): Promise<number> => {
+  const shot = (await page.locator('#view').screenshot()).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 48;
+    canvas.height = 27;
+    const g = canvas.getContext('2d');
+    if (!g) return 0;
+    g.drawImage(image, 0, 0, 48, 27);
+    const px = g.getImageData(0, 0, 48, 27).data;
+    const seen = new Set<number>();
+    for (let i = 0; i < px.length; i += 4) seen.add(((px[i] ?? 0) >> 4) * 256 + ((px[i + 1] ?? 0) >> 4) * 16 + ((px[i + 2] ?? 0) >> 4));
+    return seen.size;
+  }, shot);
+};
+
+test.beforeAll(() => {
+  if (!existsSync(file)) throw new Error('dist/index.html is missing: run npm run build first');
+});
+
+test('starts a race from disk, renders it and drives', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /quick race/i);
+  await press(page, /^nitro$/i);
+  await press(page, /start race/i);
+  await expect(page.locator('.hud')).toBeVisible();
+  await expect(page.locator('.hud-order')).toContainText('You', { ignoreCase: true });
+  // The race clock runs once the tone has gone.
+  await expect(page.locator('.hud-clock-v')).toHaveText(/1:5\d/, { timeout: 20_000 });
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => speed(page), { timeout: 5_000 }).toBeGreaterThan(20);
+  await page.keyboard.up('KeyW');
+  expect(await colours(page)).toBeGreaterThan(40);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await press(page, /quit to menu/i);
+  await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('remembers settings after a reload', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^settings/i);
+  await press(page, /low chase/i);
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await press(page, /^settings/i);
+  await expect(page.getByRole('button', { name: /low chase/i }).first()).toHaveAttribute('aria-pressed', 'true');
+  expect(problems).toEqual([]);
+});
+
+test('opens every screen without an error', async ({ page }) => {
+  const problems = await open(page);
+  for (const [name, landmark] of [
+    [/^time trial/i, /^garage$/i],
+    [/^championship/i, /start series/i],
+    [/^free practice/i, /^garage$/i],
+    [/^garage/i, /test drive/i],
+    [/^settings/i, /graphics/i],
+  ] as const) {
+    await press(page, name);
+    await expect(page.getByRole('button', { name: landmark }).first()).toBeVisible();
+    await press(page, /^back$/i);
+    await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
+  }
+  await press(page, /how to drive/i);
+  await expect(page.getByRole('button', { name: /skip step/i })).toBeVisible();
+  expect(problems).toEqual([]);
+});
