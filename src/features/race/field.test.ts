@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { createEventBus, FIXED_DT } from '@/shared';
+import type { Difficulty } from '@/features/ai-drivers';
 import type { TrackDef } from '@/features/tracks';
-import { TRACKS } from '@/features/tracks';
-import { bestChassis, bestTire, createField, DRIVERS, localAt } from './index';
+import { buildTrack, TRACKS } from '@/features/tracks';
+import { bestChassis, bestTire, createField, createSession, DRIVERS, localAt } from './index';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => 1000 + i * 97);
 const best = (track: TrackDef, seed: number): string => createField(track, null, 5, seed).reduce((a, b) => (b.skill > a.skill ? b : a)).name;
@@ -29,6 +31,47 @@ describe('the club regulars', () => {
     expect(duels.size).toBe(DRIVERS.length);
     for (const seed of SEEDS) expect(createField(track, null, 5, seed).map((e) => e.name)).toEqual(DRIVERS.map((d) => d.name));
   });
+});
+
+describe('easy, medium and hard', () => {
+  it.each(['foxhole', 'boxwood'])('join up on %s: the last of one field laps about as the first of the field below', (id) => {
+    const def = TRACKS.find((t) => t.id === id) ?? track;
+    const built = buildTrack(def);
+    /** Mean lap of the quickest and the slowest regular, over two race days. */
+    const ends = (difficulty: Difficulty): { first: number; last: number } => {
+      const sum = { first: 0, last: 0 };
+      const days = SEEDS.slice(0, 2);
+      for (const seed of days) {
+        const s = createSession(
+          {
+            mode: 'quick',
+            trackId: id,
+            time: 'noon',
+            limit: { kind: 'time', seconds: 75 },
+            start: 'grid',
+            difficulty,
+            seed,
+            assists: { steering: 0.5, stability: 0.5 },
+            entries: createField(def, null, 5, seed),
+          },
+          createEventBus(),
+          null,
+          built,
+        );
+        for (let i = 0; i < 200 / FIXED_DT && s.phase !== 'finished'; i++) s.step(FIXED_DT);
+        const laps = s.competitors.map((c) => c.lapTimes.reduce((a, b) => a + b, 0) / c.lapTimes.length);
+        sum.first += Math.min(...laps) / days.length;
+        sum.last += Math.max(...laps) / days.length;
+      }
+      return sum;
+    };
+    const [easy, medium, hard] = [ends('easy'), ends('medium'), ends('hard')];
+    for (const [below, above] of [[easy, medium], [medium, hard]] as const) {
+      expect(above.first).toBeLessThan(below.first * 0.98);
+      expect(above.last / below.first).toBeGreaterThan(0.92);
+      expect(above.last / below.first).toBeLessThan(1.05);
+    }
+  }, 60_000);
 });
 
 describe('the tyre for a track', () => {

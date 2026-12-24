@@ -1,9 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 58 · Status: baseline playable, independent review approved · Last push: iteration 56
+Iteration: 59 · Status: baseline playable, independent review approved · Last push: iteration 59
 
 ## Backlog (in priority order)
-1. The medium and hard series as a player of club level: does the money and the pace of the field fit the cars one can have by then?
+1. Lantern Endurance and Triple A as a player who has just won the medium season: is hard fair, and is a ten-minute race worth driving?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -32,15 +32,15 @@ Iteration: 58 · Status: baseline playable, independent review approved · Last 
   so handling ranges and balance stay as they are. Rivals always run the kit setup.
 - Classes (iteration 34): `ruggedness`, the garage's rough ground score, decides the grip left in ruts (`ruggedGrip`, 0.22 per
   point); up to clay all are equal. The Thunderbox costs 2800 instead of 4200, as it is slow on smooth tracks.
-- Easy fields are a ladder (iteration 41): `spread` 0.34 takes up to a third of the speed off by standing on the day. Medium and hard have none.
+- Easy fields are a ladder (iteration 41): `spread` 0.34 takes up to a third of the speed off by standing on the day.
+- So is medium (iteration 59): `spread` 0.22, hard has none. The last of each field laps about like the first of the one below; its best
+  driver is as quick as before.
 - Default assists stop wheelspin properly (a full-throttle Skitter used to spin by itself). Off is still the raw car.
 - The 80 kB per frame left in physics and AI (iteration 45) are numbers boxed by the engine, not objects of ours. Longest frame 16.8 ms:
   not worth rewriting the physics for.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-49. Looked at races on all five tracks. The gravel of the Saltpan Pit was paved with polygons as wide as a tyre; it is sandy fines with rounded
-    grit and a few stones now, and the tyre marks show on it. Looks only, grip and bumps are untouched.
 50. Health: 60 fps, longest frame 16.8 ms, 10% busy, 185 to 192 kB of garbage per frame, no errors in a soak of all tracks and a cup.
     Eight sessions in a row of three kinds leave the heap at 27 to 35 MB after a collection. A noise field nobody read any more is gone.
 51. Watched 60 moments of a replay on every track. The marshal post camera could stare at a trouser leg or a number board for seconds: it looks
@@ -66,6 +66,9 @@ Iteration: 58 · Status: baseline playable, independent review approved · Last 
     said what the money is for. The result sheet names the car to save for, with what is missing and a bar.
 58. The end of a series was a table with a line above it, and nothing remained of a win. It ends with a cup for the first three, the prize
     and the next series to try, and the list of series shows the best place in each. Older saves load and start without honours.
+59. Measured the lap times of all fields on all tracks. The slowest medium driver was 13% quicker than the winner of the easy field, and all five
+    lapped within 4%: who won the club cup came last in the season after it, with nobody to race. Medium is a ladder now. A season
+    driven through by the AI in the player's car had 4 winners or pole sitters in five rounds and paid for the next car.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
