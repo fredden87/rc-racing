@@ -145,17 +145,35 @@ const swaying = (material: THREE.MeshStandardMaterial, wind: Wind, bend: number)
   return material;
 };
 
+/** Takes the light from the instance's `aOut` direction instead of the card's own face. */
+const roundLit = (material: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
+  const sway = material.onBeforeCompile.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    sway(shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', 'attribute vec3 aOut;\n#include <common>')
+      .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\ntransformedNormal = normalize(normalMatrix * aOut);');
+  };
+  material.customProgramCacheKey = () => 'tenths-canopy';
+  return material;
+};
+
 const leafTexture = (): THREE.CanvasTexture =>
-  canvasTexture(128, 128, (g) => {
-    g.clearRect(0, 0, 128, 128);
+  canvasTexture(256, 256, (g) => {
+    g.clearRect(0, 0, 256, 256);
     const rng = createRng(91);
-    for (let i = 0; i < 90; i++) {
-      const r = Math.sqrt(rng.next()) * 52;
-      const a = rng.range(0, Math.PI * 2);
-      const light = rng.range(58, 100);
+    // Sprays of leaves on a few twigs, ragged at the rim, dark ones first.
+    const twigs = Array.from({ length: 11 }, () => ({ a: rng.range(0, Math.PI * 2), r: rng.range(20, 78) }));
+    for (let i = 0; i < 300; i++) {
+      const twig = twigs[i % twigs.length] ?? { a: 0, r: 0 };
+      const spray = Math.sqrt(rng.next()) * 40;
+      const turn = rng.range(0, Math.PI * 2);
+      const px = 128 + Math.cos(twig.a) * twig.r + Math.cos(turn) * spray;
+      const py = 128 + Math.sin(twig.a) * twig.r + Math.sin(turn) * spray;
+      const light = 48 + 44 * (i / 300) + rng.range(-8, 12);
       g.fillStyle = `rgb(${Math.round(light * 2)}, ${Math.round(light * 2.4)}, ${Math.round(light * 1.6)})`;
       g.beginPath();
-      g.ellipse(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, rng.range(8, 13), rng.range(4, 7), rng.range(0, Math.PI), 0, Math.PI * 2);
+      g.ellipse(px, py, rng.range(7, 11), rng.range(3, 4.6), rng.range(0, Math.PI), 0, Math.PI * 2);
       g.fill();
     }
   });
@@ -168,7 +186,7 @@ export interface Canopy {
 }
 
 export const createCanopy = (rng: Rng): Canopy => {
-  const cards: { m: THREE.Matrix4; c: THREE.Color }[] = [];
+  const cards: { m: THREE.Matrix4; c: THREE.Color; out: THREE.Vector3 }[] = [];
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   const at = new THREE.Vector3();
@@ -183,20 +201,22 @@ export const createCanopy = (rng: Rng): Canopy => {
         at.set(x + Math.cos(a) * ring * rx * d, y + u * ry * d, z + Math.sin(a) * ring * rz * d);
         q.setFromEuler(e.set(rng.range(-0.9, 0.2), rng.range(0, Math.PI * 2), rng.range(-0.5, 0.5), 'YXZ'));
         const s = Math.max(0.16, Math.min(rx, rz) * rng.range(0.5, 0.8));
-        const shade = 0.65 + 0.5 * ((u + 1) / 2) * rng.range(0.8, 1.2);
-        cards.push({ m: new THREE.Matrix4().compose(at, q, size.set(s, s, s)), c: new THREE.Color(tint).multiplyScalar(shade) });
+        // Deep leaves and the underside sit in the crown's own shade.
+        const shade = (0.42 + 0.62 * ((u + 1) / 2)) * (0.7 + 0.35 * ((d - 0.75) / 0.33)) * rng.range(0.85, 1.2);
+        const out = new THREE.Vector3((Math.cos(a) * ring) / rx, u / ry + 0.25 / ry, (Math.sin(a) * ring) / rz).normalize();
+        cards.push({ m: new THREE.Matrix4().compose(at, q, size.set(s, s, s)), c: new THREE.Color(tint).multiplyScalar(shade * 1.25), out });
       }
     },
     finish: (root, wind) => {
       if (cards.length === 0) return;
       const geo = new THREE.PlaneGeometry(1, 1);
-      const normal = geo.getAttribute('normal');
-      for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 0.8, 0.6);
-      const material = swaying(
+      // Every card is lit by its place on the crown, so a tree has a sunny and a shaded side.
+      geo.setAttribute('aOut', new THREE.InstancedBufferAttribute(new Float32Array(cards.flatMap((c) => c.out.toArray())), 3));
+      const material = roundLit(swaying(
         new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 }),
         wind,
         0.12,
-      );
+      ));
       const mesh = new THREE.InstancedMesh(geo, material, cards.length);
       cards.forEach((card, i) => {
         mesh.setMatrixAt(i, card.m);
@@ -221,10 +241,10 @@ export const tree = (matte: Builder, shapes: Shapes, canopy: Canopy, rng: Rng, x
     const oz = Math.sin(a) * spread * 0.6;
     const cy = height * rng.range(0.62, 0.8);
     matte.link(shapes.taper, '#4a3524', 0, height * 0.4, 0, ox, cy, oz, height * 0.018);
-    matte.part(shapes.rock, shadowed, ox, cy, oz, spread * 0.5, spread * 0.4, spread * 0.5, rng.range(0, 3), rng.range(0, 3));
-    canopy.crown(x + ox, y + cy, z + oz, spread * 0.8, spread * 0.65, spread * 0.8, 26, tint);
+    matte.part(shapes.rock, shadowed, ox, cy, oz, spread * 0.34, spread * 0.26, spread * 0.34, rng.range(0, 3), rng.range(0, 3));
+    canopy.crown(x + ox, y + cy, z + oz, spread * 0.8, spread * 0.65, spread * 0.8, 58, tint);
   }
-  canopy.crown(x, y + height * 0.84, z, spread * 0.75, spread * 0.6, spread * 0.75, 30, tint);
+  canopy.crown(x, y + height * 0.84, z, spread * 0.75, spread * 0.6, spread * 0.75, 64, tint);
 };
 
 export interface MeadowOptions {

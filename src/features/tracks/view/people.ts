@@ -10,6 +10,8 @@ export interface Look {
   readonly skin: string;
   readonly hair: string;
   readonly cap: string | null;
+  readonly shades?: boolean;
+  readonly beard?: boolean;
   /** High-visibility vest of a turn marshal. */
   readonly vest?: string;
 }
@@ -26,6 +28,8 @@ export const randomLook = (rng: Rng): Look => ({
   skin: rng.pick(SKINS),
   hair: rng.pick(HAIR),
   cap: rng.next() < 0.45 ? rng.pick(CAPS) : null,
+  shades: rng.next() < 0.3,
+  beard: rng.next() < 0.25,
 });
 
 /** One person standing with their feet at x, y, z, facing `yaw`. */
@@ -84,6 +88,19 @@ export const figure = (
   part(s.dome, look.cap ?? look.hair, 0, headY + 0.028, headZ - 0.008, 0.112, 0.105, 0.12, -0.12);
   if (look.cap) part(s.box, look.cap, 0, headY + 0.052, headZ + 0.125, 0.1, 0.014, 0.085);
   else part(s.ball, look.hair, 0, headY + 0.005, headZ - 0.035, 0.108, 0.11, 0.095);
+  // A face, so nobody at the pit wall is a mannequin: nose, ears, brows and eyes or sunglasses.
+  const face = headZ + 0.1;
+  part(s.bead, look.skin, 0, headY - 0.018, face + 0.008, 0.015, 0.023, 0.02);
+  part(s.box, '#7d4436', 0, headY - 0.062, face - 0.016, 0.044, 0.008, 0.014);
+  if (look.beard) part(s.ball, look.hair, 0, headY - 0.076, headZ + 0.036, 0.074, 0.05, 0.066);
+  if (look.shades) part(s.box, '#111317', 0, headY + 0.012, face - 0.012, 0.142, 0.03, 0.03);
+  for (const side of [1, -1]) {
+    part(s.bead, look.skin, side * 0.102, headY - 0.004, headZ, 0.014, 0.03, 0.02);
+    if (look.shades) continue;
+    part(s.bead, '#f1ede4', side * 0.037, headY + 0.01, face - 0.016, 0.016, 0.01, 0.012);
+    part(s.bead, '#231a14', side * 0.037, headY + 0.01, face - 0.007, 0.008, 0.009, 0.007);
+    part(s.box, look.hair, side * 0.038, headY + 0.031, face - 0.014, 0.036, 0.007, 0.012);
+  }
 
   for (const side of [1, -1]) {
     const shoulder = [side * 0.23, chestY - 0.01, lean];
