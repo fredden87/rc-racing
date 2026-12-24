@@ -5,5 +5,6 @@ export * from './clock';
 export * from './world';
 export * from './slice';
 export * from './dom';
+export * from './font';
 export * from './format';
 export * from './ui-sound';

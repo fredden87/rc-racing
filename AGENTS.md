@@ -74,7 +74,8 @@ Hard constraints:
 - The same in Firefox `npm run e2e:firefox` and Safari's engine `npm run e2e:webkit` (once after `npm ci`:
   `PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install firefox webkit`, they stay inside node_modules). On Linux Firefox needs a
   display for WebGL: `xvfb-run -a npm run e2e:firefox`
-- Screenshots of the dev server on port 5199: `node scripts/shots.mjs`, usage at the top of the file. `scripts/gpu.mjs` finds the graphics card
+- Screenshots of the dev server on port 5199: `node scripts/shots.mjs`, usage at the top of the file. `scripts/gpu.mjs` finds the graphics card.
+  `node scripts/text-audit.mjs` finds text that is cut off or overlaps, on every screen in five sizes: run it after UI changes
 
 ## Architecture: vertical slices
 - `src/app/` bootstrap, loop, slice list. `src/shared/` small kernel without game rules.
