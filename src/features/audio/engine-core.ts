@@ -176,15 +176,17 @@ export function createEngineCore(sampleRate: number, seed: number): EngineCore {
     const motor =
       Math.sin(TAU * phase) * 0.12 + Math.sin(TAU * 2 * phase) * 0.16 + Math.sin(TAU * 6 * phase) * 0.5 +
       Math.sin(TAU * 12 * phase) * 0.2 * load;
-    const whining = motor * turning * (0.16 + 0.34 * load + 0.16 * rel);
+    // A rotor is never quite in balance: every turn of the shaft is felt in the whine and roughens it.
+    const uneven = 1 + 0.3 * Math.sin(TAU * phase + 0.7);
+    const whining = motor * uneven * turning * (0.16 + 0.34 * load + 0.16 * rel);
     // The controller's switching tone: loud while it pushes hard at low revs.
     pwm += (5600 + 2600 * rel + 900 * load) * pitch * step;
     pwm -= Math.floor(pwm);
     const controller = Math.sin(TAU * pwm) * load * (1 - 0.7 * rel) * 0.07 * (0.75 + 0.25 * Math.sin(TAU * 6 * phase));
-    const gears = (Math.sin(TAU * 15 * phase) * 0.09 + mesh(noise) * 0.3) * rel * (0.35 + 0.65 * load);
-    // Off the throttle the drag brake pushes current back and the motor whistles down.
+    const gears = (Math.sin(TAU * 15 * phase) * 0.09 + mesh(noise) * 0.45) * rel * (0.35 + 0.65 * load);
+    // Off the throttle the drag brake pushes current back: the same whine, thinner, on its way down.
     const dragging = (1 - clamp01(throttle * 10)) * smooth(2500, 9000, rpm);
-    const whistle = Math.sin(TAU * 9 * phase) * 0.13 * dragging;
+    const whistle = (Math.sin(TAU * 6 * phase) * 0.1 + Math.sin(TAU * 18 * phase) * 0.035) * dragging;
     // Well below a nitro engine, so that tyres and gravel carry.
     return (whining + controller + gears + whistle) * 0.45;
   };

@@ -13,6 +13,9 @@ export interface CarNoise {
   dispose(): void;
 }
 
+/** Lifts the tyres to where they are heard under a nitro engine and beside an electric motor. */
+const PRESENCE = 2.4;
+
 export const createCarNoise = (desk: Desk): CarNoise => {
   const { ctx } = desk;
   const pan = ctx.createStereoPanner();
@@ -37,7 +40,7 @@ export const createCarNoise = (desk: Desk): CarNoise => {
   return {
     update: (car, level, at, dt) => {
       scraping *= Math.exp(-7 * dt);
-      glide(desk, out.gain, level);
+      glide(desk, out.gain, level * PRESENCE);
       glide(desk, pan.pan, at);
       if (level <= 0) return;
       let grounded = 0;
@@ -75,7 +78,7 @@ export const createCarNoise = (desk: Desk): CarNoise => {
         glide(desk, gritGain.gain, s.grain * clamp01(speed / 9 + slip) * share * 0.7);
         glide(desk, grit.playbackRate, 0.6 + speed / 16);
       }
-      glide(desk, scrapeGain.gain, clamp01(scraping / 3) * 0.6, 0.02);
+      glide(desk, scrapeGain.gain, clamp01(scraping / 3) * 0.3, 0.02);
       glide(desk, scrape.frequency, 2200 + speed * 90);
     },
     scrape: (speed) => {
