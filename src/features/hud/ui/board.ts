@@ -256,8 +256,9 @@ export const createBoard = (
         late = left <= 0;
       }
     } else if (left !== null) {
-      clockLabel.set('Time left');
-      clockValue.set(left > 0 ? formatClock(Math.ceil(left)) : 'Last lap');
+      const closing = left > 0 ? null : session.closesIn;
+      clockLabel.set(closing === null ? 'Time left' : 'Last lap, race closes in');
+      clockValue.set(closing !== null ? formatClock(Math.ceil(closing)) : left > 0 ? formatClock(Math.ceil(left)) : 'Last lap');
       late = left < 15;
     } else {
       clockLabel.set(limit.kind === 'laps' ? 'Race time' : 'Session');

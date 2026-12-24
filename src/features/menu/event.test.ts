@@ -97,8 +97,9 @@ describe('event planning', () => {
     const sheet = [row(0), row(2), row(3, { laps: 4, time: late + 5 }), row(4, { laps: 4, time: late + 5.5 }), row(5, { laps: 3, time: null })];
     expect(sheet.map((r) => gapText(r, sheet))).toEqual(['1:40.000', '+2.000', '1:45.000', '+0.500', '+2 laps']);
     const lost = row(2, { time: null });
-    expect(gapText(lost, [row(0), lost])).toBe('DNF');
-    expect(gapText(lost, [lost])).toBe('DNF');
+    expect(gapText(lost, [row(0), lost])).toBe('No flag');
+    const parked = row(2, { time: null, laps: 0 });
+    expect(gapText(parked, [parked])).toBe('DNF');
   });
 
   it('points the player at the field that fits', () => {

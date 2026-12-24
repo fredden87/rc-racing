@@ -73,6 +73,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   unless a venue has a reason not to.
 - **House rule:** besides the start loop the game has hidden gates round the lap. One passed beside the track counts only
   when the car rejoins within 4 m; otherwise a marshal brings it back. Real race control watches for cutting by eye.
+- A car still out on its last lap when the race closes is classified with the laps it has completed, behind those that took the flag
+  on the same number. The clock on screen counts down to that moment once the winner is home.
 - **House rule:** a timed race that nobody finishes is closed about 80 s after time runs out, with the laps as they stand.
 - **House rule:** the garden is lined with garden hose, the evening asphalt track with painted curbs, and the salt pan with
   pipe on both sides, because that is what such places have. Heights stay within the rulebook's edging.

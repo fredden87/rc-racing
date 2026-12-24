@@ -176,11 +176,11 @@ export const expectedStops = (ride: Ride, track: TrackDef, limit: RaceLimit, pac
 
 /**
  * The time column of a result sheet, as laps and time are printed at a race: the first car on each number of laps
- * shows its time, the cars behind it on the same laps their gap to it. `rows` is the sheet in order.
+ * shows its time, the cars behind it on the same laps their gap to it. A car still out when the race closed has none. `rows` is the sheet in order.
  */
 export const gapText = (row: ResultRow, rows: readonly ResultRow[]): string => {
   const down = (rows[0]?.laps ?? row.laps) - row.laps;
-  if (row.time === null) return down > 0 ? `+${down} ${down === 1 ? 'lap' : 'laps'}` : 'DNF';
+  if (row.time === null) return down > 0 ? `+${down} ${down === 1 ? 'lap' : 'laps'}` : row.laps > 0 ? 'No flag' : 'DNF';
   const lead = rows.find((r) => r.laps === row.laps && r.time !== null) ?? row;
   if (lead.index === row.index || lead.time === null) return formatTime(row.time);
   // Staggered heats and penalties can put a quicker clock behind: keep the sign.

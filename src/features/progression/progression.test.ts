@@ -75,7 +75,12 @@ describe('progression', () => {
     expect(total(hard)).toBeGreaterThan(total(win));
     const messy = outcome([row(1, true, { penalty: 10 }), row(2, false), row(3, false)], { resets: 2 });
     expect(total(messy)).toBeLessThan(total(win));
-    expect(total(outcome([row(1, false), row(2, true, { time: null, laps: 2 })]))).toBe(12);
+    // Overtaken by the end of the race: paid for the place and the laps, without the extras.
+    expect(outcome([row(1, false), row(2, true, { time: null, laps: 2 })])).toEqual([
+      { label: 'Classified 2nd of 2', amount: 21 },
+      { label: '2 laps completed', amount: 12 },
+    ]);
+    expect(outcome([row(1, false), row(2, true, { time: null, laps: 0 })])).toEqual([]);
   });
 
   it('pays little for a qualifying heat', () => {

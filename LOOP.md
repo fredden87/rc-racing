@@ -1,9 +1,11 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 51 · Status: baseline playable, independent review approved · Last push: iteration 50
+Iteration: 52 · Status: baseline playable, independent review approved · Last push: iteration 50
 
 ## Backlog (in priority order)
-1. Play whole races as a newcomer, not only pictures: what confuses or bores between start and result sheet?
+1. A newcomer's first race runs alone from the second bend on: easy rivals lap 11 to 19 s quicker than a clumsy driver. Try a first
+   race that stays together (help, a gentler start, advice towards How to drive) without making the field a procession
+2. Arrow keys still held at the end of a race move the focus on the result sheet away from Race again
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -39,9 +41,6 @@ Iteration: 51 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-42. Let the clumsy driver loose with every device. The stick is best everywhere; a thumb on glass called the marshal 0.9 times in 100 s, with
-    the stick's response curve and ramped pedals 0.1, and it gets 12% further. D-pad and pad buttons ramp like keys now, an idle or
-    phantom gamepad no longer changes how keys feel, and lesson and HUD name the buttons of the device used last.
 43. Gamepad rumble: landings and knocks on the heavy motor, rough ground and sliding tyres faintly on the light one, only while the pad is
     in use, with a slider under Controls. Tested with a stand-in pad; nobody has felt it on a real one yet.
 44. A time trial had nothing to chase after the first good lap. Every track now has a lap board per power: newcomers, club regulars and
@@ -63,6 +62,9 @@ Iteration: 51 · Status: baseline playable, independent review approved · Last 
 51. Watched 60 moments of a replay on every track. The marshal post camera could stare at a trouser leg or a number board for seconds: it looks
     past either side of the marshal now, and films from trackside when no post sees the car. Something is still in the way in 3% of the
     moments, briefly. A ray through the whole scene would find the rest but takes 8 ms, too much for a slower laptop.
+52. Played a first race from the menu to the result sheet as a clumsy newcomer. After two honest laps it said "You did not finish", with no
+    warning that the race would close. The clock now counts down to the close once the winner is home, the sheet says "You finished 6th",
+    and a classified place is paid (33 credits instead of 12 here); bonuses still need the flag. The ranking itself was right.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
