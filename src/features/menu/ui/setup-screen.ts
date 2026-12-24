@@ -19,7 +19,7 @@ const TIMES: readonly TimeOfDay[] = ['morning', 'noon', 'dusk', 'night'];
 const TIME_NAMES: Record<TimeOfDay, string> = { morning: 'Morning', noon: 'Noon', dusk: 'Dusk', night: 'Night' };
 const FIELD_NOTES: Record<Difficulty, string> = {
   easy: 'Club newcomers, from the quick one to the first-timer. They leave room.',
-  medium: 'Club regulars, some three seconds a lap quicker.',
+  medium: 'Club regulars. The slowest of them laps like the quickest newcomer.',
   hard: 'Finalists. Few mistakes, and they defend.',
 };
 const ASSISTS = [
