@@ -1,60 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createEventBus, FIXED_DT, formatTime } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
-import { CARS, carById, defaultSetup } from '@/features/cars';
-import type { PowerType } from '@/features/powertrain';
-import type { EntryConfig, RaceLimit, Session, SessionConfig } from '@/features/race';
-import { bestTire, createSession, PitService } from '@/features/race';
-import type { Track } from '@/features/tracks';
-import { buildTrack, TRACKS } from '@/features/tracks';
+import { CARS } from '@/features/cars';
+import { createSession, PitService } from '@/features/race';
+import { TRACKS } from '@/features/tracks';
+import { entry, race, REPORT, run, trackFor } from './race.testkit';
 
 // Whole races with AI drivers only. They live here because the drivers' own slice may not know the race.
-
-const REPORT = process.env['DRIVE_REPORT'] === '1';
-const built = new Map<string, Track>();
-const trackFor = (id: string): Track => {
-  let t = built.get(id);
-  if (!t) {
-    const def = TRACKS.find((x) => x.id === id);
-    if (!def) throw new Error(`unknown track ${id}`);
-    t = buildTrack(def);
-    built.set(id, t);
-  }
-  return t;
-};
-
-const entry = (track: Track, carId: string, power: PowerType, i = 0): EntryConfig => {
-  const spec = carById(carId);
-  return {
-    name: `Driver ${i}`,
-    driver: 'ai',
-    carId,
-    power,
-    setup: { ...defaultSetup(spec), tire: bestTire(track.def) },
-    look: { livery: spec.liveries[0]?.id ?? '', custom: null, number: i },
-    skill: 0.3 + i * 0.12,
-  };
-};
-
-const race = (track: Track, entries: EntryConfig[], limit: RaceLimit, difficulty: Difficulty = 'medium', seed = 21): Session => {
-  const config: SessionConfig = {
-    mode: 'quick',
-    trackId: track.def.id,
-    time: 'noon',
-    limit,
-    start: 'grid',
-    difficulty,
-    seed,
-    assists: { steering: 0.5, stability: 0.5 },
-    entries,
-  };
-  return createSession(config, createEventBus(), null, track);
-};
-
-const run = (s: Session, seconds: number): void => {
-  const steps = Math.round(seconds / FIXED_DT);
-  for (let i = 0; i < steps && s.phase !== 'finished'; i++) s.step(FIXED_DT);
-};
 
 describe.each(TRACKS.map((t) => t.id))('on %s', (id) => {
   it.each(CARS.flatMap((c) => (['electric', 'nitro'] as const).map((power) => [c.id, power] as const)))(
@@ -93,20 +45,6 @@ describe.each(TRACKS.map((t) => t.id))('on %s', (id) => {
       expect(c.finished).toBe(true);
       expect(c.resets).toBeLessThanOrEqual(3);
     }
-  });
-
-  it('spreads the newcomers out, so there is somebody to race at every level', () => {
-    const track = trackFor(id);
-    const s = race(track, [0, 1, 2, 3, 4].map((i) => entry(track, 'skitter', i % 2 ? 'nitro' : 'electric', i)), { kind: 'time', seconds: 150 }, 'easy');
-    run(s, 230);
-    const best = s.competitors.map((c) => c.bestLap ?? Infinity);
-    if (REPORT) console.log(id.padEnd(14), 'newcomers', best.map((t) => t.toFixed(1)).join(' '), 'marshals', s.competitors.map((c) => c.resets).join(' '));
-    // The weakest first. They used to lap within a few percent of each other, far ahead of any beginner.
-    const quickest = Math.min(...best);
-    expect((best[0] ?? 0) / quickest).toBeGreaterThan(1.2);
-    expect((best[0] ?? 0) / quickest).toBeLessThan(1.5);
-    expect((best[2] ?? 0) / quickest).toBeGreaterThan(1.06);
-    expect(s.competitors.reduce((sum, c) => sum + c.resets, 0)).toBeLessThanOrEqual(2);
   });
 });
 
@@ -157,17 +95,4 @@ describe('strategy', () => {
     if (REPORT) console.log('hard', hard, 'easy', easy);
     expect(hard).toBeLessThan(easy * 0.93);
   });
-
-  it('lets the better driver through from the back of the grid', () => {
-    const track = trackFor('foxhole');
-    const places = [5, 6, 7, 8, 9, 10].map((seed) => {
-      const entries = Array.from({ length: 6 }, (_, i) => ({ ...entry(track, 'quadrel', 'electric', i), skill: i === 5 ? 2 : 0.2 }));
-      const s = race(track, entries, { kind: 'time', seconds: 300 }, 'medium', seed);
-      run(s, 420);
-      return s.results().find((r) => r.index === 5)?.place ?? 6;
-    });
-    if (REPORT) console.log('from the back', places.join(' '));
-    // Before drivers pushed to get past, it came third or worse on average.
-    expect(places.reduce((a, b) => a + b, 0) / places.length).toBeLessThanOrEqual(2.5);
-  }, 60_000);
 });

@@ -86,8 +86,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
 ## Classes and sound of the event
 - Real: 2WD buggy, 4WD buggy, trucks and touring cars race in separate classes [E3 6; R 1-2].
 - Game: opponents drive the player's class by default ("Class race"); "Open class" mixes them.
-- Game: an easy field is a club's newcomers, spread out from one who is nearly a regular to one on their first pack.
   **House rule:** nitro and electric race together, because that choice is the heart of the game.
+- Game: an easy field is a club's newcomers, spread out from one who is nearly a regular to one on their first pack.
 - Real: race control calls the time and the order every 2 minutes, then finishers [E3 1.4].
 - Game: race control messages: time calls, order, last lap, finishers. Radios off, no coaching voice.
 - LiPo at most 4.2 V per cell when full [E2: 16.80 V for four cells]. Two cells in the 1/10 classes.

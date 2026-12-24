@@ -15,7 +15,7 @@ export interface Pad {
 }
 
 /** Fine near the middle, full lock at the end. Without it a thumb on glass steers twice as roughly as one on a stick. */
-export const thumbCurve = (raw: number, dead = 0): number => Math.sign(raw) * clamp01((Math.abs(raw) - dead) / (1 - dead)) ** 1.4;
+const thumbCurve = (raw: number, dead = 0): number => Math.sign(raw) * clamp01((Math.abs(raw) - dead) / (1 - dead)) ** 1.4;
 
 /**
  * Makes one target of all devices. What is only on or off goes through the ramps, what has travel is followed directly,

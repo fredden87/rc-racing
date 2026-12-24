@@ -1,10 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 44 · Status: baseline playable, independent review approved · Last push: iteration 44
+Iteration: 45 · Status: baseline playable, independent review approved · Last push: iteration 44
 
 ## Backlog (in priority order)
 1. Ghosts for the lap board: chase the club regulars or the record holder, not only yourself
-2. Physics and AI allocate about 80 kB per frame in boxed numbers (`screenshots/alloc.mjs`); no hitches seen so far
+2. Critical look at the garage and the first menu with fresh eyes: does the game sell itself in ten seconds?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -35,12 +35,11 @@ Iteration: 44 · Status: baseline playable, independent review approved · Last 
   point); up to clay all are equal. The Thunderbox costs 2800 instead of 4200, as it is slow on smooth tracks.
 - Easy fields are a ladder (iteration 41): `spread` 0.34 takes up to a third of the speed off by standing on the day. Medium and hard have none.
 - Default assists stop wheelspin properly (a full-throttle Skitter used to spin by itself). Off is still the raw car.
+- The 80 kB per frame left in physics and AI (iteration 45) are numbers boxed by the engine, not objects of ours. Longest frame 16.8 ms:
+  not worth rewriting the physics for.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-35. Health: 60 fps at 1080p with six cars as before, no unused code. The beginner test hung on a hair, and sixteen drives a side showed why:
-    Foxhole, the first track, needed a marshal four times in 150 s. Lower rollers (0.10 m, were 0.13) and a wider lane round
-    the tabletop's landing (3.9 m) bring that to 1.5. The test now takes four drives and limits their mean too.
 36. Lanternfield bent under the cars while they flew over its tabletop, so everybody left on the same side. Straight there now, 4 m
     wide where jumps land, with a softer ramp: a beginner's marshal calls go from 2.7 to 1.7 in 150 s (64 drives).
 37. A better driver starting last stayed third or worse behind slower cars. Drivers now push for the seconds a pass takes (`push`
@@ -65,6 +64,8 @@ Iteration: 44 · Status: baseline playable, independent review approved · Last 
 44. A time trial had nothing to chase after the first good lap. Every track now has a lap board per power: newcomers, club regulars and
     the local's track record, each paying once (100, 250, 600). The kit car cannot beat the record in AI hands, a better one can.
     A test laps every board with the AI, so tuning cannot make the times a lie.
+45. Health: 60 fps, longest frame 16.8 ms, 12% busy, no memory growth, no errors in a soak of all tracks and a cup. The slowest test file
+    is split and shares `race.testkit.ts`: the suite takes 27 s instead of 50, with the same 540 tests.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
