@@ -43,6 +43,7 @@ describe('what a wheel throws', () => {
     expect(dirtAfter(0, SPRAY.dirt, 100)).toBeGreaterThan(dirtAfter(0, SPRAY.clay, 100));
     expect(dirtAfter(0, SPRAY.sand, 100)).toBeGreaterThan(dirtAfter(0, SPRAY.clay, 100));
     expect(dirtAfter(0.5, SPRAY.carpet, 1000)).toBe(0.5);
+    expect(dirtAfter(0, SPRAY.clay, 50)).toBeGreaterThan(1.5 * (dirtAfter(0.6, SPRAY.clay, 50) - 0.6));
     expect(dirtAfter(0.9, SPRAY.sand, 1000)).toBe(1);
   });
 

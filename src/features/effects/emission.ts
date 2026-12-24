@@ -10,7 +10,7 @@ export interface SurfaceSpray {
   readonly grain: number;
   /** 0..1 grass clippings. */
   readonly clip: number;
-  /** Dirt on the body per metre driven. */
+  /** How fast a body gets dirty, per metre driven. */
   readonly dirt: number;
   /** What a tyre mark multiplies the ground by, per channel. */
   readonly tint: readonly [number, number, number];
@@ -50,8 +50,8 @@ export const markStrength = (spray: SurfaceSpray, speed: number, slip: number, s
   return Math.min(0.85, (speed > 0.3 ? spray.scuff : 0) + spray.skid * sliding);
 };
 
-/** Dirt on a body after driving `metres` more on a surface. */
-export const dirtAfter = (amount: number, spray: SurfaceSpray, metres: number): number => clamp01(amount + spray.dirt * metres);
+/** Dirt on a body after driving `metres` more on a surface. A clean shell loses its shine in the first lap, a dirty one changes little. */
+export const dirtAfter = (amount: number, spray: SurfaceSpray, metres: number): number => clamp01(amount + spray.dirt * metres * (2 - 1.4 * amount));
 
 /** Smoke puffs per second from a nitro exhaust: thick on the starter and at idle, thin on the pipe. */
 export const smokeRate = (running: boolean, starting: boolean, rpm: number, rpmMax: number, throttle: number): number => {
