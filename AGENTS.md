@@ -100,6 +100,8 @@ Hard constraints:
   report of `DRIVE_REPORT=1 npx vitest run src/features/menu --disable-console-intercept`. Add its lap board times in
   `time-trial/board.ts` (the report of `trial-marks.test.ts` measures them). Track
   validity and AI race tests run over the whole catalog.
+- New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`), called from `dressVenue` in `venues.ts`; the type checker
+  points at the tables that need an entry. `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand.
 
 ## Direction and quality bar
 - Look: a warm, realistic miniature. Low sun, shallow haze, glossy polycarbonate shells, rubber and
@@ -145,4 +147,5 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 - `stage.warmUp()` compiles shaders while a session loads. Add meshes in a layer's `create`, hidden if need be, not in mid-race.
 - An instanced and a plain mesh must never share a material, nor three's own depth material: three then works out the shader anew
   at every switch, every frame. Cast shadows from instanced meshes with `castInstanced`.
+- Ribs and edges thinner than a pixel sparkle in the sun from across the track. Far relief is flat quads in two tones, not boxes.
 - three stays below 0.188 until `postprocessing` supports it; TypeScript below 6.1 for typescript-eslint.

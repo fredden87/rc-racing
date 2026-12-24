@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 64 · Status: baseline playable, independent review approved · Last push: iteration 63
+Iteration: 65 · Status: baseline playable, independent review approved · Last push: iteration 65
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,9 +41,6 @@ Iteration: 64 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-55. In tight bends the chase cameras looked at the edging while the track turned out of the picture. The eyes turn into the bend now, up to
-    24 degrees, with a slider (Look into bends, 70%). The track a second ahead is out of the picture 2% of the time instead of 15 on
-    Foxhole and 22 instead of 42 in the hairpins of the hall. Health: dead code, speed and heap checked, nothing to fix.
 56. A phone held upright showed the track a second ahead only half the time. Narrow pictures get a taller lens (up to 80 degrees) and a camera
     further back and higher: out of the picture 37% of the time on Foxhole, not 52. The hairpins of the hall stay hard there (71%); held
     sideways nothing changes.
@@ -67,6 +64,8 @@ Iteration: 64 · Status: baseline playable, independent review approved · Last 
 64. Measured how rivals treat a driver who slows for no reason: a hard hit from behind at most once in two minutes, so nothing to fix. What was
     missing is a home for slicks and the touring car: Cordage Quay, a flat 159 m asphalt circuit in a container yard with a ship, cranes and a
     quay shed, and the Tarmac Trophy, a medium series on smooth ground. Nitro is 2.6% quicker there over a lap, 3.8% over a long race.
+65. Health: 60 fps on the new track too, longest frame 16.8 ms, heap 28 to 38 MB over sessions, no errors in the soak, 10 of 300 replay moments
+    blocked, no dead code. AGENTS.md got a recipe for venues and the pitfall that cost time on the quay.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
