@@ -276,6 +276,24 @@ describe('race session', () => {
     expect(Math.abs(me?.offset ?? 9)).toBeLessThan(0.2);
   });
 
+  it('sends a marshal unasked to turn over a car on its roof', () => {
+    const { s, bus } = started();
+    carry(s, bus, 8, 6);
+    const me = s.player;
+    if (!me) throw new Error('no player');
+    // Half a turn about the long axis, on top of the heading.
+    const { x, y, z, w } = me.car.rotation;
+    Object.assign(me.car.rotation, { x: y, y: -x, z: w, w: -z });
+    me.car.position.y += 0.15;
+    me.car.velocity.x = me.car.velocity.z = 0;
+    run(s, 0.3);
+    expect(me.car.upright).toBeLessThan(0);
+    expect(me.resets).toBe(0);
+    run(s, 6, () => me.resets > 0 && me.resetting === 0);
+    expect(me.resets).toBe(1);
+    expect(me.car.upright).toBeGreaterThan(0.9);
+  });
+
   it('cranks a nitro engine on the grid and has it idling before the tone', () => {
     const s = createSession(config([entry('player', 0, 'nitro')], 3), createEventBus(), () => undefined);
     const engine = s.player?.car.powertrain.state;
