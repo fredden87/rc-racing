@@ -31,8 +31,8 @@ export const haulaway: CarSpec = {
     gripFront: 1,
     gripRear: 1.08,
   },
-  electric: { spec: electric({ name: 'Volta 550', gearRatio: 10.5, kv: 3700, maxCurrent: 80, resistance: 0.027, capacity: 6000 }), mass: 0.56 },
-  nitro: { spec: nitro({ name: 'Sizzle .18', ratios: [14.8, 9.8], peakTorque: 0.168, tankMass: 0.14 }), mass: 0.76 },
+  electric: { spec: electric({ name: 'Volta 550', gearRatio: 10.5, kv: 3330, maxCurrent: 72, resistance: 0.027, capacity: 4800 }), mass: 0.56 },
+  nitro: { spec: nitro({ name: 'Sizzle .18', ratios: [14.8, 9.8], peakTorque: 0.202, tankMass: 0.14 }), mass: 0.76 },
   liveries: [
     { id: 'freight', name: 'Freight Line', base: '#1c5fa8', accent: '#f5f1e6', trim: '#d8231f', pattern: 'stripes', price: 0 },
     { id: 'mustard', name: 'Hot Mustard', base: '#d99a1c', accent: '#2b2a26', trim: '#f6f0df', pattern: 'split', price: 500 },

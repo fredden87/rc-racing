@@ -29,7 +29,7 @@ export const skitter: CarSpec = {
     airControl: 1,
     tank: { x: 0, y: 0.01, z: -0.03 },
     gripFront: 0.97,
-    gripRear: 1.17,
+    gripRear: 1.2,
   },
   electric: { spec: electric({ name: 'Volta 13.5', gearRatio: 8.1 }), mass: 0.46 },
   nitro: { spec: nitro({ name: 'Sizzle .12', ratios: [12.3, 8.0] }), mass: 0.62 },

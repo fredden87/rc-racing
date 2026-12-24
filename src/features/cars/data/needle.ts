@@ -31,8 +31,8 @@ export const needle: CarSpec = {
     gripFront: 1,
     gripRear: 1.05,
   },
-  electric: { spec: electric({ name: 'Volta 6.5', gearRatio: 6.5, kv: 4100, maxCurrent: 68, resistance: 0.028, capacity: 5000 }), mass: 0.42 },
-  nitro: { spec: nitro({ name: 'Sizzle .12R', ratios: [9.2, 6.0], peakTorque: 0.122, maxRpm: 37000, peakRpm: 29000, shiftRpm: 30500 }), mass: 0.58 },
+  electric: { spec: electric({ name: 'Volta 6.5', gearRatio: 6.5, kv: 3690, maxCurrent: 61, resistance: 0.028, capacity: 4000 }), mass: 0.42 },
+  nitro: { spec: nitro({ name: 'Sizzle .12R', ratios: [9.2, 6.0], peakTorque: 0.146, maxRpm: 37000, peakRpm: 29000, shiftRpm: 30500 }), mass: 0.58 },
   liveries: [
     { id: 'pearl', name: 'Pearl Diver', base: '#ece8df', accent: '#e4572e', trim: '#20262e', pattern: 'sweep', price: 0 },
     { id: 'kelp', name: 'Kelp', base: '#23563f', accent: '#e7c65a', trim: '#f4efe2', pattern: 'stripes', price: 600 },

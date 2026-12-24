@@ -31,8 +31,8 @@ export const quadrel: CarSpec = {
     gripFront: 1,
     gripRear: 1.07,
   },
-  electric: { spec: electric({ name: 'Volta 8.5', gearRatio: 8.6, kv: 3850, maxCurrent: 68, capacity: 5000 }), mass: 0.48 },
-  nitro: { spec: nitro({ name: 'Sizzle .15', ratios: [12.1, 7.8], peakTorque: 0.140 }), mass: 0.66 },
+  electric: { spec: electric({ name: 'Volta 8.5', gearRatio: 8.6, kv: 3460, maxCurrent: 61, capacity: 4000 }), mass: 0.48 },
+  nitro: { spec: nitro({ name: 'Sizzle .15', ratios: [12.1, 7.8], peakTorque: 0.168 }), mass: 0.66 },
   liveries: [
     { id: 'signal', name: 'Signal', base: '#d8231f', accent: '#f7f3ea', trim: '#1b1b1f', pattern: 'split', price: 0 },
     { id: 'glacier', name: 'Glacier', base: '#e9eef0', accent: '#1d6fb8', trim: '#13202e', pattern: 'blocks', price: 500 },
