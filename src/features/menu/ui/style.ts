@@ -31,6 +31,8 @@ export const MENU_CSS = `
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .page-results { background: rgb(20 24 27 / 0.9); }
 .page-head, .page-foot { display: flex; align-items: center; gap: 14px; padding: 10px clamp(12px, 3vw, 36px); flex: none; }
+.page-results .page-head h2 { flex: 0 1 auto; }
+.page-results .foot-note { flex: 1 0 auto; min-width: 0; }
 .page-head { border-bottom: 1px solid var(--line); }
 .page-head h2 { margin: 0; flex: 1; font-size: clamp(22px, 3.4vw, 34px); font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1.1; }
 .page-foot { border-top: 1px solid var(--line); flex-wrap: wrap; justify-content: flex-end; }

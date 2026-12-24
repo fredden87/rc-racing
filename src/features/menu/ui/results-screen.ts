@@ -3,7 +3,7 @@ import { ProgressionService } from '@/features/progression';
 import type { ResultRow } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import { gapText } from '../event';
-import { standingsTable } from './championship-screen';
+import { legsTable, standingsTable } from './championship-screen';
 import type { ScreenBuilder } from './env';
 import type { ResultSheet } from './flow';
 
@@ -117,7 +117,9 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
           pay,
           series &&
             series.before.stage === 'main' &&
-            el('section', {}, el('h3', { text: over ? 'Final standings' : 'Championship points' }), standingsTable(series.after)),
+            (series.after.legs.length > 0
+              ? el('section', {}, el('h3', { text: 'This round, lowest leads' }), legsTable(series.after))
+              : el('section', {}, el('h3', { text: over ? 'Final standings' : 'Championship points' }), standingsTable(series.after))),
         ),
       ),
       el(

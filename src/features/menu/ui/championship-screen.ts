@@ -55,6 +55,39 @@ export const standingsTable = (state: ChampionshipState): HTMLElement =>
     ),
   );
 
+/** A round of three legs under way: what each leg gave and what counts so far. */
+export const legsTable = (state: ChampionshipState): HTMLElement =>
+  el(
+    'table',
+    { class: 'sheet' },
+    el(
+      'thead',
+      {},
+      el(
+        'tr',
+        {},
+        el('th', { text: 'Pos' }),
+        el('th', { class: 'grow', text: 'Driver' }),
+        ...[1, 2, 3].map((n) => el('th', { text: `Leg ${n}` })),
+        el('th', { text: 'Best two' }),
+      ),
+    ),
+    el(
+      'tbody',
+      {},
+      ...state.legs.map((s, i) =>
+        el(
+          'tr',
+          { class: s.isPlayer ? 'is-me' : '' },
+          el('td', { text: String(i + 1) }),
+          el('td', { class: 'grow', text: s.name }),
+          ...[0, 1, 2].map((n) => el('td', { text: String(s.places[n] ?? '-') })),
+          el('td', { text: String(s.total) }),
+        ),
+      ),
+    ),
+  );
+
 export const championshipScreen: ScreenBuilder = (env, root) => {
   const { ctx, kit, flow } = env;
   const series = ctx.services.get(ChampionshipService);
@@ -162,7 +195,20 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
     return [
       el('h3', { class: 'series-title', text: over ? `${def.name}: you finished ${ordinal(place)}` : `${def.name}: ${sessionName(state)}` }),
       state.grid.length > 0 && el('p', { class: 'series-facts', text: `Grid for the main: ${state.grid.join(', ')}` }),
-      el('div', { class: 'columns' }, standingsTable(state), rounds),
+      el(
+        'div',
+        { class: 'columns' },
+        el(
+          'section',
+          {},
+          state.legs.length > 0 && el('h3', { text: 'This round, lowest leads' }),
+          state.legs.length > 0 && legsTable(state),
+          // Before the first round is over everybody has nothing.
+          state.legs.length > 0 && state.round > 0 && el('h3', { text: 'Championship points' }),
+          (state.legs.length === 0 || state.round > 0) && standingsTable(state),
+        ),
+        rounds,
+      ),
       !over && el('p', { class: 'series-facts', text: `You drive the ${carById(ride.carId).name}, ${ride.power}. ${prizes(def)}.` }),
       el('div', { class: 'actions' }, next, !over && kit.button('Garage', () => flow.leaveTo('garage'), { key: 'garage' }), abandon),
     ].filter((n) => n !== false);
