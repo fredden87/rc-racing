@@ -17,7 +17,6 @@ const title = ({ config, championship }: ResultSheet): string => {
 
 const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
   const heat = sheet.config.start === 'staggered';
-  const winner = rows[0] as ResultRow;
   const fastest = Math.min(...rows.map((r) => r.bestLap ?? Infinity));
   const head: [string, string][] = [
     [heat ? 'Grid' : 'Pos', ''],
@@ -45,7 +44,7 @@ const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
           el('td', { class: 'optional', text: String(entry?.look.number ?? '') }),
           el('td', { class: 'grow' }, row.name, el('small', { text: entry?.power === 'nitro' ? 'N' : 'E', title: entry?.power === 'nitro' ? 'Nitro' : 'Electric' })),
           el('td', { text: String(row.laps) }),
-          el('td', { text: gapText(row, winner) }),
+          el('td', { text: gapText(row, rows) }),
           el('td', { class: row.bestLap === fastest ? 'is-fastest' : '', text: formatTime(row.bestLap) }),
           el('td', { class: 'optional', text: String(row.stops) }),
           el('td', { class: 'optional', text: row.penalty > 0 ? `+${row.penalty} s` : '-' }),
