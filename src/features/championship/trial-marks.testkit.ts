@@ -28,8 +28,10 @@ const bestLap = (track: Track, carId: string, power: PowerType, difficulty: Diff
   return s.competitors[0]?.bestLap ?? Infinity;
 };
 
-describe.each(TRACKS.map((t) => [t.id, t] as const))('the lap board of %s', (id, def) => {
-  it.each(['electric', 'nitro'] as const)('is honest for %s', (power) => {
+/** Split by power type, as files run side by side. */
+export const trialMarkTests = (power: PowerType): void => {
+  describe.each(TRACKS.map((t) => [t.id, t] as const))('the lap board of %s', (id, def) => {
+  it(`is honest for ${power}`, () => {
     const track = buildTrack(def);
     const [newcomer, regular, record] = marksOf(id, power).map((m) => m.time) as [number, number, number];
     const easy = bestLap(track, 'skitter', power, 'easy');
@@ -46,3 +48,4 @@ describe.each(TRACKS.map((t) => [t.id, t] as const))('the lap board of %s', (id,
     expect(record).toBeGreaterThan(fleet);
   });
 });
+};

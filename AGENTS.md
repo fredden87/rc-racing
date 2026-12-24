@@ -70,9 +70,11 @@ Hard constraints:
 ## Commands
 - Install `npm ci` · dev server `npm run dev` · typecheck `npm run typecheck` · lint `npm run lint`
 - Test `npm run test` (one file: `npx vitest run src/features/race`) · build `npm run build`
-- All of the above `npm run check` · browser smoke test on the built file `npm run e2e`
-- The same in Safari's engine `npm run e2e:webkit` (once after `npm ci`: `PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install webkit`,
-  it stays inside node_modules)
+- All of the above, side by side, `npm run check` · browser smoke test on the built file `npm run e2e`
+- The same in Firefox `npm run e2e:firefox` and Safari's engine `npm run e2e:webkit` (once after `npm ci`:
+  `PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install firefox webkit`, they stay inside node_modules). On Linux Firefox needs a
+  display for WebGL: `xvfb-run -a npm run e2e:firefox`
+- Screenshots of the dev server on port 5199: `node scripts/shots.mjs`, usage at the top of the file. `scripts/gpu.mjs` finds the graphics card
 
 ## Architecture: vertical slices
 - `src/app/` bootstrap, loop, slice list. `src/shared/` small kernel without game rules.
@@ -137,6 +139,8 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 
 ## Testing and definition of done
 - Vitest next to the code, through public APIs. Handling ranges are design decisions.
+- Test files run side by side, the tests in one file do not. Keep files that race under half a minute; split the longest by power or
+  seeds with a `*.testkit.ts` (see `championship/`). `scripts/bundle-tests.ts` bundles each file first, which makes races 3 times faster.
 - Done means: `npm run check` and `npm run e2e` pass, the game was driven in a browser, screenshots
   were judged critically, docs match the code, and the work is committed.
 

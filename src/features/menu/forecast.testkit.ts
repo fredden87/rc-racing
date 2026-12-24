@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { createEventBus, FIXED_DT } from '@/shared';
+import { carById, defaultSetup } from '@/features/cars';
+import type { PowerType } from '@/features/powertrain';
+import { createSession } from '@/features/race';
+import { buildTrack, TRACKS } from '@/features/tracks';
+import type { Ride } from './event';
+import { DEFAULT_CHOICES, planEvent, playerEntry, runtime } from './event';
+
+const REPORT = process.env['DRIVE_REPORT'] === '1';
+const ride: Ride = {
+  carId: 'skitter',
+  power: 'nitro',
+  setup: defaultSetup(carById('skitter')),
+  look: { livery: 'tangerine', custom: null, number: 7 },
+};
+const assists = { steering: 0.5, stability: 0.5 };
+
+/** Split by power type, as files run side by side. */
+export const forecastTests = (power: PowerType): void => {
+  describe(`the forecast for ${power}`, () => {
+  it.each(TRACKS.map((t) => [t.id, t] as const))('forecasts how long a tank and a pack last on %s', (_, def) => {
+    const track = buildTrack(def);
+    for (const pace of ['easy', 'medium', 'hard'] as const) {
+      // One class of each kind, driven for two minutes against nobody but the clock.
+      const rides = (['quadrel', 'skitter', 'thunderbox'] as const).map((carId) => ({ ...ride, carId, power, setup: defaultSetup(carById(carId)) }));
+      const plan = planEvent('practice', { ...DEFAULT_CHOICES, trackId: def.id }, ride, assists, 3).first;
+      for (const r of rides) {
+        // Each on its own: the forecast is for the best of a field, and newcomers are spread out behind theirs.
+        const driver = { ...playerEntry(r), driver: 'ai' as const, skill: 0.5 };
+        const session = createSession({ ...plan, difficulty: pace, entries: [driver] }, createEventBus(), null, track);
+        for (let i = 0; i < 120 / FIXED_DT; i++) session.step(FIXED_DT);
+        const measured = 120 / (1 - (session.competitors[0]?.car.powertrain.state.energy ?? 0));
+        const ratio = runtime(r, def, pace) / measured;
+        if (REPORT) console.log('runtime', def.id.padEnd(13), pace.padEnd(7), r.carId.padEnd(11), r.power.padEnd(9), (measured / 60).toFixed(1), 'min, forecast', ratio.toFixed(2));
+        expect(ratio, `${pace} ${r.carId} ${r.power}`).toBeGreaterThan(0.72);
+        expect(ratio, `${pace} ${r.carId} ${r.power}`).toBeLessThan(1.28);
+      }
+    }
+  }, 60_000);
+});
+};

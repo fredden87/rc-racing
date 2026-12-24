@@ -1,13 +1,12 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 83 · Status: baseline playable, independent review approved · Last push: iteration 83
+Iteration: 84 · Status: baseline playable, independent review approved · Last push: iteration 83
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
 
 ## Blocked
-- Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
-  with home, temp and profile folders inside the repo. Needs an installed Firefox.
+(nothing)
 
 ## Key decisions
 - Custom vehicle physics instead of Rapier (reasons in AGENTS.md).
@@ -44,9 +43,6 @@ Iteration: 83 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-74. Measured three-minute races on all tracks: easy and medium fields strung out, the lead hardly ever changed and no rival ever needed a
-    marshal. Drivers in a field have lapses now (`lapse` in the tuning): straight on at a turn-in for up to a second, some tenths to 5 s lost, up to
-    four marshal calls a race. Pace over a race moves by under 2%; balance and lap boards are as they were, as a driver alone takes care.
 75. Health: 60 fps on three tracks, longest frame 16.8 ms, no leak, no errors in the soak, no dead code. Saving a replay picture works in Safari's
     engine and two fingers zoom. The near leg of the timing gantry stood right before the drivers' stand: it hangs from one mast across the track.
 76. Rivals crash since iteration 74, and nobody told the player. Race control names the car and the marshal who is on the way, the running
@@ -71,6 +67,9 @@ Iteration: 83 · Status: baseline playable, independent review approved · Last 
     about a car. They stand on the Records page and lead to a race. Stand view on the new layouts checked: 2 of 72 moments blocked.
 83. Bug, probably the jump starts of iteration 77: gamepad triggers had no dead zone. One that rests at 2% rolled the car 0.7 m off its slot before
     the tone, 10 s penalty. The first tenth of the travel does nothing now. Paused after this iteration at the user's request.
+84. First run on Linux (WSL). Firefox is unblocked: with a display it passes every smoke test. Without WebGL 2 the player got an empty page;
+    a notice says what is wrong now, also when the graphics card drops out in mid-race. `npm run check` takes 27 s instead of 92: Vitest's module
+    wrapper made races 3 times slower than in the game, so each test file is bundled first, and the long ones are split. No test left out.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
