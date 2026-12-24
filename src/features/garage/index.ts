@@ -5,11 +5,6 @@ import type { Garage } from './store';
 import { createGarageStore } from './store';
 import { registerGarageScreen } from './ui/screen';
 
-export type { Garage, GarageStore, Loadout } from './store';
-export { createGarageStore, DEFAULT_NUMBER } from './store';
-export type { CarStats } from './stats';
-export { carStats } from './stats';
-
 export const GarageService = defineService<Garage>('garage');
 
 export const garageSlice: Slice = {
