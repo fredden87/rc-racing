@@ -18,6 +18,19 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
     prizes: [900, 500, 250],
   },
   {
+    id: 'tarmac-trophy',
+    name: 'Tarmac Trophy',
+    blurb: 'Asphalt, carpet and an evening at Lanternfield. Low cars and slick tyres come into their own.',
+    difficulty: 'medium',
+    scoring: 'points',
+    rounds: [
+      { trackId: 'quayside', time: 'noon', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'boxwood', time: 'night', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'lanternfield', time: 'dusk', qualifying: minutes(1.25), limit: minutes(5) },
+    ],
+    prizes: [1500, 900, 450],
+  },
+  {
     id: 'mixed-season',
     name: 'Five Grounds Season',
     blurb: 'Clay, carpet, lawn, sand and floodlights. One car has to cope with all of it.',

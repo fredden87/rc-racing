@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 63 · Status: baseline playable, independent review approved · Last push: iteration 63
+Iteration: 64 · Status: baseline playable, independent review approved · Last push: iteration 63
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,10 +41,6 @@ Iteration: 63 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-54. Measured the racing line with the clumsy driver, 6 runs per track and power. One who misjudges bends (7 for 5 in the speed guess, short
-    sight) calls a marshal 0.7 times in two minutes instead of 1.8 when it lifts on orange, and gets 7% less far: the line keeps people
-    on the track, it does not make them quick. One who judges bends well gains nothing. A tamer line or slower pace did no better.
-    Whoever is outpaced in the easy field now gets a tip on the result sheet, with buttons to practise there alone and to the lesson.
 55. In tight bends the chase cameras looked at the edging while the track turned out of the picture. The eyes turn into the bend now, up to
     24 degrees, with a slider (Look into bends, 70%). The track a second ahead is out of the picture 2% of the time instead of 15 on
     Foxhole and 22 instead of 42 in the hairpins of the hall. Health: dead code, speed and heap checked, nothing to fix.
@@ -68,6 +64,9 @@ Iteration: 63 · Status: baseline playable, independent review approved · Last 
     lead can be read for what it is worth. The setup screen tells that the light goes in a race at dusk.
 63. In a class race a rival could be painted exactly like the player, and nobody could be told apart. Each of the five regulars has colours of
     their own on every car now, shown on the running order and on the map as well.
+64. Measured how rivals treat a driver who slows for no reason: a hard hit from behind at most once in two minutes, so nothing to fix. What was
+    missing is a home for slicks and the touring car: Cordage Quay, a flat 159 m asphalt circuit in a container yard with a ship, cranes and a
+    quay shed, and the Tarmac Trophy, a medium series on smooth ground. Nitro is 2.6% quicker there over a lap, 3.8% over a long race.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

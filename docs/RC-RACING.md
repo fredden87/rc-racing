@@ -78,8 +78,10 @@ marked **House rule** with the reason. Things we could not source are marked *co
   on the same number. The clock on screen counts down to that moment once the winner is home.
 - **House rule:** newcomers see dashes of the racing line on the ground, orange where they are too fast for what follows. No real
   track has them; they show in easy races and free practice only, and the setting turns them on everywhere or off.
+- Cordage Quay is an on-road circuit: flat asphalt without jumps, as 1/10 touring cars race. **House rule:** off-road classes may enter
+  there too, on slicks.
 - **House rule:** a timed race that nobody finishes is closed about 80 s after time runs out, with the laps as they stand.
-- **House rule:** the garden is lined with garden hose, the evening asphalt track with painted curbs, and the salt pan with
+- **House rule:** the garden is lined with garden hose, the asphalt tracks with painted curbs, and the salt pan with
   pipe on both sides, because that is what such places have. Heights stay within the rulebook's edging.
 
 ## Tyres and setup

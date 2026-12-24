@@ -96,11 +96,11 @@ export const ambiencePlan = (venue: VenueStyle, time: TimeOfDay): AmbiencePlan =
   const birdsByTime = { morning: 1, noon: 0.45, dusk: 0.3, night: 0 }[time];
   const crickets = indoors ? 0 : { morning: 0, noon: 0, dusk: 0.7, night: 1 }[time];
   return {
-    birds: indoors ? 0 : venue === 'beach' ? birdsByTime * 0.3 : venue === 'backyard' ? birdsByTime : birdsByTime * 0.7,
-    wind: indoors ? 0 : venue === 'beach' ? 0.9 : venue === 'backyard' ? 0.25 : 0.45,
-    sea: venue === 'beach' ? 1 : 0,
+    birds: indoors ? 0 : venue === 'beach' || venue === 'harbour' ? birdsByTime * 0.3 : venue === 'backyard' ? birdsByTime : birdsByTime * 0.7,
+    wind: indoors ? 0 : venue === 'beach' ? 0.9 : venue === 'harbour' ? 0.65 : venue === 'backyard' ? 0.25 : 0.45,
+    sea: venue === 'beach' ? 1 : venue === 'harbour' ? 0.45 : 0,
     fans: indoors ? 1 : 0,
-    crickets: venue === 'beach' ? crickets * 0.4 : crickets,
+    crickets: venue === 'harbour' ? 0 : venue === 'beach' ? crickets * 0.4 : crickets,
     generator: indoors || venue === 'backyard' ? 0 : venue === 'floodlit' ? 1 : 0.5,
     compressor: venue === 'backyard' ? 0 : 0.6,
     pitEngines: venue === 'backyard' || indoors ? 0.3 : 1,
