@@ -2,7 +2,7 @@ import { el, formatTime } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
-import { bestTire, localAt } from '@/features/race';
+import { bestChassis, bestTire, localAt } from '@/features/race';
 import { surfaceAt, surfaceIndex, TIRES } from '@/features/surfaces';
 import { TimeTrialService } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
@@ -83,6 +83,8 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         el('dd', { text: `${Math.round(plan.length)} m` }),
         el('dt', { text: 'Quickest tyre' }),
         el('dd', { text: fitted === suited ? `${tireName(suited)}, fitted` : `${tireName(suited)}. You run ${tireName(fitted)}.` }),
+        el('dt', { text: 'Chassis' }),
+        el('dd', { text: bestChassis(track) }),
         ...(local ? [el('dt', { text: 'Home track of' }), el('dd', { text: local })] : []),
         ...best('electric', 'Best electric'),
         ...best('nitro', 'Best nitro'),

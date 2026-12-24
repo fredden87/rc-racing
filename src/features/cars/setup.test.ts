@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CarSetup } from './index';
-import { carById, defaultSetup, powertrainSpec } from './index';
+import { carById, defaultSetup, powertrainSpec, setupGrip } from './index';
 import { createPowertrain } from '@/features/powertrain';
+import { surfaceIndex } from '@/features/surfaces';
 import { FIXED_DT } from '@/shared';
 
 describe('drag brake', () => {
@@ -23,5 +24,28 @@ describe('drag brake', () => {
   it('leaves the nitro engine alone', () => {
     const kit = defaultSetup(spec);
     expect(powertrainSpec(spec, 'nitro', { ...kit, dragBrake: 1 })).toEqual(powertrainSpec(spec, 'nitro', kit));
+  });
+});
+
+describe('springs and ride height', () => {
+  const kit = defaultSetup(carById('quadrel'));
+  const grip = (surface: 'carpet' | 'clay' | 'sand', change: Partial<CarSetup>): number => setupGrip({ ...kit, ...change })[surfaceIndex(surface)] ?? 0;
+
+  it('leave the kit setup as it is', () => {
+    expect([...setupGrip(kit)].every((g) => g === 1)).toBe(true);
+  });
+
+  it('want stiff and low on carpet, soft and high in sand', () => {
+    for (const [surface, way] of [['carpet', 1], ['sand', -1]] as const) {
+      expect(grip(surface, { stiffness: 0.7 * way, rideHeight: -0.7 * way })).toBeGreaterThan(1.03);
+      expect(grip(surface, { stiffness: -0.7 * way, rideHeight: 0.7 * way })).toBeLessThan(0.95);
+    }
+  });
+
+  it('have no extreme that is best on clay', () => {
+    for (const value of [-1, 1]) {
+      expect(grip('clay', { stiffness: value })).toBeLessThan(1);
+      expect(grip('clay', { rideHeight: value })).toBeLessThan(1);
+    }
   });
 });

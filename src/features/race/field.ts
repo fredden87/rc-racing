@@ -1,8 +1,8 @@
 import { clamp01, createRng } from '@/shared';
 import type { CarSpec } from '@/features/cars';
-import { CARS, carById, defaultSetup } from '@/features/cars';
+import { CARS, carById, defaultSetup, setupGrip } from '@/features/cars';
 import type { Tire, TireId } from '@/features/surfaces';
-import { TIRES } from '@/features/surfaces';
+import { surfaceIndex, TIRES } from '@/features/surfaces';
 import type { TrackDef } from '@/features/tracks';
 import type { EntryConfig, ResultRow } from './types';
 
@@ -83,6 +83,22 @@ export const createField = (
 export const bestTire = (track: TrackDef): TireId => {
   const gripOf = (tire: Tire): number => track.nodes.reduce((sum, n) => sum + tire.grip[n.surface ?? track.surface], 0);
   return TIRES.reduce((a, b) => (gripOf(b) > gripOf(a) ? b : a)).id;
+};
+
+const CHASSIS = [
+  { name: 'Kit springs and height', stiffness: 0, rideHeight: 0 },
+  { name: 'Stiff and low', stiffness: 0.6, rideHeight: -0.6 },
+  { name: 'Soft and high', stiffness: -0.6, rideHeight: 0.6 },
+] as const;
+
+/** What springs and ride height to choose here: another than the kit only if it brings a full percent of grip. */
+export const bestChassis = (track: TrackDef): (typeof CHASSIS)[number]['name'] => {
+  const worth = CHASSIS.map(({ stiffness, rideHeight }, i) => {
+    const grip = setupGrip({ tire: 'pin', gearing: 0, stiffness, rideHeight, dragBrake: 0 });
+    const mean = track.nodes.reduce((sum, n) => sum + (grip[surfaceIndex(n.surface ?? track.surface)] ?? 1), 0) / track.nodes.length;
+    return i === 0 ? mean + 0.01 : mean;
+  });
+  return CHASSIS[worth.indexOf(Math.max(...worth))]?.name ?? CHASSIS[0].name;
 };
 
 /** The grid a qualifying result earns: fastest first. */

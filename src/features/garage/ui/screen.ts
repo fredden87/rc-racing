@@ -3,12 +3,13 @@ import { addStyles, clamp, el } from '@/shared';
 import { StageService } from '@/shared/render';
 import { CameraRigService } from '@/features/camera';
 import type { CarLook, CarModel, CarSetup, CarSpec } from '@/features/cars';
-import { carById, CARS, createCarModel, defaultSetup, vehicleParams } from '@/features/cars';
+import { carById, CARS, createCarModel, defaultSetup, setupGrip, vehicleParams } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import type { PartId } from '@/features/progression';
 import { PARTS, ProgressionService } from '@/features/progression';
 import { RaceControlService } from '@/features/race';
-import { TIRES } from '@/features/surfaces';
+import type { SurfaceId } from '@/features/surfaces';
+import { surfaceIndex, TIRES } from '@/features/surfaces';
 import { trackById } from '@/features/tracks';
 import { carStats, STAT_ROWS } from '../stats';
 import type { CarStats } from '../stats';
@@ -34,6 +35,16 @@ const SLIDERS: readonly { readonly key: Slider; readonly label: string; readonly
 
 const money = (n: number): string => n.toLocaleString('en-US');
 
+/** What one chassis slider alone does to the grip, from smooth ground to rough. */
+const gripNote = (key: 'stiffness' | 'rideHeight', value: number): string => {
+  const table = setupGrip({ tire: 'pin', gearing: 0, stiffness: 0, rideHeight: 0, dragBrake: 0, [key]: value });
+  const percent = (id: SurfaceId): string => {
+    const change = Number((((table[surfaceIndex(id)] ?? 1) - 1) * 100).toFixed(1));
+    return `${change > 0 ? '+' : ''}${change.toFixed(1)}%`;
+  };
+  return `Grip: carpet ${percent('carpet')}, clay ${percent('clay')}, loose ground ${percent('grass')}.`;
+};
+
 /** What the slider does where it stands now. */
 const effect = (key: Slider, value: number, now: CarStats, kit: CarStats): string => {
   if (key === 'gearing') {
@@ -43,9 +54,7 @@ const effect = (key: Slider, value: number, now: CarStats, kit: CarStats): strin
   }
   if (key === 'stiffness') {
     if (value === 0) return 'Kit springs and oil: a fair answer to smooth and rough ground alike.';
-    return value > 0
-      ? 'Stiff: turns in sharply and rolls less on smooth tracks, but skips over ruts and lands hard.'
-      : 'Soft: soaks up bumps and landings and keeps the tyres down, but rolls more in the corners.';
+    return `${value > 0 ? 'Stiff: rolls less, but skips over ruts.' : 'Soft: keeps the tyres down on ruts, but rolls more.'} ${gripNote(key, value)}`;
   }
   if (key === 'dragBrake') {
     if (value === 0) return 'Kit drag: the motor slows the car gently when you let go of the trigger.';
@@ -54,9 +63,7 @@ const effect = (key: Slider, value: number, now: CarStats, kit: CarStats): strin
       : 'Light: the car rolls on when you lift. Smooth and quick, but you have to brake yourself.';
   }
   if (value === 0) return 'Kit height: enough clearance for most tracks.';
-  return value > 0
-    ? 'High: clears ruts and takes big jumps without slapping the chassis, but tips more easily.'
-    : 'Low: corners flatter and faster on smooth ground, but bottoms out on jumps.';
+  return `${value > 0 ? 'High: clears ruts, but tips more easily.' : 'Low: corners flatter, but drags over ruts.'} ${gripNote(key, value)}`;
 };
 
 export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): void => {
