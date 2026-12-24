@@ -1,10 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 78 · Status: baseline playable, independent review approved · Last push: iteration 77
+Iteration: 79 · Status: baseline playable, independent review approved · Last push: iteration 77
 
 ## Backlog (in priority order)
-1. Lanternfield and the garden have nearly the layout of Foxhole. Lay them out anew, each with a character of its own (as Cordage Quay in
-   iteration 78). Add the track to `RELAID` in `time-trial/records.ts`, so that laps of the old layout go.
+1. The garden has nearly the layout of Foxhole. Lay it out anew with a character of its own (as Cordage Quay and Lanternfield in
+   iterations 78 and 79; see the recipe in AGENTS.md).
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -42,8 +42,6 @@ Iteration: 78 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-69. After a race the player knew the place, not where the time went. The result sheet is a real timing sheet now: average and consistency
-    of everybody, all of the player's laps with stops and marshals noted, and the lap that cost the most.
 70. Health: 60 fps from the chase camera and the drivers' stand, longest frame 16.8 ms, no errors in the soak, no dead code. Memory per frame
     is what it was; the note about it named only part of the total.
 71. The replay could only be watched. Dragging the picture takes the camera in hand now, wheel or two fingers go in and out, also while
@@ -67,6 +65,9 @@ Iteration: 78 · Status: baseline playable, independent review approved · Last 
 78. The new minimap showed that four of six tracks are the same snake. Cordage Quay is laid out anew: a sweeper flat out, a chicane, two hairpins back
     to back and a loop. Nitro won long races there by 7.6% at first; the chicane and 20 laps instead of 21 bring that to 5.3%. New lap board times;
     saved laps of the old layout are dropped. Tents and spectators no longer stand in any infield.
+79. Lanternfield is laid out anew as well: two long clay runs slanting across the field, the tabletop on one, the double on the other. Newcomers
+    first flew off five times a race: a lapse in a hairpin went up the high banking and over the low curb. With 0.2 m of banking it is one at most.
+    Nitro and electric are within 2% there (4.4% before). The clubhouse stands outside the track, no longer in the view from the stand.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

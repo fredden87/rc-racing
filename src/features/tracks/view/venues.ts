@@ -505,7 +505,7 @@ const floodlit = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object
   });
   const taken: [number, number, number][] = mastSpots(site).map((m) => [m.x, m.z, 0.5]);
   // The clubhouse: a site cabin with lit windows.
-  for (const [x, z] of spots(kit, rect, 1, 2.8, taken)) {
+  for (const [x, z] of spots(kit, rect, 1, 2.8, taken, true)) {
     const y = site.height(x, z);
     const yaw = Math.round(facingTrack(kit, x, z) / (Math.PI / 2)) * (Math.PI / 2);
     sets.shell.frame(x, y, z, yaw);
