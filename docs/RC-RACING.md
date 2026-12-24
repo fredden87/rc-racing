@@ -22,6 +22,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   Row spacing 0.9 to 1.4 m (ROAR) or 2 to 3 m (EFRA). Best qualifier in front.
 - Real: moving before the tone costs 10 s [E3 9.2.4].
 - Game: same. The start is a tone, not a set of traffic lights. Jump start: 10 s added to the result.
+  House rule: in a timed race those 10 s also come off the time left to race. Results go by laps first, so the
+  head start could otherwise win a whole lap. The lap begun early counts, but never as a fastest lap or record.
 
 ## Marshals, not magic resets
 - Real: drivers of another heat stand at numbered posts spread evenly round the track, in vests, and

@@ -71,7 +71,7 @@ export interface Competitor {
   finishTime: number | null;
   /** Own race clock: from the tone, or from first crossing the line after a staggered start. */
   clock: number | null;
-  /** Seconds added to the result. */
+  /** Seconds added to the result. In a timed race they are also gone from the time left to race. */
   penalty: number;
   /** On the last lap of the race. */
   lastLapCalled: boolean;
