@@ -205,11 +205,17 @@ describe('race session', () => {
       return s;
     };
     const rejoined = wide(true).player;
-    const gone = wide(false).player;
+    const lost = wide(false);
+    const gone = lost.player;
     expect(rejoined?.missedGate).toBe(false);
     expect(gone?.offTrack).toBe(true);
     expect(gone?.missedGate).toBe(true);
     expect(rejoined?.progress ?? 0).toBeGreaterThan((gone?.progress ?? 0) + 5);
+    // The marshal sets it down where it left the track, not back at the gate before.
+    const left = lost.track.center.length / lost.track.checkpoints.length - 1.4;
+    run(lost, 9, () => (gone?.resets ?? 0) > 0 && gone?.resetting === 0);
+    expect(gone?.resets).toBe(1);
+    expect(Math.abs((gone?.progress ?? 0) - left)).toBeLessThan(2.5);
   });
 
   it('cranks a nitro engine on the grid and has it idling before the tone', () => {
