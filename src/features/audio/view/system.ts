@@ -1,0 +1,195 @@
+/** Wires the audio into the game: volumes, the autoplay gesture, race events, music and pauses. */
+import { serviceSeconds } from '@/features/pit-stop';
+import type { Session } from '@/features/race';
+import {
+  CarContact,
+  CarFinished,
+  CarReleased,
+  CountdownTick,
+  GatePassed,
+  LapCompleted,
+  PenaltyGiven,
+  PitService,
+  RaceControlService,
+  SessionFinished,
+  SessionLayers,
+  StartTone,
+} from '@/features/race';
+import { ReplayContact, ReplayService } from '@/features/replay';
+import type { SliceContext } from '@/shared';
+import { UiSound } from '../events';
+import { sliderGain } from '../mix';
+import type { Desk } from './desk';
+import { createDesk, glide } from './desk';
+import type { EngineFactory } from './engines';
+import { loadEngines } from './engines';
+import type { Music } from './music';
+import { createMusic } from './music';
+import * as sfx from './sfx';
+import type { Trackside } from './trackside';
+import { createTrackside } from './trackside';
+
+const VOLUMES = [
+  { id: 'audio.master', label: 'Master volume', initial: 0.8, bus: 'master' },
+  { id: 'audio.engine', label: 'Motors', initial: 0.8, bus: 'engine' },
+  { id: 'audio.effects', label: 'Tyres and effects', initial: 0.8, bus: 'effects' },
+  { id: 'audio.ambience', label: 'Venue and crowd', initial: 0.6, bus: 'ambience' },
+  { id: 'audio.music', label: 'Menu music', initial: 0.45, bus: 'music' },
+  { id: 'audio.ui', label: 'Interface', initial: 0.7, bus: 'ui' },
+] as const;
+
+/** How long a pause fades before the audio hardware sleeps, and how long an interface sound keeps it up. */
+const FADE = 0.3;
+const UI_AWAKE = 0.7;
+
+export const registerAudio = (ctx: SliceContext): void => {
+  for (const v of VOLUMES)
+    ctx.settings.add({ id: v.id, kind: 'slider', group: 'Audio', label: v.label, min: 0, max: 1, step: 0.05, initial: v.initial });
+
+  const race = ctx.services.get(RaceControlService);
+  let context: AudioContext | null = null;
+  let desk: Desk | null = null;
+  let music: Music | null = null;
+  let engines: EngineFactory | null = null;
+  let session: Session | null = null;
+  let trackside: Trackside | null = null;
+  let pausedFor = 0;
+  let awake = 0;
+  let realDt = 0;
+
+  const volume = (): void => {
+    if (!desk) return;
+    for (const v of VOLUMES) glide(desk, desk[v.bus].gain, sliderGain(ctx.settings.number(v.id)), 0.03);
+  };
+  ctx.settings.onChange((id) => {
+    if (id.startsWith('audio.')) volume();
+  });
+
+  const wake = (): void => {
+    if (context && context.state !== 'running' && !document.hidden) void context.resume();
+  };
+  /** Browsers only allow sound after the player has touched the page. */
+  const unlock = (): void => {
+    if (context) {
+      if (!race.paused) wake();
+      return;
+    }
+    if (typeof AudioContext === 'undefined') return;
+    context = new AudioContext({ latencyHint: 'interactive' });
+    desk = createDesk(context);
+    music = createMusic(desk);
+    volume();
+    void loadEngines(context).then((factory) => {
+      engines = factory;
+    });
+    wake();
+  };
+  for (const type of ['pointerdown', 'keydown', 'touchend', 'click'] as const) window.addEventListener(type, unlock, true);
+  document.addEventListener('visibilitychange', () => {
+    // Frames stop in a hidden tab, so this cannot wait for the next one.
+    if (document.hidden && context) void context.suspend();
+    else if (!race.paused) wake();
+  });
+
+  const play = (sound: (d: Desk) => void): void => {
+    if (desk && context?.state === 'running') sound(desk);
+  };
+  const mine = (e: { session: Session; index: number }): boolean => e.session.player?.index === e.index;
+
+  ctx.bus.on(UiSound, (id) => {
+    awake = UI_AWAKE;
+    wake();
+    if (desk) sfx.uiSound(desk, id);
+  });
+  ctx.bus.on(CountdownTick, () => play(sfx.countdownBeep));
+  ctx.bus.on(StartTone, () => play(sfx.startTone));
+  ctx.bus.on(CarReleased, (e) => play((d) => sfx.callTone(d, mine(e))));
+  ctx.bus.on(PenaltyGiven, () => play(sfx.buzzer));
+  ctx.bus.on(GatePassed, (e) => {
+    if (e.gate === 0) play((d) => sfx.loopBeep(d, mine(e), trackside?.place(e.index).pan ?? 0));
+  });
+  ctx.bus.on(LapCompleted, (e) => {
+    if (e.best && e.lap > 1 && mine(e)) play(sfx.bestLapChime);
+  });
+  ctx.bus.on(CarFinished, (e) => {
+    if (e.place === 1) play(sfx.finishSignal);
+    if (mine(e)) play((d) => sfx.crowd(d, e.place === 1 ? 1 : 0.6));
+  });
+  ctx.bus.on(SessionFinished, () => play((d) => sfx.crowd(d, 0.5)));
+  ctx.bus.on(PitService, (e) => {
+    const c = e.session.competitors[e.index];
+    const level = trackside?.place(e.index).level ?? 0;
+    if (!c || level <= 0) return;
+    const nitro = c.car.powertrain.state.type === 'nitro';
+    if (e.state === 'done') {
+      play((d) => sfx.bodyClips(d, 0, level));
+      return;
+    }
+    const seconds = serviceSeconds(c.car.powertrain);
+    play((d) => {
+      if (nitro) sfx.fuelGun(d, Math.max(0.6, seconds - 0.8), level);
+      else {
+        sfx.bodyClips(d, 0.2, level);
+        sfx.batteryConnector(d, 1, level);
+        sfx.batteryConnector(d, Math.max(2, seconds - 1.8), level);
+      }
+    });
+  });
+  ctx.bus.on(CarContact, (e) => {
+    if (e.session === session && context?.state === 'running') trackside?.hit(e.index, e.kind, e.speed);
+  });
+  ctx.bus.on(ReplayContact, (e) => {
+    if (context?.state === 'running') trackside?.hit(e.index, e.kind, e.speed);
+  });
+
+  ctx.systems.add({
+    id: 'audio',
+    order: 35,
+    update: (dt) => {
+      realDt = dt;
+      if (!desk || !context || !music) return;
+      const paused = race.paused;
+      pausedFor = paused ? pausedFor + dt : 0;
+      awake = Math.max(0, awake - dt);
+      glide(desk, desk.world.gain, paused ? 0 : 1, 0.05);
+      // A paused game lets the audio hardware sleep, but still answers its own buttons.
+      const sleep = document.hidden || (paused && pausedFor > FADE && awake === 0);
+      if (sleep && context.state === 'running') void context.suspend();
+      else if (!sleep && !paused) wake();
+      const screen = ctx.nav.current;
+      const racing = screen === 'race' || screen === 'replay' || screen === 'tutorial';
+      const current = race.session;
+      music.update(!racing && (current === null || current.phase === 'finished') && context.state === 'running');
+    },
+  });
+
+  ctx.services.get(SessionLayers).add({
+    id: 'audio',
+    order: 30,
+    create: (next, stage) => {
+      session = next;
+      const replay = ctx.services.get(ReplayService);
+      let built: Trackside | null = null;
+      return {
+        update: ({ dt }) => {
+          // The first frames of a session may come before the gesture or the worklet.
+          if (!built) {
+            if (!desk || !engines) return;
+            built = createTrackside(desk, engines, next, stage);
+            trackside = built;
+          }
+          const screen = ctx.nav.current;
+          const behind = next.phase === 'finished' && screen !== 'race' && screen !== 'replay';
+          // Nothing is scheduled while paused, or it would all sound at once on resume.
+          const carDt = replay.active === true ? (replay.dt ?? 0) : dt;
+          built.update({ realDt: race.paused ? 0 : realDt, carDt, replay, duck: behind ? 0.35 : 1 });
+        },
+        dispose: () => {
+          built?.dispose();
+          if (trackside === built) trackside = null;
+          if (session === next) session = null;
+        },
+      };
+    },
+  });
+};
