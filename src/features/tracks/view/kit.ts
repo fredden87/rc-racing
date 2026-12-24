@@ -1,0 +1,339 @@
+import * as THREE from 'three';
+import type { Rng } from '@/shared';
+import { clamp, createRng } from '@/shared';
+import type { Quality } from '@/shared/render';
+import { EDGE_GAP } from '../build';
+import type { LinePoint, Projection, TimeOfDay, Track } from '../types';
+
+/** Width of the pit lane beside the edging, as the builder lays it out. */
+export const PIT_WIDTH = 1.7;
+
+export const linePoint = (): LinePoint => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 });
+export const projection = (): Projection => ({ s: 0, offset: 0, distance: 0 });
+
+/** A point beside the centre line with the direction of travel there. */
+export interface Spot {
+  x: number;
+  y: number;
+  z: number;
+  tx: number;
+  tz: number;
+  yaw: number;
+}
+
+/** What every part of the scenery needs to know about the place it is building. */
+export interface Site {
+  readonly track: Track;
+  readonly time: TimeOfDay;
+  readonly quality: Quality;
+  readonly rng: Rng;
+  /** Spacing of the rendered ground lattice in grid cells. */
+  readonly step: number;
+  /** Ground height exactly as the ground mesh draws it, so painted lines never sink into it. */
+  height(x: number, z: number): number;
+  /** Metres of free ground between a point and the edging or pit lane. Negative on the track. */
+  clearance(x: number, z: number): number;
+  /** The point `offset` metres left of the centre line at distance `s`. */
+  beside(s: number, offset: number): Spot;
+  /** Extent of the height grid. */
+  readonly bounds: { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number };
+  /** Extent of the centre line alone. */
+  readonly core: { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number };
+}
+
+export const createSite = (track: Track, time: TimeOfDay, quality: Quality): Site => {
+  const g = track.ground;
+  const step = quality === 'high' ? 2 : quality === 'medium' ? 3 : 4;
+  const lastC = Math.floor((g.cols - 1) / step);
+  const lastR = Math.floor((g.rows - 1) / step);
+  const size = step * g.cell;
+  const h = (c: number, r: number): number => g.heights[r * step * g.cols + c * step] ?? 0;
+  const height = (x: number, z: number): number => {
+    const gx = clamp((x - g.originX) / size, 0, lastC - 0.001);
+    const gz = clamp((z - g.originZ) / size, 0, lastR - 0.001);
+    const c = Math.floor(gx);
+    const r = Math.floor(gz);
+    const u = gx - c;
+    const v = gz - r;
+    // Same diagonal as the triangles of the ground mesh.
+    if (u + v <= 1) return h(c, r) * (1 - u - v) + h(c + 1, r) * u + h(c, r + 1) * v;
+    return h(c + 1, r + 1) * (u + v - 1) + h(c + 1, r) * (1 - v) + h(c, r + 1) * (1 - u);
+  };
+
+  const at = linePoint();
+  const beside = (s: number, offset: number): Spot => {
+    track.center.at(s, at);
+    const l = Math.hypot(at.tx, at.tz) || 1;
+    const tx = at.tx / l;
+    const tz = at.tz / l;
+    const x = at.x + tz * offset;
+    const z = at.z - tx * offset;
+    return { x, y: height(x, z), z, tx, tz, yaw: Math.atan2(tx, tz) };
+  };
+
+  const pitPoints: { x: number; z: number }[] = [];
+  const length = track.center.length;
+  const pitRun = (((track.pit.exit - track.pit.entry) % length) + length) % length;
+  for (let d = 0; d <= pitRun; d += 0.4) {
+    const s = track.pit.entry + d;
+    const middle = track.pit.laneOffset(s);
+    if (Math.abs(middle) < 0.1) continue;
+    const spot = beside(s, middle);
+    pitPoints.push({ x: spot.x, z: spot.z });
+  }
+  const probe = projection();
+  const near = linePoint();
+  const clearance = (x: number, z: number): number => {
+    track.center.project(x, z, probe);
+    track.center.at(probe.s, near);
+    let free = probe.distance - near.half - EDGE_GAP;
+    for (const p of pitPoints) free = Math.min(free, Math.hypot(x - p.x, z - p.z) - PIT_WIDTH / 2 - 0.05);
+    return free;
+  };
+
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  const p = linePoint();
+  for (let s = 0; s < length; s += 0.5) {
+    track.center.at(s, p);
+    x0 = Math.min(x0, p.x);
+    x1 = Math.max(x1, p.x);
+    z0 = Math.min(z0, p.z);
+    z1 = Math.max(z1, p.z);
+  }
+  return {
+    track,
+    time,
+    quality,
+    rng: createRng(track.def.seed * 977 + 5),
+    step,
+    height,
+    clearance,
+    beside,
+    bounds: { x0: g.originX, z0: g.originZ, x1: g.originX + (g.cols - 1) * g.cell, z1: g.originZ + (g.rows - 1) * g.cell },
+    core: { x0, z0, x1, z1 },
+  };
+};
+
+/** Unit shapes, scaled and placed by the builders. None of them is ever uploaded itself. */
+export const createShapes = () => ({
+  box: new THREE.BoxGeometry(1, 1, 1),
+  tube: new THREE.CylinderGeometry(1, 1, 1, 8, 1, true),
+  rod: new THREE.CylinderGeometry(1, 1, 1, 8),
+  wheel: new THREE.CylinderGeometry(1, 1, 1, 12),
+  taper: new THREE.CylinderGeometry(0.62, 1, 1, 8),
+  dot: new THREE.CylinderGeometry(0.35, 1, 1, 9),
+  cone: new THREE.ConeGeometry(1, 1, 8),
+  pyramid: new THREE.ConeGeometry(1, 1, 4, 1, true),
+  ball: new THREE.SphereGeometry(1, 9, 6),
+  bead: new THREE.SphereGeometry(1, 6, 4),
+  dome: new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2),
+  rock: new THREE.IcosahedronGeometry(1, 1),
+  boulder: new THREE.IcosahedronGeometry(1, 2),
+});
+export type Shapes = ReturnType<typeof createShapes>;
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Merges many coloured parts into one geometry, so a whole set of props costs one draw call. Parts
+ * are placed inside a local frame set with `frame`.
+ */
+export class Builder {
+  private readonly positions: number[] = [];
+  private readonly normals: number[] = [];
+  private readonly colors: number[] = [];
+  private readonly uvs: number[] = [];
+  private readonly indices: number[] = [];
+  private readonly base = new THREE.Matrix4();
+  private readonly matrix = new THREE.Matrix4();
+  private readonly normalMatrix = new THREE.Matrix3();
+  private readonly q = new THREE.Quaternion();
+  private readonly e = new THREE.Euler();
+  private readonly a = new THREE.Vector3();
+  private readonly b = new THREE.Vector3();
+  private readonly c = new THREE.Color();
+
+  get empty(): boolean {
+    return this.indices.length === 0;
+  }
+
+  /** Moves the local frame: origin at x, y, z and local +z along `yaw`. */
+  frame(x = 0, y = 0, z = 0, yaw = 0): this {
+    this.base.makeRotationY(yaw).setPosition(x, y, z);
+    return this;
+  }
+
+  private push(geometry: THREE.BufferGeometry, color: THREE.ColorRepresentation, matrix: THREE.Matrix4): void {
+    const position = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    const uv = geometry.getAttribute('uv');
+    const start = this.positions.length / 3;
+    this.c.set(color);
+    this.normalMatrix.getNormalMatrix(matrix);
+    for (let i = 0; i < position.count; i++) {
+      this.a.fromBufferAttribute(position, i).applyMatrix4(matrix);
+      this.b.fromBufferAttribute(normal, i).applyMatrix3(this.normalMatrix).normalize();
+      this.positions.push(this.a.x, this.a.y, this.a.z);
+      this.normals.push(this.b.x, this.b.y, this.b.z);
+      this.colors.push(this.c.r, this.c.g, this.c.b);
+      this.uvs.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
+    }
+    const index = geometry.getIndex();
+    if (index) for (let i = 0; i < index.count; i++) this.indices.push(start + index.getX(i));
+    else for (let i = 0; i < position.count; i++) this.indices.push(start + i);
+  }
+
+  /** A shape at a local position with a scale and an optional rotation. */
+  part(
+    geometry: THREE.BufferGeometry,
+    color: THREE.ColorRepresentation,
+    x: number,
+    y: number,
+    z: number,
+    sx: number,
+    sy: number,
+    sz: number,
+    rx = 0,
+    ry = 0,
+    rz = 0,
+  ): this {
+    this.q.setFromEuler(this.e.set(rx, ry, rz, 'YXZ'));
+    this.matrix.compose(this.a.set(x, y, z), this.q, this.b.set(sx, sy, sz));
+    this.matrix.premultiply(this.base);
+    this.push(geometry, color, this.matrix);
+    return this;
+  }
+
+  /** A shape of unit height stretched from one local point to another, for limbs, legs and braces. */
+  link(
+    geometry: THREE.BufferGeometry,
+    color: THREE.ColorRepresentation,
+    ax: number,
+    ay: number,
+    az: number,
+    bx: number,
+    by: number,
+    bz: number,
+    radius: number,
+    depth = radius,
+  ): this {
+    this.a.set(bx - ax, by - ay, bz - az);
+    const length = this.a.length();
+    if (length < 1e-6) return this;
+    this.q.setFromUnitVectors(UP, this.a.divideScalar(length));
+    this.matrix.compose(this.a.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), this.q, this.b.set(radius, length, depth));
+    this.matrix.premultiply(this.base);
+    this.push(geometry, color, this.matrix);
+    return this;
+  }
+
+  /** A triangle given by local points, lit on the side from which they run counter-clockwise. */
+  triangle(color: THREE.ColorRepresentation, p: readonly number[]): this {
+    const v = [0, 3, 6].map((i) => new THREE.Vector3(p[i], p[i + 1], p[i + 2]).applyMatrix4(this.base));
+    const [a, b, c] = v as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+    const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    const start = this.positions.length / 3;
+    this.c.set(color);
+    for (const q of v) {
+      this.positions.push(q.x, q.y, q.z);
+      this.normals.push(n.x, n.y, n.z);
+      this.colors.push(this.c.r, this.c.g, this.c.b);
+      this.uvs.push(0, 0);
+    }
+    this.indices.push(start, start + 1, start + 2);
+    return this;
+  }
+
+  /** Four local points counter-clockwise seen from the lit side. */
+  quad(color: THREE.ColorRepresentation, p: readonly number[], uv?: readonly [number, number, number, number]): this {
+    const start = this.positions.length / 3;
+    const v = [0, 3, 6, 9].map((i) => new THREE.Vector3(p[i], p[i + 1], p[i + 2]).applyMatrix4(this.base));
+    const [a, b, , d] = v as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
+    const n = b.clone().sub(a).cross(d.clone().sub(a)).normalize();
+    this.c.set(color);
+    const [u0, v0, u1, v1] = uv ?? [0, 0, 1, 1];
+    const corners = [u0, v0, u1, v0, u1, v1, u0, v1];
+    v.forEach((q, i) => {
+      this.positions.push(q.x, q.y, q.z);
+      this.normals.push(n.x, n.y, n.z);
+      this.colors.push(this.c.r, this.c.g, this.c.b);
+      this.uvs.push(corners[i * 2] ?? 0, corners[i * 2 + 1] ?? 0);
+    });
+    this.indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
+    return this;
+  }
+
+  geometry(): THREE.BufferGeometry {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uvs, 2));
+    geo.setIndex(this.indices);
+    geo.computeBoundingSphere();
+    return geo;
+  }
+}
+
+/** The merged meshes of all static props. */
+export interface Sets {
+  /** Cloth, wood, skin, rubber. */
+  readonly matte: Builder;
+  /** Painted plastic. */
+  readonly gloss: Builder;
+  readonly metal: Builder;
+  /** Lamps and screens: colours above 1 bloom. */
+  readonly glow: Builder;
+  /** Large things that must not throw shadows: walls, roof, masts. */
+  readonly shell: Builder;
+  /** Paint on the ground. */
+  readonly paint: Builder;
+  /** Lettering from the sign atlas. */
+  readonly signs: Builder;
+  /** Lettering painted on the ground. */
+  readonly stencils: Builder;
+}
+
+export const createSets = (): Sets => ({
+  matte: new Builder(),
+  gloss: new Builder(),
+  metal: new Builder(),
+  glow: new Builder(),
+  shell: new Builder(),
+  paint: new Builder(),
+  signs: new Builder(),
+  stencils: new Builder(),
+});
+
+export const meshSets = (sets: Sets, atlas: THREE.Texture, root: THREE.Object3D): void => {
+  const add = (builder: Builder, material: THREE.Material, cast: boolean, receive: boolean): void => {
+    if (builder.empty) {
+      material.dispose();
+      return;
+    }
+    const mesh = new THREE.Mesh(builder.geometry(), material);
+    mesh.castShadow = cast;
+    mesh.receiveShadow = receive;
+    root.add(mesh);
+  };
+  const standard = (p: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial =>
+    new THREE.MeshStandardMaterial({ vertexColors: true, ...p });
+  const offset = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  add(sets.matte, standard({ roughness: 0.86 }), true, true);
+  add(sets.gloss, standard({ roughness: 0.34 }), true, true);
+  add(sets.metal, standard({ roughness: 0.38, metalness: 0.82 }), true, true);
+  add(sets.glow, new THREE.MeshBasicMaterial({ vertexColors: true }), false, false);
+  add(sets.shell, standard({ roughness: 0.9 }), false, true);
+  add(sets.paint, standard({ roughness: 0.6, ...offset }), false, true);
+  add(sets.signs, standard({ roughness: 0.7, map: atlas, alphaTest: 0.5 }), false, true);
+  add(sets.stencils, standard({ roughness: 0.6, map: atlas, alphaTest: 0.5, ...offset }), false, true);
+};
+
+/** Free ground for a prop of radius r: outside the edging and away from the drivers' stand. */
+export const freeSpot = (site: Site, x: number, z: number, r: number): boolean => {
+  const stand = site.track.def.stand;
+  return Math.hypot(x - stand.x, z - stand.z) > 4 + r && site.clearance(x, z) > r;
+};

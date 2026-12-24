@@ -1,0 +1,172 @@
+import { noise2 } from '@/shared';
+import { freeSpot, linePoint, projection } from './kit';
+import { chair, figure, randomLook } from './people';
+import type { Kit } from './props';
+import { bannerStand, BRIGHT, flag, pitTable, sponsor, tent } from './props';
+import { tree } from './foliage';
+import type { Canopy } from './foliage';
+
+export interface Rect {
+  readonly x0: number;
+  readonly z0: number;
+  readonly x1: number;
+  readonly z1: number;
+}
+
+/** The ground the club has fenced off: the track, the pits and the drivers' stand. */
+export const venueRect = (kit: Kit, margin: number): Rect => {
+  const { core, track } = kit.site;
+  const { stand } = track.def;
+  return {
+    x0: Math.min(core.x0 - margin, stand.x - margin - 3),
+    // The stand's stairs reach three and a half metres back.
+    z0: Math.min(core.z0 - margin, stand.z - Math.max(4.4, margin * 0.7)),
+    x1: Math.max(core.x1 + margin, stand.x + margin + 3),
+    z1: Math.max(core.z1 + margin, stand.z + margin * 0.7),
+  };
+};
+
+/** Yaw that turns something at x, z to look at the nearest part of the track. */
+export const facingTrack = (kit: Kit, x: number, z: number): number => {
+  const probe = projection();
+  const at = linePoint();
+  kit.site.track.center.project(x, z, probe);
+  kit.site.track.center.at(probe.s, at);
+  return Math.atan2(at.x - x, at.z - z);
+};
+
+/** Random free spots inside a rectangle that keep their distance from each other. */
+export const spots = (kit: Kit, rect: Rect, count: number, radius: number, taken: [number, number, number][]): [number, number][] => {
+  const out: [number, number][] = [];
+  const { rng, site } = kit;
+  for (let tries = 0; tries < count * 80 && out.length < count; tries++) {
+    const x = rng.range(rect.x0 + radius, rect.x1 - radius);
+    const z = rng.range(rect.z0 + radius, rect.z1 - radius);
+    if (taken.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + radius)) continue;
+    if (!freeSpot(site, x, z, radius)) continue;
+    taken.push([x, z, radius]);
+    out.push([x, z]);
+  }
+  return out;
+};
+
+/** Onlookers in twos and threes, standing well back from the edging and watching the racing. */
+export const crowd = (kit: Kit, rect: Rect, groups: number, taken: [number, number, number][]): void => {
+  const { site, sets, shapes, rng } = kit;
+  for (const [x, z] of spots(kit, rect, groups, 1.3, taken)) {
+    const yaw = facingTrack(kit, x, z);
+    const size = rng.int(1, 3);
+    for (let i = 0; i < size; i++) {
+      const px = x + (i - (size - 1) / 2) * 0.62 * Math.cos(yaw) + rng.range(-0.15, 0.15);
+      const pz = z - (i - (size - 1) / 2) * 0.62 * Math.sin(yaw) + rng.range(-0.15, 0.15);
+      const roll = rng.next();
+      const child = rng.next() < 0.15;
+      figure(sets.matte, shapes, px, site.height(px, pz), pz, yaw + rng.range(-0.5, 0.5), randomLook(rng), roll < 0.1 ? 'cheer' : 'stand', child ? 0.68 : rng.range(0.92, 1.04));
+    }
+  }
+};
+
+/** Pit shelters with a table, chairs and somebody working under them. */
+export const paddock = (kit: Kit, rect: Rect, count: number, taken: [number, number, number][]): void => {
+  const { site, sets, shapes, rng } = kit;
+  spots(kit, rect, count, 2.3, taken).forEach(([x, z], i) => {
+    const y = site.height(x, z);
+    const yaw = Math.round(facingTrack(kit, x, z) / (Math.PI / 2)) * (Math.PI / 2);
+    tent(kit, x, y, z, yaw, BRIGHT[i % BRIGHT.length] ?? '#f26a1b', sponsor(i + 1));
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
+    pitTable(kit, x + fx * 0.6, y, z + fz * 0.6, yaw);
+    const cx = x - fx * 0.15 + fz * 0.3;
+    const cz = z - fz * 0.15 - fx * 0.3;
+    chair(sets.matte, shapes, cx, y, cz, yaw, rng.pick(BRIGHT));
+    figure(sets.matte, shapes, cx, y, cz, yaw, randomLook(rng), 'sit');
+    if (rng.next() < 0.6) figure(sets.matte, shapes, x - fz * 0.9, y, z + fx * 0.9, yaw + rng.range(-1, 1), randomLook(rng), 'stand');
+  });
+};
+
+/** Pennants and printed banners along the fence line. */
+export const dressing = (kit: Kit, rect: Rect, flags: boolean): void => {
+  const { site } = kit;
+  const sides = [
+    { ax: rect.x0, az: rect.z0, bx: rect.x1, bz: rect.z0, nx: 0, nz: 1 },
+    { ax: rect.x1, az: rect.z0, bx: rect.x1, bz: rect.z1, nx: -1, nz: 0 },
+    { ax: rect.x1, az: rect.z1, bx: rect.x0, bz: rect.z1, nx: 0, nz: -1 },
+    { ax: rect.x0, az: rect.z1, bx: rect.x0, bz: rect.z0, nx: 1, nz: 0 },
+  ];
+  let n = 0;
+  for (const side of sides) {
+    const length = Math.hypot(side.bx - side.ax, side.bz - side.az);
+    const steps = Math.floor(length / 4.4);
+    for (let i = 0; i < steps; i++, n++) {
+      const t = (i + 0.5) / steps;
+      const x = side.ax + (side.bx - side.ax) * t + side.nx * 0.55;
+      const z = side.az + (side.bz - side.az) * t + side.nz * 0.55;
+      if (!freeSpot(site, x, z, 1.4)) continue;
+      if (flags && n % 2 === 1) flag(kit, x, site.height(x, z), z, BRIGHT[n % BRIGHT.length] ?? '#f26a1b');
+      else bannerStand(kit, x, site.height(x, z), z, side.nx, side.nz, sponsor(n / 2), 2.3, 0.3);
+    }
+  }
+};
+
+/** A ring of trees beyond the fence, nearer ones as real trees, far ones as soft masses on the horizon. */
+export const treeLine = (
+  kit: Kit,
+  canopy: Canopy,
+  rect: Rect,
+  near: number,
+  tint: string,
+  height: (x: number, z: number) => number,
+  allowed: (x: number, z: number) => boolean,
+): void => {
+  const { sets, shapes, rng, site } = kit;
+  const cx = (rect.x0 + rect.x1) / 2;
+  const cz = (rect.z0 + rect.z1) / 2;
+  const hx = (rect.x1 - rect.x0) / 2;
+  const hz = (rect.z1 - rect.z0) / 2;
+  for (let i = 0; i < near; i++) {
+    const a = ((i + rng.range(0.1, 0.9)) / near) * Math.PI * 2;
+    // Walk out to the rectangle's edge in this direction, then a few metres more.
+    const reach = Math.min(hx / Math.max(1e-3, Math.abs(Math.cos(a))), hz / Math.max(1e-3, Math.abs(Math.sin(a)))) + rng.range(2.5, 9);
+    const x = cx + Math.cos(a) * reach;
+    const z = cz + Math.sin(a) * reach;
+    if (!allowed(x, z) || site.clearance(x, z) < 3) continue;
+    tree(sets.matte, shapes, canopy, rng, x, height(x, z), z, rng.range(3.5, 7), tint);
+  }
+  const far = Math.hypot(hx, hz);
+  const greens = ['#26391f', '#31462a', '#3d5030', '#2c3d2c'];
+  for (let i = 0; i < 150; i++) {
+    const a = rng.range(0, Math.PI * 2);
+    const r = far + rng.range(12, 42) + noise2(a * 3, 0, 7) * 6;
+    const x = cx + Math.cos(a) * r;
+    const z = cz + Math.sin(a) * r;
+    if (!allowed(x, z)) continue;
+    const h = rng.range(2, 5);
+    sets.shell.frame(x, height(x, z), z);
+    const green = rng.pick(greens);
+    // One crown and a few smaller ones leaning on it break up the outline.
+    sets.shell.part(shapes.rock, green, 0, h * 0.42, 0, h * rng.range(0.45, 0.6), h * 0.55, h * rng.range(0.45, 0.6), rng.range(0, 3), rng.range(0, 3));
+    for (let k = 0; k < 4; k++) {
+      const t = rng.range(0, Math.PI * 2);
+      const size = h * rng.range(0.2, 0.36);
+      sets.shell.part(shapes.rock, k % 2 ? green : rng.pick(greens), Math.cos(t) * h * 0.42, h * rng.range(0.35, 0.85), Math.sin(t) * h * 0.42, size, size * 0.85, size, rng.range(0, 3), rng.range(0, 3));
+    }
+  }
+};
+
+/** A clipped hedge between two points. */
+export const hedge = (kit: Kit, canopy: Canopy, ax: number, az: number, bx: number, bz: number, height: number): void => {
+  const { sets, shapes, site } = kit;
+  const length = Math.hypot(bx - ax, bz - az);
+  const n = Math.ceil(length / 0.7);
+  const yaw = Math.atan2(bx - ax, bz - az);
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n;
+    const x = ax + (bx - ax) * t;
+    const z = az + (bz - az) * t;
+    if (!freeSpot(site, x, z, 0.8)) continue;
+    const y = site.height(x, z);
+    sets.matte.frame(x, y, z, yaw);
+    sets.matte.part(shapes.box, '#1d2e16', 0, height * 0.45, 0, 0.55, height * 0.9, length / n + 0.02);
+    canopy.crown(x, y + height * 0.55, z, 0.38, height * 0.48, 0.42, 16, '#5f8540');
+  }
+};

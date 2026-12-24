@@ -1,0 +1,271 @@
+import { clamp01, createRng, fbm2, lerp, noise2, smoothstep } from '@/shared';
+import { SURFACES } from '@/features/surfaces';
+
+/** The baked, tiling texture of every surface, one array layer per surface index. */
+export interface Layers {
+  readonly size: number;
+  /** sRGB colour, roughness in alpha. */
+  readonly albedo: Uint8Array<ArrayBuffer>;
+  /** Tangent normal in red and green, height in alpha. */
+  readonly bump: Uint8Array<ArrayBuffer>;
+}
+
+/** Tiling noise fields that all materials are mixed from. */
+interface Fields {
+  readonly broad: Float32Array;
+  readonly medium: Float32Array;
+  readonly fine: Float32Array;
+  readonly grain: Float32Array;
+  /** Distance to the nearest and second nearest pebble centre, and that pebble's random value. */
+  readonly near: Float32Array;
+  readonly edge: Float32Array;
+  readonly stone: Float32Array;
+}
+
+const CELLS = 36;
+
+const makeFields = (size: number): Fields => {
+  const n = size * size;
+  const make = (): Float32Array => new Float32Array(n);
+  const f = { broad: make(), medium: make(), fine: make(), grain: make(), near: make(), edge: make(), stone: make() };
+  const rng = createRng(4177);
+  const px = Float32Array.from({ length: CELLS * CELLS }, () => rng.range(0.15, 0.85));
+  const py = Float32Array.from({ length: CELLS * CELLS }, () => rng.range(0.15, 0.85));
+  const pv = Float32Array.from({ length: CELLS * CELLS }, () => rng.next());
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const u = x / size;
+      const v = y / size;
+      f.broad[i] = fbm2(u * 4, v * 4, 11, 4, 4);
+      f.medium[i] = fbm2(u * 18, v * 18, 23, 3, 18);
+      f.fine[i] = noise2(u * 72, v * 72, 31, 72);
+      f.grain[i] = noise2(u * 210, v * 210, 41, 210);
+      const gx = u * CELLS;
+      const gy = v * CELLS;
+      const cx = Math.floor(gx);
+      const cy = Math.floor(gy);
+      let best = 9;
+      let second = 9;
+      let value = 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const q = ((cy + dy + CELLS) % CELLS) * CELLS + ((cx + dx + CELLS) % CELLS);
+          const d = Math.hypot(cx + dx + (px[q] ?? 0) - gx, cy + dy + (py[q] ?? 0) - gy);
+          if (d < best) {
+            second = best;
+            best = d;
+            value = pv[q] ?? 0;
+          } else if (d < second) second = d;
+        }
+      f.near[i] = best;
+      f.edge[i] = second - best;
+      f.stone[i] = value;
+    }
+  return f;
+};
+
+interface Sample {
+  r: number;
+  g: number;
+  b: number;
+  /** Height in texels of a 512 texture. */
+  h: number;
+  rough: number;
+}
+
+/** Values of the fields at one texel, plus the texel position in 0..1. */
+interface Noise {
+  u: number;
+  v: number;
+  broad: number;
+  medium: number;
+  fine: number;
+  grain: number;
+  near: number;
+  edge: number;
+  stone: number;
+  /** Same pebble fields at twice the frequency, for aggregate and crumbs. */
+  smallNear: number;
+  smallStone: number;
+}
+
+type Paint = (n: Noise, out: Sample) => void;
+
+const tone = (out: Sample, r: number, g: number, b: number, k: number): void => {
+  out.r = r * k;
+  out.g = g * k;
+  out.b = b * k;
+};
+
+const clay: Paint = (n, out) => {
+  const k = 1 + n.broad * 0.28 + n.medium * 0.2 + n.fine * 0.09 + n.grain * 0.08;
+  tone(out, 0.235, 0.096, 0.043, k);
+  // Small stones and chips pressed flat into the surface.
+  const chip = n.smallNear < 0.24 && n.smallStone > 0.82 ? 1 : 0;
+  if (chip) tone(out, 0.3, 0.17, 0.1, k);
+  out.h = n.broad * 3 + n.medium * 1.6 + n.fine * 0.7 + n.grain * 0.3 + chip * 0.8;
+  out.rough = 0.72 + n.medium * 0.14 - chip * 0.08;
+};
+
+const dirt: Paint = (n, out) => {
+  const crumb = clamp01(1 - n.near * 1.5) * (n.stone > 0.45 ? 1 : 0);
+  const small = clamp01(1 - n.smallNear * 1.7);
+  const k = 1 + n.broad * 0.35 + n.medium * 0.3 + n.grain * 0.18 + crumb * 0.25 + small * 0.18;
+  tone(out, 0.2, 0.118, 0.058, k);
+  out.h = n.broad * 4 + crumb * 4.5 + small * 2 + n.fine * 1.2 + n.grain * 0.6;
+  out.rough = 0.96;
+};
+
+const grass: Paint = (n, out) => {
+  // Thatch and soil seen between the blades, streaked in two directions.
+  const streak = Math.max(noise2(n.u * 260 + n.medium * 20, n.v * 46, 51, 0), noise2(n.u * 46, n.v * 260 + n.medium * 20, 53, 0));
+  const k = 1 + n.broad * 0.45 + n.grain * 0.25 + streak * 0.45;
+  const dry = smoothstep(0.05, 0.5, n.medium);
+  tone(out, lerp(0.055, 0.16, dry), lerp(0.105, 0.14, dry), lerp(0.022, 0.05, dry), k);
+  out.h = streak * 2.2 + n.medium * 2 + n.grain * 0.6;
+  out.rough = 0.92;
+};
+
+const carpet: Paint = (n, out) => {
+  // Needle felt: fibres lying every way, with a few pale flecks.
+  const fleck = n.smallNear < 0.16 && n.smallStone > 0.86 ? 1 : 0;
+  const fibre = noise2(n.u * 300, n.v * 90, 61, 0) * 0.5 + noise2(n.u * 90, n.v * 300, 63, 0) * 0.5;
+  const k = 1 + n.broad * 0.12 + n.grain * 0.3 + fibre * 0.35;
+  tone(out, 0.036, 0.05, 0.082, k);
+  if (fleck) tone(out, 0.1, 0.12, 0.16, k);
+  out.h = n.grain * 0.8 + fibre * 0.9;
+  out.rough = 0.98;
+};
+
+const asphalt: Paint = (n, out) => {
+  const stone = n.smallNear < 0.55 ? 1 : 0;
+  const k = 1 + n.broad * 0.16 + n.grain * 0.2;
+  const shade = stone ? 0.55 + n.smallStone * 1.1 : 0.75;
+  tone(out, 0.066, 0.063, 0.06, k * shade);
+  out.h = stone * (1 - n.smallNear) * 2.6 + n.fine * 0.7 + n.grain * 0.4;
+  out.rough = 0.86 - stone * n.smallStone * 0.16;
+};
+
+const concrete: Paint = (n, out) => {
+  const speck = n.smallNear < 0.2 && n.smallStone > 0.7 ? 0.8 : 1;
+  const k = (1 + n.broad * 0.2 + n.medium * 0.08 + n.grain * 0.05) * speck;
+  tone(out, 0.2, 0.19, 0.175, k);
+  out.h = n.grain * 0.3 + n.medium * 0.4;
+  out.rough = 0.62 + n.broad * 0.15;
+};
+
+const sand: Paint = (n, out) => {
+  const shell = n.smallNear < 0.18 && n.smallStone > 0.9 ? 1 : 0;
+  const k = 1 + n.broad * 0.18 + n.medium * 0.1 + n.grain * 0.2;
+  tone(out, 0.56, 0.41, 0.215, k);
+  if (shell) tone(out, 0.72, 0.65, 0.5, 1);
+  out.h = n.broad * 4 + n.medium * 1.5 + n.grain * 0.8 + shell * 1.5;
+  out.rough = 0.94;
+};
+
+const gravel: Paint = (n, out) => {
+  // Rolled gravel: sandy fines with stones pressed into them, not a cobbled street.
+  const gap = n.stone > 0.42 ? smoothstep(0.04, 0.2, n.edge) : 0;
+  const dome = gap * clamp01(1 - n.near * 0.9);
+  const warm = n.stone;
+  const k = (0.55 + 0.45 * gap) * (0.7 + ((n.stone * 7.3) % 1) * 0.65 + n.grain * 0.14);
+  tone(out, lerp(0.2, 0.3, warm), lerp(0.19, 0.235, warm), lerp(0.175, 0.16, warm), k);
+  if (n.stone > 0.88) tone(out, 0.42, 0.39, 0.33, k);
+  // Sandy fines between the stones.
+  if (gap < 0.5) tone(out, 0.33, 0.25, 0.14, 0.8 + n.grain * 0.3);
+  out.h = dome * 4.5 + n.fine * 0.6 + n.smallNear * 0.8;
+  out.rough = 0.9;
+};
+
+const wood: Paint = (n, out) => {
+  // Two plywood sheets across the tile, grain running along u.
+  const sheet = Math.floor(n.v * 2);
+  const wave = n.v * 210 + noise2(n.u * 5, n.v * 9, 71 + sheet, 0) * 9 + noise2(n.u * 14, n.v * 40, 73, 0) * 2;
+  const ring = 0.5 + 0.5 * Math.sin(wave);
+  const joint = Math.abs(n.v * 2 - Math.round(n.v * 2)) < 0.008 ? 1 : 0;
+  const screwU = Math.abs(n.u * 4 - Math.round(n.u * 4)) / 4;
+  const screwV = Math.abs(n.v * 2 - Math.round(n.v * 2)) / 2;
+  const screw = Math.hypot(screwU, screwV - 0.022) < 0.006 ? 1 : 0;
+  const k = 0.82 + ring * 0.3 + n.broad * 0.2 + n.grain * 0.08;
+  tone(out, 0.4, 0.245, 0.11, k);
+  if (joint) tone(out, 0.09, 0.055, 0.03, 1);
+  if (screw) tone(out, 0.16, 0.17, 0.18, 1);
+  out.h = ring * 0.4 - joint * 2.5 - screw * 1.5 + n.grain * 0.15;
+  out.rough = screw ? 0.35 : 0.62 - ring * 0.08;
+};
+
+const PAINTS: Record<(typeof SURFACES)[number]['id'], Paint> = { clay, dirt, grass, carpet, asphalt, sand, gravel, wood };
+
+const encode = (v: number): number => {
+  const c = clamp01(v);
+  return Math.round(255 * (c < 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055));
+};
+
+const cache = new Map<string, Layers>();
+let fieldCache: { size: number; fields: Fields } | null = null;
+
+/** Bakes once per size; a hall paints its asphalt as the concrete floor around the carpet. */
+export const bakeLayers = (size: number, hall: boolean): Layers => {
+  const key = `${size}:${hall}`;
+  const done = cache.get(key);
+  if (done) return done;
+  if (fieldCache?.size !== size) fieldCache = { size, fields: makeFields(size) };
+  const f = fieldCache.fields;
+  const count = SURFACES.length;
+  const texels = size * size;
+  const albedo = new Uint8Array(texels * 4 * count);
+  const bump = new Uint8Array(texels * 4 * count);
+  const height = new Float32Array(texels);
+  const out: Sample = { r: 0, g: 0, b: 0, h: 0, rough: 1 };
+  const n: Noise = { u: 0, v: 0, broad: 0, medium: 0, fine: 0, grain: 0, near: 0, edge: 0, stone: 0, smallNear: 0, smallStone: 0 };
+  // Heights are in texels, so a smaller texture needs smaller numbers for the same slopes.
+  const relief = size / 512;
+  SURFACES.forEach((surface, layer) => {
+    const paint = hall && surface.id === 'asphalt' ? concrete : PAINTS[surface.id];
+    const base = layer * texels * 4;
+    let low = Infinity;
+    let high = -Infinity;
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const i = y * size + x;
+        const small = ((y * 2) % size) * size + ((x * 2) % size);
+        n.u = x / size;
+        n.v = y / size;
+        n.broad = f.broad[i] ?? 0;
+        n.medium = f.medium[i] ?? 0;
+        n.fine = f.fine[i] ?? 0;
+        n.grain = f.grain[i] ?? 0;
+        n.near = f.near[i] ?? 0;
+        n.edge = f.edge[i] ?? 0;
+        n.stone = f.stone[i] ?? 0;
+        n.smallNear = f.near[small] ?? 0;
+        n.smallStone = f.stone[small] ?? 0;
+        paint(n, out);
+        const q = base + i * 4;
+        albedo[q] = encode(out.r);
+        albedo[q + 1] = encode(out.g);
+        albedo[q + 2] = encode(out.b);
+        albedo[q + 3] = Math.round(clamp01(out.rough) * 255);
+        height[i] = out.h * relief;
+        low = Math.min(low, out.h);
+        high = Math.max(high, out.h);
+      }
+    const span = Math.max(1e-3, high - low) * relief;
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const i = y * size + x;
+        const nx = (height[y * size + ((x + size - 1) % size)] ?? 0) - (height[y * size + ((x + 1) % size)] ?? 0);
+        const ny = (height[((y + size - 1) % size) * size + x] ?? 0) - (height[((y + 1) % size) * size + x] ?? 0);
+        const l = Math.hypot(nx, ny, 2);
+        const q = base + i * 4;
+        bump[q] = Math.round((nx / l) * 127 + 128);
+        bump[q + 1] = Math.round((ny / l) * 127 + 128);
+        bump[q + 2] = 255;
+        bump[q + 3] = Math.round(clamp01(((height[i] ?? 0) - low * relief) / span) * 255);
+      }
+  });
+  const layers = { size, albedo, bump };
+  cache.set(key, layers);
+  return layers;
+};

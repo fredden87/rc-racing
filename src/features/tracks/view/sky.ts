@@ -1,0 +1,191 @@
+import * as THREE from 'three';
+import type { Stage } from '@/shared/render';
+import type { TimeOfDay, VenueStyle } from '../types';
+
+/** Everything that makes a time of day: sky, key light, haze and lens settings. */
+export interface Mood {
+  readonly sunDirection: readonly [number, number, number];
+  readonly sun: string;
+  readonly sunIntensity: number;
+  readonly zenith: string;
+  readonly horizon: string;
+  readonly soil: string;
+  readonly cloud: string;
+  readonly cover: number;
+  readonly stars: number;
+  readonly disc: number;
+  readonly fog: string;
+  readonly fogNear: number;
+  readonly fogFar: number;
+  readonly exposure: number;
+  readonly bloom: number;
+  readonly environment: number;
+}
+
+const DAY: Record<TimeOfDay, Mood> = {
+  morning: {
+    sunDirection: [0.68, 0.42, -0.45], sun: '#ffd4a6', sunIntensity: 3.1, zenith: '#5b8ec6', horizon: '#f0d8bc', soil: '#6d5a46', cloud: '#fff0e0', cover: 0.5,
+    stars: 0, disc: 1, fog: '#dccdbd', fogNear: 24, fogFar: 105, exposure: 1.02, bloom: 0.36, environment: 0.8,
+  },
+  noon: {
+    sunDirection: [0.34, 0.84, -0.42], sun: '#fff0da', sunIntensity: 3.3, zenith: '#3a78bd', horizon: '#c9dbe6', soil: '#6f6250', cloud: '#ffffff', cover: 0.54,
+    stars: 0, disc: 1, fog: '#c6d4dc', fogNear: 30, fogFar: 125, exposure: 0.96, bloom: 0.26, environment: 0.72,
+  },
+  dusk: {
+    sunDirection: [-0.78, 0.28, -0.4], sun: '#ff9b55', sunIntensity: 3.4, zenith: '#39477a', horizon: '#f29c62', soil: '#4c3b36', cloud: '#ffb184', cover: 0.46,
+    stars: 0, disc: 1.3, fog: '#b98b7a', fogNear: 22, fogFar: 98, exposure: 1.32, bloom: 0.42, environment: 0.95,
+  },
+  night: {
+    sunDirection: [-0.34, 0.82, -0.46], sun: '#dce6ff', sunIntensity: 1.7, zenith: '#03060f', horizon: '#1b2442', soil: '#0a0b0f', cloud: '#232b45', cover: 0.62,
+    stars: 1, disc: 0, fog: '#141c30', fogNear: 18, fogFar: 85, exposure: 1.42, bloom: 0.62, environment: 0.85,
+  },
+};
+
+const HALL: Record<'day' | 'night', Mood> = {
+  day: { ...DAY.noon, sunDirection: [0.26, 0.9, -0.34], sun: '#fff3e2', sunIntensity: 1.9, fog: '#8b8d92', fogNear: 30, fogFar: 140, exposure: 1.02, bloom: 0.42, environment: 1.05 },
+  night: { ...DAY.night, sunDirection: [0.26, 0.9, -0.34], sun: '#e6ecff', sunIntensity: 1.8, fog: '#23262f', fogNear: 20, fogFar: 110, exposure: 1.4, bloom: 0.6, environment: 0.95 },
+};
+
+export const moodOf = (venue: VenueStyle, time: TimeOfDay): Mood => (venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : DAY[time]);
+
+const VERTEX = /* glsl */ `
+varying vec3 vDirection;
+void main() {
+  vDirection = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+const FRAGMENT = /* glsl */ `
+uniform vec3 uZenith;
+uniform vec3 uHorizon;
+uniform vec3 uSoil;
+uniform vec3 uCloud;
+uniform vec3 uSunColor;
+uniform vec3 uSunDirection;
+uniform float uCover;
+uniform float uStars;
+uniform float uDisc;
+varying vec3 vDirection;
+
+float hash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float value(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(vec3(i, 1.0)), hash(vec3(i + vec2(1.0, 0.0), 1.0)), f.x), mix(hash(vec3(i + vec2(0.0, 1.0), 1.0)), hash(vec3(i + 1.0, 1.0)), f.x), f.y);
+}
+float clouds(vec2 p) {
+  float sum = 0.0;
+  float amp = 0.5;
+  for (int i = 0; i < 5; i++) {
+    sum += amp * value(p);
+    p = p * 2.13 + 7.3;
+    amp *= 0.5;
+  }
+  return sum;
+}
+
+void main() {
+  vec3 d = normalize(vDirection);
+  float h = d.y;
+  vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.55));
+  float s = max(dot(d, uSunDirection), 0.0);
+  col += uSunColor * uDisc * (pow(s, 1400.0) * 14.0 + pow(s, 40.0) * 0.22 + pow(s, 5.0) * 0.12 * (1.0 - clamp(h, 0.0, 1.0)));
+  if (h > 0.01) {
+    vec2 p = d.xz / (h + 0.16) * 1.5;
+    float c = smoothstep(uCover, uCover + 0.28, clouds(p)) * smoothstep(0.01, 0.2, h);
+    vec3 lit = uCloud * (0.82 + 0.35 * clouds(p * 2.0 + 3.0)) + uSunColor * pow(s, 8.0) * 0.25 * uDisc;
+    col = mix(col, lit, c * 0.82);
+    if (uStars > 0.0) {
+      vec3 cell = floor(d * 300.0);
+      float glow = 1.0 - smoothstep(0.04, 0.3, length(fract(d * 300.0) - 0.5));
+      float star = step(0.994, hash(cell)) * glow * smoothstep(0.06, 0.3, h) * (1.0 - c);
+      col += vec3(0.75, 0.82, 1.0) * star * uStars * (0.4 + 1.4 * hash(cell + 3.0));
+    }
+  }
+  col = mix(col, uSoil, smoothstep(0.0, -0.14, h));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const createDome = (mood: Mood, radius: number): THREE.Mesh => {
+  const color = (v: string): THREE.Uniform<THREE.Color> => new THREE.Uniform(new THREE.Color(v));
+  const material = new THREE.ShaderMaterial({
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      uZenith: color(mood.zenith),
+      uHorizon: color(mood.horizon),
+      uSoil: color(mood.soil),
+      uCloud: color(mood.cloud),
+      uSunColor: color(mood.sun),
+      uSunDirection: new THREE.Uniform(new THREE.Vector3(...mood.sunDirection).normalize()),
+      uCover: new THREE.Uniform(mood.cover),
+      uStars: new THREE.Uniform(mood.stars),
+      uDisc: new THREE.Uniform(mood.disc),
+    },
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 20), material);
+  dome.frustumCulled = false;
+  dome.renderOrder = -1;
+  return dome;
+};
+
+/** A glowing panel in the environment, so glossy shells have something to reflect. */
+const softbox = (scene: THREE.Scene, color: string, power: number, x: number, y: number, z: number, w: number, h: number): void => {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+  mesh.position.set(x, y, z);
+  mesh.lookAt(0, 0, 0);
+  scene.add(mesh);
+};
+
+const environmentScene = (mood: Mood, venue: VenueStyle, night: boolean): THREE.Scene => {
+  const scene = new THREE.Scene();
+  if (venue === 'hall') {
+    const room = new THREE.Mesh(new THREE.BoxGeometry(60, 24, 44), new THREE.MeshBasicMaterial({ color: night ? '#14161f' : '#7d7a74', side: THREE.BackSide }));
+    room.position.y = 9;
+    scene.add(room);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 44), new THREE.MeshBasicMaterial({ color: night ? '#0b0d14' : '#3f4148' }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -2.5;
+    scene.add(floor);
+    for (let i = -2; i <= 2; i++) for (const z of [-9, 3, 15]) softbox(scene, '#f4f6ff', night ? 3 : 4.5, i * 10, 14, z, 6, 0.9);
+    softbox(scene, '#f26a1b', night ? 1.5 : 0.5, -28, 4, 0, 30, 2);
+    softbox(scene, '#3f7fc4', night ? 1.5 : 0.5, 28, 4, 0, 30, 2);
+    return scene;
+  }
+  scene.add(createDome(mood, 80));
+  if (night) for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) softbox(scene, '#eef3ff', 9, x * 24, 17, z * 18, 3.4, 2);
+  return scene;
+};
+
+export interface Sky {
+  /** Keeps the dome around the camera. */
+  follow(x: number, y: number, z: number): void;
+}
+
+export const createSky = (root: THREE.Object3D, stage: Stage, mood: Mood, venue: VenueStyle, night: boolean): Sky => {
+  const dome = createDome(mood, 130);
+  root.add(dome);
+  const env = environmentScene(mood, venue, night);
+  stage.setEnvironment(env, mood.environment);
+  env.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+  stage.sunDirection.set(...mood.sunDirection).normalize();
+  stage.sun.color.set(mood.sun);
+  stage.sun.intensity = mood.sunIntensity;
+  stage.setExposure(mood.exposure);
+  stage.setBloom(mood.bloom);
+  stage.scene.background = new THREE.Color(mood.fog);
+  stage.scene.fog = new THREE.Fog(mood.fog, mood.fogNear, mood.fogFar);
+  return { follow: (x, y, z) => dome.position.set(x, y, z) };
+};
