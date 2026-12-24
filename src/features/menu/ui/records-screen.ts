@@ -1,0 +1,92 @@
+import { el, formatTime, ordinal } from '@/shared';
+import { carById } from '@/features/cars';
+import { ChampionshipService } from '@/features/championship';
+import { GarageService } from '@/features/garage';
+import type { PowerType } from '@/features/powertrain';
+import { beaten, marksOf, nextMark, TimeTrialService } from '@/features/time-trial';
+import type { TrackDef } from '@/features/tracks';
+import { TRACKS } from '@/features/tracks';
+import type { ScreenBuilder } from './env';
+import { redraw } from './env';
+import { trophy } from './trophy';
+
+const POWERS: readonly { id: PowerType; name: string }[] = [
+  { id: 'electric', name: 'Electric' },
+  { id: 'nitro', name: 'Nitro' },
+];
+
+/** Everything the player has to their name: the lap boards of all tracks and the cups. A lap leads to its time trial. */
+export const recordsScreen: ScreenBuilder = (env, root) => {
+  const { ctx, kit, flow } = env;
+  const trials = ctx.services.get(TimeTrialService);
+  const garage = ctx.services.get(GarageService);
+  const series = ctx.services.get(ChampionshipService);
+  const back = (): void => ctx.nav.go('menu');
+
+  const lap = (track: TrackDef, power: (typeof POWERS)[number]): HTMLElement => {
+    const record = trials.record(track.id, power.id);
+    const marks = marksOf(track.id, power.id);
+    const got = beaten(marks, record?.time ?? null);
+    const next = nextMark(marks, record?.time ?? null);
+    const goal = next ? `Next ${formatTime(next.time)}, ${next.prize} credits` : 'Track record is yours';
+    return kit.button(
+      [
+        el('span', { class: 'record-power', text: power.name }),
+        el('b', { text: formatTime(record?.time ?? null) }),
+        el('span', { class: 'pips', attrs: { 'aria-hidden': 'true' } }, ...marks.map((_, i) => el('i', { class: i < got ? 'is-on' : '' }))),
+        el('small', { text: record ? carById(record.carId).name : 'No time yet' }),
+        el('small', { class: 'record-goal', text: goal }),
+      ],
+      () => {
+        env.choose({ trackId: track.id });
+        garage.setPower(flow.ride().carId, power.id);
+        ctx.nav.go('setup', { mode: 'trial', from: 'records' });
+      },
+      {
+        class: `record ${next ? '' : 'is-complete'}`,
+        key: `record:${track.id}:${power.id}`,
+        label: `${track.name}, ${power.name}: ${record ? formatTime(record.time) : 'no time yet'}, ${got} of ${marks.length} marks beaten. ${goal}. Drive a time trial`,
+      },
+    );
+  };
+
+  const render = (): Node[] => {
+    const boards = TRACKS.flatMap((t) => POWERS.map((p) => ({ marks: marksOf(t.id, p.id), time: trials.record(t.id, p.id)?.time ?? null })));
+    const total = boards.reduce((sum, b) => sum + b.marks.length, 0);
+    const got = boards.reduce((sum, b) => sum + beaten(b.marks, b.time), 0);
+    const rows = TRACKS.map((track) =>
+      el('div', { class: 'record-row' }, el('div', { class: 'record-track' }, el('b', { text: track.name }), el('small', { text: track.place })), ...POWERS.map((p) => lap(track, p))),
+    );
+    const first = rows[0]?.querySelector('button');
+    if (first) first.dataset['main'] = '';
+    return [
+      el(
+        'div',
+        { class: 'page' },
+        el('header', { class: 'page-head' }, kit.button('Back', back, { class: 'btn-quiet', key: 'back', sound: 'back' }), el('h2', { text: 'Records' })),
+        el(
+          'div',
+          { class: 'page-body records', attrs: { 'data-scroll': '' } },
+          el('section', {}, el('h3', { text: `Lap boards: ${got} of ${total} marks beaten` }), ...rows),
+          el(
+            'section',
+            {},
+            el('h3', { text: 'Cups' }),
+            ...series.defs.map((def) => {
+              const place = series.best(def.id);
+              return el(
+                'div',
+                { class: 'cup' },
+                el('span', { class: 'cup-shelf' }, trophy(place, 44)),
+                el('span', {}, el('b', { text: def.name }), el('small', { text: place === null ? 'Not finished yet' : place === 1 ? 'Champion' : `Best: ${ordinal(place)} overall` })),
+              );
+            }),
+          ),
+        ),
+      ),
+    ];
+  };
+
+  redraw(env, root, render);
+  return { back };
+};

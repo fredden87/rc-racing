@@ -5,7 +5,7 @@ import { createSession } from '@/features/race';
 import type { SessionConfig } from '@/features/race';
 import { buildTrack, trackById, TRACKS } from '@/features/tracks';
 import type { Pose } from '@/features/vehicle-dynamics';
-import { marksOf, newlyBeaten, nextMark } from './board';
+import { beaten, marksOf, newlyBeaten, nextMark } from './board';
 import { decodeGhost, encodeGhost, SAMPLE_HZ, STRIDE, writeSample } from './codec';
 import { createGhost } from './ghost';
 import { createPacer } from './pacer';
@@ -148,6 +148,10 @@ describe('lap board', () => {
     const laps = [newcomer + 2, regular - 0.1, regular - 0.2, record - 0.1, record - 0.5];
     const fallen = laps.map((t, i) => newlyBeaten(marks, t, laps[i - 1] ?? null).map((m) => m.id));
     expect(fallen).toEqual([[], ['newcomer', 'regular'], [], ['record'], []]);
+  });
+
+  it('counts the marks a best lap is under', () => {
+    expect([null, newcomer, newcomer - 0.1, regular - 0.1, record - 0.1].map((t) => beaten(marks, t))).toEqual([0, 0, 1, 2, 3]);
   });
 
   it('has a board for every track, slowest mark first', () => {

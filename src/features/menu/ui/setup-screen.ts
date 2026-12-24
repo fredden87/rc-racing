@@ -31,7 +31,7 @@ const ASSISTS = [
 export const setupScreen: ScreenBuilder = (env, root, params) => {
   const { ctx, kit, flow } = env;
   const mode: EventMode = params['mode'] === 'trial' || params['mode'] === 'practice' ? params['mode'] : 'quick';
-  const back = (): void => ctx.nav.go('menu');
+  const back = (): void => ctx.nav.go(params['from'] === 'records' ? 'records' : 'menu');
 
   const render = (): Node[] => {
     const choices = env.choices();

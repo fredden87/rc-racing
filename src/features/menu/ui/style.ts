@@ -99,6 +99,24 @@ export const MENU_CSS = `
 .rounds li.is-done { opacity: 0.5; }
 .rounds li.is-next { color: var(--signal); }
 
+/* Records */
+.records { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 280px); gap: 0 40px; align-content: start; }
+.record-row { display: grid; grid-template-columns: minmax(130px, 0.7fr) repeat(2, minmax(0, 1fr)); gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.record-track b, .cup b { display: block; font-size: 19px; font-weight: 800; line-height: 1.15; }
+.record-track small, .cup small { color: var(--muted); font-size: 13px; }
+.btn.record { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: center; width: 100%; padding: 6px 12px; text-align: left; border-left-width: 4px; }
+.record-power { grid-column: 1 / -1; font-size: 11px; letter-spacing: 0.12em; opacity: 0.75; }
+.record b { white-space: nowrap; font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.record small { font-size: 12px; text-transform: none; letter-spacing: 0; opacity: 0.8; }
+.record-goal { text-align: right; font-variant-numeric: tabular-nums; }
+.record.is-complete { border-left-color: var(--good); }
+.pips { display: flex; gap: 4px; justify-content: flex-end; }
+.pips i { width: 18px; height: 8px; border: 1px solid currentColor; transform: skewX(-18deg); }
+.pips .is-on { background: currentColor; }
+.cup { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.cup-shelf { flex: none; width: 40px; height: 44px; }
+.cup-shelf:empty { border: 1px dashed var(--line); border-radius: 2px; }
+
 /* Tables */
 .sheet { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sheet th { padding: 4px 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); text-align: right; border-bottom: 2px solid var(--paper); white-space: nowrap; }
@@ -144,6 +162,11 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 @media (max-width: 1020px) {
   .setup-body { grid-template-columns: minmax(170px, 0.7fr) 1.3fr; }
   .setup-options { grid-column: 1 / -1; }
+  .record-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .record-track { grid-column: 1 / -1; }
+  .btn.record { grid-template-columns: 1fr; padding-inline: 8px; }
+  .record .pips { justify-content: flex-start; margin: 3px 0; }
+  .record-goal { text-align: left; }
 }
 /* Upright phones */
 @media (max-width: 700px) {
@@ -154,6 +177,7 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .btn.track-item { flex: 0 0 170px; }
   .setup-preview { margin-top: 10px; }
   .plan svg { height: 220px; }
+  .records { display: block; }
   .settings-body { flex-direction: column; }
   .tabs { flex-direction: row; width: auto; overflow-x: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); }
   .tabs .btn { flex: none; }
@@ -176,10 +200,9 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .btn.menu-entry { min-height: 42px; padding-block: 2px; }
   .menu-entry-name { font-size: 20px; }
   .menu-entry-note { display: none; }
-  /* Two abreast below the first, so that every entry is on the screen. */
+  /* Two abreast, so that every entry is on the screen. */
   .menu-side { top: 0; right: auto; width: 380px; max-height: none; border-top: 0; border-right: 3px solid var(--signal); }
   .menu-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
-  .menu-entry:first-child { grid-column: 1 / -1; }
   .page-head, .page-foot { padding-block: 5px; }
   .page-body { padding-block: 8px; }
   .plan svg { height: 170px; }

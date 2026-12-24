@@ -51,5 +51,9 @@ export const marksOf = (trackId: string, power: PowerType): Mark[] => {
 export const newlyBeaten = (marks: readonly Mark[], time: number, previous: number | null): Mark[] =>
   marks.filter((m) => time < m.time && (previous === null || previous >= m.time));
 
+/** How many of the marks a best lap is under. */
+export const beaten = (marks: readonly Mark[], best: number | null): number =>
+  best === null ? 0 : marks.filter((m) => best < m.time).length;
+
 /** The next mark to go for, null once the track record has fallen. */
 export const nextMark = (marks: readonly Mark[], best: number | null): Mark | null => marks.find((m) => best === null || best >= m.time) ?? null;
