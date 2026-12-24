@@ -5,21 +5,28 @@ import type { Vec3 } from '@/shared';
 import { clamp, damp, smoothstep, wrap } from '@/shared';
 import type { CarSample } from '../recorder';
 import type { ShotKind } from '../shots';
+
+/** The edit never picks 'free': that camera is in the viewer's hands. */
+export type CameraKind = ShotKind | 'free';
 import { inSight } from '../sight';
 
 /** Half the height of the picture at the car, and the lens limits in degrees, per kind of shot. */
-const LENS: Readonly<Record<ShotKind, { half: number; min: number; max: number; follow: number; lead: number }>> = {
+const LENS: Readonly<Record<CameraKind, { half: number; min: number; max: number; follow: number; lead: number }>> = {
   stand: { half: 0.6, min: 2.2, max: 34, follow: 9, lead: 0.1 },
   trackside: { half: 0.42, min: 14, max: 52, follow: 16, lead: 0.03 },
   post: { half: 0.7, min: 11, max: 46, follow: 11, lead: 0.08 },
   flyby: { half: 0.62, min: 14, max: 58, follow: 18, lead: 0.02 },
   orbit: { half: 0.36, min: 30, max: 48, follow: 30, lead: 0 },
+  free: { half: 1, min: 38, max: 38, follow: 30, lead: 0 },
 };
 /** From the stand the picture opens wide, to tell where on the track it is, and closes in on the car. */
 const WIDE = 0.9;
 const CLOSING = 2.2;
 /** Beyond this a car is a speck even through the lens, and the camera moves on. */
-const REACH: Readonly<Record<ShotKind, number>> = { stand: Infinity, trackside: 8, post: 13, flyby: 9, orbit: Infinity };
+const REACH: Readonly<Record<CameraKind, number>> = { stand: Infinity, trackside: 8, post: 13, flyby: 9, orbit: Infinity, free: Infinity };
+/** How near and far the free camera goes, metres. */
+const NEAR = 0.45;
+const FAR = 7;
 const ORBIT_RADIUS = 0.95;
 /** Height at which the body of a car is looked for: a roof above the edging is not enough. */
 const BODY = 0.04;
@@ -29,7 +36,9 @@ const HIDDEN = 0.4;
 export interface ReplayCamera {
   readonly label: string;
   /** Takes up a new position, chosen from where the car will be. */
-  cut(kind: ShotKind, anchor: Pick<CarSample, 'position'>, side: number): void;
+  cut(kind: CameraKind, anchor: Pick<CarSample, 'position'>, side: number): void;
+  /** Turns the free camera about the car. */
+  look(turn: number, tilt: number, zoom: number): void;
   /** Aims at the car. `elapsed` is the time since the shot began. */
   frame(dt: number, position: Readonly<Vec3>, velocity: Readonly<Vec3>, elapsed: number): void;
   /** True when the car is leaving a fixed camera far behind, or is hidden from it. */
@@ -46,7 +55,9 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
   const length = track.center.length;
   // Whatever can hide a car: the lie of the land, the edging, the marshals and the number boards beside them.
   const scene = { ground: track.ground, barriers: track.barriers, marshals: track.marshals.flatMap((m) => [m, postBoard(track, m)]) };
-  let kind: ShotKind = 'stand';
+  let kind: CameraKind = 'stand';
+  /** The free camera as seen from the car: bearing, height angle and distance. */
+  const hand = { turn: 0, tilt: 0.3, distance: 1.4 };
   let label = '';
   let fresh = true;
   let turn = 0;
@@ -104,13 +115,31 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
     get label() {
       return label;
     },
+    look: (by, tilt, zoom) => {
+      hand.turn += by;
+      hand.tilt = clamp(hand.tilt + tilt, 0.02, 1.45);
+      hand.distance = clamp(hand.distance * zoom, NEAR, FAR);
+    },
     cut: (next, anchor, side) => {
+      const taken = next === 'free' && kind !== 'free';
       kind = next;
       fresh = true;
       drift.set(0, 0, 0);
       hidden = 0;
       lift = 0;
       const p = anchor.position;
+      if (next === 'free') {
+        label = 'Free camera';
+        if (!taken) return;
+        // Takes over from where the last camera stood, if a good deal nearer than the stand.
+        const x = camera.position.x - p.x;
+        const z = camera.position.z - p.z;
+        const flat = Math.hypot(x, z);
+        hand.turn = Math.atan2(x, z);
+        hand.tilt = clamp(Math.atan2(camera.position.y - p.y, flat), 0.08, 1.2);
+        hand.distance = clamp(flat, 0.9, 2.2);
+        return;
+      }
       track.center.project(p.x, p.z, projection);
       track.center.at(projection.s, point);
       // Outside of the corner: positive curvature turns left, so the outside is on the right.
@@ -189,6 +218,10 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
         lift = fresh || need > lift ? need : lift + (need - lift) * damp(2, dt);
         eye.y = low + lift;
       } else if (kind === 'flyby') eye.addScaledVector(drift, dt);
+      else if (kind === 'free') {
+        const flat = Math.cos(hand.tilt) * hand.distance;
+        eye.set(position.x + Math.sin(hand.turn) * flat, position.y + Math.sin(hand.tilt) * hand.distance, position.z + Math.cos(hand.turn) * flat);
+      }
       camera.position.copy(eye);
       camera.position.y = Math.max(eye.y, ground(eye.x, eye.z) + 0.08);
       camera.lookAt(aim);
