@@ -5,13 +5,14 @@
 // The page offers window.tenths = { ctx, stage }.
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import { gpuArgs, gpuEnv } from './gpu.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
 const name = args[0] ?? 'shot';
 const [width, height] = opt('size', '1600x900').split('x').map(Number);
 mkdirSync('screenshots', { recursive: true });
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: gpuArgs, env: { ...process.env, ...gpuEnv } });
 const page = await browser.newPage({ viewport: { width, height } });
 page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(`[${m.type()}]`, m.text()));
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));

@@ -3,6 +3,7 @@ import type { FrameSystem, SaveSection, Screen, SliceContext } from '@/shared';
 import { createStage, StageService } from '@/shared/render';
 import { createNavigator } from './navigator';
 import { SLICES } from './slices';
+import { canDraw, tellNoGraphics, watchGraphics } from './trouble';
 import './app.css';
 
 const byId = (id: string): HTMLElement => {
@@ -14,6 +15,7 @@ const byId = (id: string): HTMLElement => {
 const boot = (): void => {
   const canvas = byId('view');
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error('#view is not a canvas');
+  watchGraphics(canvas);
   const stage = createStage(canvas);
   const systems = createRegistry<FrameSystem>();
   const screens = createRegistry<Screen>();
@@ -48,4 +50,5 @@ const boot = (): void => {
   if (import.meta.env.DEV) Object.assign(window, { tenths: { ctx, stage } });
 };
 
-boot();
+if (canDraw()) boot();
+else tellNoGraphics();

@@ -150,3 +150,25 @@ test('gets a gamepad into the garage and the lessons, and out again', async ({ p
   await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('says what is wrong when there is no 3D graphics', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  const problems = await open(page);
+  await expect(page.getByRole('alertdialog', { name: 'No 3D graphics' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reload' })).toBeFocused();
+  expect(problems).toEqual([]);
+});
+
+test('offers a fresh start when the graphics card drops out', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
+  await page.evaluate(() => {
+    const view = document.querySelector<HTMLCanvasElement>('#view');
+    view?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+  });
+  await expect(page.getByRole('alertdialog', { name: 'The picture was lost' })).toBeVisible();
+  await press(page, 'Reload');
+  await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
+});
