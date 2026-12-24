@@ -1,16 +1,17 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 5 · Status: baseline playable, all slices integrated · Last push: iteration 5
+Iteration: 6 · Status: baseline playable, first review round fixed · Last push: iteration 5
 
 ## Backlog (in priority order)
-1. Independent review findings (review of the whole baseline is running after iteration 5)
+1. Independent review: round 2 checks the fixes of iteration 6
 2. Critical play of all six cars in both power types: garage, race, LOD switch, dirt, lettering
 3. Championship played through in the browser, including the three-leg series; time-trial ghost and delta sign
 4. Sound judged by ear or by offline render: engine loops, start sequence, mix
 5. Firefox and Safari check (Firefox is not installed on this machine; Safari is)
 6. Trees are cut-out discs up close; people are plain: better foliage and faces, marshals who run to a car
 7. AI: one hard-difficulty flip per lap on the garden's roller exit; fewer mistakes on medium
-8. Replay buttons are silent; heat shimmer over hot asphalt; results heading says "Result" twice
+8. HUD on a narrow phone in portrait: the penalty note runs under the time box
+9. Replay buttons are silent; heat shimmer over hot asphalt; results heading says "Result" twice
 
 ## Blocked
 None.
@@ -35,6 +36,9 @@ None.
 4. All remaining slices in, integrated: car models, garage, five tracks, AI, championship, trial, tutorial, audio, effects,
    replay, menus, HUD, saves. Fixed nose landings that spun the car, AI flips, wall scraping and power slides. Balance test.
 5. First full browser review: dial, stars, trees, gravel and night light fixed. Playwright smoke test on the built file.
+6. Twelve review findings fixed: saves shared between tabs, early starts, gates beside the track, races nobody finishes,
+   DNF order, imports in mid-race, key ramps per physics step, key swaps, replay on phones, engine start on the grid,
+   adjustable drag brake, leaking effect passes.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
