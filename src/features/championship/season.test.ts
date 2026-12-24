@@ -1,0 +1,192 @@
+import { describe, expect, it } from 'vitest';
+import { createEventBus, createRegistry, createServices, createSettings } from '@/shared';
+import type { FrameSystem, SaveSection, Screen, SliceContext } from '@/shared';
+import { carById, defaultSetup } from '@/features/cars';
+import type { EntryConfig, ResultRow, SessionConfig } from '@/features/race';
+import { DRIVERS } from '@/features/race';
+import { TRACKS } from '@/features/tracks';
+import type { Championships } from './index';
+import { ChampionshipFinished, championshipSlice, ChampionshipService } from './index';
+
+const player: EntryConfig = {
+  name: 'You',
+  driver: 'player',
+  carId: 'quadrel',
+  power: 'electric',
+  setup: defaultSetup(carById('quadrel')),
+  look: { livery: 'signal', custom: null, number: 7 },
+  skill: 0,
+};
+const assists = { steering: 0.5, stability: 0.5 };
+
+const game = (): { champ: Championships; save: SaveSection; bus: ReturnType<typeof createEventBus> } => {
+  const bus = createEventBus();
+  const saves = createRegistry<SaveSection>();
+  const services = createServices();
+  const ctx: SliceContext = {
+    bus,
+    services,
+    saves,
+    systems: createRegistry<FrameSystem>(),
+    screens: createRegistry<Screen>(),
+    settings: createSettings(),
+    nav: { current: 'menu', go: () => undefined },
+    requestSave: () => undefined,
+  };
+  championshipSlice.register(ctx);
+  const save = saves.get('championship');
+  if (!save) throw new Error('no save section');
+  return { champ: services.get(ChampionshipService), save, bus };
+};
+
+/** A result for the session described, finishing in the order given by name. */
+const finish = (config: SessionConfig, order: readonly string[], fastest = order[0]): ResultRow[] =>
+  order.map((name, i) => {
+    const index = config.entries.findIndex((e) => e.name === name);
+    return {
+      index,
+      name,
+      isPlayer: config.entries[index]?.driver === 'player',
+      place: i + 1,
+      time: 100 + i,
+      laps: 5,
+      bestLap: name === fastest ? 18 : 19 + i,
+      stops: 0,
+      penalty: 0,
+    };
+  });
+
+const names = ['You', ...DRIVERS.map((d) => d.name)];
+
+/** Runs qualifying and every main of one round with the same finishing order. */
+const round = (champ: Championships, order: readonly string[], fastest?: string): void => {
+  const start = champ.active?.round;
+  while (champ.active && champ.active.round === start) champ.record(finish(champ.nextRace(player, assists), order, fastest));
+};
+
+describe('championship data', () => {
+  it('has several series on tracks that exist, one of them in three-leg format', () => {
+    const { champ } = game();
+    expect(champ.defs.length).toBeGreaterThanOrEqual(3);
+    expect(champ.defs.some((d) => d.scoring === 'legs')).toBe(true);
+    for (const def of champ.defs) for (const r of def.rounds) expect(TRACKS.map((t) => t.id)).toContain(r.trackId);
+  });
+});
+
+describe('a points season', () => {
+  it('runs a staggered qualifying heat, then a main in qualifying order', () => {
+    const { champ } = game();
+    champ.begin('club-cup');
+    const heat = champ.nextRace(player, assists);
+    expect(heat.start).toBe('staggered');
+    expect(heat.mode).toBe('championship');
+    expect(heat.entries).toHaveLength(6);
+    champ.record(finish(heat, names));
+    expect(champ.active?.stage).toBe('main');
+    expect(champ.active?.standings.every((s) => s.points === 0)).toBe(true);
+    const main = champ.nextRace(player, assists);
+    expect(main.start).toBe('grid');
+    expect(main.entries.map((e) => e.name)).toEqual(names);
+  });
+
+  it('brings the same rivals in the same cars to every round', () => {
+    const { champ } = game();
+    champ.begin('club-cup');
+    const field = (c: SessionConfig): string[] => c.entries.map((e) => `${e.name} ${e.carId} ${e.power} ${e.look.livery}`).sort();
+    const first = field(champ.nextRace(player, assists));
+    round(champ, names);
+    expect(field(champ.nextRace(player, assists))).toEqual(first);
+  });
+
+  it('scores 10-8-6-5-4-3 and one for the fastest lap, then crowns a champion', () => {
+    const { champ, bus } = game();
+    let champion = 0;
+    let prize = 0;
+    bus.on(ChampionshipFinished, (e) => {
+      champion = e.place;
+      prize = e.prize;
+    });
+    champ.begin('club-cup');
+    round(champ, names, names[1]);
+    expect(champ.active?.standings.map((s) => s.points)).toEqual([10, 9, 6, 5, 4, 3]);
+    round(champ, names);
+    round(champ, names);
+    expect(champ.active?.round).toBe(champ.active?.def.rounds.length);
+    expect(champ.active?.standings[0]).toEqual({ name: 'You', isPlayer: true, points: 32, wins: 3 });
+    expect(champion).toBe(1);
+    expect(prize).toBe(champ.active?.def.prizes[0]);
+    expect(() => champ.nextRace(player, assists)).toThrow();
+  });
+
+  it('breaks a points tie on wins', () => {
+    const { champ } = game();
+    champ.begin('mixed-season');
+    const a = names[1] ?? '';
+    const b = names[2] ?? '';
+    const rest = names.filter((n) => n !== a && n !== b);
+    // a: 10 + 5 + 3 = 18 with a win. b: 6 + 6 + 6 = 18 without one.
+    round(champ, [a, rest[0] ?? '', b, ...rest.slice(1)], rest[0]);
+    round(champ, [rest[0] ?? '', rest[1] ?? '', b, a, ...rest.slice(2)], rest[0]);
+    round(champ, [rest[0] ?? '', rest[1] ?? '', b, rest[2] ?? '', rest[3] ?? '', a], rest[0]);
+    const table = champ.active?.standings ?? [];
+    const at = (n: string): number => table.findIndex((s) => s.name === n);
+    expect(table[at(a)]?.points).toBe(18);
+    expect(table[at(b)]?.points).toBe(18);
+    expect(at(a)).toBeLessThan(at(b));
+  });
+
+  it('ignores results that are not from its field', () => {
+    const { champ } = game();
+    champ.begin('club-cup');
+    champ.record([]);
+    expect(champ.active?.stage).toBe('qualifying');
+  });
+});
+
+describe('three A main legs', () => {
+  it('counts the best two, lowest total first', () => {
+    const { champ } = game();
+    champ.begin('triple-a');
+    champ.record(finish(champ.nextRace(player, assists), names));
+    const last = [...names.slice(1), 'You'];
+    // The player wins two legs and is last in one: that one is dropped.
+    champ.record(finish(champ.nextRace(player, assists), names));
+    expect(champ.active?.leg).toBe(1);
+    champ.record(finish(champ.nextRace(player, assists), last));
+    champ.record(finish(champ.nextRace(player, assists), names));
+    expect(champ.active?.round).toBe(1);
+    expect(champ.active?.stage).toBe('qualifying');
+    expect(champ.active?.standings[0]).toEqual({ name: 'You', isPlayer: true, points: 2, wins: 1 });
+    // Second in one leg and third in the dropped one.
+    expect(champ.active?.standings[1]?.points).toBe(3);
+  });
+});
+
+describe('saving', () => {
+  it('restores a season in the middle of a round', () => {
+    const a = game();
+    a.champ.begin('triple-a');
+    a.champ.record(finish(a.champ.nextRace(player, assists), names));
+    a.champ.record(finish(a.champ.nextRace(player, assists), names));
+    const b = game();
+    b.save.load(JSON.parse(JSON.stringify(a.save.dump())));
+    expect(b.champ.active).toEqual(a.champ.active);
+    expect(b.champ.nextRace(player, assists)).toEqual(a.champ.nextRace(player, assists));
+  });
+
+  it('rejects data it could not have written', () => {
+    const a = game();
+    a.champ.begin('club-cup');
+    const good = JSON.stringify(a.save.dump());
+    for (const [from, to] of [
+      ['"club-cup"', '"nope"'],
+      ['"round":0', '"round":99'],
+      ['"stage":"qualifying"', '"stage":"main"'],
+      ['"points":0', '"points":-4'],
+    ] as const) {
+      const b = game();
+      expect(() => b.save.load(JSON.parse(good.replace(from, to)))).toThrow();
+      expect(b.champ.active).toBeNull();
+    }
+  });
+});
