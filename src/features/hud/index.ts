@@ -1,3 +1,8 @@
 import type { Slice } from '@/shared';
+import { registerHud } from './ui/register';
 
-export const hudSlice: Slice = { id: 'hud', register: () => undefined };
+export type { TrackPlan } from './plan';
+export { trackPlan } from './plan';
+export { keyLabel } from './keys';
+
+export const hudSlice: Slice = { id: 'hud', register: registerHud };

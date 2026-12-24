@@ -1,0 +1,70 @@
+import { wrap } from '@/shared';
+import type { LinePoint, Track } from '@/features/tracks';
+
+/** A track seen from above in SVG coordinates (y down), one unit per metre. */
+export interface TrackPlan {
+  readonly viewBox: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  /** Closed centre line. */
+  readonly line: string;
+  readonly pit: string;
+  readonly startLine: string;
+  /** Small arrow just past the line, showing the direction of travel. */
+  readonly arrow: string;
+  readonly stand: { readonly x: number; readonly y: number };
+  /** 1, or -1 when the plan is turned half round so that the drivers' stand is at the bottom. */
+  readonly flip: 1 | -1;
+}
+
+const SPACING = 0.5;
+const PAD = 2.4;
+
+export const trackPlan = (track: Track): TrackPlan => {
+  const { center, pit, startS } = track;
+  const stand = track.def.stand;
+  const p: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
+  const count = Math.ceil(center.length / SPACING);
+  let middle = 0;
+  for (let i = 0; i < count; i++) middle += center.at((i / count) * center.length, p).z / count;
+  // A half turn keeps the direction of travel: clockwise stays clockwise.
+  const flip = stand.z < middle ? -1 : 1;
+
+  let x0 = stand.x * flip;
+  let x1 = x0;
+  let y0 = stand.z * flip;
+  let y1 = y0;
+  const point = (x: number, z: number): string => {
+    const u = x * flip;
+    const v = z * flip;
+    x0 = Math.min(x0, u);
+    x1 = Math.max(x1, u);
+    y0 = Math.min(y0, v);
+    y1 = Math.max(y1, v);
+    return `${u.toFixed(2)} ${v.toFixed(2)}`;
+  };
+  /** Point at distance `s`, `offset` metres left of travel. */
+  const at = (s: number, offset: number): string => {
+    center.at(s, p);
+    return point(p.x + p.tz * offset, p.z - p.tx * offset);
+  };
+
+  const line = `M${Array.from({ length: count }, (_, i) => at((i / count) * center.length, 0)).join('L')}Z`;
+  const pitLength = wrap(pit.exit - pit.entry, center.length);
+  const steps = Math.max(2, Math.ceil(pitLength / SPACING));
+  const lane = Array.from({ length: steps + 1 }, (_, i) => {
+    const s = wrap(pit.entry + (i / steps) * pitLength, center.length);
+    return at(s, pit.laneOffset(s));
+  });
+  const half = center.at(startS, p).half;
+  const startLine = `M${at(startS, half)}L${at(startS, -half)}`;
+  const arrow = `M${at(startS + 3.2, 0)}L${at(startS + 2, 0.7)}L${at(startS + 2, -0.7)}Z`;
+
+  return {
+    viewBox: { x: x0 - PAD, y: y0 - PAD, width: x1 - x0 + PAD * 2, height: y1 - y0 + PAD * 2 },
+    line,
+    pit: `M${lane.join('L')}`,
+    startLine,
+    arrow,
+    stand: { x: stand.x * flip, y: stand.z * flip },
+    flip,
+  };
+};
