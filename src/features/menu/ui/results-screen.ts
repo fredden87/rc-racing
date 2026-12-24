@@ -1,5 +1,5 @@
 import { el, formatTime, ordinal } from '@/shared';
-import { ProgressionService } from '@/features/progression';
+import { nextGoal, ProgressionService } from '@/features/progression';
 import type { ResultRow } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import { betterField, gapText, outpaced } from '../event';
@@ -73,6 +73,8 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
   const headline = !me ? 'Result' : heat ? `You qualified P${me.place}` : me.laps === 0 ? 'You did not finish' : `You finished ${ordinal(me.place)}`;
   const earned = sheet.earned;
   const total = earned.reduce((sum, i) => sum + i.amount, 0);
+  const wallet = ctx.services.get(ProgressionService);
+  const goal = nextGoal(wallet);
   const pay = el(
     'section',
     { class: 'pay' },
@@ -82,8 +84,15 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
       {},
       ...earned.map((i) => el('li', {}, el('span', { text: i.label }), el('b', { text: `+${i.amount}` }))),
       earned.length === 0 && el('li', {}, el('span', { text: 'Nothing this time' }), el('b', { text: '+0' })),
-      el('li', { class: 'pay-total' }, el('span', { text: `Earned. Balance ${ctx.services.get(ProgressionService).credits}` }), el('b', { text: `+${total}` })),
+      el('li', { class: 'pay-total' }, el('span', { text: `Earned. Balance ${wallet.credits}` }), el('b', { text: `+${total}` })),
     ),
+    goal &&
+      el(
+        'div',
+        { class: 'goal' },
+        el('span', { text: goal.missing > 0 ? `${goal.missing} more for the ${goal.car.name}` : `Enough for the ${goal.car.name}: it waits in the garage` }),
+        el('i', { style: `width: ${Math.round((100 * Math.min(wallet.credits, goal.car.price)) / goal.car.price)}%` }),
+      ),
   );
 
   const field = sheet.config.mode === 'quick' && !heat ? betterField(sheet.config.difficulty, rows) : null;

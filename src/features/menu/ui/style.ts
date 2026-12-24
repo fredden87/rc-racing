@@ -112,6 +112,9 @@ export const MENU_CSS = `
 .pay li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .pay .pay-total { border-bottom: 2px solid var(--paper); font-size: 19px; font-weight: 800; }
 .pay .pay-total b { color: var(--signal); }
+.goal { position: relative; margin-top: 8px; padding-bottom: 8px; font-size: 14px; color: var(--muted); }
+.goal::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); }
+.goal i { position: absolute; left: 0; bottom: 0; height: 3px; z-index: 1; background: var(--signal); }
 
 /* Settings */
 .settings-body { flex: 1; min-height: 0; display: flex; }
