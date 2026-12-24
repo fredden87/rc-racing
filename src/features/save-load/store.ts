@@ -44,7 +44,12 @@ export interface SaveStoreOptions {
 export interface SaveStore extends SaveFile {
   /** Reads storage into the sections and settings. Never throws. */
   load(): void;
-  /** Writes the current state now. False when nothing was stored. */
+  /**
+   * Takes over what another tab has stored since, except where this one has changed the same part.
+   * Never throws.
+   */
+  sync(): void;
+  /** Writes the current state now, after a sync. False when nothing was stored. */
   write(): boolean;
 }
 
@@ -89,6 +94,8 @@ export const createSaveStore = ({ storage, sections, settings }: SaveStoreOption
   /** Set when unreadable text could not be backed up: it must not be overwritten. */
   let locked = false;
   let healthy = false;
+  /** Per section and setting: the text in storage and our own state when the two last agreed. */
+  const agreed = new Map<string, { stored: string; own: string }>();
 
   if (storage) {
     try {
@@ -118,6 +125,54 @@ export const createSaveStore = ({ storage, sections, settings }: SaveStoreOption
       storage?.setItem(slot ?? (BACKUP_KEYS[BACKUP_KEYS.length - 1] as string), text);
     } catch {
       locked = true;
+    }
+  };
+
+  const dumped = (s: SaveSection): string => JSON.stringify(s.dump()) ?? '';
+  const agree = (key: string, stored: unknown, own: string): void => {
+    agreed.set(key, { stored: JSON.stringify(stored) ?? '', own });
+  };
+  /** Notes that storage holds this envelope and that our state matches it. */
+  const agreeOn = (e: Envelope): void => {
+    for (const s of sections) agree(`section ${s.id}`, e.sections[s.id], dumped(s));
+    const values = settings.dump();
+    for (const id of Object.keys(values)) agree(`setting ${id}`, e.settings[id], JSON.stringify(values[id]));
+  };
+  /** Whether storage has news about this part while ours is as we last left it. */
+  const isNews = (key: string, stored: unknown, own: string): boolean => {
+    if (stored === undefined) return false;
+    const last = agreed.get(key);
+    return JSON.stringify(stored) !== (last?.stored ?? '') && (last === undefined || last.own === own);
+  };
+
+  const sync = (): void => {
+    const text = read(SAVE_KEY);
+    if (text === null || locked) return;
+    const parsed = parse(text);
+    if ('error' in parsed) {
+      backup(text);
+      return;
+    }
+    const { envelope: from } = parsed;
+    const values = settings.dump();
+    const news = Object.fromEntries(
+      Object.entries(from.settings).filter(([id, v]) => id in values && isNews(`setting ${id}`, v, JSON.stringify(values[id]))),
+    );
+    settings.load(news);
+    const now = settings.dump();
+    for (const id of Object.keys(news)) agree(`setting ${id}`, news[id], JSON.stringify(now[id]));
+    for (const s of sections) {
+      const stored = from.sections[s.id];
+      const key = `section ${s.id}`;
+      if (!isNews(key, stored, dumped(s))) continue;
+      try {
+        applySection(s, stored);
+        agree(key, stored, dumped(s));
+      } catch (error) {
+        // Ours stays and will replace it, so keep the other text.
+        console.warn(`${s.id} from another tab was rejected`, error);
+        backup(text);
+      }
     }
   };
 
@@ -161,15 +216,23 @@ export const createSaveStore = ({ storage, sections, settings }: SaveStoreOption
     return rejected;
   };
 
-  const write = (): boolean => {
+  /** Overwrites whatever is stored. */
+  const persist = (): boolean => {
     if (!storage || locked) return false;
     try {
-      storage.setItem(SAVE_KEY, JSON.stringify(envelope()));
+      const e = envelope();
+      storage.setItem(SAVE_KEY, JSON.stringify(e));
+      agreeOn(e);
       healthy = true;
     } catch {
       healthy = false;
     }
     return healthy;
+  };
+
+  const write = (): boolean => {
+    sync();
+    return persist();
   };
 
   return {
@@ -178,14 +241,19 @@ export const createSaveStore = ({ storage, sections, settings }: SaveStoreOption
     },
     load: () => {
       const text = read(SAVE_KEY);
-      if (text === null) return;
+      if (text === null) {
+        agreeOn({ format: SAVE_FORMAT, version: SAVE_VERSION, settings: {}, sections: {} });
+        return;
+      }
       const parsed = parse(text);
       if ('error' in parsed) {
         backup(text);
         return;
       }
       if (apply(parsed.envelope).length > 0) backup(text);
+      agreeOn(parsed.envelope);
     },
+    sync,
     write,
     exportJson: () => JSON.stringify(envelope(), null, 2),
     importJson: (text) => {
@@ -201,7 +269,7 @@ export const createSaveStore = ({ storage, sections, settings }: SaveStoreOption
       }
       // The player chose this file over whatever storage could not be read.
       locked = false;
-      write();
+      persist();
       return null;
     },
     wipe: () => {
@@ -216,7 +284,7 @@ export const createSaveStore = ({ storage, sections, settings }: SaveStoreOption
       carried = {};
       carriedSettings = {};
       resetAll();
-      write();
+      persist();
     },
   };
 };

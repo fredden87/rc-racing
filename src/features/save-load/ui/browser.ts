@@ -1,7 +1,7 @@
 import type { SliceContext } from '@/shared';
 import { SaveRequested } from '@/shared';
 import type { StorageLike } from '../store';
-import { createSaveStore } from '../store';
+import { createSaveStore, SAVE_KEY } from '../store';
 import { SaveService } from '../types';
 
 const DELAY = 400;
@@ -30,6 +30,10 @@ export const registerSaveLoad = (ctx: SliceContext): void => {
     dirty = true;
     if (timer === null) timer = setTimeout(flush, DELAY);
   };
+  // Another tab of the game has saved: carry on from there instead of writing over it later.
+  window.addEventListener('storage', (e) => {
+    if (e.key === SAVE_KEY) store.sync();
+  });
   ctx.bus.on(SaveRequested, schedule);
   ctx.settings.onChange(schedule);
   window.addEventListener('pagehide', flush);

@@ -63,6 +63,56 @@ describe('save store', () => {
     expect(s2.number('a.level')).toBe(0.8);
   });
 
+  it('does not undo what another tab saved in the meantime', () => {
+    const storage = memory();
+    const tab = () => {
+      const credits = counter('credits');
+      const ghosts = counter('ghosts');
+      const values = settings();
+      const store = createSaveStore({ storage, sections: [credits.section, ghosts.section], settings: values });
+      store.load();
+      return { credits, ghosts, values, store };
+    };
+    const a = tab();
+    const b = tab();
+    a.credits.state.n = 500;
+    a.values.set('a.on', true);
+    a.store.write();
+    // The other tab only turns the volume down and sets a ghost.
+    b.values.set('a.level', 0.2);
+    b.ghosts.state.n = 3;
+    b.store.write();
+    const c = tab();
+    expect([c.credits.state.n, c.ghosts.state.n, c.values.toggle('a.on'), c.values.number('a.level')]).toEqual([500, 3, true, 0.2]);
+    expect(b.credits.state.n).toBe(500);
+    // Told by the browser, the first tab follows, and earning more adds to the shared total.
+    a.store.sync();
+    expect([a.ghosts.state.n, a.values.number('a.level')]).toEqual([3, 0.2]);
+    a.credits.state.n += 100;
+    a.store.write();
+    b.store.sync();
+    expect(b.credits.state.n).toBe(600);
+  });
+
+  it('lets an import or a wipe replace everything, in every tab', () => {
+    const storage = memory();
+    const a = counter('a');
+    const b = counter('a');
+    const first = createSaveStore({ storage, sections: [a.section], settings: settings() });
+    const second = createSaveStore({ storage, sections: [b.section], settings: settings() });
+    first.load();
+    second.load();
+    a.state.n = 9;
+    first.write();
+    second.sync();
+    expect(second.importJson(envelope({ a: { v: 1, data: { n: 2 } } }))).toBeNull();
+    first.sync();
+    expect(a.state.n).toBe(2);
+    first.wipe();
+    second.write();
+    expect(b.state.n).toBe(0);
+  });
+
   it('runs the migration chain one version at a time', () => {
     const seen: number[] = [];
     const c = counter('a', 3, (data, from) => {
