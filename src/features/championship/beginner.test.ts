@@ -11,6 +11,8 @@ import { buildTrack, TRACKS } from '@/features/tracks';
 // steers far too smoothly to notice when the cars get too hard for people.
 
 const LATE = 4;
+/** The same driver with slightly other nerves: a hair's difference early on makes another race of it. */
+const NERVES = [0, 0.01, 0.02, 0.03];
 const REPORT = process.env['DRIVE_REPORT'] === '1';
 
 interface Keys {
@@ -19,7 +21,7 @@ interface Keys {
   brake: number;
 }
 
-const firstRace = (trackId: string, power: PowerType, seconds: number): { laps: number; marshals: number; onRoof: number } => {
+const firstRace = (trackId: string, power: PowerType, seconds: number, nerve: number): { laps: number; marshals: number; onRoof: number } => {
   const def = TRACKS.find((t) => t.id === trackId);
   if (!def) throw new Error(`unknown track ${trackId}`);
   const track = buildTrack(def);
@@ -68,7 +70,7 @@ const firstRace = (trackId: string, power: PowerType, seconds: number): { laps: 
       const right = Math.atan2(dz * fx - dx * fz, dx * fx + dz * fz) + car.angularVelocity.y * 0.15;
       let bend = 0.02;
       for (let ahead = 0.5; ahead < 1.2 + car.speed * 0.5; ahead += 0.4) bend = Math.max(bend, Math.abs(center.at((me.s + ahead) % center.length, p).curvature));
-      const pace = Math.min(13, Math.sqrt(5 / bend));
+      const pace = Math.min(13, Math.sqrt((5 + nerve) / bend));
       // Nose against the pipe and the track behind: anybody backs out of that, turning the nose round.
       if (backing === 0 && car.speed < 1.5 && Math.abs(right) > 1.6) backing = 16;
       if (backing > 0) {
@@ -90,11 +92,15 @@ const firstRace = (trackId: string, power: PowerType, seconds: number): { laps: 
 
 describe.each(['electric', 'nitro'] as const)('a beginner with a keyboard, %s', (power) => {
   it.each(TRACKS.map((t) => t.id))('gets round %s on four wheels', (id) => {
-    const r = firstRace(id, power, 150);
-    if (REPORT) console.log('beginner', id.padEnd(13), power.padEnd(9), JSON.stringify(r));
-    expect(r.laps).toBeGreaterThanOrEqual(2);
-    // Before the help in the air was fixed this was 22 to 33 s on the tracks with jumps.
-    expect(r.onRoof).toBeLessThan(8);
-    expect(r.marshals).toBeLessThanOrEqual(6);
+    const runs = NERVES.map((nerve) => firstRace(id, power, 150, nerve));
+    for (const r of runs) {
+      if (REPORT) console.log('beginner', id.padEnd(13), power.padEnd(9), JSON.stringify(r));
+      expect(r.laps).toBeGreaterThanOrEqual(2);
+      // Before the help in the air was fixed this was 22 to 33 s on the tracks with jumps.
+      expect(r.onRoof).toBeLessThan(8);
+      expect(r.marshals).toBeLessThanOrEqual(6);
+    }
+    // One call in 40 s is the most a first race can bear.
+    expect(runs.reduce((sum, r) => sum + r.marshals, 0) / runs.length).toBeLessThanOrEqual(3.75);
   });
 });
