@@ -54,15 +54,26 @@ export const HUD_CSS = `
 .is-urgent .hud-progress { background: rgb(0 0 0 / 0.2); }
 .is-urgent .hud-progress i { background: var(--ink); }
 
-.hud-map { position: absolute; left: var(--edge-l); bottom: var(--edge-b); width: clamp(150px, 17vw, 250px); height: clamp(110px, 22vh, 200px); padding: 4px; }
+.hud-map { --tall: clamp(120px, 27vh, 250px); position: absolute; left: var(--edge-l); bottom: var(--edge-b); padding: 3px;
+  width: min(clamp(170px, 21vw, 320px), var(--tall) * var(--ratio)); aspect-ratio: var(--ratio); }
 .hud-map svg { width: 100%; height: 100%; display: block; }
-.hud-map .track { fill: none; stroke: #56636b; stroke-linejoin: round; }
-.hud-map .pit { fill: none; stroke: var(--muted); stroke-width: 0.45; stroke-dasharray: 0.9 0.7; }
-.hud-map .line { stroke: var(--paper); stroke-width: 0.45; }
+.hud-map .edge, .hud-map .track, .hud-map .lap, .hud-map .pit { fill: none; stroke-linejoin: round; }
+.hud-map .edge { stroke: #96a09f; }
+.hud-map .track { stroke: #3c474e; }
+.hud-map .jump { fill: #7c8886; }
+.hud-map .lap { stroke: var(--signal); stroke-width: 0.6; opacity: 0.85; }
+.hud-map .pit { stroke: var(--muted); stroke-width: 0.55; stroke-dasharray: 1.3 0.6; }
+.hud-map .pit.is-called { stroke: var(--signal); stroke-width: 1.1; stroke-dasharray: none; animation: hud-blink 0.9s steps(2, jump-none) infinite; }
+.hud-map .line { stroke: var(--paper); stroke-width: 0.6; }
 .hud-map .arrow { fill: var(--paper); }
 .hud-map .stand { fill: var(--muted); }
-.hud-map circle { fill: var(--paper); stroke: var(--ink); stroke-width: 0.3; }
-.hud-map circle.is-me { fill: var(--signal); stroke: var(--paper); stroke-width: 0.45; }
+.hud-map .car circle { stroke: var(--ink); stroke-width: 0.3; }
+.hud-map .car text { fill: var(--ink); font-weight: 800; text-anchor: middle; }
+.hud-map .car.is-dark text { fill: var(--paper); }
+.hud-map .car.is-off { animation: hud-blink 0.6s steps(2, jump-none) infinite; }
+.hud-map .car.is-off circle { stroke: var(--bad); stroke-width: 0.7; }
+.hud-map .is-me { fill: var(--signal); stroke: var(--paper); stroke-width: 0.45; stroke-linejoin: round; }
+@keyframes hud-blink { from { opacity: 1; } to { opacity: 0.5; } }
 
 .hud-gauge { position: absolute; right: var(--edge-r); bottom: var(--edge-b); width: 196px; padding: 6px 12px 8px; }
 .hud-dial { position: relative; height: 112px; }
@@ -103,7 +114,9 @@ export const HUD_CSS = `
 .hud-pause { right: calc(var(--edge-r) + clamp(150px, 40vw, 200px) + 8px); bottom: calc(var(--edge-b) + 50px); }
 
 /* With thumbs on screen the map and the gauge move up, under the boards. */
-.hud.has-touch .hud-map { position: static; width: 150px; height: 104px; }
+.hud.has-touch .hud-map { --tall: 116px; position: static; width: min(150px, var(--tall) * var(--ratio)); }
+/* Too small there to read a number. */
+.hud.has-touch .hud-map text { display: none; }
 .hud.has-touch .hud-gauge { position: static; width: 156px; padding: 4px 10px 6px; }
 .hud.has-touch .hud-dial { height: 74px; }
 .hud.has-touch .hud-dial path { stroke-width: 11; }
@@ -150,7 +163,7 @@ export const HUD_CSS = `
   .hud-pos-n { font-size: 24px; }
   .hud-pos-n small { font-size: 13px; }
   .hud-times { min-width: 116px; }
-  .hud.has-touch .hud-map { width: 128px; height: 92px; }
+  .hud.has-touch .hud-map { --tall: 92px; width: min(128px, var(--tall) * var(--ratio)); }
   .hud-ticker { position: absolute; top: 222px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; }
   .hud-calls { top: max(280px, 32vh); }
   .hud-marshal { left: var(--edge-l); bottom: calc(var(--edge-b) + clamp(120px, 24vh, 160px) + 8px); }

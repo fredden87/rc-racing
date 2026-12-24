@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 76 · Status: baseline playable, independent review approved · Last push: iteration 74
+Iteration: 77 · Status: baseline playable, independent review approved · Last push: iteration 77
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,8 +41,6 @@ Iteration: 76 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-67. Drove all six tracks again: nothing broken, so on to the replays. From the drivers' stand a car filled a tenth of half the picture, a speck on
-    dark ground. That camera opens wide to show where on the track it is and closes in to twice the size, like a camera operator would.
 68. Drove from the drivers' stand, the real view of the sport, and lost the car in every pack: six small cars that look alike, now and
     then behind a marshal. An arrow marks it there, through whatever stands in front, and far corners are zoomed in as closely as near ones.
 69. After a race the player knew the place, not where the time went. The result sheet is a real timing sheet now: average and consistency
@@ -62,6 +60,11 @@ Iteration: 76 · Status: baseline playable, independent review approved · Last 
     engine and two fingers zoom. The near leg of the timing gantry stood right before the drivers' stand: it hangs from one mast across the track.
 76. Rivals crash since iteration 74, and nobody told the player. Race control names the car and the marshal who is on the way, the running
     order says "Off", and a car standing still round the next corner is called out about two seconds before it is reached.
+77. User request: some love for the minimap. It is larger and drawn like a plan, at true width with edging and jumps. Rivals carry their place, the
+    player is an arrow that points where the car points, the lap done so far is drawn in, a car waiting for a marshal blinks, and the
+    pit lane lights up when it is time to stop. The menu's plan shows the jumps too.
+    Unexplained: test races now and then got a jump start with nobody driving. The car does not roll on any track; two browsers had it at the
+    same moment, so probably a real gamepad on this computer.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
