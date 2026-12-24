@@ -1,9 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 29 · Status: baseline playable, independent review approved · Last push: iteration 29
+Iteration: 30 · Status: baseline playable, independent review approved · Last push: iteration 29
 
 ## Backlog (in priority order)
-1. Critical play as an experienced player: the garage, a new car, hard opponents
+1. Rivals: Juno Park and Teo Marsh win 56 of 60 races, Priya Dass none, whatever the track
+2. Critical play as an experienced player: the garage, a new car, hard opponents
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -29,9 +30,6 @@ Iteration: 29 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-20. Health: unused exports, styles, slice boundaries and docs checked. Two audio helpers only tests used moved into the test, two
-    unused names left the tracks API. 60 fps at 1080p with six cars on clay and at night, main thread about 12% busy. The last
-    shader that compiles at the start of a race costs no frame (17 ms), so it is off the backlog.
 21. New players start against the easy field (it laps 15 to 25% slower than medium). The setup screen says who the fields are, and the
     result sheet offers another one after a win or when the player is over 10% off the middle of the field.
 22. The driving lesson played with real keys, about a minute from start to end. Its panel covered the player's car, and on phones
@@ -55,6 +53,8 @@ Iteration: 29 · Status: baseline playable, independent review approved · Last 
 29. All menus on a phone, upright and on its side (390x844, 844x390, 667x375). On its side the main menu hid Settings and a running
     series hid its start button: the menu now runs two abreast and the series has a fixed bar like the setup screen. Giving up a
     series asks in that bar. Upright the map no longer touches the clock. A browser test guards the small screen.
+30. Health: 14 exports nobody imported are private and an event nobody heard is gone; no unused styles. 60 fps at 1080p with six cars,
+    main thread 12% busy, no memory growth over full races on all tracks and a whole cup, all checks pass in Safari's engine.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
