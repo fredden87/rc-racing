@@ -14,6 +14,7 @@ Iteration: 82 · Status: baseline playable, independent review approved · Last 
 - True model scale in metres; 240 Hz fixed step.
 - Started with /implement-parallel-native: core built first, then slices built in parallel by
   delegated workers and integrated, then an independent review.
+- User request: delegated workers run on Opus 5.6 medium, reviewers on Opus 5.6 high.
 - User request: make racing real. Researched ROAR and EFRA rules into docs/RC-RACING.md; race rules, tracks,
   AI and UI follow it, deviations are listed there as house rules.
 - Balance (iteration 4): electric has 10% less kV and current and 20% less capacity, nitro 20% more torque, less lag,
