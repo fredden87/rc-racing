@@ -142,6 +142,7 @@ export const HUD_CSS = `
   .hud-pos-n { font-size: 24px; }
   .hud-pos-n small { font-size: 13px; }
   .hud-times { min-width: 116px; }
+  .hud.has-touch .hud-map { width: 128px; height: 92px; }
   .hud-ticker { position: absolute; top: 222px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; }
   .hud-calls { top: max(280px, 32vh); }
   .hud-marshal { left: var(--edge-l); bottom: calc(var(--edge-b) + clamp(120px, 24vh, 160px) + 8px); }
