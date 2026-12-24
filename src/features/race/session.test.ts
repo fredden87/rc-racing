@@ -52,6 +52,8 @@ const carry = (s: Session, bus: EventBus, metres: number, speed: number, offset:
     s.step(FIXED_DT);
   }
 };
+/** Metres from `at` ahead to the start line. */
+const signedToLine = (at: number, s: Session): number => wrap(s.track.startS - at, s.track.center.length);
 const started = (laps = 3): { s: Session; bus: EventBus } => {
   const bus = createEventBus();
   const s = createSession(config([entry('player')], laps), bus, () => undefined);
@@ -72,6 +74,30 @@ describe('race session', () => {
     expect(s.player?.lap).toBe(1);
     expect(laps[0]).toBeGreaterThan(17);
     expect(laps[0]).toBeLessThan(21);
+  });
+
+  it('notes which laps a marshal or a pit stop had a part in', () => {
+    const { s, bus } = started(20);
+    const me = s.player;
+    if (!me) throw new Error('no player');
+    const length = s.track.center.length;
+    const half = (): void => carry(s, bus, length / 2, 9);
+    // Just past the line, then four laps: clean, with a marshal, with a stop, clean.
+    carry(s, bus, signedToLine(me.s, s) + 1, 6);
+    half();
+    half();
+    half();
+    s.requestReset(me.index);
+    run(s, 12, () => me.resetting === 0);
+    half();
+    half();
+    me.pit.stops++;
+    half();
+    half();
+    half();
+    carry(s, bus, 4, 6);
+    expect(s.results()[0]?.lapLog.map((l) => l.note)).toEqual(['clean', 'marshal', 'stop', 'clean']);
+    expect(s.results()[0]?.lapLog.map((l) => l.time)).toEqual(me.lapTimes);
   });
 
   it('gives nothing for driving back and forth over the line', () => {

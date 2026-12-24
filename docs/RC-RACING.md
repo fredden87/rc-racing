@@ -71,6 +71,9 @@ marked **House rule** with the reason. Things we could not source are marked *co
   **House rule:** an arrow marks your car in that view. Real drivers know their own paint; on a screen six cars that size look alike.
 - Timing: a loop under the track at the start line reads a transponder in each car [M]. White or yellow start line, 5 cm wide,
   with marked grid boxes [E3 1.1.13].
+- Real (*convention*): the printed or online sheet lists every lap of every driver with the average and a consistency figure.
+  Game: the result sheet does the same. Consistency is 100% less the spread of the laps; the first lap and laps with a stop or a marshal
+  do not count.
 - Game: `tracks` tests enforce width, length, stand distance and grid position. All layouts run clockwise seen from above
   unless a venue has a reason not to.
 - **House rule:** besides the start loop the game has hidden gates round the lap. One passed beside the track counts only

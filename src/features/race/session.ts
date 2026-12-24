@@ -40,6 +40,9 @@ type Racer = { -readonly [K in keyof Competitor]: Competitor[K] } & {
   readonly ai: AiDriver;
   readonly now: AiSituation;
   against: number;
+  /** Pit stops and marshals up to the last lap completed. */
+  seenStops: number;
+  seenResets: number;
   missedFor: number;
   /** Seconds beyond the edging, on the ground. */
   outFor: number;
@@ -112,6 +115,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       lastLap: null,
       bestLap: null,
       lapTimes: [],
+      lapNotes: [],
+      seenStops: 0,
+      seenResets: 0,
       progress: signed(p.s - track.startS),
       place: index + 1,
       finished: false,
@@ -245,6 +251,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     r.lap++;
     const t = r.lapTime;
     r.lapTimes.push(t);
+    r.lapNotes.push(r.resets > r.seenResets ? 'marshal' : r.pit.stops > r.seenStops ? 'stop' : 'clean');
+    r.seenResets = r.resets;
+    r.seenStops = r.pit.stops;
     r.lastLap = t;
     // A lap begun before the tone is shorter than any other: it counts, but not as a fastest lap.
     const best = (r.lap > 1 || r.penalty === 0) && (r.bestLap === null || t < r.bestLap);
@@ -338,6 +347,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         bestLap: r.bestLap,
         stops: r.pit.stops,
         penalty: r.penalty,
+        lapLog: r.lapTimes.map((time, i) => ({ time, note: r.lapNotes[i] ?? 'clean' })),
       }));
 
   /** What an AI driver plans its stops with. In a timed race it extrapolates from its own pace. */

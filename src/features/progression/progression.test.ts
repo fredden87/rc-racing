@@ -24,6 +24,7 @@ const row = (place: number, isPlayer: boolean, over: Partial<ResultRow> = {}): R
   bestLap: 19 + place,
   stops: 0,
   penalty: 0,
+  lapLog: [],
   ...over,
 });
 const total = (items: readonly LineItem[]): number => items.reduce((s, i) => s + i.amount, 0);

@@ -131,6 +131,13 @@ export const MENU_CSS = `
 .sheet tr.is-me td.is-fastest { color: var(--ink); text-decoration: underline; }
 .headline { margin: 0 0 10px; font-size: clamp(30px, 5vw, 52px); font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1; }
 .advice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 18px; font-size: 16px; }
+.laps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 4px; }
+.laps li { padding: 3px 8px 4px; background: var(--ink-2); border-left: 3px solid var(--line); }
+.laps small { display: block; font-size: 11px; color: var(--muted); }
+.laps b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.laps .is-best { border-color: var(--good); }
+.laps .is-best b { color: var(--good); }
+.laps .is-slow { border-color: var(--signal); }
 .pay ul { list-style: none; margin: 0; padding: 0; }
 .pay li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .pay .pay-total { border-bottom: 2px solid var(--paper); font-size: 19px; font-weight: 800; }
