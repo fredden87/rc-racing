@@ -29,6 +29,13 @@ const CSS = `
 .replay-camera { min-width: 176px; }
 .replay-clock { font-variant-numeric: tabular-nums; min-width: 58px; text-align: center; }
 .replay-scrub { flex: 1; min-width: 80px; accent-color: var(--signal); cursor: pointer; }
+@media (max-width: 720px) {
+  .replay-top { gap: 10px; padding: 0 12px; letter-spacing: 0.06em; }
+  .replay-bottom { padding: 8px 12px; }
+  .replay-bar { flex-wrap: wrap; justify-content: space-between; }
+  .replay-scrub { flex: 1 1 100%; order: -1; }
+  .replay-camera { min-width: 0; }
+}
 `;
 
 const clock = (seconds: number): string => formatTime(seconds, 1);
