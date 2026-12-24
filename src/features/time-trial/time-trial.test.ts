@@ -3,7 +3,9 @@ import { createEventBus, FIXED_DT, quat, vec3 } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import { createSession } from '@/features/race';
 import type { SessionConfig } from '@/features/race';
+import { TRACKS } from '@/features/tracks';
 import type { Pose } from '@/features/vehicle-dynamics';
+import { marksOf, newlyBeaten, nextMark } from './board';
 import { decodeGhost, encodeGhost, SAMPLE_HZ, STRIDE, writeSample } from './codec';
 import { createGhost } from './ghost';
 import { createLapRecorder } from './recorder';
@@ -125,5 +127,34 @@ describe('recording a session', () => {
       ghost.pose(ghost.timeAt(metres), pose);
       expect(Math.hypot(pose.position.x - p.x, pose.position.z - p.z)).toBeLessThan(0.5);
     }
+  });
+});
+
+describe('lap board', () => {
+  const marks = marksOf('foxhole', 'electric');
+  const [newcomer, regular, record] = marks.map((m) => m.time) as [number, number, number];
+
+  it('names the next mark until the track record has fallen', () => {
+    expect(nextMark(marks, null)?.id).toBe('newcomer');
+    // Level is not under it.
+    expect(nextMark(marks, newcomer)?.id).toBe('newcomer');
+    expect(nextMark(marks, newcomer - 0.1)?.id).toBe('regular');
+    expect(nextMark(marks, record - 0.1)).toBeNull();
+    expect(marks[2]?.name).toContain('Juno Park');
+  });
+
+  it('counts every mark once, however many fall in one lap', () => {
+    const laps = [newcomer + 2, regular - 0.1, regular - 0.2, record - 0.1, record - 0.5];
+    const fallen = laps.map((t, i) => newlyBeaten(marks, t, laps[i - 1] ?? null).map((m) => m.id));
+    expect(fallen).toEqual([[], ['newcomer', 'regular'], [], ['record'], []]);
+  });
+
+  it('has a board for every track, slowest mark first', () => {
+    for (const t of TRACKS)
+      for (const power of ['electric', 'nitro'] as const) {
+        const times = marksOf(t.id, power).map((m) => m.time);
+        expect(times).toHaveLength(3);
+        expect(times).toEqual([...times].sort((a, b) => b - a));
+      }
   });
 });

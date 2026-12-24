@@ -4,7 +4,7 @@ import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
 import { bestChassis, bestTire, localAt } from '@/features/race';
 import { surfaceAt, surfaceIndex, TIRES } from '@/features/surfaces';
-import { TimeTrialService } from '@/features/time-trial';
+import { marksOf, TimeTrialService } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
 import { TRACKS } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
@@ -67,6 +67,20 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         el('dd', { text: record ? `${formatTime(record.time)}  ${carById(record.carId).name}` : 'No time yet' }),
       ];
     };
+    /** The club's lap board for the power chosen, with the player's best among the marks. */
+    const board = (): Node => {
+      const record = trials.record(track.id, ride.power);
+      const marks = marksOf(track.id, ride.power);
+      const lines = marks.map((m) => ({ name: m.name, time: m.time, me: false, note: record && record.time < m.time ? 'Beaten' : `${m.prize} credits` }));
+      if (record) lines.push({ name: `You, ${carById(record.carId).name}`, time: record.time, me: true, note: '' });
+      lines.sort((a, b) => a.time - b.time);
+      return el(
+        'table',
+        { class: 'sheet lap-board' },
+        el('caption', { text: `Lap board, ${ride.power}` }),
+        el('tbody', {}, ...lines.map((l) => el('tr', { class: l.me ? 'is-me' : '' }, el('td', { class: 'grow', text: l.name }), el('td', { text: l.note }), el('td', { text: formatTime(l.time) })))),
+      );
+    };
     const tireName = (id: string): string => TIRES.find((t) => t.id === id)?.name ?? id;
     const suited = bestTire(track);
     const fitted = flow.ride().setup.tire;
@@ -88,8 +102,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         el('dt', { text: 'Chassis' }),
         el('dd', { text: bestChassis(track) }),
         ...(local ? [el('dt', { text: 'Home track of' }), el('dd', { text: local })] : []),
-        ...best('electric', 'Best electric'),
-        ...best('nitro', 'Best nitro'),
+        ...(mode === 'trial' ? [] : [...best('electric', 'Best electric'), ...best('nitro', 'Best nitro')]),
       ),
     );
 
@@ -111,6 +124,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const options = el(
       'section',
       { class: 'setup-options' },
+      mode === 'trial' && board(),
       kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time'))),
       mode === 'quick' &&
         kit.field(

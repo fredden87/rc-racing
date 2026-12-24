@@ -1,8 +1,8 @@
 import type { Slice } from '@/shared';
 import { ChampionshipFinished } from '@/features/championship';
 import { SessionFinished } from '@/features/race';
-import { TrialRecordSet } from '@/features/time-trial';
-import { prizeAward, raceAwards, trialAward } from './awards';
+import { marksOf, newlyBeaten, TrialRecordSet } from '@/features/time-trial';
+import { markAwards, prizeAward, raceAwards, trialAward } from './awards';
 import { CreditsEarned, ProgressionService } from './types';
 import { createWallet } from './wallet';
 
@@ -39,9 +39,9 @@ export const progressionSlice: Slice = {
       const line = prizeAward(def.name, place, prize);
       if (line) wallet.pay([line]);
     });
-    ctx.bus.on(TrialRecordSet, ({ time, previous }) => {
+    ctx.bus.on(TrialRecordSet, ({ trackId, power, time, previous }) => {
       const line = trialAward(time, previous);
-      if (line) wallet.pay([line]);
+      wallet.pay([...(line ? [line] : []), ...markAwards(newlyBeaten(marksOf(trackId, power), time, previous))]);
     });
   },
 };

@@ -3,7 +3,7 @@ import { clamp01, el, formatTime, ordinal } from '@/shared';
 import { PlayerInputService } from '@/features/input';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
 import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, RaceControlService, StartTone } from '@/features/race';
-import { TimeTrialService, TrialRecordSet } from '@/features/time-trial';
+import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
 import { keyLabel } from '../keys';
 import { createEnergyBook, createGapBook, formatClock, needsStop } from '../timing';
 import { createMiniMap } from './map';
@@ -82,10 +82,12 @@ export const createBoard = (
   const nowTime = timeRow('Lap', 'is-now');
   const lastTime = timeRow('Last');
   const bestTime = timeRow('Best');
-  const recordTime = timeRow('Record');
+  const recordTime = timeRow('Ghost');
+  const markTime = timeRow('Mark');
+  const marks = trial ? marksOf(config.trackId, me.entry.power) : [];
   const delta = timeRow('Delta', 'is-now');
-  recordTime.node.hidden = delta.node.hidden = !trial;
-  const times = el('div', { class: 'hud-times hud-box' }, nowTime.node, lastTime.node, bestTime.node, recordTime.node, delta.node);
+  recordTime.node.hidden = markTime.node.hidden = delta.node.hidden = !trial;
+  const times = el('div', { class: 'hud-times hud-box' }, nowTime.node, lastTime.node, bestTime.node, recordTime.node, markTime.node, delta.node);
   const tr = el('div', { class: 'hud-tr' }, times);
 
   // Calls in the upper third, never over the car.
@@ -202,7 +204,11 @@ export const createBoard = (
       }
     }),
     ctx.bus.on(TrialRecordSet, (e) => {
-      if (trial && e.trackId === config.trackId && e.power === me.entry.power) say(`New record ${formatTime(e.time)}`, 'is-good', 3, 3);
+      if (!trial || e.trackId !== config.trackId || e.power !== me.entry.power) return;
+      const beaten = newlyBeaten(marks, e.time, e.previous).at(-1);
+      if (beaten?.id === 'record') announce(`New track record for car ${number(me)}: ${formatTime(e.time)}!`, 5);
+      const what = !beaten ? 'New best' : beaten.id === 'record' ? 'Track record' : `Quicker than the ${beaten.id}s`;
+      say(`${what} ${formatTime(e.time)}`, 'is-good', 3, 3);
     }),
   ];
 
@@ -271,7 +277,11 @@ export const createBoard = (
     lastTime.value.set(formatTime(me.lastLap));
     bestTime.value.set(formatTime(me.bestLap));
     if (!trial) return;
-    recordTime.value.set(formatTime(trials.record(config.trackId, me.entry.power)?.time ?? null));
+    const held = trials.record(config.trackId, me.entry.power)?.time ?? null;
+    recordTime.value.set(formatTime(held));
+    const goal = nextMark(marks, held);
+    markTime.node.hidden = goal === null;
+    if (goal) markTime.value.set(formatTime(goal.time));
     const gap = trials.delta;
     delta.value.set(gap === null ? '-' : `${gap > 0 ? '+' : ''}${gap.toFixed(2)}`);
     delta.value.node.classList.toggle('is-faster', gap !== null && gap < 0);

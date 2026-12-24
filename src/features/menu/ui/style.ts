@@ -98,6 +98,8 @@ export const MENU_CSS = `
 .sheet th { padding: 4px 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); text-align: right; border-bottom: 2px solid var(--paper); white-space: nowrap; }
 .sheet td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); font-weight: 700; white-space: nowrap; }
 .sheet .grow { width: 100%; text-align: left; }
+.lap-board { margin-bottom: 14px; }
+.lap-board caption { padding-bottom: 4px; border-bottom: 2px solid var(--paper); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; text-align: left; color: var(--muted); }
 .sheet td small { margin-left: 6px; font-size: 11px; color: var(--muted); }
 .sheet tr.is-me td { background: var(--signal); color: var(--ink); }
 .sheet tr.is-me td small { color: var(--ink); }
