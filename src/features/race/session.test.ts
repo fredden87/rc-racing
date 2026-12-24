@@ -157,6 +157,14 @@ describe('race session', () => {
     for (let i = 1; i < rows.length; i++) expect(rows[i - 1]?.laps).toBeGreaterThanOrEqual(rows[i]?.laps ?? 0);
   });
 
+  it('closes a timed race 40 seconds after the winner, also for a player still out there', () => {
+    const s = createSession({ ...config([entry('player'), entry('ai', 3)], 0), limit: { kind: 'time', seconds: 30 } }, createEventBus(), null);
+    run(s, 40 + 30 + 60, () => s.phase === 'finished');
+    expect(s.phase).toBe('finished');
+    expect(s.player?.finished).toBe(false);
+    expect(s.player?.place).toBe(2);
+  });
+
   it('gives every car its own clock in a staggered start and builds the grid from the result', () => {
     const field = [0, 1, 2].map((i) => entry('ai', i));
     const c: SessionConfig = { ...config(field, 0), limit: { kind: 'time', seconds: 30 }, start: 'staggered' };

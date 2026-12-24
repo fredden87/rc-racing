@@ -375,7 +375,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       if (racers.some((r) => r.finished)) waited += dt;
       const home = racers.every((r) => r.finished);
       const player = session.player;
-      if (home || (waited > (limit.kind === 'time' ? LAST_LAP_LIMIT : LAP_RACE_WAIT) && (!player || player.finished))) {
+      // The last lap of a timed race has a limit for everybody. A lap race waits for the player.
+      const over = limit.kind === 'time' ? waited > LAST_LAP_LIMIT : waited > LAP_RACE_WAIT && (!player || player.finished);
+      if (home || over) {
         phase = 'finished';
         final = classify();
         bus.emit(SessionFinished, { session, results: final });
