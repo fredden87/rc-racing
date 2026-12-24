@@ -1,9 +1,11 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 31 · Status: baseline playable, independent review approved · Last push: iteration 29
+Iteration: 32 · Status: baseline playable, independent review approved · Last push: iteration 32
 
 ## Backlog (in priority order)
-1. Critical play as an experienced player: the garage, a new car, hard opponents
+1. The shock kit (500 credits) hardly pays: stiffness and ride height move an AI lap by about 0.3%, gearing by 0.5 to 1%.
+   Check with a driver that uses the setup, then make a good setup worth having
+2. Critical play as an experienced player: a new car, hard opponents
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -25,12 +27,13 @@ Iteration: 31 · Status: baseline playable, independent review approved · Last 
   salt pan +0.4/+0.8/+0.3%, Lanternfield -0.8/0.0/-4.3% (minus: nitro quicker). Sprints on Foxhole remain close.
 - Fuel (iteration 27): `burn` 0.0076 gives nitro 8 min on hard clay, 9 to 10 on medium. From 0.0078 on it starts to lose its
   long-race edge on Foxhole (3.5% there), because it has to stop as well.
+- Tyres (iteration 32, tuning): slick 1.10 on asphalt (was 1.04) and 0.88 on clay (was 0.82), pin 0.84 on asphalt (was 0.86). Pins
+  are quickest on clay and carpet, blocks in the loose, slicks on Lanternfield; the wrong set costs 1 to 8%, slicks in the
+  loose far more. `bestTire(track)` reads it from the surfaces of the track.
 - Default assists stop wheelspin properly (a full-throttle Skitter used to spin by itself). Off is still the raw car.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-22. The driving lesson played with real keys, about a minute from start to end. Its panel covered the player's car, and on phones
-    the Marshal button it asks for: now a low strip under the car, on phones at the top. It ends on the way to a race.
 23. The first cup played from the menu to the final standings. Keyboard drivers of five skills showed the easy field is in reach
     (the better ones lap in 22 to 30 s, the field in 18 to 28 s) but a jump over the pipe cost about 9 s of pushing against it
     from outside. Marshals now fetch such a car unasked, and driving along outside the edging no longer counts as on the track.
@@ -55,6 +58,10 @@ Iteration: 31 · Status: baseline playable, independent review approved · Last 
 31. Juno Park and Teo Marsh won 56 of 60 races and Priya Dass none: fixed skills, and always the same grid. Every regular now has a
     home track (shown on the setup screen) and a form of the day, and without a heat lots decide who comes and who stands where.
     All five win; all five won at least one of ten club cups. The average strength of the field is as before.
+32. Measured every tyre and setup slider on every track. The slick set was the best nowhere, and rivals ran it where pins were
+    up to 6% quicker. Each set now has its track, and the setup screen and the cup's round list name the quickest one.
+    Hard rivals drifted off on rollers where the line bends, as a skimming car cannot steer: they slow down for those now.
+    Marshal calls in 50 hard races of six went from 22 to 8, laps are up to 1% slower.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
