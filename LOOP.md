@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 65 · Status: baseline playable, independent review approved · Last push: iteration 65
+Iteration: 66 · Status: baseline playable, independent review approved · Last push: iteration 65
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,9 +41,6 @@ Iteration: 65 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-56. A phone held upright showed the track a second ahead only half the time. Narrow pictures get a taller lens (up to 80 degrees) and a camera
-    further back and higher: out of the picture 37% of the time on Foxhole, not 52. The hairpins of the hall stay hard there (71%); held
-    sideways nothing changes.
 57. Played the club cup from start to end. It is winnable and pays a good driver about 1600 credits against 2200 for the next car, but nothing
     said what the money is for. The result sheet names the car to save for, with what is missing and a bar.
 58. The end of a series was a table with a line above it, and nothing remained of a win. It ends with a cup for the first three, the prize
@@ -66,6 +63,9 @@ Iteration: 65 · Status: baseline playable, independent review approved · Last 
     quay shed, and the Tarmac Trophy, a medium series on smooth ground. Nitro is 2.6% quicker there over a lap, 3.8% over a long race.
 65. Health: 60 fps on the new track too, longest frame 16.8 ms, heap 28 to 38 MB over sessions, no errors in the soak, 10 of 300 replay moments
     blocked, no dead code. AGENTS.md got a recipe for venues and the pitfall that cost time on the quay.
+66. The lap boards pay a player to come back, but showed one track and one power at a time, and the cups sat between the series. A Records page on
+    the front page has all twelve boards with the marks beaten and the next one to go for, and a shelf of cups. A lap leads to its time trial.
+    Checked the replay cameras on Cordage Quay as well: 3% of the moments blocked, as elsewhere.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

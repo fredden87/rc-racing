@@ -11,13 +11,14 @@ import { createMenuInput } from './focus';
 import { createKit } from './kit';
 import { mainScreen } from './main-screen';
 import { raceScreen } from './race-screen';
+import { recordsScreen } from './records-screen';
 import { resultsScreen } from './results-screen';
 import { settingsScreen } from './settings-screen';
 import { setupScreen } from './setup-screen';
 import { MENU_CSS } from './style';
 
 /** Screens the background race plays behind. */
-const BACKDROP: readonly string[] = ['menu', 'setup', 'championship', 'settings'];
+const BACKDROP: readonly string[] = ['menu', 'setup', 'championship', 'records', 'settings'];
 
 export const registerMenu = (ctx: SliceContext): void => {
   addStyles('menu', MENU_CSS);
@@ -81,6 +82,7 @@ export const registerMenu = (ctx: SliceContext): void => {
   add('menu', mainScreen);
   add('setup', setupScreen);
   add('championship', championshipScreen);
+  add('records', recordsScreen);
   add('settings', settingsScreen);
   add('race', raceScreen);
   add('results', resultsScreen);

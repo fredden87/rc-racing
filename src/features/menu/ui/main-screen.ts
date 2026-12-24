@@ -50,6 +50,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
           entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
           entry('Garage', 'Cars, paint, setup', () => flow.leaveTo('garage')),
           entry('How to drive', 'Short guided laps', () => flow.leaveTo('tutorial')),
+          entry('Records', 'Your laps and cups', () => ctx.nav.go('records')),
           entry('Settings', 'Controls, sound, save', () => ctx.nav.go('settings')),
         ),
       ),
