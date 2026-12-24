@@ -1,15 +1,14 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 7 · Status: baseline playable, independent review approved · Last push: iteration 5
+Iteration: 8 · Status: baseline playable, independent review approved · Last push: iteration 8
 
 ## Backlog (in priority order)
-1. AI cars need marshals on Foxhole (1 to 2 per car in the field test), the other tracks are clean
+1. Balance margin in 2-minute races is thin: electric wins only Foxhole, by 0.3%. Any AI or car change can tip it
 2. Critical play of all six cars in both power types: garage, race, LOD switch, dirt, lettering
 3. Three-leg series and time-trial ghost played through in the browser (Harvest Club Cup is done, start to finish)
 4. Sound judged by ear or by offline render: engine loops, start sequence, mix
 5. Firefox and Safari check (Firefox is not installed on this machine; Safari is)
 6. Trees are cut-out discs up close; people are plain: better foliage and faces, marshals who run to a car
-7. AI: one hard-difficulty flip per lap on the garden's roller exit; fewer mistakes on medium
 8. Heat shimmer over hot asphalt
 
 ## Blocked
@@ -40,6 +39,9 @@ None.
    adjustable drag brake, leaking effect passes.
 7. Review approved (Opus, round 2). Soak in Chrome: a race on every track and a whole cup, no errors, steady memory.
    Marshals put a car back where it left, penalty note readable on phones, replay buttons have sound.
+8. AI: doubles are cleared squarely or crawled through, hard drivers take rollers 10% slower. Marshal calls in the
+   Foxhole field test fell from 4 to 0, at the price of about 0.7 s a lap for hard drivers there. Squaring up for every
+   jump was tried and dropped: it broke the garden for nitro.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
