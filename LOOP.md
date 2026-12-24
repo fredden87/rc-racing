@@ -1,11 +1,12 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 17 · Status: baseline playable, independent review approved · Last push: iteration 17
+Iteration: 18 · Status: baseline playable, independent review approved · Last push: iteration 17
 
 ## Backlog (in priority order)
 1. Balance margin in 2-minute races is thin: nitro wins only Foxhole, by 0.3%. Less lag (0.052 s) and 7% more torque were
    tried in iteration 9 and did not widen it, so the tuning stays: electric for sprints, nitro for distance and speed
-2. Heat shimmer over hot asphalt
+2. Critical play of the garden, the salt pan and the hall as a new player: first five minutes, tutorial to first cup
+3. `stage.warmUp()` leaves one small shadow shader that compiles at the start of the race
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -25,9 +26,6 @@ Iteration: 17 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-8. AI: doubles are cleared squarely or crawled through, hard drivers take rollers 10% slower. Marshal calls in the
-   Foxhole field test fell from 4 to 0, at the price of about 0.7 s a lap for hard drivers there. Squaring up for every
-   jump was tried and dropped: it broke the garden for nitro.
 9. Balance: tried less nitro lag and more torque for a wider margin, neither helped, kept the tuning.
 10. Trees with small leaves, lit round with a sunny and a shaded side; faces, sunglasses and beards for the people.
 11. Marshals react, run to a car that needs help, kneel to set it down and jog back to their post.
@@ -44,6 +42,8 @@ Iteration: 17 · Status: baseline playable, independent review approved · Last 
     thick by the end. In small windows and on phones the gear no longer covers the speed unit and the energy line fits.
 17. Marshals run in the replay too, also after a jump to the middle of a run. Flags, trees and marshals follow the replay's own
     clock instead of standing still.
+18. Heat shimmer over the ground at noon: strongest on the gravel pit, faint on clay and lawn, none in the hall. Only distant
+    things waver, the car in front stays still. 60 fps at 1600x900.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
