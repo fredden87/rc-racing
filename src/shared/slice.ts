@@ -1,4 +1,5 @@
 import type { EventBus } from './events';
+import { defineEvent } from './events';
 
 /** A typed key under which one slice offers an object to others. */
 export interface ServiceKey<T> {
@@ -177,3 +178,6 @@ export const createSettings = (): Settings => {
     },
   };
 };
+
+/** Sent by `ctx.requestSave()`. The save slice listens and writes shortly after. */
+export const SaveRequested = defineEvent<null>('save.requested');

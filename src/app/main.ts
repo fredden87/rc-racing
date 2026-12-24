@@ -1,4 +1,4 @@
-import { createEventBus, createRegistry, createServices, createSettings } from '@/shared';
+import { createEventBus, createRegistry, createServices, createSettings, SaveRequested } from '@/shared';
 import type { FrameSystem, SaveSection, Screen, SliceContext } from '@/shared';
 import { createStage, StageService } from '@/shared/render';
 import { createNavigator } from './navigator';
@@ -20,15 +20,16 @@ const boot = (): void => {
   const services = createServices();
   services.provide(StageService, stage);
   const nav = createNavigator(byId('ui'), screens);
+  const bus = createEventBus();
   const ctx: SliceContext = {
-    bus: createEventBus(),
+    bus,
     services,
     systems,
     screens,
     settings: createSettings(),
     saves: createRegistry<SaveSection>(),
     nav,
-    requestSave: () => undefined,
+    requestSave: () => bus.emit(SaveRequested, null),
   };
   for (const s of SLICES) s.register(ctx);
   const ordered = [...systems.items].sort((a, b) => a.order - b.order);

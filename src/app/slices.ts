@@ -1,8 +1,33 @@
+import { audioSlice } from '@/features/audio';
 import { cameraSlice } from '@/features/camera';
+import { championshipSlice } from '@/features/championship';
+import { effectsSlice } from '@/features/effects';
+import { garageSlice } from '@/features/garage';
+import { hudSlice } from '@/features/hud';
 import { inputSlice } from '@/features/input';
 import { menuSlice } from '@/features/menu';
+import { progressionSlice } from '@/features/progression';
 import { raceSlice } from '@/features/race';
+import { replaySlice } from '@/features/replay';
+import { saveLoadSlice } from '@/features/save-load';
+import { timeTrialSlice } from '@/features/time-trial';
+import { tutorialSlice } from '@/features/tutorial';
 import type { Slice } from '@/shared';
 
-/** Every slice of the game, in registration order: providers before users. */
-export const SLICES: readonly Slice[] = [inputSlice, raceSlice, cameraSlice, menuSlice];
+/** Every slice of the game, in registration order: providers before users, saving last. */
+export const SLICES: readonly Slice[] = [
+  inputSlice,
+  raceSlice,
+  cameraSlice,
+  audioSlice,
+  effectsSlice,
+  progressionSlice,
+  garageSlice,
+  championshipSlice,
+  timeTrialSlice,
+  replaySlice,
+  hudSlice,
+  tutorialSlice,
+  menuSlice,
+  saveLoadSlice,
+];
