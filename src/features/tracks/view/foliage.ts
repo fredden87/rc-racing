@@ -180,8 +180,8 @@ const leafTexture = (): THREE.CanvasTexture =>
 
 /** Foliage clumps as alpha-tested cards, gathered and drawn in one go. */
 export interface Canopy {
-  /** Cards on and inside an ellipsoid. */
-  crown(x: number, y: number, z: number, rx: number, ry: number, rz: number, cards: number, tint: string): void;
+  /** Cards on and inside an ellipsoid. `coarse` above 1 fills a distant crown with fewer, larger ones. */
+  crown(x: number, y: number, z: number, rx: number, ry: number, rz: number, cards: number, tint: string, coarse?: number): void;
   finish(root: THREE.Object3D, wind: Wind): void;
 }
 
@@ -192,7 +192,7 @@ export const createCanopy = (rng: Rng): Canopy => {
   const at = new THREE.Vector3();
   const size = new THREE.Vector3();
   return {
-    crown: (x, y, z, rx, ry, rz, count, tint) => {
+    crown: (x, y, z, rx, ry, rz, count, tint, coarse = 1) => {
       for (let i = 0; i < count; i++) {
         const u = rng.range(-1, 1);
         const a = rng.range(0, Math.PI * 2);
@@ -200,7 +200,7 @@ export const createCanopy = (rng: Rng): Canopy => {
         const d = rng.range(0.75, 1.08);
         at.set(x + Math.cos(a) * ring * rx * d, y + u * ry * d, z + Math.sin(a) * ring * rz * d);
         q.setFromEuler(e.set(rng.range(-0.9, 0.2), rng.range(0, Math.PI * 2), rng.range(-0.5, 0.5), 'YXZ'));
-        const s = Math.max(0.16, Math.min(rx, rz) * rng.range(0.5, 0.8));
+        const s = Math.max(0.16, Math.min(rx, rz) * rng.range(0.5, 0.8) * coarse);
         // Deep leaves and the underside sit in the crown's own shade.
         const shade = (0.42 + 0.62 * ((u + 1) / 2)) * (0.7 + 0.35 * ((d - 0.75) / 0.33)) * rng.range(0.85, 1.2);
         const out = new THREE.Vector3((Math.cos(a) * ring) / rx, u / ry + 0.25 / ry, (Math.sin(a) * ring) / rz).normalize();
@@ -213,7 +213,7 @@ export const createCanopy = (rng: Rng): Canopy => {
       // Every card is lit by its place on the crown, so a tree has a sunny and a shaded side.
       geo.setAttribute('aOut', new THREE.InstancedBufferAttribute(new Float32Array(cards.flatMap((c) => c.out.toArray())), 3));
       const material = roundLit(swaying(
-        new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.85 }),
         wind,
         0.12,
       ));
@@ -232,7 +232,7 @@ export const createCanopy = (rng: Rng): Canopy => {
 export const tree = (matte: Builder, shapes: Shapes, canopy: Canopy, rng: Rng, x: number, y: number, z: number, height: number, tint: string): void => {
   matte.frame(x, y, z);
   const spread = height * rng.range(0.26, 0.36);
-  // The inside of the crown: the leaves' own green in the shade, so gaps between them never read as holes.
+  // The inside of the crown: leaves in the shade, so gaps between the outer ones never read as holes.
   const shadowed = `#${new THREE.Color(tint).multiplyScalar(0.42).getHexString()}`;
   matte.link(shapes.taper, '#4a3524', 0, -0.2, 0, rng.range(-0.15, 0.15), height * 0.55, rng.range(-0.15, 0.15), height * 0.045);
   for (let i = 0; i < 3; i++) {
@@ -241,7 +241,7 @@ export const tree = (matte: Builder, shapes: Shapes, canopy: Canopy, rng: Rng, x
     const oz = Math.sin(a) * spread * 0.6;
     const cy = height * rng.range(0.62, 0.8);
     matte.link(shapes.taper, '#4a3524', 0, height * 0.4, 0, ox, cy, oz, height * 0.018);
-    matte.part(shapes.rock, shadowed, ox, cy, oz, spread * 0.34, spread * 0.26, spread * 0.34, rng.range(0, 3), rng.range(0, 3));
+    canopy.crown(x + ox, y + cy, z + oz, spread * 0.5, spread * 0.4, spread * 0.5, 20, shadowed);
     canopy.crown(x + ox, y + cy, z + oz, spread * 0.8, spread * 0.65, spread * 0.8, 58, tint);
   }
   canopy.crown(x, y + height * 0.84, z, spread * 0.75, spread * 0.6, spread * 0.75, 64, tint);
