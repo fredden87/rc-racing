@@ -1,0 +1,80 @@
+/** How much each surface throws up, marks and dirties. Pure numbers, no rendering. */
+import type { SurfaceId } from '@/features/surfaces';
+import { clamp01 } from '@/shared';
+import type { ParticleKind } from './particles';
+
+export interface SurfaceSpray {
+  /** 0..1 fine dust. */
+  readonly dust: number;
+  /** 0..1 grains and clods. */
+  readonly grain: number;
+  /** 0..1 grass clippings. */
+  readonly clip: number;
+  /** Dirt on the body per metre driven. */
+  readonly dirt: number;
+  /** What a tyre mark multiplies the ground by, per channel. */
+  readonly tint: readonly [number, number, number];
+  /** Mark left by a tyre that only rolls, 0..1. Hard surfaces only mark when it slides. */
+  readonly scuff: number;
+  /** Extra mark when sliding, 0..1. */
+  readonly skid: number;
+}
+
+export const SPRAY: Readonly<Record<SurfaceId, SurfaceSpray>> = {
+  clay: { dust: 0.5, grain: 0.25, clip: 0, dirt: 1 / 1600, tint: [0.55, 0.5, 0.48], scuff: 0.2, skid: 0.45 },
+  dirt: { dust: 1, grain: 0.8, clip: 0, dirt: 1 / 550, tint: [0.58, 0.55, 0.52], scuff: 0.45, skid: 0.4 },
+  grass: { dust: 0.1, grain: 0.12, clip: 1, dirt: 1 / 1500, tint: [0.66, 0.74, 0.5], scuff: 0.25, skid: 0.45 },
+  carpet: { dust: 0, grain: 0, clip: 0, dirt: 0, tint: [0.3, 0.3, 0.32], scuff: 0, skid: 0.5 },
+  asphalt: { dust: 0.05, grain: 0.03, clip: 0, dirt: 1 / 7000, tint: [0.22, 0.22, 0.23], scuff: 0, skid: 0.75 },
+  sand: { dust: 0.85, grain: 1, clip: 0, dirt: 1 / 500, tint: [0.68, 0.64, 0.6], scuff: 0.55, skid: 0.35 },
+  gravel: { dust: 0.55, grain: 1, clip: 0, dirt: 1 / 1100, tint: [0.66, 0.64, 0.62], scuff: 0.35, skid: 0.35 },
+  wood: { dust: 0.03, grain: 0, clip: 0, dirt: 0, tint: [0.45, 0.4, 0.38], scuff: 0, skid: 0.4 },
+};
+
+/** Particles per second of one wheel at full tilt, before the surface's own share. */
+export const DUST_RATE = 34;
+export const GRAIN_RATE = 46;
+export const CLIP_RATE = 26;
+
+/** 0..1 how hard one wheel throws: from rolling fast and, much more, from spinning or sliding. */
+export const throwing = (speed: number, slideSpeed: number, load: number): number => {
+  if (load <= 0) return 0;
+  const roll = clamp01((speed - 1.2) / 11);
+  const slide = clamp01((slideSpeed - 0.5) / 4);
+  return Math.min(1, roll * 0.5 + slide * 0.9) * Math.min(1, 0.35 + load / 5);
+};
+
+/** 0..1 darkness of the mark one wheel leaves. */
+export const markStrength = (spray: SurfaceSpray, speed: number, slip: number, slideSpeed: number): number => {
+  const sliding = clamp01((slip - 0.9) / 1.6) * clamp01(slideSpeed / 2);
+  return Math.min(0.85, (speed > 0.3 ? spray.scuff : 0) + spray.skid * sliding);
+};
+
+/** Dirt on a body after driving `metres` more on a surface. */
+export const dirtAfter = (amount: number, spray: SurfaceSpray, metres: number): number => clamp01(amount + spray.dirt * metres);
+
+/** Smoke puffs per second from a nitro exhaust: thick on the starter and at idle, thin on the pipe. */
+export const smokeRate = (running: boolean, starting: boolean, rpm: number, rpmMax: number, throttle: number): number => {
+  if (starting) return 34;
+  if (!running) return 0;
+  const low = 1 - clamp01(rpm / rpmMax);
+  return 5 + 20 * low * low + 10 * clamp01(throttle) * low;
+};
+
+/** Turns a rate into whole particles, carrying the rest to the next frame in `carry[slot]`. */
+export const due = (carry: Float32Array, slot: number, amount: number): number => {
+  const total = (carry[slot] ?? 0) + amount;
+  const whole = Math.floor(total);
+  carry[slot] = total - whole;
+  return whole;
+};
+
+const kind = (k: ParticleKind): ParticleKind => k;
+
+/** Fine dust hanging in the air: it starts as big as a wheel and spreads into a thin cloud. */
+export const DUST = kind({ life: [0.6, 1.5], size: [0.045, 0.23], alpha: 0.34, drag: 3.2, gravity: -0.05, bounce: 0, aspect: 1, spin: 0.8 });
+export const GRAIN = kind({ life: [0.25, 0.65], size: [0.008, 0.007], alpha: 1, drag: 0.8, gravity: 9.81, bounce: 0.25, aspect: 1.2, spin: 12 });
+export const CLIPPING = kind({ life: [0.4, 0.9], size: [0.007, 0.007], alpha: 1, drag: 2.5, gravity: 5, bounce: 0.05, aspect: 3.4, spin: 16 });
+export const DEBRIS = kind({ life: [0.5, 1.1], size: [0.009, 0.008], alpha: 1, drag: 0.6, gravity: 9.81, bounce: 0.35, aspect: 1.8, spin: 18 });
+export const SMOKE = kind({ life: [0.45, 1], size: [0.014, 0.11], alpha: 0.24, drag: 3.6, gravity: -0.22, bounce: 0, aspect: 1, spin: 1.5 });
+export const SPARK = kind({ life: [0.1, 0.32], size: [0.005, 0.002], alpha: 1, drag: 1.4, gravity: 9.81, bounce: 0.45, aspect: 7, spin: 0 });
