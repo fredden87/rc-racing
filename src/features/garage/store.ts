@@ -19,6 +19,8 @@ export interface Garage {
   forCar(carId: string): Loadout;
   /** Every car comes with both kinds of power; this picks the one to race. */
   setPower(carId: string, power: PowerType): void;
+  /** Refused when the setup needs parts the player does not own. */
+  setSetup(carId: string, setup: CarSetup): boolean;
   onChange(handler: () => void): () => void;
 }
 
@@ -26,8 +28,6 @@ export interface Garage {
 export interface GarageStore extends Garage {
   /** Makes an owned car the one to race. */
   select(carId: string): boolean;
-  /** Refused when the setup needs parts the player does not own. */
-  setSetup(carId: string, setup: CarSetup): boolean;
   /** Refused when the livery is not owned. Colours and number are free. */
   setLook(carId: string, look: CarLook): boolean;
   dump(): unknown;

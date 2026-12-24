@@ -3,7 +3,7 @@ import type { Difficulty } from '@/features/ai-drivers';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
 import { bestChassis, bestTire, localAt } from '@/features/race';
-import { surfaceAt, surfaceIndex, TIRES } from '@/features/surfaces';
+import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { marksOf, TimeTrialService } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
 import { TRACKS, weathersOf } from '@/features/tracks';
@@ -12,6 +12,7 @@ import { expectedStops, HEAT_SECONDS, planEvent, raceLimit, runtime, weatherFor 
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { drawPlan } from './plan';
+import { swapTires, tireName } from './tyres';
 
 const TITLES: Record<EventMode, string> = { quick: 'Quick race', trial: 'Time trial', practice: 'Free practice' };
 /** In the order of the day. A track lists the time it looks best at first. */
@@ -82,7 +83,6 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         el('tbody', {}, ...lines.map((l) => el('tr', { class: l.me ? 'is-me' : '' }, el('td', { class: 'grow' }, l.name, el('small', { text: l.car })), el('td', { text: l.note }), el('td', { text: formatTime(l.time) })))),
       );
     };
-    const tireName = (id: string): string => TIRES.find((t) => t.id === id)?.name ?? id;
     const suited = bestTire(track, weather);
     const fitted = flow.ride().setup.tire;
     const local = mode === 'quick' ? localAt(track.id) : null;
@@ -105,6 +105,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         ...(local ? [el('dt', { text: 'Home track of' }), el('dd', { text: local })] : []),
         ...(mode === 'trial' ? [] : [...best('electric', 'Best electric'), ...best('nitro', 'Best nitro')]),
       ),
+      swapTires(env, suited, () => redraw(env, root, render)),
     );
 
     const lengths: { value: Length; label: string }[] = [

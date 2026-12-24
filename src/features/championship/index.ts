@@ -66,9 +66,10 @@ const createChampionships = (ctx: SliceContext): Championships => {
       const round = def.rounds[season.round];
       if (!round) throw new Error('no championship round left');
       const track = trackById(round.trackId);
+      const weather = round.weather ?? 'dry';
       const me = { ...player, driver: 'player' as const };
       // The same seed all season: the same rivals in the same colours, round after round.
-      const field = createField(track, me, PLAYER, season.seed);
+      const field = createField(track, me, PLAYER, season.seed, { weather });
       if (season.playerName !== me.name) {
         season.playerName = me.name.slice(0, 40);
         changed();
@@ -80,6 +81,7 @@ const createChampionships = (ctx: SliceContext): Championships => {
         mode: 'championship',
         trackId: round.trackId,
         time: track.times.includes(round.time) ? round.time : (track.times[0] ?? round.time),
+        weather,
         limit: main ? round.limit : round.qualifying,
         start: main ? 'grid' : 'staggered',
         difficulty: def.difficulty,

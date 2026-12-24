@@ -97,7 +97,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
   loose, slicks where asphalt leads. Stiff and low on smooth ground, soft and high on rough. The kit setup is right on clay.
   Long travel and tall wheels keep their grip in ruts, so trucks lead there and the touring car on smooth ground. The setup
   screen names tyre and chassis for each track; parts cost credits, which no real club does.
-- Real (*convention*): outdoor meetings go on after a shower once the track can be driven, on tyres to suit. Game: quick races and practice
+- Real (*convention*): outdoor meetings go on after a shower once the track can be driven, on tyres to suit. Game: quick races, practice and two championship rounds
   can be run "after rain" on every outdoor track. **House rule:** the ground stays wet to the end, it never rains during a race, and the lap board
   counts dry laps only.
 

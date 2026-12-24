@@ -1,11 +1,14 @@
 import { defineEvent, defineService } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
+import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay } from '@/features/tracks';
 
 export interface ChampionshipRound {
   readonly trackId: string;
   readonly time: TimeOfDay;
+  /** Dry when left out. The forecast is printed with the round, so that the tyres can be there in time. */
+  readonly weather?: Weather;
   /** The staggered heat that sets the grid. */
   readonly qualifying: RaceLimit;
   /** The main, or each of the three A main legs. */
