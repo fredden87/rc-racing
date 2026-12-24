@@ -7,6 +7,7 @@ import { bestTire } from '@/features/race';
 import { TIRES } from '@/features/surfaces';
 import { trackById, TRACKS } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
+import { planSoon } from './plan';
 import { trophy } from './trophy';
 import { redraw } from './env';
 
@@ -128,16 +129,26 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
         return el(
           'article',
           { class: 'series' },
-          el('h3', { text: def.name }),
-          bestSoFar(def),
-          el('p', { text: def.blurb }),
-          el('p', {
-            class: 'series-facts',
-            text: `${def.rounds.length} rounds / ${def.difficulty} / ${def.scoring === 'legs' ? 'three A main legs, best two count' : 'points'}`,
-          }),
-          el('p', { class: 'series-facts', text: def.rounds.map((r) => trackName(r.trackId)).join(' / ') }),
-          el('p', { class: 'series-facts', text: prizes(def) }),
-          start,
+          el(
+            'div',
+            {},
+            el('h3', { text: def.name }),
+            bestSoFar(def),
+            el('p', { text: def.blurb }),
+            el('p', {
+              class: 'series-facts',
+              text: `${def.rounds.length} rounds / ${def.difficulty} / ${def.scoring === 'legs' ? 'three A main legs, best two count' : 'points'}`,
+            }),
+            el('p', { class: 'series-facts', text: prizes(def) }),
+            start,
+          ),
+          el(
+            'ol',
+            { class: 'series-rounds' },
+            ...def.rounds.map((r) =>
+              el('li', {}, planSoon(trackById(r.trackId)), el('b', { text: trackName(r.trackId) }), el('span', { text: `${limitText(r.limit)}, ${r.time}` })),
+            ),
+          ),
         );
       }),
     ),
@@ -155,6 +166,7 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
         el(
           'li',
           { class: i < state.round ? 'is-done' : i === state.round ? 'is-next' : '' },
+          planSoon(trackById(r.trackId)),
           el('b', { text: trackName(r.trackId) }),
           el('span', { text: `heat ${limitText(r.qualifying)}, main ${limitText(r.limit)}, ${r.time}. ${tireFor(r.trackId)}` }),
         ),

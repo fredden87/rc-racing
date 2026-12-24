@@ -80,8 +80,16 @@ export const MENU_CSS = `
 .facts dd { margin: 0; font-weight: 700; }
 
 /* Championship */
-.series-list { max-width: 900px; }
-.series { padding: 12px 0 18px; border-bottom: 1px solid var(--line); }
+.series-list { max-width: 1320px; }
+.series { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 660px); gap: 8px 28px; align-items: start; padding: 16px 0 18px; border-bottom: 1px solid var(--line); }
+.series-rounds { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 4px 0 0; padding: 0; }
+.series-rounds li { min-width: 0; }
+.series-rounds b, .series-rounds span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.35; }
+.series-rounds b { margin-top: 5px; }
+.series-rounds span { color: var(--muted); }
+/* Small plans show the shape of the lap and leave the rest out. */
+.series-rounds .plan svg, .rounds .plan svg { height: 84px; padding: 5px; box-sizing: border-box; }
+:is(.series-rounds, .rounds) .plan :is(.pit, .stand, .arrow) { display: none; }
 .series h3 { margin: 0 0 4px; font-size: 22px; color: var(--paper); }
 .series p { margin: 2px 0; }
 .series .btn { margin-top: 10px; }
@@ -93,9 +101,11 @@ export const MENU_CSS = `
 .finale .headline { margin: 0; }
 .series-facts { color: var(--muted); font-size: 14px; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 32px; align-items: start; }
-.rounds { margin: 0; padding-left: 24px; }
-.rounds li { padding: 5px 0; border-bottom: 1px solid var(--line); }
-.rounds li b { display: block; }
+.rounds { list-style: none; margin: 0; padding: 0; }
+.rounds li { display: grid; grid-template-columns: 112px 1fr; column-gap: 14px; align-content: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rounds .plan { grid-row: span 2; }
+.rounds li b { align-self: end; }
+.rounds li.is-next .plan { border-color: var(--signal); }
 .rounds li span { font-size: 13px; color: var(--muted); }
 .rounds li.is-done { opacity: 0.5; }
 .rounds li.is-next { color: var(--signal); }
@@ -186,6 +196,9 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .setup-preview { margin-top: 10px; }
   .plan svg { height: 220px; }
   .records { display: block; }
+  .series { display: block; }
+  .series-rounds { margin-top: 14px; gap: 6px; }
+  .series-rounds .plan svg { height: 58px; padding: 3px; }
   .settings-body { flex-direction: column; }
   .tabs { flex-direction: row; width: auto; overflow-x: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); }
   .tabs .btn { flex: none; }

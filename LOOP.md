@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 80 · Status: baseline playable, independent review approved · Last push: iteration 80
+Iteration: 81 · Status: baseline playable, independent review approved · Last push: iteration 80
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -43,8 +43,6 @@ Iteration: 80 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-71. The replay could only be watched. Dragging the picture takes the camera in hand now, wheel or two fingers go in and out, also while
-    paused, and the picture can be saved without the bars.
 72. With a gamepad a replay could be opened and left, nothing else. It plays, pauses, jumps, changes speed, turns the free camera and saves the
     picture from the pad now, and says which button does what.
 73. Bug: the garage and the lessons did not know the gamepad, so a player without a keyboard at hand could enter the garage and never leave.
@@ -69,6 +67,8 @@ Iteration: 80 · Status: baseline playable, independent review approved · Last 
     Nitro and electric are within 2% there (4.4% before). The clubhouse stands outside the track, no longer in the view from the stand.
 80. Health, and the last of the three look-alikes: the garden goes once round the lawn over two ramps and home on the paved path between the
     beds. Its lead for electric went from 4.4% to nothing. 60 fps on the new layouts too, longest frame 16.8 ms; no errors in the soak (races, a whole championship), no leak, no dead code.
+81. The championship page was the plainest in the game: text on the left, nothing on the right. Every round shows the plan of its track now, before
+    and during a series, with the next one marked. The page opens at once and the plans follow one by one (`planSoon`), instead of 0.46 s later.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
