@@ -165,6 +165,63 @@ describe('race session', () => {
     expect(s.player?.place).toBe(2);
   });
 
+  it('closes a timed race that nobody finishes', () => {
+    const s = createSession({ ...config([entry('player')], 0), limit: { kind: 'time', seconds: 10 } }, createEventBus(), () => undefined);
+    run(s, 4 + 10 + 40, () => s.phase === 'finished');
+    expect(s.phase).toBe('racing');
+    run(s, 45, () => s.phase === 'finished');
+    expect(s.phase).toBe('finished');
+    expect(s.results()[0]?.time).toBeNull();
+  });
+
+  it('puts a car that never took the flag behind a finisher on the same laps', () => {
+    const bus = createEventBus();
+    // The player gets half way round the third lap and parks. The rival takes the flag after two.
+    const s = createSession({ ...config([entry('player'), entry('ai', 3)], 0), limit: { kind: 'time', seconds: 30 } }, bus, () => undefined);
+    run(s, 6, () => s.phase === 'racing');
+    carry(s, bus, s.track.center.length * 2.4, 14);
+    const rival = s.competitors[1];
+    run(s, 60, () => rival?.finished === true);
+    expect([s.player?.lap, rival?.lap]).toEqual([2, 2]);
+    // Still out there with a lap to gain, the player is ahead on the road.
+    expect(s.player?.place).toBe(1);
+    run(s, 60, () => s.phase === 'finished');
+    expect(s.results().map((r) => [r.isPlayer, r.place, r.time === null])).toEqual([
+      [false, 1, false],
+      [true, 2, true],
+    ]);
+  });
+
+  it('counts a gate passed beside the track only once the car has rejoined', () => {
+    const wide = (back: boolean): Session => {
+      const { s, bus } = started();
+      const gate = s.track.center.length / s.track.checkpoints.length;
+      const from = s.player?.s ?? 0;
+      // Off the edge away from the pit lane, from just before the second gate, for a few metres or for good.
+      carry(s, bus, gate + 8, 6, (at) => {
+        const past = wrap(at - from, s.track.center.length) - gate + 1.4;
+        return past > 0 && (past < 4 || !back) ? -2.5 : 0;
+      });
+      return s;
+    };
+    const rejoined = wide(true).player;
+    const gone = wide(false).player;
+    expect(rejoined?.missedGate).toBe(false);
+    expect(gone?.offTrack).toBe(true);
+    expect(gone?.missedGate).toBe(true);
+    expect(rejoined?.progress ?? 0).toBeGreaterThan((gone?.progress ?? 0) + 5);
+  });
+
+  it('cranks a nitro engine on the grid and has it idling before the tone', () => {
+    const s = createSession(config([entry('player', 0, 'nitro')], 3), createEventBus(), () => undefined);
+    const engine = s.player?.car.powertrain.state;
+    run(s, 0.5);
+    expect(engine?.running).toBe(false);
+    expect(engine?.rpm).toBeGreaterThan(1000);
+    run(s, 6, () => s.phase === 'racing');
+    expect(engine?.running).toBe(true);
+  });
+
   it('gives every car its own clock in a staggered start and builds the grid from the result', () => {
     const field = [0, 1, 2].map((i) => entry('ai', i));
     const c: SessionConfig = { ...config(field, 0), limit: { kind: 'time', seconds: 30 }, start: 'staggered' };
@@ -176,6 +233,19 @@ describe('race session', () => {
     const grid = gridFromResults(field, s.results());
     expect(grid[0]?.name).toBe(s.results()[0]?.name);
     expect(grid).toHaveLength(3);
+  });
+
+  it('counts the first lap of a car that crossed the line before the tone', () => {
+    const bus = createEventBus();
+    const s = createSession(config([entry('player')], 3), bus, () => undefined);
+    run(s, 2);
+    carry(s, bus, 5, 5);
+    expect(s.phase).toBe('countdown');
+    run(s, 6, () => s.phase === 'racing');
+    expect(s.player?.penalty).toBe(10);
+    expect(s.player?.missedGate).toBe(false);
+    carry(s, bus, s.track.center.length, 9);
+    expect(s.player?.lap).toBe(1);
   });
 
   it('adds ten seconds for moving before the tone', () => {

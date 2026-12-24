@@ -50,6 +50,8 @@ export const engineFromState = (state: PowertrainState, idleRpm: number, peakRpm
  */
 export const startSequence = (age: number, out: EngineParams): EngineParams => {
   if (age >= START_SECONDS || out.kind !== 0) return out;
+  // The driver is already on the throttle: play the real engine.
+  if (age >= 1.2 && out.firing === 1 && out.throttle > 0.05) return out;
   if (age < 0.25) {
     out.crank = 0;
     out.firing = 0;
