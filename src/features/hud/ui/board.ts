@@ -5,7 +5,7 @@ import type { Competitor, Session, SessionLayer } from '@/features/race';
 import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, RaceControlService, StartTone } from '@/features/race';
 import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
 import { keyLabel } from '../keys';
-import { createEnergyBook, createGapBook, formatClock, needsStop } from '../timing';
+import { createEnergyBook, createGapBook, formatClock, fillState, needsStop } from '../timing';
 import { createMiniMap } from './map';
 import { createTouchControls } from './touch';
 
@@ -354,7 +354,9 @@ export const createBoard = (
     stuck = session.phase === 'racing' && !me.car.held && input.throttle > 0.5 && me.car.speed < 0.3 ? stuck + dt : 0;
     if (me.resetting > 0) message = `Marshal on the way: ${me.resetting.toFixed(1)} s`;
     else if (me.pit.servicing) {
-      message = nitro ? 'In your box: refuelling' : 'In your box: new pack going in';
+      const fill = nitro ? fillState(energy.lapsLeft(power.energy), lapsToGo()) : { text: 'In your box: new pack going in', enough: false };
+      message = fill.text;
+      urgent = fill.enough;
       filled = me.pit.progress;
     } else if (me.finished) message = '';
     else if (me.pit.inLane && !served) {

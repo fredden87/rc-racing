@@ -73,6 +73,15 @@ export const needsStop = (energy: number, lapsLeft: number | null, lapsToGo: num
   return lapsLeft === null ? lapsToGo > 1 : lapsToGo > lapsLeft - 0.15;
 };
 
+/** What to tell a driver whose tank is being filled: how far the fuel goes by now, and that the throttle ends the stop. */
+export const fillState = (lapsLeft: number | null, lapsToGo: number | null): { text: string; enough: boolean } => {
+  if (lapsLeft === null) return { text: 'Refuelling. Throttle to go', enough: false };
+  if (lapsToGo === null) return { text: `Fuel for ${Math.floor(lapsLeft)} laps. Throttle to go`, enough: false };
+  if (lapsLeft > lapsToGo + 0.5) return { text: 'Enough to the flag. Throttle to go', enough: true };
+  const need = Math.ceil(lapsToGo);
+  return { text: `Fuel for ${Math.floor(lapsLeft)} of ${need} ${need === 1 ? 'lap' : 'laps'}`, enough: false };
+};
+
 /** 125 -> "2:05". */
 export const formatClock = (seconds: number): string => {
   const s = Math.max(0, Math.floor(seconds));

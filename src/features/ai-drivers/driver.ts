@@ -167,8 +167,10 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
     travelled += delta;
     traffic.follow(now, delta);
     if (now.held) {
-      pit.held(now);
+      const enough = pit.held(now);
       rest();
+      // A blip on the throttle tells the mechanic to close the tank.
+      if (enough) car.input.throttle = 1;
       return;
     }
     const lineNow = racing.offsetAt(now.s) * style.line;

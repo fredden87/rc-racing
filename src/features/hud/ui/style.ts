@@ -45,6 +45,8 @@ export const HUD_CSS = `
 .hud-alert.is-urgent { background: var(--signal); color: var(--ink); border-left-color: var(--ink); }
 .hud-progress { display: block; height: 4px; margin-top: 4px; background: var(--line); }
 .hud-progress i { display: block; height: 100%; background: var(--signal); transform-origin: left; }
+.is-urgent .hud-progress { background: rgb(0 0 0 / 0.2); }
+.is-urgent .hud-progress i { background: var(--ink); }
 
 .hud-map { position: absolute; left: var(--edge-l); bottom: var(--edge-b); width: clamp(150px, 17vw, 250px); height: clamp(110px, 22vh, 200px); padding: 4px; }
 .hud-map svg { width: 100%; height: 100%; display: block; }
