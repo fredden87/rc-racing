@@ -6,7 +6,7 @@ export { createSession } from './session';
 export { bestTire, createField, DRIVERS, gridFromResults } from './field';
 export type { PlayerControl } from './session';
 export type { LayerFrame, RaceControl, SessionLayer, SessionLayerFactory } from './view/control';
-export { PauseChanged, RaceControlService, SessionLayers, SessionStarted, SessionStopped } from './view/control';
+export { PauseChanged, RaceControlService, SessionLayers, SessionStarted } from './view/control';
 export type { CarModels } from './view/world';
 export { CarModelsService } from './view/world';
 

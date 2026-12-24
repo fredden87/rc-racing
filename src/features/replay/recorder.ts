@@ -3,7 +3,7 @@ import type { Quat, Vec3 } from '@/shared';
 import { clamp, quat, set3, vec3 } from '@/shared';
 
 export const REPLAY_HZ = 30;
-export const REPLAY_SECONDS = 90;
+const REPLAY_SECONDS = 90;
 
 export interface WheelSample {
   compression: number;

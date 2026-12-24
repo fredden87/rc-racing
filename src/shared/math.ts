@@ -36,7 +36,7 @@ export const set3 = (o: Vec3, x: number, y: number, z: number): Vec3 => {
 export const copy3 = (o: Vec3, a: Vec3): Vec3 => set3(o, a.x, a.y, a.z);
 export const addScaled = (o: Vec3, a: Vec3, s: number): Vec3 => set3(o, o.x + a.x * s, o.y + a.y * s, o.z + a.z * s);
 export const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
-export const length3 = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
+const length3 = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
 /** o may alias a or b. */
 export const cross = (o: Vec3, a: Vec3, b: Vec3): Vec3 =>
   set3(o, a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);

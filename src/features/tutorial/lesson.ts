@@ -24,7 +24,7 @@ export const STEPS: readonly Step[] = [
 ];
 
 /** Speed a launch is timed to, m/s. */
-export const LAUNCH_SPEED = 7;
+const LAUNCH_SPEED = 7;
 
 /** What the car is doing, read once per frame. */
 export interface Facts {

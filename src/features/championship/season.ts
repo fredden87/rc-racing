@@ -4,9 +4,9 @@ import type { ChampionshipDef, ChampionshipState, Stage, Standing } from './type
 
 /** The five club regulars and the player, who is always the last driver. */
 export const PLAYER = DRIVERS.length;
-export const FIELD = PLAYER + 1;
+const FIELD = PLAYER + 1;
 const POINTS = [10, 8, 6, 5, 4, 3] as const;
-export const LEGS = 3;
+const LEGS = 3;
 
 interface Tally {
   points: number;

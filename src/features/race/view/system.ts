@@ -7,7 +7,7 @@ import type { Pose } from '@/features/vehicle-dynamics';
 import { createSession } from '../session';
 import type { Session, SessionConfig } from '../types';
 import type { RaceControl, SessionLayer, SessionLayerFactory } from './control';
-import { PauseChanged, RaceControlService, SessionLayers, SessionStarted, SessionStopped } from './control';
+import { PauseChanged, RaceControlService, SessionLayers, SessionStarted } from './control';
 import type { Scenery } from './world';
 import { CarModelsService, createWorldLayer } from './world';
 
@@ -30,13 +30,11 @@ export const registerRace = (ctx: SliceContext): void => {
 
   const stop = (): void => {
     if (!session) return;
-    const old = session;
     for (const l of [...layers].reverse()) l.dispose();
     layers = [];
     session = null;
     control.setPaused(false);
     scale = 1;
-    ctx.bus.emit(SessionStopped, { session: old });
   };
   const start = (config: SessionConfig): Session => {
     stop();

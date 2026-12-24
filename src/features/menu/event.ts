@@ -11,7 +11,7 @@ import { trackById } from '@/features/tracks';
 
 export type EventMode = 'quick' | 'trial' | 'practice';
 
-export const LENGTHS = ['2m', '5m', '10m', 'short', 'normal', 'long'] as const;
+const LENGTHS = ['2m', '5m', '10m', 'short', 'normal', 'long'] as const;
 /** Minutes plus the last lap, or one of the track's lap counts. */
 export type Length = (typeof LENGTHS)[number];
 
