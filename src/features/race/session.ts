@@ -26,8 +26,9 @@ const SOLO_COUNTDOWN = { electric: 0.6, nitro: 1.6 };
 const REJOIN = 4;
 /** A marshal never sets a car down closer than this in front of the next gate. */
 const RUN_UP = 0.8;
-/** Nobody waits for a call when a car has landed over the edging: it cannot get back by itself. */
+/** Marshals come unasked to a car that cannot help itself: seconds beyond the edging, and at rest on the roof. */
 const OVER_EDGE = 1.5;
+const ON_ROOF = 0.5;
 const JUMP_START_PENALTY = 10;
 
 /** The driver behind the player's car: reads the devices and writes the car's input each step. */
@@ -42,6 +43,8 @@ type Racer = { -readonly [K in keyof Competitor]: Competitor[K] } & {
   missedFor: number;
   /** Seconds beyond the edging, on the ground. */
   outFor: number;
+  /** Seconds at rest on the roof or a side. */
+  overFor: number;
   /** Signed distance to the next gate on the previous step. */
   gateGap: number;
   /** Rolled past the next gate beside the track: it counts once the car has rejoined. */
@@ -129,6 +132,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       against: 0,
       missedFor: 0,
       outFor: 0,
+      overFor: 0,
       gateGap: signed(track.startS - p.s),
       wide: false,
       go: staggered ? index * STAGGER : isPlayer ? 0 : rng.range(0.1, 0.32) - entry.skill * 0.06,
@@ -208,6 +212,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     r.missedGate = false;
     r.missedFor = 0;
     r.outFor = 0;
+    r.overFor = 0;
     r.against = 0;
     r.wrongWay = false;
   };
@@ -282,7 +287,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     r.missedFor = r.missedGate ? r.missedFor + dt : 0;
     if (!r.offTrack) r.outFor = 0;
     else if (car.airTime === 0) r.outFor += dt;
-    if ((r.missedFor > 5 || r.outFor > OVER_EDGE) && r.resetting === 0) beginReset(r);
+    r.overFor = car.upright < 0.2 && car.speed < 0.8 ? r.overFor + dt : 0;
+    if ((r.missedFor > 5 || r.outFor > OVER_EDGE || r.overFor > ON_ROOF) && r.resetting === 0) beginReset(r);
   };
 
   /** Laps first, then time. Staggered cars started at different moments, so those still running compare by pace. */
