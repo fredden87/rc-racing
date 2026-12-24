@@ -1,42 +1,21 @@
 import type { SliceContext } from '@/shared';
-import { clamp, clamp01, lerp } from '@/shared';
+import { clamp01 } from '@/shared';
+import type { Bindings } from '../bindings';
+import { CONTROLS, DEFAULT_BINDINGS, parseBindings, rebind } from '../bindings';
+import { createRamp } from '../ramp';
 import type { Action, Control, PlayerInput } from '../types';
 import { ActionPressed } from '../types';
 
-type Bindings = Record<Control, readonly string[]>;
-
-const DEFAULTS: Bindings = {
-  throttle: ['KeyW', 'ArrowUp'],
-  brake: ['KeyS', 'ArrowDown'],
-  left: ['KeyA', 'ArrowLeft'],
-  right: ['KeyD', 'ArrowRight'],
-  reset: ['KeyR'],
-  camera: ['KeyC'],
-  lookBack: ['KeyB'],
-  pause: ['Escape', 'KeyP'],
-};
-const CONTROLS = Object.keys(DEFAULTS) as Control[];
 const ACTIONS: readonly Action[] = ['reset', 'camera', 'pause'];
 
-const parseBindings = (data: unknown): Bindings => {
-  if (typeof data !== 'object' || data === null) throw new Error('bindings must be an object');
-  const source = data as Record<string, unknown>;
-  const out = { ...DEFAULTS };
-  for (const c of CONTROLS) {
-    const v = source[c];
-    if (Array.isArray(v) && v.length > 0 && v.every((k) => typeof k === 'string' && k.length < 32)) out[c] = v as string[];
-  }
-  return out;
-};
-
 export const createPlayerInput = (ctx: SliceContext): PlayerInput => {
-  let bindings: Bindings = { ...DEFAULTS };
+  let bindings: Bindings = DEFAULT_BINDINGS;
   const down = new Set<string>();
   const held = (c: Control): boolean => bindings[c].some((k) => down.has(k));
   let touch: { steer: number; throttle: number; brake: number } | null = null;
-  let steer = 0;
-  let throttle = 0;
-  let brake = 0;
+  const ramp = createRamp();
+  /** What the devices ask for, read once per frame. */
+  const target = { steer: 0, throttle: 0, brake: 0, analog: false };
   let lookingBack = false;
   let padName: string | null = null;
   const padDown = new Map<Action, boolean>();
@@ -81,7 +60,7 @@ export const createPlayerInput = (ctx: SliceContext): PlayerInput => {
   ctx.systems.add({
     id: 'input',
     order: 0,
-    update: (dt) => {
+    update: () => {
       lookingBack = held('lookBack');
       const pad = readPad();
       const keySteer = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
@@ -90,16 +69,16 @@ export const createPlayerInput = (ctx: SliceContext): PlayerInput => {
       const keysUsed = keySteer !== 0 || keyThrottle !== 0 || keyBrake !== 0;
       const analog = touch ?? pad;
       if (analog && !keysUsed) {
-        steer = clamp(analog.steer, -1, 1);
-        throttle = clamp01(analog.throttle);
-        brake = clamp01(analog.brake);
+        target.steer = analog.steer;
+        target.throttle = analog.throttle;
+        target.brake = analog.brake;
+        target.analog = true;
         return;
       }
-      // Keys ramp like a thumb on a wheel: quick to add lock, quicker to let go.
-      const rate = (keySteer === 0 ? 11 : Math.sign(keySteer) !== Math.sign(steer) && steer !== 0 ? 13 : 6.5) * ctx.settings.number('input.steerSpeed');
-      steer += clamp(keySteer - steer, -rate * dt, rate * dt);
-      throttle = lerp(throttle, keyThrottle, 1 - Math.exp(-(keyThrottle > throttle ? 16 : 30) * dt));
-      brake = lerp(brake, keyBrake, 1 - Math.exp(-22 * dt));
+      target.steer = keySteer;
+      target.throttle = keyThrottle;
+      target.brake = keyBrake;
+      target.analog = false;
     },
   });
 
@@ -111,20 +90,21 @@ export const createPlayerInput = (ctx: SliceContext): PlayerInput => {
       bindings = parseBindings(data);
     },
     reset: () => {
-      bindings = { ...DEFAULTS };
+      bindings = DEFAULT_BINDINGS;
     },
   });
 
   return {
     get steer() {
-      return steer;
+      return ramp.steer;
     },
     get throttle() {
-      return throttle;
+      return ramp.throttle;
     },
     get brake() {
-      return brake;
+      return ramp.brake;
     },
+    step: (dt) => ramp.step(dt, target, ctx.settings.number('input.steerSpeed')),
     get lookingBack() {
       return lookingBack;
     },
@@ -135,16 +115,11 @@ export const createPlayerInput = (ctx: SliceContext): PlayerInput => {
       return padName;
     },
     bind: (control, code) => {
-      const next = { ...bindings };
-      for (const c of CONTROLS) next[c] = next[c].filter((k) => k !== code);
-      next[control] = [code, ...next[control].slice(1)];
-      // A control that lost its only key gets its default back unless that is the key just taken.
-      for (const c of CONTROLS) if (next[c].length === 0) next[c] = DEFAULTS[c].filter((k) => k !== code);
-      bindings = next;
+      bindings = rebind(bindings, control, code);
       ctx.requestSave();
     },
     resetBindings: () => {
-      bindings = { ...DEFAULTS };
+      bindings = DEFAULT_BINDINGS;
       ctx.requestSave();
     },
     setTouch: (v) => {

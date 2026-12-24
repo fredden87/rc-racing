@@ -10,10 +10,12 @@ export interface PlayerInput {
   readonly steer: number;
   readonly throttle: number;
   readonly brake: number;
+  /** Advances the key ramps. The race calls it once per physics step, before reading the values. */
+  step(dt: number): void;
   readonly lookingBack: boolean;
   /** KeyboardEvent.code values per control. */
   readonly bindings: Readonly<Record<Control, readonly string[]>>;
-  /** Replaces the first key of a control and takes it away from any other. */
+  /** Replaces the first key of a control. A control that loses its only key gets the replaced one. */
   bind(control: Control, code: string): void;
   resetBindings(): void;
   /** On-screen controls write here; null hands control back to keys and gamepad. */
