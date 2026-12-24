@@ -1,11 +1,11 @@
 /** Turns what the player picked on the setup screen into sessions. No DOM here. */
 import { formatTime } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
-import { carById, powertrainSpec, ruggedGrip } from '@/features/cars';
+import { carById, defaultSetup, powertrainSpec, ruggedGrip } from '@/features/cars';
 import type { CarLook, CarSetup } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
-import { createField, gridFromResults } from '@/features/race';
+import { bestTire, createField, gridFromResults } from '@/features/race';
 import type { TireId, Weather } from '@/features/surfaces';
 import { surfaceIndex, tireGrip, TIRES } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
@@ -17,12 +17,18 @@ const LENGTHS = ['2m', '5m', '10m', 'short', 'normal', 'long'] as const;
 /** Minutes plus the last lap, or one of the track's lap counts. */
 export type Length = (typeof LENGTHS)[number];
 
+/** What a second person at the same screen drives, if there is one. */
+export type Guest = 'none' | PowerType;
+/** Cars that fit on the grid. */
+const GRID = 6;
+
 export interface Choices {
   readonly trackId: string;
   readonly time: TimeOfDay;
   readonly weather: Weather;
   readonly length: Length;
   readonly opponents: number;
+  readonly guest: Guest;
   readonly difficulty: Difficulty;
   /** A staggered qualifying heat before the main. */
   readonly heat: boolean;
@@ -35,6 +41,7 @@ export const DEFAULT_CHOICES: Choices = {
   weather: 'dry',
   length: '2m',
   opponents: 5,
+  guest: 'none',
   difficulty: 'easy',
   heat: false,
   openClass: false,
@@ -57,7 +64,8 @@ export const parseChoices = (data: unknown): Choices => {
     time: oneOf(d['time'], ['morning', 'noon', 'dusk', 'night'], DEFAULT_CHOICES.time),
     weather: oneOf(d['weather'], ['dry', 'wet'], DEFAULT_CHOICES.weather),
     length: oneOf(d['length'], LENGTHS, DEFAULT_CHOICES.length),
-    opponents: typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5 ? n : DEFAULT_CHOICES.opponents,
+    opponents: typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < GRID ? n : DEFAULT_CHOICES.opponents,
+    guest: oneOf(d['guest'], ['none', 'electric', 'nitro'], DEFAULT_CHOICES.guest),
     difficulty: oneOf(d['difficulty'], ['easy', 'medium', 'hard'], DEFAULT_CHOICES.difficulty),
     heat: d['heat'] === true,
     openClass: d['openClass'] === true,
@@ -89,6 +97,34 @@ export const playerEntry = (ride: Ride): EntryConfig => ({
   skill: 0,
 });
 
+/** The friend's car: the same model as the player's in other colours, with the tyres a club member would lend them. */
+const guestEntry = (ride: Ride, power: PowerType, tire: TireId): EntryConfig => {
+  const spec = carById(ride.carId);
+  const livery = spec.liveries.find((l) => l.id !== ride.look.livery) ?? spec.liveries[0];
+  return {
+    ...playerEntry(ride),
+    name: 'Player 2',
+    driver: 'guest',
+    power,
+    setup: { ...defaultSetup(spec), tire },
+    look: { livery: livery?.id ?? ride.look.livery, custom: null, number: ride.look.number === 2 ? 1 : 2 },
+  };
+};
+
+/** How many club members can race: two people alone make a race, one needs somebody to beat. */
+export const opponentRange = (guest: Guest): readonly number[] => (guest === 'none' ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4]);
+
+const fieldFor = (track: TrackDef, choices: Choices, ride: Ride, seed: number, weather: Weather): EntryConfig[] => {
+  const range = opponentRange(choices.guest);
+  const opponents = Math.min(range.at(-1) ?? 1, Math.max(range[0] ?? 1, choices.opponents));
+  const me = playerEntry(ride);
+  const field = createField(track, me, opponents, seed, { openClass: choices.openClass, lots: true, weather });
+  if (choices.guest === 'none') return field;
+  // The two start side by side at the back; the seed says who of them is ahead.
+  const pair = [{ ...me, name: 'Player 1' }, guestEntry(ride, choices.guest, bestTire(track, weather))];
+  return [...field.slice(0, -1), ...(seed % 2 === 0 ? pair : pair.reverse())];
+};
+
 export interface EventPlan {
   /** What to start now. */
   readonly first: SessionConfig;
@@ -113,16 +149,15 @@ export const planEvent = (
     seed,
     assists,
   };
-  const me = playerEntry(ride);
   // Time trial and practice: the player alone on an open track.
   if (mode !== 'quick')
-    return { first: { ...base, limit: { kind: 'open' }, start: 'grid', difficulty: 'medium', entries: [me] }, main: null };
+    return { first: { ...base, limit: { kind: 'open' }, start: 'grid', difficulty: 'medium', entries: [playerEntry(ride)] }, main: null };
   const main: SessionConfig = {
     ...base,
     limit: raceLimit(track, choices.length),
     start: 'grid',
     difficulty: choices.difficulty,
-    entries: createField(track, me, choices.opponents, seed, { openClass: choices.openClass, lots: true, weather }),
+    entries: fieldFor(track, choices, ride, seed, weather),
   };
   if (!choices.heat) return { first: main, main: null };
   return { first: { ...main, limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };

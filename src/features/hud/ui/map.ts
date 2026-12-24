@@ -1,6 +1,6 @@
 import { clamp01 } from '@/shared';
 import { paintOf } from '@/features/cars';
-import type { Session } from '@/features/race';
+import type { Competitor, Session } from '@/features/race';
 import { trackPlan } from '../plan';
 
 export interface MiniMap {
@@ -22,7 +22,7 @@ const isLight = (hex: string): boolean => {
 };
 
 /** The whole track with every car: rivals by paint and place, the player as an arrow on top. */
-export const createMiniMap = (session: Session): MiniMap => {
+export const createMiniMap = (session: Session, me: Competitor): MiniMap => {
   const { track } = session;
   const { length } = track.center;
   const { width: road } = track.def;
@@ -44,7 +44,6 @@ export const createMiniMap = (session: Session): MiniMap => {
 
   // Cars keep one size on screen, whatever the size of the track.
   const size = Math.max(width, height * 1.3) * 0.029;
-  const me = session.player;
   const dots = session.competitors
     .filter((c) => c !== me)
     .map((c) => {
@@ -56,10 +55,10 @@ export const createMiniMap = (session: Session): MiniMap => {
       node.append(disc, place);
       return { c, node, place, u: NaN, v: NaN, shown: 0, off: false };
     });
-  const own = me ? { c: me, node: svg('path', { class: 'is-me', d: `M0 ${-size * 1.6}L${size * 1.1} ${size * 1.15}L0 ${size * 0.6}L${-size * 1.1} ${size * 1.15}Z` }) } : null;
+  const own = { c: me, node: svg('path', { class: 'is-me', d: `M0 ${-size * 1.6}L${size * 1.1} ${size * 1.15}L0 ${size * 0.6}L${-size * 1.1} ${size * 1.15}Z` }) };
   // The player comes last and the leader before that, so that these two are never hidden.
   for (const d of dots) root.append(d.node);
-  if (own) root.append(own.node);
+  root.append(own.node);
 
   const node = document.createElement('div');
   node.className = 'hud-map hud-box';
@@ -84,12 +83,12 @@ export const createMiniMap = (session: Session): MiniMap => {
         if (d.c.place !== d.shown) {
           d.shown = d.c.place;
           d.place.textContent = String(d.c.place);
-          if (d.c.place === 1) root.insertBefore(d.node, own?.node ?? null);
+          if (d.c.place === 1) root.insertBefore(d.node, own.node);
         }
         const off = d.c.resetting > 0;
         if (off !== d.off) d.node.classList.toggle('is-off', (d.off = off));
       }
-      if (own) {
+      {
         const { car, lap: laps, lapTime, progress } = own.c;
         const heading = (Math.atan2(Math.sin(car.yaw) * plan.flip, -Math.cos(car.yaw) * plan.flip) * 180) / Math.PI;
         const next = `translate(${(car.position.x * plan.flip).toFixed(2)} ${(car.position.z * plan.flip).toFixed(2)}) rotate(${heading.toFixed(0)})`;

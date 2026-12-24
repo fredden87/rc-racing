@@ -153,6 +153,8 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 - Changing motors, brakes, tyres or AI moves the nitro/electric balance: run `src/features/championship/balance.test.ts`.
 - One simulated drive proves little: a 0.005% change in grip makes another race of it. Compare means over several seeds or
   drivers, before and after, and never tune to a single run.
+- With a second driver the window shows two pictures: `stage` is the player's `View`, `stage.guest` the friend's. Whatever follows "the" driver has to do it
+  for `session.player` and `session.guest`; what looks different in each picture asks `stage.drawing` in `onBeforeRender`. The HUD sizes itself with container units.
 - `stage.warmUp()` compiles shaders while a session loads. Add meshes in a layer's `create`, hidden if need be, not in mid-race.
 - Vitest's `fsModuleCache` stays off: it goes by the test file alone and then tests the code of an earlier day. If a number does not move
   when the game does, suspect the harness first.

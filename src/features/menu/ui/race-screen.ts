@@ -1,5 +1,5 @@
 import { el } from '@/shared';
-import { ActionPressed } from '@/features/input';
+import { ActionPressed, GuestReset } from '@/features/input';
 import { PauseChanged, RaceControlService } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import type { ScreenBuilder } from './env';
@@ -65,6 +65,10 @@ export const raceScreen: ScreenBuilder = (env, root) => {
         const player = race.session?.player;
         if (player) race.session?.requestReset(player.index);
       }
+    }),
+    ctx.bus.on(GuestReset, () => {
+      const guest = race.session?.guest;
+      if (guest && !race.paused) race.session?.requestReset(guest.index);
     }),
   ];
   render();

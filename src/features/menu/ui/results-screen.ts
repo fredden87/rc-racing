@@ -43,7 +43,7 @@ const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
         const { average, consistency } = readLaps(row.lapLog);
         return el(
           'tr',
-          { class: row.isPlayer ? 'is-me' : '' },
+          { class: row.isPlayer ? 'is-me' : entry?.driver === 'guest' ? 'is-guest' : '' },
           el('td', { text: String(row.place) }),
           el('td', { class: 'optional', text: String(entry?.look.number ?? '') }),
           el('td', { class: 'grow' }, row.name, el('small', { text: entry?.power === 'nitro' ? 'N' : 'E', title: entry?.power === 'nitro' ? 'Nitro' : 'Electric' })),
@@ -63,14 +63,14 @@ const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
 const REASON: Readonly<Record<LapLog['note'], string>> = { clean: '', stop: ', with the pit stop', marshal: ', waiting for a marshal' };
 const NOTE: Readonly<Record<LapLog['note'], string>> = { clean: '', stop: 'Pit', marshal: 'Marshal' };
 
-/** Every lap of the player, as on the sheet a club prints after a race. */
-const lapSheet = (row: ResultRow): HTMLElement | null => {
+/** Every lap of a driver, as on the sheet a club prints after a race. */
+const lapSheet = (row: ResultRow, heading: string): HTMLElement | null => {
   if (row.lapLog.length === 0) return null;
   const { average, consistency, worst } = readLaps(row.lapLog);
   return el(
     'section',
     {},
-    el('h3', { text: 'Your laps' }),
+    el('h3', { text: heading }),
     el(
       'ol',
       { class: 'laps' },
@@ -104,7 +104,10 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
   const over = series !== null && series.after.round >= series.after.def.rounds.length;
   const button = (label: string, key: string, act: () => void): HTMLElement => kit.button(label, act, { key });
 
-  const headline = !me ? 'Result' : heat ? `You qualified P${me.place}` : me.laps === 0 ? 'You did not finish' : `You finished ${ordinal(me.place)}`;
+  const guest = rows.find((r) => sheet.config.entries[r.index]?.driver === 'guest');
+  /** With a friend at the wheel next to you, who beat whom is the news. */
+  const duel = me && guest ? (me.place < guest.place ? `${me.name} beats ${guest.name}` : `${guest.name} beats ${me.name}`) : null;
+  const headline = duel ?? (!me ? 'Result' : heat ? `You qualified P${me.place}` : me.laps === 0 ? 'You did not finish' : `You finished ${ordinal(me.place)}`);
   const earned = sheet.earned;
   const total = earned.reduce((sum, i) => sum + i.amount, 0);
   const wallet = ctx.services.get(ProgressionService);
@@ -129,7 +132,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
       ),
   );
 
-  const field = sheet.config.mode === 'quick' && !heat ? betterField(sheet.config.difficulty, rows) : null;
+  const field = sheet.config.mode === 'quick' && !heat && !guest ? betterField(sheet.config.difficulty, rows) : null;
   const advice =
     field &&
     el(
@@ -144,6 +147,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
 
   const coaching =
     !field &&
+    !guest &&
     sheet.config.mode === 'quick' &&
     !heat &&
     sheet.config.difficulty === 'easy' &&
@@ -181,7 +185,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
         { class: 'page-body', attrs: { 'data-scroll': '' } },
         el('p', { class: 'headline', text: headline }),
         heat && el('p', { class: 'field-note', text: 'This order is the grid for the main.' }),
-        !heat && me && me.time === null && me.laps > 0 && el('p', { class: 'field-note', text: 'The race closed before you were round again. Every lap you completed counts.' }),
+        !heat && !guest && me && me.time === null && me.laps > 0 && el('p', { class: 'field-note', text: 'The race closed before you were round again. Every lap you completed counts.' }),
         advice,
         coaching,
         table(sheet, rows),
@@ -189,7 +193,8 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
           'div',
           { class: 'columns' },
           pay,
-          me && lapSheet(me),
+          me && lapSheet(me, guest ? `Laps of ${me.name}` : 'Your laps'),
+          guest && lapSheet(guest, `Laps of ${guest.name}`),
           series &&
             series.before.stage === 'main' &&
             (series.after.legs.length > 0

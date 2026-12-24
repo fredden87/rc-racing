@@ -40,25 +40,42 @@ export const registerHud = (ctx: SliceContext): void => {
     id: 'hud',
     order: 40,
     // An AI-only session, such as the race behind the menu, has nobody to inform.
-    create: (session) => (session.player ? createBoard(ctx, session, session.player, wantsTouch) : null),
+    create: (session, stage) => {
+      const { player, guest } = session;
+      if (!player) return null;
+      const boards = [createBoard(ctx, session, player, stage, wantsTouch)];
+      if (guest) boards.push(createBoard(ctx, session, guest, stage.guest, () => false));
+      return {
+        update: (frame) => {
+          for (const b of boards) b.update(frame);
+        },
+        dispose: () => {
+          for (const b of boards) b.dispose();
+        },
+      };
+    },
   });
   ctx.services.get(SessionLayers).add({
     id: 'hud-marker',
     order: 41,
-    create: ({ player }) => {
-      if (!player) return null;
+    create: ({ player, guest }) => {
       const stage = ctx.services.get(StageService);
       const cars = ctx.services.get(CarModelsService);
       const rig = ctx.services.get(CameraRigService);
-      const marker = createMarker();
-      document.body.append(marker.node);
+      const seats = [
+        { me: player, view: stage },
+        { me: guest, view: stage.guest },
+      ].flatMap(({ me, view }) => (me ? [{ me, marker: createMarker(view) }] : []));
+      for (const { marker } of seats) document.body.append(marker.node);
       return {
         // Every frame, unlike the board: it has to stay on the car.
         update: () => {
           const wanted = (ctx.nav.current === 'race' || ctx.nav.current === 'tutorial') && !rig.override && ctx.settings.choice('camera.mode') === 'stand';
-          marker.update(stage.camera, wanted ? (cars.poses[player.index]?.position ?? null) : null);
+          for (const { me, marker } of seats) marker.update(wanted ? (cars.poses[me.index]?.position ?? null) : null);
         },
-        dispose: () => marker.node.remove(),
+        dispose: () => {
+          for (const { marker } of seats) marker.node.remove();
+        },
       };
     },
   });

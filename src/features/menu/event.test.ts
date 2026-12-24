@@ -38,6 +38,22 @@ describe('event planning', () => {
     expect(first.entries.every((e) => e.carId === 'skitter')).toBe(true);
   });
 
+  it('puts a second driver on the grid in the same car and other colours, with room for four more', () => {
+    for (const seed of [4, 5]) {
+      const { entries } = planEvent('quick', { ...choices, guest: 'electric' }, ride, assists, seed).first;
+      expect(entries).toHaveLength(6);
+      expect(entries.slice(-2).map((e) => e.driver).sort()).toEqual(['guest', 'player']);
+      const guest = entries.find((e) => e.driver === 'guest');
+      expect(guest).toMatchObject({ carId: 'skitter', power: 'electric' });
+      expect(guest?.look.livery).not.toBe(ride.look.livery);
+      expect(new Set(entries.map((e) => e.look.number)).size).toBe(6);
+    }
+    // Two people are a race; one alone needs somebody to beat.
+    expect(planEvent('quick', { ...choices, guest: 'nitro', opponents: 0 }, ride, assists, 4).first.entries).toHaveLength(2);
+    expect(planEvent('quick', { ...choices, opponents: 0 }, ride, assists, 4).first.entries).toHaveLength(2);
+    expect(planEvent('trial', { ...choices, guest: 'nitro' }, ride, assists, 4).first.entries).toHaveLength(1);
+  });
+
   it('runs a staggered heat first and grids the main by its result', () => {
     const plan = planEvent('quick', { ...choices, heat: true, opponents: 2, length: '5m' }, ride, assists, 4);
     expect(plan.first.start).toBe('staggered');

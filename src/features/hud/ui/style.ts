@@ -1,8 +1,10 @@
 /** The timing board over the race. Panels are near-opaque so they read on bright clay and at night. */
 export const HUD_CSS = `
-.hud { position: fixed; inset: 0; z-index: 2; pointer-events: none; font-variant-numeric: tabular-nums; text-transform: uppercase;
+.hud { position: fixed; inset: 0; z-index: 2; container: hud / size; pointer-events: none; font-variant-numeric: tabular-nums; text-transform: uppercase;
   --edge-t: max(10px, env(safe-area-inset-top)); --edge-b: max(10px, env(safe-area-inset-bottom));
   --edge-l: max(10px, env(safe-area-inset-left)); --edge-r: max(10px, env(safe-area-inset-right)); }
+/* Two drivers: a rule of ink between the halves. */
+.hud.is-half { box-shadow: 0 0 0 2px var(--ink); }
 .hud[hidden], .hud [hidden], .hud.is-lesson .hud-map, .hud.is-lesson .hud-times, .hud.is-lesson .hud-call { display: none !important; }
 .hud-marker { position: fixed; left: -13px; top: -20px; z-index: 1; width: 26px; height: 19px; pointer-events: none; will-change: transform; background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .hud-marker[hidden] { display: none; }
@@ -30,7 +32,7 @@ export const HUD_CSS = `
 .hud-clock { display: flex; flex-direction: column; align-items: center; padding: 3px 16px 4px; min-width: 118px; border-bottom: 2px solid var(--signal); }
 .hud-clock-v { font-size: 32px; font-weight: 800; line-height: 1.05; white-space: nowrap; }
 .hud-clock-v.is-late { color: var(--signal); }
-.hud-ticker { max-width: min(520px, 92vw); padding: 3px 10px; font-size: 13px; font-weight: 700; text-align: center; text-wrap: balance; }
+.hud-ticker { max-width: min(520px, 92cqw); padding: 3px 10px; font-size: 13px; font-weight: 700; text-align: center; text-wrap: balance; }
 .hud-ticker b { color: var(--signal); margin-right: 8px; letter-spacing: 0.1em; }
 
 .hud-tr { position: absolute; top: var(--edge-t); right: var(--edge-r); display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
@@ -40,10 +42,10 @@ export const HUD_CSS = `
 .hud-time b.is-faster { color: var(--good); }
 .hud-time b.is-slower { color: var(--bad); }
 
-.hud-calls { position: absolute; top: clamp(100px, 18vh, 190px); left: 50%; transform: translateX(-50%); width: min(460px, 92vw);
+.hud-calls { position: absolute; top: clamp(100px, 18cqh, 190px); left: 50%; transform: translateX(-50%); width: min(460px, 92cqw);
   display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.hud-call { padding: 4px 18px 6px; font-size: clamp(22px, 4.6vh, 36px); font-weight: 800; letter-spacing: 0.04em; background: var(--panel); border-radius: 2px; }
-.hud-call.is-count { font-size: clamp(64px, 14vh, 132px); line-height: 1; min-width: 1.4em; background: transparent; text-shadow: 0 2px 0 var(--ink), 0 0 18px rgb(0 0 0 / 0.7); }
+.hud-call { padding: 4px 18px 6px; font-size: clamp(22px, 4.6cqh, 36px); font-weight: 800; letter-spacing: 0.04em; background: var(--panel); border-radius: 2px; }
+.hud-call.is-count { font-size: clamp(64px, 14cqh, 132px); line-height: 1; min-width: 1.4em; background: transparent; text-shadow: 0 2px 0 var(--ink), 0 0 18px rgb(0 0 0 / 0.7); }
 .hud-call.is-go { color: var(--signal); }
 .hud-call.is-good { color: var(--good); }
 .hud-call.is-bad { color: var(--bad); }
@@ -54,8 +56,8 @@ export const HUD_CSS = `
 .is-urgent .hud-progress { background: rgb(0 0 0 / 0.2); }
 .is-urgent .hud-progress i { background: var(--ink); }
 
-.hud-map { --tall: clamp(120px, 27vh, 250px); position: absolute; left: var(--edge-l); bottom: var(--edge-b); padding: 3px;
-  width: min(clamp(170px, 21vw, 320px), var(--tall) * var(--ratio)); aspect-ratio: var(--ratio); }
+.hud-map { --tall: clamp(120px, 27cqh, 250px); position: absolute; left: var(--edge-l); bottom: var(--edge-b); padding: 3px;
+  width: min(clamp(170px, 21cqw, 320px), var(--tall) * var(--ratio)); aspect-ratio: var(--ratio); }
 .hud-map svg { width: 100%; height: 100%; display: block; }
 .hud-map .edge, .hud-map .track, .hud-map .lap, .hud-map .pit { fill: none; stroke-linejoin: round; }
 .hud-map .edge { stroke: #96a09f; }
@@ -96,22 +98,22 @@ export const HUD_CSS = `
 /* On-screen controls: thumbs at the two lower corners, the middle stays free for the car. */
 .hud-touch-ui { position: absolute; inset: 0; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .hud-touch-ui > * { position: absolute; pointer-events: auto; touch-action: none; }
-.hud-steer { left: var(--edge-l); bottom: var(--edge-b); width: clamp(150px, 40vw, 210px); height: clamp(120px, 24vh, 160px);
+.hud-steer { left: var(--edge-l); bottom: var(--edge-b); width: clamp(150px, 40cqw, 210px); height: clamp(120px, 24cqh, 160px);
   background: rgb(20 24 27 / 0.45); border: 2px solid rgb(243 238 227 / 0.55); border-radius: 3px; }
 .hud-steer::before, .hud-steer::after { position: absolute; top: 50%; transform: translateY(-50%); font-size: 30px; font-weight: 800; color: var(--paper); }
 .hud-steer::before { content: '<'; left: 12px; }
 .hud-steer::after { content: '>'; right: 12px; }
 .hud-knob { position: absolute; left: 50%; top: 8px; bottom: 8px; width: 44px; margin-left: -22px; background: var(--paper); opacity: 0.75; border-radius: 2px; }
-.hud-drive { right: var(--edge-r); bottom: var(--edge-b); display: flex; gap: 6px; width: clamp(150px, 40vw, 200px); height: clamp(120px, 28vh, 170px); }
+.hud-drive { right: var(--edge-r); bottom: var(--edge-b); display: flex; gap: 6px; width: clamp(150px, 40cqw, 200px); height: clamp(120px, 28cqh, 170px); }
 .hud-drive div { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; font-size: 16px; font-weight: 800; letter-spacing: 0.08em;
   background: rgb(20 24 27 / 0.45); border: 2px solid rgb(243 238 227 / 0.55); border-radius: 3px; }
 .hud-drive div.is-on { background: var(--signal); border-color: var(--signal); color: var(--ink); }
 .hud-key { min-width: 54px; min-height: 42px; padding: 0 10px; background: var(--panel); color: var(--paper); border: 1px solid var(--line); border-radius: 3px;
   font: 800 13px var(--font); letter-spacing: 0.1em; text-transform: uppercase; }
 .hud-key:active { background: var(--signal); color: var(--ink); }
-.hud-marshal { left: calc(var(--edge-l) + clamp(150px, 40vw, 210px) + 8px); bottom: var(--edge-b); }
-.hud-cam { right: calc(var(--edge-r) + clamp(150px, 40vw, 200px) + 8px); bottom: var(--edge-b); }
-.hud-pause { right: calc(var(--edge-r) + clamp(150px, 40vw, 200px) + 8px); bottom: calc(var(--edge-b) + 50px); }
+.hud-marshal { left: calc(var(--edge-l) + clamp(150px, 40cqw, 210px) + 8px); bottom: var(--edge-b); }
+.hud-cam { right: calc(var(--edge-r) + clamp(150px, 40cqw, 200px) + 8px); bottom: var(--edge-b); }
+.hud-pause { right: calc(var(--edge-r) + clamp(150px, 40cqw, 200px) + 8px); bottom: calc(var(--edge-b) + 50px); }
 
 /* With thumbs on screen the map and the gauge move up, under the boards. */
 .hud.has-touch .hud-map { --tall: 116px; position: static; width: min(150px, var(--tall) * var(--ratio)); }
@@ -126,7 +128,7 @@ export const HUD_CSS = `
 .hud.has-touch .hud-gear { font-size: 13px; text-align: right; }
 .hud.has-touch .hud-row { font-size: 12px; gap: 4px; }
 
-@media (max-height: 560px), (max-width: 700px) {
+@container hud (max-height: 560px) or (max-width: 700px) {
   .hud-order { display: none; }
   .hud-pos-n { font-size: 30px; }
   .hud-lap { font-size: 16px; }
@@ -136,9 +138,9 @@ export const HUD_CSS = `
   .hud-time { font-size: 15px; }
   .hud-time.is-now { font-size: 20px; }
   .hud-alert { font-size: 15px; }
-  .hud-ticker { max-width: min(380px, 60vw); font-size: 12px; }
+  .hud-ticker { max-width: min(380px, 60cqw); font-size: 12px; }
 }
-@media (max-height: 560px) {
+@container hud (max-height: 560px) {
   .hud-calls { top: 100px; gap: 5px; }
   .hud:not(.has-touch) .hud-gauge { width: 156px; }
   .hud:not(.has-touch) .hud-dial { height: 76px; }
@@ -147,13 +149,13 @@ export const HUD_CSS = `
   .hud:not(.has-touch) .hud-gear { font-size: 13px; text-align: right; }
   .hud:not(.has-touch) .hud-row { font-size: 12px; gap: 4px; }
   .hud-marshal, .hud-cam, .hud-pause { min-width: 50px; }
-  .hud-steer { width: clamp(140px, 22vw, 200px); height: 132px; }
-  .hud-drive { width: clamp(140px, 22vw, 190px); height: 140px; }
-  .hud-marshal { left: calc(var(--edge-l) + clamp(140px, 22vw, 200px) + 8px); }
-  .hud-cam, .hud-pause { right: calc(var(--edge-r) + clamp(140px, 22vw, 190px) + 8px); }
+  .hud-steer { width: clamp(140px, 22cqw, 200px); height: 132px; }
+  .hud-drive { width: clamp(140px, 22cqw, 190px); height: 140px; }
+  .hud-marshal { left: calc(var(--edge-l) + clamp(140px, 22cqw, 200px) + 8px); }
+  .hud-cam, .hud-pause { right: calc(var(--edge-r) + clamp(140px, 22cqw, 190px) + 8px); }
 }
 /* Upright phones: the extra keys sit above the pads, the calls below the boards. */
-@media (orientation: portrait) and (max-width: 700px) {
+@container hud (orientation: portrait) and (max-width: 700px) {
   /* The corner boards shrink so that the clock fits between them. */
   .hud-pos { gap: 6px; padding: 3px 6px; }
   .hud-pos .hud-label { display: none; }
@@ -164,12 +166,12 @@ export const HUD_CSS = `
   .hud-pos-n small { font-size: 13px; }
   .hud-times { min-width: 116px; }
   .hud.has-touch .hud-map { --tall: 92px; width: min(128px, var(--tall) * var(--ratio)); }
-  .hud-ticker { position: absolute; top: 222px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; }
-  .hud-calls { top: max(280px, 32vh); }
-  .hud-marshal { left: var(--edge-l); bottom: calc(var(--edge-b) + clamp(120px, 24vh, 160px) + 8px); }
-  .hud-cam { right: var(--edge-r); bottom: calc(var(--edge-b) + clamp(120px, 28vh, 170px) + 8px); }
-  .hud-pause { right: calc(var(--edge-r) + 66px); bottom: calc(var(--edge-b) + clamp(120px, 28vh, 170px) + 8px); }
-  .hud-steer { width: calc(50vw - 16px); }
-  .hud-drive { width: calc(50vw - 16px); }
+  .hud-ticker { position: absolute; top: 222px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92cqw; }
+  .hud-calls { top: max(280px, 32cqh); }
+  .hud-marshal { left: var(--edge-l); bottom: calc(var(--edge-b) + clamp(120px, 24cqh, 160px) + 8px); }
+  .hud-cam { right: var(--edge-r); bottom: calc(var(--edge-b) + clamp(120px, 28cqh, 170px) + 8px); }
+  .hud-pause { right: calc(var(--edge-r) + 66px); bottom: calc(var(--edge-b) + clamp(120px, 28cqh, 170px) + 8px); }
+  .hud-steer { width: calc(50cqw - 16px); }
+  .hud-drive { width: calc(50cqw - 16px); }
 }
 `;

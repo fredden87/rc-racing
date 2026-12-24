@@ -95,7 +95,7 @@ export const registerAudio = (ctx: SliceContext): void => {
   const play = (sound: (d: Desk) => void): void => {
     if (desk && context?.state === 'running') sound(desk);
   };
-  const mine = (e: { session: Session; index: number }): boolean => e.session.player?.index === e.index;
+  const mine = (e: { session: Session; index: number }): boolean => e.session.player?.index === e.index || e.session.guest?.index === e.index;
 
   ctx.bus.on(UiSound, (id) => {
     awake = UI_AWAKE;

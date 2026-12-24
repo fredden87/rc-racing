@@ -4,11 +4,9 @@ import type { Session } from './types';
 const COUNT = 3;
 const BEAT = 0.55;
 
-/** Whether the player comes back to a car on the move. At rest, or with the car in other hands, the race just goes on. */
-export const needsCount = (session: Session): boolean => {
-  const me = session.player;
-  return session.phase === 'racing' && me !== null && !me.finished && !me.car.held && me.resetting === 0 && (me.car.speed > 1 || me.car.airTime > 0);
-};
+/** Whether anybody comes back to a car on the move. At rest, or with the car in other hands, the race just goes on. */
+export const needsCount = (session: Session): boolean =>
+  session.phase === 'racing' && [session.player, session.guest].some((me) => me !== null && !me.finished && !me.car.held && me.resetting === 0 && (me.car.speed > 1 || me.car.airTime > 0));
 
 export interface ResumeCount {
   readonly running: boolean;

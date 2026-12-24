@@ -2,7 +2,7 @@ import { clamp01 } from '@/shared';
 import type { DeviceTarget } from './ramp';
 
 /** Raw positions of one device: steer -1..1, throttle and brake 0..1. */
-export interface Hands {
+export interface Positions {
   steer: number;
   throttle: number;
   brake: number;
@@ -10,8 +10,8 @@ export interface Hands {
 
 /** A gamepad has a stick and triggers, and a d-pad and buttons that only know on and off. */
 export interface Pad {
-  readonly stick: Hands;
-  readonly digital: Hands;
+  readonly stick: Positions;
+  readonly digital: Positions;
 }
 
 /** Fine near the middle, full lock at the end. Without it a thumb on glass steers twice as roughly as one on a stick. */
@@ -29,7 +29,7 @@ export const createMixer = () => {
   const target: DeviceTarget = { steer: 0, throttle: 0, brake: 0, directSteer: false, directPedals: false };
   return {
     target: target as Readonly<DeviceTarget>,
-    read: (keys: Hands, pad: Pad | null, touch: Hands | null, deadzone: number): void => {
+    read: (keys: Positions, pad: Pad | null, touch: Positions | null, deadzone: number): void => {
       const flick = keys.steer || pad?.digital.steer || 0;
       const glide = touch ? thumbCurve(touch.steer) : thumbCurve(pad?.stick.steer ?? 0, deadzone);
       target.steer = flick || glide;

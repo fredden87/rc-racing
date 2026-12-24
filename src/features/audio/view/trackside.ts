@@ -3,6 +3,7 @@ import type { Session } from '@/features/race';
 import type { Replay } from '@/features/replay';
 import type { Vehicle } from '@/features/vehicle-dynamics';
 import { clamp, clamp01, damp } from '@/shared';
+import type { Vec3 } from '@/shared';
 import type { Stage } from '@/shared/render';
 import type { EngineParams } from '../engine-core';
 import { createEngineParams, engineFromState, startSequence } from '../engine-params';
@@ -64,6 +65,17 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
   const pans = new Float32Array(cars.length);
   const levels = new Float32Array(cars.length);
   const player = session.player?.index ?? null;
+  const guest = session.guest?.index ?? null;
+  /** Where the world is heard from: behind the picture, or both pictures when two drivers share the window. */
+  const ears = [
+    { camera: stage.camera, rightX: 1, rightZ: 0 },
+    { camera: stage.guest.camera, rightX: 1, rightZ: 0 },
+  ] satisfies [unknown, unknown];
+  const gapTo = (ear: (typeof ears)[number], p: Readonly<Vec3>): number => {
+    const eye = ear.camera.position;
+    return Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+  };
+  const nearest = new Uint8Array(cars.length);
   let age = 0;
   let revision = -1;
   let place = session.player?.place ?? 0;
@@ -79,15 +91,19 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
       cheer = Math.max(0, cheer - realDt);
       ambience.update(realDt);
 
-      const camera = stage.camera;
-      const m = camera.matrixWorld.elements;
-      const rightX = m[0] ?? 1;
-      const rightZ = m[2] ?? 0;
-      const eye = camera.position;
+      for (const ear of ears) {
+        const m = ear.camera.matrixWorld.elements;
+        ear.rightX = m[0] ?? 1;
+        ear.rightZ = m[2] ?? 0;
+      }
+      const two = session.guest !== null && !replaying;
       const carAt = (i: number): Vehicle | undefined => vehicles?.[i] ?? session.competitors[i]?.car;
       for (let i = 0; i < cars.length; i++) {
         const p = carAt(i)?.position;
-        distances[i] = p ? Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) : Infinity;
+        const first = p ? gapTo(ears[0], p) : Infinity;
+        const second = p && two ? gapTo(ears[1], p) : Infinity;
+        distances[i] = Math.min(first, second);
+        nearest[i] = second < first ? 1 : 0;
       }
       chooseVoices(distances, player, MAX_OPPONENT_VOICES, audible);
 
@@ -102,9 +118,13 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
         if (!out || !car || !c) continue;
         const p = car.position;
         const distance = distances[i] ?? 0;
-        const own = i === player;
+        const own = i === player || (two && i === guest);
+        const ear = nearest[i] === 1 ? ears[1] : ears[0];
+        const eye = ear.camera.position;
         const level = !audible[i] || frozen ? 0 : own ? Math.max(0.35, attenuation(distance)) : attenuation(distance) * 0.75;
-        const pan = panOf(p.x - eye.x, p.z - eye.z, rightX, rightZ);
+        const heard = panOf(p.x - eye.x, p.z - eye.z, ear.rightX, ear.rightZ);
+        // Two pictures side by side sound from their own side of the room.
+        const pan = two ? heard * 0.4 + (ear === ears[0] ? -0.4 : 0.4) : heard;
         pans[i] = pan;
         levels[i] = level;
 

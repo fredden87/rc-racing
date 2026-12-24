@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import type { SliceContext } from '@/shared';
 import { clamp, damp, defineService, lerp, wrapAngle } from '@/shared';
-import type { Quality } from '@/shared/render';
+import type { Quality, View } from '@/shared/render';
 import { StageService } from '@/shared/render';
 import { ActionPressed, PlayerInputService } from '@/features/input';
+import type { Hands } from '@/features/input';
+import type { Competitor } from '@/features/race';
 import { CarContact, CarModelsService, SessionLayers } from '@/features/race';
 import { gazeInto, lensFor } from '../gaze';
 
@@ -42,7 +44,10 @@ export const registerCamera = (ctx: SliceContext): void => {
     if (id === 'camera.quality') stage.setQuality(ctx.settings.choice(id) as Quality);
     if (id === 'camera.dof') stage.setDepthOfField(ctx.settings.toggle(id));
     if (id === 'camera.blur') stage.setMotionBlur(ctx.settings.toggle(id));
-    if (id === 'camera.mode') stage.cut();
+    if (id === 'camera.mode') {
+      stage.cut();
+      stage.guest.cut();
+    }
   };
   ctx.settings.onChange(apply);
   apply('camera.dof');
@@ -59,92 +64,112 @@ export const registerCamera = (ctx: SliceContext): void => {
     create: (session) => {
       const cars = ctx.services.get(CarModelsService);
       const input = ctx.services.get(PlayerInputService);
-      const cam = stage.camera;
-      const eye = new THREE.Vector3();
-      const aim = new THREE.Vector3();
-      const want = new THREE.Vector3();
-      let heading = 0;
-      let gaze = 0;
-      let height = 0;
-      let fov = 58;
-      let shake = 0;
-      let clock = 0;
-      let fresh = true;
-      let lastMode = '';
       const stand = session.track.def.stand;
       const standY = session.track.ground.heightAt(stand.x, stand.z) + stand.height + 1.15;
-      const off = ctx.bus.on(CarContact, (e) => {
-        if (e.index === (rig.target ?? session.player?.index)) shake = Math.min(1, shake + e.speed * (e.kind === 'landing' ? 0.05 : 0.09));
-      });
+      const { player, guest } = session;
+
+      /** The camera behind one car: whatever `who` names, seen by the driver whose hands these are. */
+      const createFollower = (view: View, driver: Competitor | null, hands: Hands, who: () => number) => {
+        const cam = view.camera;
+        const eye = new THREE.Vector3();
+        const aim = new THREE.Vector3();
+        const want = new THREE.Vector3();
+        let heading = 0;
+        let gaze = 0;
+        let height = 0;
+        let fov = 58;
+        let shake = 0;
+        let clock = 0;
+        let fresh = true;
+        let lastMode = '';
+        const off = ctx.bus.on(CarContact, (e) => {
+          if (e.index === who()) shake = Math.min(1, shake + e.speed * (e.kind === 'landing' ? 0.05 : 0.09));
+        });
+        return {
+          update: (dt: number): void => {
+            const pose = cars.poses[who()];
+            const c = session.competitors[who()];
+            if (!pose || !c) return;
+            view.focus(pose.position);
+            if (rig.override) {
+              fresh = true;
+              return;
+            }
+            clock += dt;
+            const mode = ctx.settings.choice('camera.mode') as CameraMode;
+            if (mode !== lastMode) fresh = true;
+            lastMode = mode;
+            const { car } = c;
+            const p = pose.position;
+            shake *= 1 - damp(6, dt);
+            if (mode === 'stand') {
+              if (fresh) aim.set(p.x, p.y, p.z);
+              // The operator's eyes lead the car a little and never quite keep up.
+              aim.lerp(want.set(p.x + car.velocity.x * 0.12, p.y, p.z + car.velocity.z * 0.12), damp(9, dt));
+              eye.set(stand.x, standY, stand.z);
+              fov = clamp((2 * Math.atan(1.9 / eye.distanceTo(aim)) * 180) / Math.PI, 5, 42);
+            } else {
+              const k = CHASE[mode];
+              const moving = Math.hypot(car.velocity.x, car.velocity.z);
+              const travel = moving > 1 && car.forwardSpeed > 0 ? Math.atan2(car.velocity.x, car.velocity.z) : car.yaw;
+              const mix = clamp((moving - 1) / 4, 0, 0.55);
+              const face = car.yaw + wrapAngle(travel - car.yaw) * mix + (hands.lookingBack && c === driver ? Math.PI : 0);
+              if (fresh) {
+                heading = face;
+                height = p.y;
+                gaze = 0;
+              }
+              heading += wrapAngle(face - heading) * (hands.lookingBack ? 1 : damp(8.5, dt));
+              // Slow on the way up so jumps read as jumps.
+              height = lerp(height, p.y, damp(p.y > height ? 5 : 9, dt));
+              const speed = clamp(moving / 18, 0, 1);
+              // A narrow picture shows little to the sides: stand further back as well.
+              const narrow = clamp((1 - cam.aspect) * 0.8, 0, 0.4);
+              const back = k.back * (1 + speed * 0.12 + narrow);
+              const sx = Math.sin(heading);
+              const sz = Math.cos(heading);
+              eye.set(p.x - sx * back, height + k.up * (1 + narrow), p.z - sz * back);
+              const ground = session.track.ground.heightAt(eye.x, eye.z) + 0.1;
+              eye.y = Math.max(eye.y, ground);
+              const free = hands.lookingBack || c.wrongWay || c.pit.inLane || session.phase === 'countdown';
+              const bend = free ? 0 : gazeInto(session.track, p, c.s, moving, heading) * ctx.settings.number('camera.gaze');
+              gaze += (bend - gaze) * damp(3.2, dt);
+              // Only the eyes turn, about the camera: the car keeps its place on the road.
+              const reach = back + k.ahead;
+              aim.set(eye.x + Math.sin(heading + gaze) * reach, lerp(height, p.y, 0.5) + k.aim, eye.z + Math.cos(heading + gaze) * reach);
+              fov = lerp(fov, lensFor(k.fov, cam.aspect) + speed * 12 * (1 - narrow * 2), fresh ? 1 : damp(4, dt));
+            }
+            const s = shake * ctx.settings.number('camera.shake') * 0.02;
+            cam.position.copy(eye);
+            cam.position.x += Math.sin(clock * 61) * s;
+            cam.position.y += Math.sin(clock * 73 + 1) * s;
+            cam.lookAt(aim);
+            if (Math.abs(cam.fov - fov) > 0.01) {
+              cam.fov = fov;
+              cam.updateProjectionMatrix();
+            }
+            if (fresh) view.cut();
+            fresh = false;
+          },
+          dispose: off,
+        };
+      };
+
+      const leader = (): number => session.competitors.find((c) => c.place === 1)?.index ?? 0;
+      const main = createFollower(stage, player, input.own, () => rig.target ?? player?.index ?? leader());
+      const second = guest && createFollower(stage.guest, guest, input.guest, () => guest.index);
       return {
         update: ({ dt }) => {
-          const leader = session.competitors.find((c) => c.place === 1);
-          const who = rig.target ?? session.player?.index ?? leader?.index ?? 0;
-          const pose = cars.poses[who];
-          const c = session.competitors[who];
-          if (!pose || !c) return;
-          stage.focus(pose.position);
-          if (rig.override) {
-            fresh = true;
-            return;
-          }
-          clock += dt;
-          const mode = ctx.settings.choice('camera.mode') as CameraMode;
-          if (mode !== lastMode) fresh = true;
-          lastMode = mode;
-          const { car } = c;
-          const p = pose.position;
-          shake *= 1 - damp(6, dt);
-          if (mode === 'stand') {
-            if (fresh) aim.set(p.x, p.y, p.z);
-            // The operator's eyes lead the car a little and never quite keep up.
-            aim.lerp(want.set(p.x + car.velocity.x * 0.12, p.y, p.z + car.velocity.z * 0.12), damp(9, dt));
-            eye.set(stand.x, standY, stand.z);
-            fov = clamp((2 * Math.atan(1.9 / eye.distanceTo(aim)) * 180) / Math.PI, 5, 42);
-          } else {
-            const k = CHASE[mode];
-            const moving = Math.hypot(car.velocity.x, car.velocity.z);
-            const travel = moving > 1 && car.forwardSpeed > 0 ? Math.atan2(car.velocity.x, car.velocity.z) : car.yaw;
-            const mix = clamp((moving - 1) / 4, 0, 0.55);
-            const face = car.yaw + wrapAngle(travel - car.yaw) * mix + (input.lookingBack && c === session.player ? Math.PI : 0);
-            if (fresh) {
-              heading = face;
-              height = p.y;
-              gaze = 0;
-            }
-            heading += wrapAngle(face - heading) * (input.lookingBack ? 1 : damp(8.5, dt));
-            // Slow on the way up so jumps read as jumps.
-            height = lerp(height, p.y, damp(p.y > height ? 5 : 9, dt));
-            const speed = clamp(moving / 18, 0, 1);
-            // A narrow picture shows little to the sides: stand further back as well.
-            const narrow = clamp((1 - cam.aspect) * 0.8, 0, 0.4);
-            const back = k.back * (1 + speed * 0.12 + narrow);
-            const sx = Math.sin(heading);
-            const sz = Math.cos(heading);
-            eye.set(p.x - sx * back, height + k.up * (1 + narrow), p.z - sz * back);
-            const ground = session.track.ground.heightAt(eye.x, eye.z) + 0.1;
-            eye.y = Math.max(eye.y, ground);
-            const free = input.lookingBack || c.wrongWay || c.pit.inLane || session.phase === 'countdown';
-            const bend = free ? 0 : gazeInto(session.track, p, c.s, moving, heading) * ctx.settings.number('camera.gaze');
-            gaze += (bend - gaze) * damp(3.2, dt);
-            // Only the eyes turn, about the camera: the car keeps its place on the road.
-            const reach = back + k.ahead;
-            aim.set(eye.x + Math.sin(heading + gaze) * reach, lerp(height, p.y, 0.5) + k.aim, eye.z + Math.cos(heading + gaze) * reach);
-            fov = lerp(fov, lensFor(k.fov, cam.aspect) + speed * 12 * (1 - narrow * 2), fresh ? 1 : damp(4, dt));
-          }
-          const s = shake * ctx.settings.number('camera.shake') * 0.02;
-          cam.position.copy(eye);
-          cam.position.x += Math.sin(clock * 61) * s;
-          cam.position.y += Math.sin(clock * 73 + 1) * s;
-          cam.lookAt(aim);
-          if (Math.abs(cam.fov - fov) > 0.01) {
-            cam.fov = fov;
-            cam.updateProjectionMatrix();
-          }
-          if (fresh) stage.cut();
-          fresh = false;
+          // A replay has the window to itself.
+          stage.setSplit(second !== null && !rig.override);
+          main.update(dt);
+          second?.update(dt);
         },
-        dispose: off,
+        dispose: () => {
+          main.dispose();
+          second?.dispose();
+          stage.setSplit(false);
+        },
       };
     },
   });

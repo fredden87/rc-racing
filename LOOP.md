@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 93 · Status: baseline playable, independent review approved · Last push: iteration 93
+Iteration: 94 · Status: baseline playable, independent review approved · Last push: iteration 93
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 93 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-84. First run on Linux (WSL). Firefox is unblocked: with a display it passes every smoke test. Without WebGL 2 the player got an empty page;
-    a notice says what is wrong now, also when the graphics card drops out in mid-race. `npm run check` takes 27 s instead of 92: Vitest's module
-    wrapper made races 3 times slower than in the game, so each test file is bundled first, and the long ones are split. No test left out.
 85. Seen for the first time without Apple's condensed fonts: "Nitro" and the gear were printed over each other and phones cut off track names.
     The gear stands in the dial now, names wrap, and Windows, Android and Linux get their own condensed face (`shared/font.ts`). `scripts/text-audit.mjs`
     checks every screen in five sizes with plain Arial. The minimap no longer draws a whole lap for a car that stands behind the line.
@@ -73,6 +70,10 @@ Iteration: 93 · Status: baseline playable, independent review approved · Last 
 93. Rain was only in quick races, where nobody has to plan for it. The finale of the Five Grounds Season (Lanternfield at night) and the clay round of the
     Lantern Endurance are run after rain now, printed on the calendar with the tyres for it. One press fits the quickest set from the setup screen
     or the next round, or buys and fits it (`menu/ui/tyres.ts`); it took a trip to the garage and back before.
+94. New: two drivers at one machine. "Second driver" on the setup screen splits the window, side by side or one above the other in a tall one, with a board, camera,
+    racing line, sound side and gamepad rumble for each. Player 1 has W A S D, player 2 the arrows and right Shift, or a gamepad; two pads are one each. The
+    friend drives the same car in other colours with the right tyres, against 0 to 4 club members. `EntryConfig.driver` knows 'guest', `Stage` has a second
+    `View`; half the pixels each, so two pictures cost only a tenth of the frame rate. Quick races only: championship and trials stay the player's own.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

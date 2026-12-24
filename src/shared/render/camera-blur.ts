@@ -21,13 +21,14 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
 
 /** Motion blur from camera movement, reconstructed from depth. */
 export class CameraBlurEffect extends Effect {
-  private readonly previous = new THREE.Matrix4();
+  /** What each of two pictures showed the frame before. */
+  private readonly previous = [new THREE.Matrix4(), new THREE.Matrix4()] as const;
   private readonly current = new THREE.Matrix4();
   private readonly inverse = new THREE.Matrix4();
   private readonly toPrevious: THREE.Uniform<THREE.Matrix4>;
   private readonly strength: THREE.Uniform<number>;
   private readonly sharpWithin: THREE.Uniform<number>;
-  private fresh = true;
+  private readonly fresh = [true, true];
 
   constructor(private readonly view: THREE.PerspectiveCamera) {
     const toPrevious = new THREE.Uniform(new THREE.Matrix4());
@@ -46,20 +47,21 @@ export class CameraBlurEffect extends Effect {
     this.sharpWithin = sharpWithin;
   }
 
-  cut(): void {
-    this.fresh = true;
+  cut(picture: 0 | 1): void {
+    this.fresh[picture] = true;
   }
 
-  /** Call once per frame after the camera moved. */
-  track(dt: number, focusDistance: number): void {
+  /** Call once per frame and picture after the camera moved. */
+  track(picture: 0 | 1, dt: number, focusDistance: number): void {
     this.sharpWithin.value = focusDistance * 1.25;
     this.current.multiplyMatrices(this.view.projectionMatrix, this.view.matrixWorldInverse);
-    if (this.fresh) this.previous.copy(this.current);
-    this.fresh = false;
+    const previous = this.previous[picture];
+    if (this.fresh[picture]) previous.copy(this.current);
+    this.fresh[picture] = false;
     this.inverse.copy(this.current).invert();
-    this.toPrevious.value.multiplyMatrices(this.previous, this.inverse);
+    this.toPrevious.value.multiplyMatrices(previous, this.inverse);
     // A shutter of 1/120 s whatever the frame rate.
     this.strength.value = Math.min(1, 1 / 120 / Math.max(dt, 1 / 240));
-    this.previous.copy(this.current);
+    previous.copy(this.current);
   }
 }

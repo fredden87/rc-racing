@@ -1,6 +1,7 @@
 import type { SliceContext } from '@/shared';
 import { clamp01, el, formatTime, ordinal } from '@/shared';
 import { PlayerInputService } from '@/features/input';
+import type { View } from '@/shared/render';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
 import { paintOf } from '@/features/cars';
 import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone } from '@/features/race';
@@ -28,15 +29,17 @@ const text = (cls: string, tag: 'div' | 'span' | 'b' = 'span') => {
   return { node, set: live(node) };
 };
 
-const surname = (name: string): string => name.slice(name.lastIndexOf(' ') + 1);
+const shortName = ({ entry: { name, driver } }: Competitor): string => (driver === 'ai' ? name.slice(name.lastIndexOf(' ') + 1) : name);
 
 export const createBoard = (
   ctx: SliceContext,
   session: Session,
   me: Competitor,
+  view: View,
   wantsTouch: () => boolean,
 ): SessionLayer => {
   const input = ctx.services.get(PlayerInputService);
+  const hands = me.entry.driver === 'guest' ? input.guest : input.own;
   const control = ctx.services.get(RaceControlService);
   const trials = ctx.services.get(TimeTrialService);
   const { config, track, competitors } = session;
@@ -55,7 +58,7 @@ export const createBoard = (
   const posNumber = el('div', { class: 'hud-pos-n' }, posPlace.node, posField);
   posNumber.hidden = solo;
   const lapText = text('', 'div');
-  const sessionName = el('span', { class: 'hud-label', text: mode === 'trial' ? 'Time trial' : mode === 'practice' ? 'Practice' : mode === 'tutorial' ? 'How to drive' : heat ? 'Heat' : mode === 'championship' ? 'Championship' : 'Main' });
+  const sessionName = el('span', { class: 'hud-label', text: session.guest ? me.entry.name : mode === 'trial' ? 'Time trial' : mode === 'practice' ? 'Practice' : mode === 'tutorial' ? 'How to drive' : heat ? 'Heat' : mode === 'championship' ? 'Championship' : 'Main' });
   const penalty = text('hud-penalty');
   const pos = el('div', { class: 'hud-pos hud-box' }, posNumber, el('div', { class: 'hud-lap' }, sessionName, lapText.node, penalty.node));
   const rows = (solo ? [] : competitors).map(() => {
@@ -123,10 +126,10 @@ export const createBoard = (
   const tempRow = el('div', { class: 'hud-row' }, el('span', { class: 'hud-label', text: nitro ? 'Engine' : 'Motor' }), tempValue.node);
   const gauge = el('div', { class: 'hud-gauge hud-box' }, dial, energyRow, energyBar, tempRow);
 
-  const map = createMiniMap(session);
+  const map = createMiniMap(session, me);
   const touch = createTouchControls(input);
   // A lesson has its own panel: the race boards would only crowd it.
-  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : 'hud' }, tl, top, tr, calls, map.node, gauge, touch.node);
+  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, map.node, gauge, touch.node);
   root.hidden = true;
   document.body.append(root);
 
@@ -242,6 +245,14 @@ export const createBoard = (
   let since = 1;
   let orderSince = 1;
 
+  let framed: View['frame'] | null = null;
+  /** Keeps the board over its own picture: a window can be turned or widened in mid-race. */
+  const place = (): void => {
+    if (view.frame === framed) return;
+    framed = view.frame;
+    const { left, top: above, width, height } = framed;
+    root.style.inset = `${above * 100}% ${(1 - left - width) * 100}% ${(1 - above - height) * 100}% ${left * 100}%`;
+  };
   const layout = (on: boolean): void => {
     touching = on;
     root.classList.toggle('has-touch', on);
@@ -331,7 +342,7 @@ export const createBoard = (
       row.node.classList.toggle('is-me', car === me);
       row.place.set(String(car.place));
       row.paint.style.background = paintOf(car.spec, car.entry.look).base;
-      row.name.set(surname(car.entry.name));
+      row.name.set(shortName(car));
       // Who has stopped and who has yet to: without it the order of a long race says little.
       const { stops, inLane } = car.pit;
       row.stops.node.hidden = stops === 0;
@@ -388,15 +399,15 @@ export const createBoard = (
   /** The one thing the driver should know right now, most urgent first. */
   const warn = (dt: number): void => {
     const power = me.car.powertrain.state;
-    const marshal = touching ? 'tap Marshal' : input.device === 'pad' ? 'press Y' : `press ${keyLabel(input.bindings.reset[0] ?? 'KeyR')}`;
+    const marshal = touching ? 'tap Marshal' : hands.device === 'pad' ? 'press Y' : `press ${keyLabel(hands.resetKey)}`;
     let message = '';
     let urgent = false;
     let filled: number | null = null;
     if (!me.pit.inLane) served = false;
-    stuck = session.phase === 'racing' && !me.car.held && input.throttle > 0.5 && me.car.speed < 0.3 ? stuck + dt : 0;
+    stuck = session.phase === 'racing' && !me.car.held && hands.throttle > 0.5 && me.car.speed < 0.3 ? stuck + dt : 0;
     const empty = needsStop(power.energy, energy.lapsLeft(power.energy), lapsToGo());
     pitCalled = !me.finished && !me.pit.servicing && (me.pit.inLane ? !served : empty);
-    if (session.phase === 'countdown') message = solo ? '' : startNote(config, input.throttle, me.penalty);
+    if (session.phase === 'countdown') message = solo ? '' : startNote(config, hands.throttle, me.penalty);
     else if (me.resetting > 0) message = `Marshal on the way: ${me.resetting.toFixed(1)} s`;
     else if (me.pit.servicing) {
       const fill = nitro ? fillState(energy.lapsLeft(power.energy), lapsToGo()) : { text: 'In your box: new pack going in', enough: false };
@@ -441,7 +452,7 @@ export const createBoard = (
     if (session.phase !== 'racing' || solo) return;
     if (session.time >= nextCall) {
       const leaders = [...competitors].sort((a, b) => a.place - b.place).slice(0, 3);
-      announce(`${Math.round(nextCall / 60)} minutes gone. ${leaders.map((c, i) => `${i + 1} ${surname(c.entry.name)}`).join(', ')}`, 6);
+      announce(`${Math.round(nextCall / 60)} minutes gone. ${leaders.map((c, i) => `${i + 1} ${shortName(c)}`).join(', ')}`, 6);
       nextCall += 120;
     }
     // Places shuffle in the first corner, and a staggered order is only a forecast.
@@ -473,7 +484,10 @@ export const createBoard = (
         touch.node.hidden = hideTouch;
         if (hideTouch) touch.release();
       }
-      if (visible) map.update(pitCalled);
+      if (visible) {
+        place();
+        map.update(pitCalled);
+      }
       since += dt;
       orderSince += dt;
       // Twenty updates a second is as fast as anyone reads.

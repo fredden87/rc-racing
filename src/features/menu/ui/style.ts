@@ -146,9 +146,10 @@ export const MENU_CSS = `
 .lap-board caption { padding-bottom: 4px; border-bottom: 2px solid var(--paper); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; text-align: left; color: var(--muted); }
 .sheet td small { margin-left: 6px; font-size: 11px; color: var(--muted); }
 .sheet tr.is-me td { background: var(--signal); color: var(--ink); }
-.sheet tr.is-me td small { color: var(--ink); }
+.sheet tr.is-guest td { background: var(--paper); color: var(--ink); }
+.sheet tr:is(.is-me, .is-guest) td small { color: var(--ink); }
 .sheet td.is-fastest { color: var(--good); }
-.sheet tr.is-me td.is-fastest { color: var(--ink); text-decoration: underline; }
+.sheet tr:is(.is-me, .is-guest) td.is-fastest { color: var(--ink); text-decoration: underline; }
 .headline { margin: 0 0 10px; font-size: clamp(30px, 5vw, 52px); font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1; }
 .advice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 18px; font-size: 16px; }
 .laps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 4px; }
