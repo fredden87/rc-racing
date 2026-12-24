@@ -259,9 +259,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     const started = r.lapTime !== null;
     const base = !started ? 0 : r.lap * length + previous * spacing;
     if (!r.finished) {
-      const reached = !started ? Math.min(0, -r.gateGap) : base + (r.missedGate ? 0 : clamp(spacing - r.gateGap, 0, spacing));
-      // Nothing is gained beside the track: a marshal puts the car back where it left.
-      r.progress = r.offTrack ? Math.min(r.progress, reached) : reached;
+      const reached = !started ? Math.min(0, -r.gateGap) : base + (r.gateGap > spacing + 6 ? 0 : clamp(spacing - r.gateGap, 0, spacing));
+      // Nothing is gained beside the track or past a missed gate: a marshal puts the car back where it left.
+      r.progress = r.offTrack || r.missedGate ? Math.min(r.progress, reached) : reached;
     }
 
     const v = car.velocity.x * line.tx + car.velocity.z * line.tz;
