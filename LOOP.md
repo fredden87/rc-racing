@@ -1,11 +1,11 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 52 · Status: baseline playable, independent review approved · Last push: iteration 50
+Iteration: 53 · Status: baseline playable, independent review approved · Last push: iteration 53
 
 ## Backlog (in priority order)
-1. A newcomer's first race runs alone from the second bend on: easy rivals lap 11 to 19 s quicker than a clumsy driver. Try a first
-   race that stays together (help, a gentler start, advice towards How to drive) without making the field a procession
-2. Arrow keys still held at the end of a race move the focus on the result sheet away from Race again
+1. Does the racing line help? The clumsy driver of the tests cannot see it. Give it a version that lifts on orange, compare lap times
+2. Advice on the result sheet for whoever is outpaced in the easy field: How to drive, free practice, more driving assists
+3. Compare the default chase camera with what a newcomer needs to see: is the next bend in the picture early enough?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -41,8 +41,6 @@ Iteration: 52 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-43. Gamepad rumble: landings and knocks on the heavy motor, rough ground and sliding tyres faintly on the light one, only while the pad is
-    in use, with a slider under Controls. Tested with a stand-in pad; nobody has felt it on a real one yet.
 44. A time trial had nothing to chase after the first good lap. Every track now has a lap board per power: newcomers, club regulars and
     the local's track record, each paying once (100, 250, 600). The kit car cannot beat the record in AI hands, a better one can.
     A test laps every board with the AI, so tuning cannot make the times a lie.
@@ -65,6 +63,9 @@ Iteration: 52 · Status: baseline playable, independent review approved · Last 
 52. Played a first race from the menu to the result sheet as a clumsy newcomer. After two honest laps it said "You did not finish", with no
     warning that the race would close. The clock now counts down to the close once the winner is home, the sheet says "You finished 6th",
     and a classified place is paid (33 credits instead of 12 here); bonuses still need the flag. The ranking itself was right.
+53. A newcomer had no way to know where to drive or when to lift. New slice `racing-line`: dashes on the ground along the line the AI
+    drives, orange where the car is too fast for its own grip and brakes. In easy races and free practice by default, never in replays,
+    in the pits or in the lesson. One mesh, coloured by the graphics card, so it costs nothing per frame.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

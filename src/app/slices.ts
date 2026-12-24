@@ -8,6 +8,7 @@ import { inputSlice } from '@/features/input';
 import { menuSlice } from '@/features/menu';
 import { progressionSlice } from '@/features/progression';
 import { raceSlice } from '@/features/race';
+import { racingLineSlice } from '@/features/racing-line';
 import { replaySlice } from '@/features/replay';
 import { saveLoadSlice } from '@/features/save-load';
 import { timeTrialSlice } from '@/features/time-trial';
@@ -26,6 +27,7 @@ export const SLICES: readonly Slice[] = [
   championshipSlice,
   timeTrialSlice,
   replaySlice,
+  racingLineSlice,
   hudSlice,
   tutorialSlice,
   menuSlice,
