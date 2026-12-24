@@ -1,20 +1,34 @@
 import type { SliceContext } from '@/shared';
 import { clamp, FIXED_DT, quat, smoothstep, vec3 } from '@/shared';
+import { carById } from '@/features/cars';
 import { SessionLayers } from '@/features/race';
 import type { Pose } from '@/features/vehicle-dynamics';
+import { marksOf, nextMark } from '../board';
 import { decodeGhost, encodeGhost } from '../codec';
 import { createGhost, type Ghost } from '../ghost';
+import type { Pacer } from '../pacer';
+import { createPacer } from '../pacer';
 import { createLapRecorder } from '../recorder';
 import { createRecordStore } from '../records';
 import { TimeTrialService, TrialRecordSet } from '../types';
 import { createGhostCar, type GhostCar } from './model';
 
+/** Physics steps of the pacer's car at a time: while loading, and per frame while the player drives. */
+const LOADING = 4800;
+const DRIVING = 160;
+
 export const registerTimeTrial = (ctx: SliceContext): void => {
   const store = createRecordStore();
   let delta: number | null = null;
+  let chasing: number | null = null;
+  ctx.settings.add({ id: 'trial.ghost', kind: 'choice', group: 'Driving', label: 'Time trial ghost', hint: 'Without a mark left to beat, or a best lap yet, the other one drives', initial: 'mark',
+    options: [{ value: 'mark', label: 'Next mark' }, { value: 'best', label: 'Your best' }, { value: 'off', label: 'None' }] });
 
   ctx.services.provide(TimeTrialService, {
     record: (trackId, power) => store.get(trackId, power),
+    get chasing() {
+      return chasing;
+    },
     get delta() {
       return delta;
     },
@@ -34,6 +48,10 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
       let shell: GhostCar | null = null;
       // The model is rebuilt between frames, not inside a physics step.
       let stale = true;
+      const marks = marksOf(trackId, power);
+      /** Drives the lap of the next mark. */
+      let pacer: Pacer | null = null;
+      let paced = '';
       const pose: Pose = { position: vec3(), rotation: quat() };
 
       const rebuild = (): void => {
@@ -41,13 +59,30 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
         shell?.dispose();
         shell = null;
         ghost = null;
+        chasing = null;
+        const wish = ctx.settings.choice('trial.ghost');
+        if (wish === 'off') return;
         const record = store.get(trackId, power);
-        if (!record) return;
-        const { poses, count } = decodeGhost(record.ghost);
-        ghost = createGhost(poses, count, record.time, track);
-        shell = createGhostCar(ghost, record, power, track, stage.quality);
-        stage.scene.add(shell.group);
+        const mark = nextMark(marks, record?.time ?? null);
+        if (mark && (wish === 'mark' || !record)) {
+          if (paced !== mark.id) {
+            pacer = createPacer(track, power, mark);
+            paced = mark.id;
+          }
+          if (!pacer?.done) return;
+          ghost = pacer.ghost;
+          if (ghost) shell = createGhostCar(ghost, { carId: mark.carId, livery: carById(mark.carId).liveries[0]?.id ?? '', number: mark.number }, power, track, stage.quality);
+        } else if (record) {
+          const { poses, count } = decodeGhost(record.ghost);
+          ghost = createGhost(poses, count, record.time, track);
+          shell = createGhostCar(ghost, record, power, track, stage.quality);
+        }
+        chasing = ghost?.time ?? null;
+        if (shell) stage.scene.add(shell.group);
       };
+      const offSettings = ctx.settings.onChange((id) => {
+        if (id === 'trial.ghost') stale = true;
+      });
 
       const recorder = createLapRecorder(session, (time, poses, count) => {
         const previous = store.get(trackId, power)?.time ?? null;
@@ -59,11 +94,19 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
         ctx.bus.emit(TrialRecordSet, { trackId, power, time, previous });
       });
       delta = null;
+      // While everything else loads there is time to drive the first one at once.
+      rebuild();
+      while (pacer && !(pacer as Pacer).done) (pacer as Pacer).work(LOADING);
+      rebuild();
 
       return {
         afterStep: recorder.afterStep,
         update: ({ dt, alpha }) => {
           if (stale) rebuild();
+          if (pacer && !pacer.done) {
+            pacer.work(DRIVING);
+            if (pacer.done) rebuild();
+          }
           const t = me.lapTime === null ? null : Math.max(0, me.lapTime - (1 - alpha) * FIXED_DT);
           if (!ghost || !shell || t === null) {
             delta = null;
@@ -85,9 +128,11 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
           shell.show(at, dt, near * over * (1 - smoothstep(ghost.time, ghost.time + 1, t)));
         },
         dispose: () => {
+          offSettings();
           shell?.dispose();
           shell = null;
           delta = null;
+          chasing = null;
         },
       };
     },

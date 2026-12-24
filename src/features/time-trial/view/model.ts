@@ -20,7 +20,7 @@ export interface GhostCar {
 }
 
 /** The recorded car as a pale, see-through shell that casts no shadow. */
-export const createGhostCar = (ghost: Ghost, record: StoredRecord, power: PowerType, track: Track, quality: Quality): GhostCar => {
+export const createGhostCar = (ghost: Ghost, record: Pick<StoredRecord, 'carId' | 'livery' | 'number'>, power: PowerType, track: Track, quality: Quality): GhostCar => {
   const spec = carById(record.carId);
   const setup = defaultSetup(spec);
   const model = createCarModel(spec, power, { livery: record.livery, custom: null, number: record.number }, setup, quality);

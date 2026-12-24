@@ -278,9 +278,10 @@ export const createBoard = (
     bestTime.value.set(formatTime(me.bestLap));
     if (!trial) return;
     const held = trials.record(config.trackId, me.entry.power)?.time ?? null;
-    recordTime.value.set(formatTime(held));
+    bestTime.value.set(formatTime(held));
+    recordTime.value.set(formatTime(trials.chasing));
     const goal = nextMark(marks, held);
-    markTime.node.hidden = goal === null;
+    markTime.node.hidden = goal === null || goal.time === trials.chasing;
     if (goal) markTime.value.set(formatTime(goal.time));
     const gap = trials.delta;
     delta.value.set(gap === null ? '-' : `${gap > 0 ? '+' : ''}${gap.toFixed(2)}`);

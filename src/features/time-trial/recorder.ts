@@ -1,5 +1,5 @@
 import { quat, vec3 } from '@/shared';
-import type { Session } from '@/features/race';
+import type { Competitor, Session } from '@/features/race';
 import type { Pose } from '@/features/vehicle-dynamics';
 import { MAX_SAMPLES, SAMPLE_HZ, STRIDE, writeSample } from './codec';
 
@@ -9,10 +9,10 @@ export interface LapRecorder {
 }
 
 /**
- * Follows the player's laps in a session. `onLap` gets each completed lap: its time and `count`
+ * Follows the laps of a car in a session, the player's unless told otherwise. `onLap` gets each completed lap: its time and `count`
  * samples in `poses`, which is reused for the next lap.
  */
-export const createLapRecorder = (session: Session, onLap: (time: number, poses: Float32Array, count: number) => void): LapRecorder => {
+export const createLapRecorder = (session: Session, onLap: (time: number, poses: Float32Array, count: number) => void, me: Competitor | null = session.player): LapRecorder => {
   const poses = new Float32Array(MAX_SAMPLES * STRIDE);
   const pose: Pose = { position: vec3(), rotation: quat() };
   let lap = -1;
@@ -20,7 +20,6 @@ export const createLapRecorder = (session: Session, onLap: (time: number, poses:
   let tooLong = false;
 
   const sample = (): void => {
-    const me = session.player;
     if (!me) return;
     if (count >= MAX_SAMPLES) {
       tooLong = true;
@@ -32,7 +31,6 @@ export const createLapRecorder = (session: Session, onLap: (time: number, poses:
 
   return {
     afterStep: () => {
-      const me = session.player;
       if (!me || me.lapTime === null) return;
       if (me.lap !== lap) {
         if (lap >= 0 && me.lap === lap + 1 && me.lastLap !== null && !tooLong) {

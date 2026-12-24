@@ -3,11 +3,12 @@ import { createEventBus, FIXED_DT, quat, vec3 } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import { createSession } from '@/features/race';
 import type { SessionConfig } from '@/features/race';
-import { TRACKS } from '@/features/tracks';
+import { buildTrack, trackById, TRACKS } from '@/features/tracks';
 import type { Pose } from '@/features/vehicle-dynamics';
 import { marksOf, newlyBeaten, nextMark } from './board';
 import { decodeGhost, encodeGhost, SAMPLE_HZ, STRIDE, writeSample } from './codec';
 import { createGhost } from './ghost';
+import { createPacer } from './pacer';
 import { createLapRecorder } from './recorder';
 import { createRecordStore } from './records';
 
@@ -156,5 +157,23 @@ describe('lap board', () => {
         expect(times).toHaveLength(3);
         expect(times).toEqual([...times].sort((a, b) => b - a));
       }
+  });
+
+  it('drives a ghost for every mark, exactly as quick as the board says', () => {
+    const track = buildTrack(trackById('foxhole'));
+    for (const mark of marks) {
+      const pacer = createPacer(track, 'electric', mark);
+      pacer.work(240);
+      expect(pacer.done).toBe(false);
+      expect(pacer.ghost).toBeNull();
+      while (!pacer.done) pacer.work(4800);
+      const { ghost } = pacer;
+      expect(ghost?.time).toBe(mark.time);
+      // It gets round: half way at about half time, home at the end.
+      const half = ghost?.timeAt(track.center.length / 2) ?? 0;
+      expect(half / mark.time).toBeGreaterThan(0.35);
+      expect(half / mark.time).toBeLessThan(0.65);
+      expect(ghost?.timeAt(track.center.length)).toBeCloseTo(mark.time, 3);
+    }
   });
 });

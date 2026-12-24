@@ -8,6 +8,8 @@ export interface TrialRecord {
 export interface TimeTrials {
   /** Best trial lap per track and power type. */
   record(trackId: string, power: PowerType): TrialRecord | null;
+  /** The time of the ghost on the track: a mark of the lap board or the player's best. Null without a ghost. */
+  readonly chasing: number | null;
   /** Live gap to the ghost at the player's position, seconds, positive when slower. Null without a ghost. */
   readonly delta: number | null;
 }
