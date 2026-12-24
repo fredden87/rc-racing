@@ -80,6 +80,12 @@ describe('engine synthesis', () => {
     expect(rms(sound)).toBeGreaterThan(0.02);
   });
 
+  it('keeps the pitch of the electric whine when the driver lifts', () => {
+    const f = commutationFrequency(12000);
+    const lifted = settled(params({ kind: 1, rpm: 12000, throttle: 0, load: 0 }));
+    for (const other of [1.5, 1.11, 0.5]) expect(tone(lifted, f)).toBeGreaterThan(3 * tone(lifted, f * other));
+  });
+
   it('never clips and does not click when everything changes at once', () => {
     for (const kind of [0, 1]) {
       const core = createEngineCore(RATE, 7);
