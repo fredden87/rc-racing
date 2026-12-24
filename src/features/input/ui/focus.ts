@@ -1,10 +1,9 @@
-import { activePad } from '@/features/input';
-import type { Kit } from './kit';
+import { activePad } from './pad';
 
 /** Arrow keys, Escape and the gamepad on menu screens. Tab and Enter are the browser's own. */
 export interface MenuInput {
-  /** The screen now in front, and what Escape or the B button does there. */
-  attach(root: HTMLElement, back: (() => void) | null): void;
+  /** The screen now in front, and what Escape or the B button does there. Null leaves the keys and the pad to the car. */
+  attach(root: HTMLElement | null, back: (() => void) | null): void;
   /** Focus the element with this key, or the screen's main button. */
   focus(key?: string): void;
   /** Ignore buttons that are still held, e.g. the throttle button when a race ends. */
@@ -13,13 +12,14 @@ export interface MenuInput {
   poll(dt: number): void;
 }
 
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]):not([type="file"]), textarea';
+/** A file or colour dialog cannot be worked from a gamepad. Tab still reaches them. */
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]):not([type="file"]):not([type="color"]), textarea';
 /** Gamepad buttons: A, B, then d-pad up, down, left, right. */
 const BUTTONS = [0, 1, 12, 13, 14, 15] as const;
 const REPEAT_AFTER = 0.4;
 const REPEAT_EVERY = 0.13;
 
-export const createMenuInput = (kit: Kit): MenuInput => {
+export const createMenuInput = (sound: (kind: 'move' | 'back') => void): MenuInput => {
   let root: HTMLElement | null = null;
   let back: (() => void) | null = null;
   let armed = false;
@@ -38,7 +38,7 @@ export const createMenuInput = (kit: Kit): MenuInput => {
     const next = at < 0 ? (step > 0 ? 0 : list.length - 1) : (at + step + list.length) % list.length;
     list[next]?.focus();
     list[next]?.scrollIntoView({ block: 'nearest' });
-    kit.sound('move');
+    sound('move');
     return true;
   };
 
@@ -55,17 +55,17 @@ export const createMenuInput = (kit: Kit): MenuInput => {
 
   const goBack = (): boolean => {
     if (!back || !root?.isConnected) return false;
-    kit.sound('back');
+    sound('back');
     back();
     return true;
   };
 
   window.addEventListener('keydown', (e) => {
-    if (!root?.isConnected || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!root?.isConnected || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     if (!e.repeat) pressedHere = true;
     else if (!pressedHere) return;
     const node = e.target;
-    const typing = node instanceof HTMLTextAreaElement || (node instanceof HTMLInputElement && node.type === 'text');
+    const typing = node instanceof HTMLTextAreaElement || (node instanceof HTMLInputElement && (node.type === 'text' || node.type === 'number'));
     if (e.code === 'Escape') {
       if (goBack()) e.preventDefault();
     } else if (typing) return;

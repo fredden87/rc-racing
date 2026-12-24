@@ -21,6 +21,7 @@ export const GARAGE_STYLE = `
 .garage .g-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
 .garage .g-tabs .g-btn { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: var(--muted); }
 .garage .g-tabs .g-btn[aria-selected='true'] { color: var(--paper); border-bottom-color: var(--signal); }
+.garage .g-body :is(button, input) { scroll-margin-block: 48px; }
 .garage .g-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; }
 .garage .g-body p { margin: 0 0 12px; }
 .garage .g-note { color: var(--muted); font-size: 14px; }

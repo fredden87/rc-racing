@@ -1,7 +1,7 @@
 import type { SliceContext } from '@/shared';
-import { addStyles, el } from '@/shared';
+import { addStyles, el, UiSound } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
-import { ActionPressed, PlayerInputService } from '@/features/input';
+import { ActionPressed, createMenuInput, PlayerInputService } from '@/features/input';
 import type { PowerType } from '@/features/powertrain';
 import { RaceControlService } from '@/features/race';
 import type { Session, SessionConfig } from '@/features/race';
@@ -57,6 +57,7 @@ const session = (power: PowerType): SessionConfig => {
 
 export const registerTutorial = (ctx: SliceContext): void => {
   let active: Running | null = null;
+  const keys = createMenuInput((kind) => ctx.bus.emit(UiSound, kind));
   ctx.systems.add({ id: 'tutorial', order: 60, update: (dt) => active?.update(dt) });
 
   ctx.screens.add({
@@ -82,6 +83,7 @@ export const registerTutorial = (ctx: SliceContext): void => {
 
       const button = (label: string, act: () => void, primary = false): HTMLButtonElement => {
         const b = el('button', { text: label, type: 'button', class: primary ? 'is-primary' : '' });
+        if (primary) b.dataset['main'] = '';
         b.onclick = () => {
           // Keys drive the car: a focused button must not take them.
           b.blur();
@@ -90,6 +92,11 @@ export const registerTutorial = (ctx: SliceContext): void => {
         return b;
       };
       const leave = (): void => ctx.nav.go('menu');
+
+      const skip = (): void => {
+        lesson.skip();
+        race.setPaused(false);
+      };
 
       const restart = (): void => {
         lesson = createLesson();
@@ -120,9 +127,13 @@ export const registerTutorial = (ctx: SliceContext): void => {
           ...(summary
             ? [button('Drive it again', restart), button('Back to the pits', leave), button('On to a race', () => ctx.nav.go('setup', { mode: 'quick' }), true)]
             : paused
-              ? [button('Leave the lesson', leave), button('Resume', () => race.setPaused(false), true)]
-              : [button('Leave the lesson', leave), button('Skip step', () => lesson.skip())]),
+              ? [button('Leave the lesson', leave), button('Skip step', skip), button('Resume', () => race.setPaused(false), true)]
+              : [button('Leave the lesson', leave), button('Skip step', skip)]),
         );
+        // While the car is driven its controls are its own: only a pause and the last page listen to them.
+        const resting = summary || paused;
+        keys.attach(resting ? root : null, null);
+        if (resting) keys.focus();
       };
 
       const facts = (s: Session, dt: number): Facts | null => {
@@ -156,6 +167,8 @@ export const registerTutorial = (ctx: SliceContext): void => {
 
       active = {
         update: (dt) => {
+          keys.poll(dt);
+          if (ctx.nav.current !== 'tutorial') return;
           // Skipping straight to the summary needs no new session.
           if (lesson.step.section !== section && lesson.step.id !== 'summary') {
             section = lesson.step.section;
@@ -178,6 +191,7 @@ export const registerTutorial = (ctx: SliceContext): void => {
 
       return () => {
         active = null;
+        keys.attach(null, null);
         off();
         if (current && race.session === current) race.stop();
       };

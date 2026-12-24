@@ -116,3 +116,37 @@ test('keeps every way on within reach on a phone on its side', async ({ page }) 
   await expect(page.getByRole('button', { name: /^round 1/i })).toBeInViewport({ ratio: 1 });
   expect(problems).toEqual([]);
 });
+
+test('gets a gamepad into the garage and the lessons, and out again', async ({ page }) => {
+  await page.addInitScript(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ value: 0 }));
+    const pad = { index: 0, id: 'test pad', connected: true, axes: [0, 0, 0, 0], buttons };
+    Object.assign(window, { pad });
+    navigator.getGamepads = () => [pad as unknown as Gamepad];
+  });
+  const tap = async (button: number): Promise<void> => {
+    for (const value of [1, 0]) {
+      await page.evaluate(([i, v]) => ((window as unknown as { pad: { buttons: { value: number }[] } }).pad.buttons[i] = { value: v }), [button, value] as const);
+      await page.waitForTimeout(80);
+    }
+  };
+  const [A, B, START, DOWN] = [0, 1, 9, 13];
+  const go = async (name: RegExp): Promise<void> => {
+    const target = page.getByRole('button', { name }).first();
+    for (let i = 0; i < 12 && !(await target.evaluate((n) => n === document.activeElement)); i++) await tap(DOWN);
+    await tap(A);
+  };
+  const problems = await open(page);
+  await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
+  await go(/^garage/i);
+  await expect(page.locator('.g-name')).toHaveText('Skitter');
+  await tap(A);
+  await expect(page.locator('.g-name')).not.toHaveText('Skitter');
+  await tap(B);
+  await go(/^how to drive/i);
+  await expect(page.locator('.hud-clock-v')).toHaveText(/0:0[1-9]/, { timeout: 20_000 });
+  await tap(START);
+  await go(/leave the lesson/i);
+  await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
+  expect(problems).toEqual([]);
+});

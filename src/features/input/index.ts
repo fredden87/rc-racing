@@ -11,4 +11,6 @@ export const inputSlice: Slice = {
     ctx.services.provide(PlayerInputService, createPlayerInput(ctx));
   },
 };
+export type { MenuInput } from './ui/focus';
+export { createMenuInput } from './ui/focus';
 export { activePad } from './ui/pad';

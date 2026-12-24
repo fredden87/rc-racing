@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 72 · Status: baseline playable, independent review approved · Last push: iteration 71
+Iteration: 73 · Status: baseline playable, independent review approved · Last push: iteration 71
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,8 +41,6 @@ Iteration: 72 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-63. In a class race a rival could be painted exactly like the player, and nobody could be told apart. Each of the five regulars has colours of
-    their own on every car now, shown on the running order and on the map as well.
 64. Measured how rivals treat a driver who slows for no reason: a hard hit from behind at most once in two minutes, so nothing to fix. What was
     missing is a home for slicks and the touring car: Cordage Quay, a flat 159 m asphalt circuit in a container yard with a ship, cranes and a
     quay shed, and the Tarmac Trophy, a medium series on smooth ground. Nitro is 2.6% quicker there over a lap, 3.8% over a long race.
@@ -63,6 +61,8 @@ Iteration: 72 · Status: baseline playable, independent review approved · Last 
     paused, and the picture can be saved without the bars.
 72. With a gamepad a replay could be opened and left, nothing else. It plays, pauses, jumps, changes speed, turns the free camera and saves the
     picture from the pad now, and says which button does what.
+73. Bug: the garage and the lessons did not know the gamepad, so a player without a keyboard at hand could enter the garage and never leave.
+    The menus' key and pad navigation lives in the input slice now and every screen uses it; an end-to-end test plays with a pad alone.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

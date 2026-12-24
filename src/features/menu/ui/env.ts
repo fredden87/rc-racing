@@ -1,7 +1,7 @@
 /** What every menu screen is given. */
 import type { SliceContext } from '@/shared';
+import type { MenuInput } from '@/features/input';
 import type { Choices } from '../event';
-import type { MenuInput } from './focus';
 import type { Flow } from './flow';
 import type { Kit } from './kit';
 
