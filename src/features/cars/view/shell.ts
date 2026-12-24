@@ -352,9 +352,8 @@ export const loftPods = (d: Dims, shape: BodyShape, bounds: Bounds, sides: reado
 /** Gives every vertex of a part the same plain paint. */
 export const painted = (geometry: THREE.BufferGeometry, swatch: number): THREE.BufferGeometry => {
   const count = geometry.getAttribute('position').count;
-  const [u, v] = swatchUv(swatch);
   const uv = new Float32Array(count * 2);
-  for (let i = 0; i < count; i++) uv.set([u, v], i * 2);
+  for (let i = 0; i < count; i++) uv.set(swatchUv(swatch, i), i * 2);
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return geometry;
 };
@@ -406,7 +405,7 @@ export const wingGeometries = (wing: WingShape): THREE.BufferGeometry[] => {
       for (const [u, v] of profile) {
         out.position.push(x, v * chord, u * chord);
         // Read from behind the car: the right of the lettering is the car's right.
-        out.uv.push(...(top ? regionUv(REGIONS.wing, 0.5 - x / span, clamp01(0.5 - u)) : swatchUv(SWATCH.accent)));
+        out.uv.push(...(top ? regionUv(REGIONS.wing, 0.5 - x / span, clamp01(0.5 - u)) : swatchUv(SWATCH.accent, out.uv.length / 2)));
       }
     const n = profile.length;
     for (let j = 0; j < n - 1; j++) out.index.push(j, n + j, j + 1, n + j, n + j + 1, j + 1);

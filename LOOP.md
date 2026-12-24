@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 87 · Status: baseline playable, independent review approved · Last push: iteration 86
+Iteration: 88 · Status: baseline playable, independent review approved · Last push: iteration 88
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 87 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-78. The new minimap showed that four of six tracks are the same snake. Cordage Quay is laid out anew: a sweeper flat out, a chicane, two hairpins back
-    to back and a loop. Nitro won long races there by 7.6% at first; the chicane and 20 laps instead of 21 bring that to 5.3%. New lap board times;
-    saved laps of the old layout are dropped. Tents and spectators no longer stand in any infield.
 79. Lanternfield is laid out anew as well: two long clay runs slanting across the field, the tabletop on one, the double on the other. Newcomers
     first flew off five times a race: a lapse in a hairpin went up the high banking and over the low curb. With 0.2 m of banking it is one at most.
     Nitro and electric are within 2% there (4.4% before). The clubhouse stands outside the track, no longer in the view from the stand.
@@ -70,6 +67,8 @@ Iteration: 87 · Status: baseline playable, independent review approved · Last 
     a trigger already down gives a clean launch; in medium and hard fields the board names the price while the count runs.
 87. Resume threw the player back into a car at full speed. A three beat count (1.7 s) runs first now, in races and lessons, with the touch controls
     already up; pausing again breaks it off. A car at rest goes on at once. `RaceControl.resume` and `togglePause` are the way in.
+88. In Safari's engine on Linux medium quality was black: 504 triangles of plain paint lay on a single point of the livery, its texture filter
+    returned NaN there and bloom spread that over the picture. Macs were never affected. Every such triangle has an area now, and a test keeps it so.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
