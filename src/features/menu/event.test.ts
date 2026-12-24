@@ -77,18 +77,18 @@ describe('event planning', () => {
       const rides = (['quadrel', 'skitter', 'thunderbox'] as const).flatMap((carId) =>
         (['nitro', 'electric'] as const).map((power) => ({ ...ride, carId, power, setup: defaultSetup(carById(carId)) })),
       );
-      const entries = rides.map((r, i) => ({ ...playerEntry(r), name: `D${i}`, driver: 'ai' as const, skill: 0.5 }));
       const plan = planEvent('practice', { ...choices, trackId: def.id }, ride, assists, 3).first;
-      const session = createSession({ ...plan, difficulty: pace, entries }, createEventBus(), null, track);
-      for (let i = 0; i < 120 / FIXED_DT; i++) session.step(FIXED_DT);
-      session.competitors.forEach((c, i) => {
-        const measured = 120 / (1 - c.car.powertrain.state.energy);
-        const r = rides[i] as Ride;
+      for (const r of rides) {
+        // Each on its own: the forecast is for the best of a field, and newcomers are spread out behind theirs.
+        const driver = { ...playerEntry(r), driver: 'ai' as const, skill: 0.5 };
+        const session = createSession({ ...plan, difficulty: pace, entries: [driver] }, createEventBus(), null, track);
+        for (let i = 0; i < 120 / FIXED_DT; i++) session.step(FIXED_DT);
+        const measured = 120 / (1 - (session.competitors[0]?.car.powertrain.state.energy ?? 0));
         const ratio = runtime(r, def, pace) / measured;
         if (REPORT) console.log('runtime', def.id.padEnd(13), pace.padEnd(7), r.carId.padEnd(11), r.power.padEnd(9), (measured / 60).toFixed(1), 'min, forecast', ratio.toFixed(2));
         expect(ratio, `${pace} ${r.carId} ${r.power}`).toBeGreaterThan(0.72);
         expect(ratio, `${pace} ${r.carId} ${r.power}`).toBeLessThan(1.28);
-      });
+      }
     }
   }, 60_000);
 

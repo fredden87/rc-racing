@@ -1,9 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 40 · Status: baseline playable, independent review approved · Last push: iteration 38
+Iteration: 41 · Status: baseline playable, independent review approved · Last push: iteration 41
 
 ## Backlog (in priority order)
-1. Critical play as a beginner with the default assists: first ten minutes, tutorial, first cup
+1. Critical play on a gamepad and on touch: does the newcomer get as far there as with keys? Boxwood and the salt pan are the hardest for one.
 2. Physics and AI allocate about 80 kB per frame in boxed numbers (`screenshots/alloc.mjs`); no hitches seen so far
 
 ## Blocked
@@ -33,13 +33,11 @@ Iteration: 40 · Status: baseline playable, independent review approved · Last 
   so handling ranges and balance stay as they are. Rivals always run the kit setup.
 - Classes (iteration 34): `ruggedness`, the garage's rough ground score, decides the grip left in ruts (`ruggedGrip`, 0.22 per
   point); up to clay all are equal. The Thunderbox costs 2800 instead of 4200, as it is slow on smooth tracks.
+- Easy fields are a ladder (iteration 41): `spread` 0.34 takes up to a third of the speed off by standing on the day. Medium and hard have none.
 - Default assists stop wheelspin properly (a full-throttle Skitter used to spin by itself). Off is still the raw car.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-31. Juno Park and Teo Marsh won 56 of 60 races and Priya Dass none: fixed skills, and always the same grid. Every regular now has a
-    home track (shown on the setup screen) and a form of the day, and without a heat lots decide who comes and who stands where.
-    All five win; all five won at least one of ten club cups. The average strength of the field is as before.
 32. Measured every tyre and setup slider on every track. The slick set was the best nowhere, and rivals ran it where pins were
     up to 6% quicker. Each set now has its track, and the setup screen and the cup's round list name the quickest one.
     Hard rivals drifted off on rollers where the line bends, as a skimming car cannot steer: they slow down for those now.
@@ -65,6 +63,9 @@ Iteration: 40 · Status: baseline playable, independent review approved · Last 
 40. Health: 60 fps, no dead code. Shaders were worked out again several times in every frame, because plain and instanced meshes shared
     materials and three's depth material. Each kind has its own now: garbage per frame on Lanternfield down from about 250 to 209 kB,
     shadows as before. Times of day are listed in the order of the day.
+41. Raced the easy field with the clumsy keyboard driver of the beginner test: last in 40 of 40 races, mostly 25 to 60% behind, as all five
+    newcomers lapped within 4% of each other. Now they are spread out: the best as quick as before, the weakest a third slower round
+    a lap. The clumsy driver is still last (it never learns), but near the next car on clay and asphalt; whoever improves gains places. Form still decides who is who, so a club cup is no procession either.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

@@ -18,6 +18,8 @@ export interface AiOptions {
   readonly difficulty: Difficulty;
   /** 0..1 differences between drivers of one field. */
   readonly skill: number;
+  /** Where that puts the driver in this field, from 0 for the weakest to 1 for the best. */
+  readonly standing: number;
   readonly rng: Rng;
   /** Pit box index. */
   readonly box: number;

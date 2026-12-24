@@ -23,8 +23,9 @@ export interface SpeedProfile {
 /**
  * Cornering limits from the racing line's curvature, the surface, the tyre and downforce, then a
  * backward pass for what the brakes can do and a forward pass for what the drive can do.
+ * `pace` below 1 slows all of it but doubles, which even a newcomer has to clear.
  */
-export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style, skill: number, jumps: readonly JumpPlan[]): SpeedProfile => {
+export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style, skill: number, jumps: readonly JumpPlan[], pace = 1): SpeedProfile => {
   const { center, racing } = track;
   const length = center.length;
   const n = Math.max(16, Math.round(length / SPACING));
@@ -102,7 +103,7 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
   for (const j of jumps) for (let d = -HOLD_BACK; d <= j.flight; d += step) risky[index(j.lip + d)] = 1;
 
   const build = (): void => {
-    for (let i = 0; i < n; i++) speed[i] = (corner[i] ?? 0) * (caution[i] ?? 1);
+    for (let i = 0; i < n; i++) speed[i] = (corner[i] ?? 0) * (caution[i] ?? 1) * pace;
     for (const j of jumps) {
       const from = j.lip - j.run - 0.3;
       for (let d = 0; d <= j.run + 0.3; d += step) {

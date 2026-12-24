@@ -149,7 +149,7 @@ const EFFORT: Readonly<Record<Difficulty, { readonly nitro: number; readonly ele
   hard: { nitro: 1.17, electric: 1.29 },
 };
 
-/** Seconds a full tank or pack lasts here at the pace of a field. Measured with the AI, see the test. */
+/** Seconds a full tank or pack lasts here at the pace of the best of a field. Measured with the AI, see the test. */
 export const runtime = (ride: Ride, track: TrackDef, pace: Difficulty): number => {
   const spec = powertrainSpec(carById(ride.carId), ride.power, ride.setup);
   const effort = EFFORT[pace][ride.power];

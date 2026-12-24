@@ -23,12 +23,12 @@ const point = (): LinePoint => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curva
  * A driver at a transmitter: it sees where the car is and moves steering wheel and trigger, nothing
  * else. Speed comes from a plan made once for this car, everything else from what happens around it.
  */
-export const createAiDriver = ({ track, car, difficulty, skill, rng, box, rivals }: AiOptions): AiDriver => {
+export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, box, rivals }: AiOptions): AiDriver => {
   const style = STYLES[difficulty];
   const { center, racing, ground } = track;
   const length = center.length;
   const jumps = planJumps(track, style.overshoot);
-  const profile = createSpeedProfile(track, car, style, skill, jumps);
+  const profile = createSpeedProfile(track, car, style, skill, jumps, 1 - style.spread * (1 - standing));
   const pit = createPitPlanner(track, car, box, rivals);
   const traffic = createTraffic(car, rivals, length, style);
   const { hull, steering, wheelbase, cgHeight } = car.params;
