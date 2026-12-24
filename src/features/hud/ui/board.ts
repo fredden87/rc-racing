@@ -5,6 +5,8 @@ import type { Competitor, Session, SessionLayer } from '@/features/race';
 import { paintOf } from '@/features/cars';
 import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, RaceControlService, StartTone } from '@/features/race';
 import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
+import type { Obstacle } from '../hazard';
+import { hazardAhead } from '../hazard';
 import { keyLabel } from '../keys';
 import { createEnergyBook, createGapBook, formatClock, fillState, needsStop } from '../timing';
 import { createMiniMap } from './map';
@@ -174,7 +176,9 @@ export const createBoard = (
       announce(`Car ${number(car)}: jump start, ${e.seconds} seconds added`, 4);
     }),
     ctx.bus.on(CarReset, (e) => {
-      if (mine(e)) announce(`Marshal to car ${number(me)}: ${e.seconds.toFixed(1)} s`, 2.5);
+      const car = e.session === session ? competitors[e.index] : undefined;
+      if (car === me) announce(`Marshal to car ${number(me)}: ${e.seconds.toFixed(1)} s`, 2.5);
+      else if (car) announce(`Car ${number(car)} is off, marshal ${e.post + 1} on the way`, 2.5);
     }),
     ctx.bus.on(LapCompleted, (e) => {
       if (!mine(e) || me.finished) return;
@@ -324,7 +328,7 @@ export const createBoard = (
       row.stops.node.hidden = stops === 0;
       row.stops.set(`${stops} ${stops === 1 ? 'stop' : 'stops'}`);
       const gap = gapTo(car, leader);
-      row.gap.set(inLane && !car.finished ? 'Pit' : gap);
+      row.gap.set(car.finished ? gap : inLane ? 'Pit' : car.resetting > 0 ? 'Off' : gap);
     });
   };
 
@@ -351,6 +355,26 @@ export const createBoard = (
     const left = session.remaining(me.index);
     return left === null ? null : left / (me.bestLap ?? length / 6.5) + 0.5;
   };
+
+  const others = competitors.filter((c) => c !== me).map(
+    (c): Obstacle => ({
+      get s() {
+        return c.s;
+      },
+      get speed() {
+        return c.car.speed;
+      },
+      get resetting() {
+        return c.resetting;
+      },
+      get finished() {
+        return c.finished;
+      },
+      get inLane() {
+        return c.pit.inLane;
+      },
+    }),
+  );
 
   /** The one thing the driver should know right now, most urgent first. */
   const warn = (dt: number): void => {
@@ -382,6 +406,8 @@ export const createBoard = (
       message = 'Missed a gate: go back to the track';
       urgent = true;
     } else if (stuck > 2) message = `Stuck? ${marshal} for a marshal`;
+    // Not on the first metres, where everybody is still getting away.
+    else if (session.time > 6 && hazardAhead(me.s, me.car.speed, length, others) !== null) message = 'Car stopped ahead';
     else if (needsStop(power.energy, energy.lapsLeft(power.energy), lapsToGo())) {
       message = nitro ? 'Low fuel: pit now' : 'Low battery: pit now';
       urgent = true;

@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 75 · Status: baseline playable, independent review approved · Last push: iteration 74
+Iteration: 76 · Status: baseline playable, independent review approved · Last push: iteration 74
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,9 +41,6 @@ Iteration: 75 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-66. The lap boards pay a player to come back, but showed one track and one power at a time, and the cups sat between the series. A Records page on
-    the front page has all twelve boards with the marks beaten and the next one to go for, and a shelf of cups. A lap leads to its time trial.
-    Checked the replay cameras on Cordage Quay as well: 3% of the moments blocked, as elsewhere.
 67. Drove all six tracks again: nothing broken, so on to the replays. From the drivers' stand a car filled a tenth of half the picture, a speck on
     dark ground. That camera opens wide to show where on the track it is and closes in to twice the size, like a camera operator would.
 68. Drove from the drivers' stand, the real view of the sport, and lost the car in every pack: six small cars that look alike, now and
@@ -63,6 +60,8 @@ Iteration: 75 · Status: baseline playable, independent review approved · Last 
     four marshal calls a race. Pace over a race moves by under 2%; balance and lap boards are as they were, as a driver alone takes care.
 75. Health: 60 fps on three tracks, longest frame 16.8 ms, no leak, no errors in the soak, no dead code. Saving a replay picture works in Safari's
     engine and two fingers zoom. The near leg of the timing gantry stood right before the drivers' stand: it hangs from one mast across the track.
+76. Rivals crash since iteration 74, and nobody told the player. Race control names the car and the marshal who is on the way, the running
+    order says "Off", and a car standing still round the next corner is called out about two seconds before it is reached.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
