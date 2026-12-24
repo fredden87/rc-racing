@@ -1,9 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 25 · Status: baseline playable, independent review approved · Last push: iteration 23
+Iteration: 26 · Status: baseline playable, independent review approved · Last push: iteration 26
 
 ## Backlog (in priority order)
-1. Cars leave the track where a jump is followed by a bend (Lanternfield at 71 and 104 m, Foxhole at 93 m): fair, or too easy?
+1. Critical play as an experienced player: a five-minute race on medium with a pit stop, then the garage and a new car
+2. The lesson, the cup and the setup screen on a phone, held upright and on its side
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -27,8 +28,6 @@ Iteration: 25 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-16. All six cars judged close up in both powers after one lap and after a full race. Dirt now shows from the first laps and is
-    thick by the end. In small windows and on phones the gear no longer covers the speed unit and the energy line fits.
 17. Marshals run in the replay too, also after a jump to the middle of a run. Flags, trees and marshals follow the replay's own
     clock instead of standing still.
 18. Heat shimmer over the ground at noon: strongest on the gravel pit, faint on clay and lawn, none in the hall. Only distant
@@ -51,6 +50,9 @@ Iteration: 25 · Status: baseline playable, independent review approved · Last 
     beginners roll: five times in 100 minutes, the traced ones on Foxhole's rollers taken flat out. That is fair.
 25. Marshals close up: they kneel beside the car instead of in it, reach down to it, run with their feet on the ground and wear
     shoes instead of boxes. Health: 60 fps at 1080p with six cars as before, main thread 12% busy, all checks pass in Safari's engine.
+26. The timing board showed cars closer than the one ahead of them (gaps from different gates). Gaps now run on between gates and
+    always follow the order. All 14 jumps land a car on the track at 6 to 12 m/s when it leaves the lip straight, so cars that
+    fly off were crooked: fair, and now a test for every new track.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
