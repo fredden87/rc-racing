@@ -1,9 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 26 · Status: baseline playable, independent review approved · Last push: iteration 26
+Iteration: 27 · Status: baseline playable, independent review approved · Last push: iteration 26
 
 ## Backlog (in priority order)
-1. Critical play as an experienced player: a five-minute race on medium with a pit stop, then the garage and a new car
+1. Critical play as an experienced player: the pit stop seen from the car, the garage, a new car
 2. The lesson, the cup and the setup screen on a phone, held upright and on its side
 
 ## Blocked
@@ -24,12 +24,12 @@ Iteration: 26 · Status: baseline playable, independent review approved · Last 
   Two-minute races hang on the launch and the first lap; amps, kV, clutch and gearing hardly move them. Nitro against
   electric over a lap / short / long race: Foxhole -0.4/-0.3/-3.6%, hall -0.6/+0.5/-0.1%, garden +3.6/+3.9/+4.7%,
   salt pan +0.4/+0.8/+0.3%, Lanternfield -0.8/0.0/-4.3% (minus: nitro quicker). Sprints on Foxhole remain close.
+- Fuel (iteration 27): `burn` 0.0076 gives nitro 8 min on hard clay, 9 to 10 on medium. From 0.0078 on it starts to lose its
+  long-race edge on Foxhole (3.5% there), because it has to stop as well.
 - Default assists stop wheelspin properly (a full-throttle Skitter used to spin by itself). Off is still the raw car.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-17. Marshals run in the replay too, also after a jump to the middle of a run. Flags, trees and marshals follow the replay's own
-    clock instead of standing still.
 18. Heat shimmer over the ground at noon: strongest on the gravel pit, faint on clay and lawn, none in the hall. Only distant
     things waver, the car in front stays still. 60 fps at 1600x900.
 19. Played as a beginner on keys, with a bot in `championship/beginner.test.ts` (ten 150 s runs) and real key events in the
@@ -53,6 +53,10 @@ Iteration: 26 · Status: baseline playable, independent review approved · Last 
 26. The timing board showed cars closer than the one ahead of them (gaps from different gates). Gaps now run on between gates and
     always follow the order. All 14 jumps land a car on the track at 6 to 12 m/s when it leaves the lip straight, so cars that
     fly off were crooked: fair, and now a test for every new track.
+27. Nitro never pitted: a tank lasted 10 to 13 minutes instead of the documented 8, while the setup screen promised two stops.
+    Nitro burns 15% more (0.0076, tuning) and the forecast is fitted to measured consumption per track, power and pace. In
+    ten-minute races of six nearly every car now stops once, a few gamble on none, nobody runs dry and both powers win.
+    Lantern Endurance mains last 9 to 10 minutes, so that the stop its text speaks of is real.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
