@@ -72,6 +72,10 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
   let nextSlip = rng.range(10, 30);
   let slip: number = Slip.None;
   let slipUntil = 0;
+  /** Where the next lapse is due, not known before the race is on. */
+  let nextLapse = -1;
+  /** Seconds of a lapse left. */
+  let frozen = 0;
 
   const signed = (a: number): number => a - length * Math.round(a / length);
 
@@ -93,17 +97,17 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
     rolling = -1;
   };
 
-  const crowded = (): boolean => {
+  const crowded = (reach: number): boolean => {
     for (let i = 0; i < rivals.length; i++) {
       const r = rivals[i] as Rival;
-      if (r.car !== car && Math.abs(r.car.position.x - car.position.x) < 0.8 && Math.abs(r.car.position.z - car.position.z) < 0.8) return true;
+      if (r.car !== car && Math.abs(r.car.position.x - car.position.x) < reach && Math.abs(r.car.position.z - car.position.z) < reach) return true;
     }
     return false;
   };
 
   /** Something went wrong here: take more care next time round. */
   const incident = (s: number, factor = 0.92): void => {
-    if (sinceIncident < 1.5 || travelled - launchAt < 4 || crowded()) return;
+    if (sinceIncident < 1.5 || travelled - launchAt < 4 || crowded(0.8)) return;
     sinceIncident = 0;
     profile.ease(s, factor);
   };
@@ -148,6 +152,16 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
     if (travelled >= slipUntil) slip = Slip.None;
   };
 
+  /** Looks away as a corner comes, never with somebody alongside to run into. Alone, on a lap for the board, a driver takes care. */
+  const lapses = (v: number): boolean => {
+    if (rivals.length < 2) return false;
+    if (nextLapse < 0) nextLapse = travelled + style.lapse * rng.range(0.15, 1.6);
+    if (travelled < nextLapse || road.turnIn <= 0 || road.turnIn > 1 || v < 2.5 || crowded(1.6)) return false;
+    nextLapse = travelled + style.lapse * rng.range(0.4, 1.6);
+    frozen = rng.range(0.6, 1.1);
+    return true;
+  };
+
   const lookForCorner = (s: number): void => {
     road.turnIn = Infinity;
     road.turn = 0;
@@ -182,6 +196,16 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
       mark = travelled;
     }
     sinceIncident += dt;
+    if (frozen > 0) {
+      frozen -= dt;
+      // Nothing to learn from: next lap the corner is as easy as ever.
+      sinceIncident = -1;
+      // The finger stays on the trigger and the wheel springs back to the middle: straight on.
+      car.input.brake = 0;
+      car.input.throttle = style.throttle;
+      car.input.steer = steer = 0;
+      return;
+    }
     // Cars still waiting to be called off the line well after our own release: a staggered start.
     if (!launched) {
       sinceRelease += dt;
@@ -267,6 +291,7 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
       road.tz = here.tz;
       lookForCorner(now.s);
       traffic.apply(now, v, road, plan);
+      if (airGrace === 0 && lapses(v)) return;
     }
     const rate = (pit.busy ? 3 : 1.8) * dt;
     shift += clamp(plan.offset - lineNow - shift, -rate, rate);
