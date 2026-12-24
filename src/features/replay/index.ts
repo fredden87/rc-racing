@@ -1,16 +1,13 @@
 import type { Slice } from '@/shared';
-import { defineService } from '@/shared';
+import { registerReplay } from './view/system';
 
-export interface Replay {
-  /** True once the last session recorded enough to watch. Screen 'replay' plays it and returns to 'results'. */
-  readonly available: boolean;
-}
-export const ReplayService = defineService<Replay>('replay');
+export type { CameraChoice, Replay, ReplayDeck } from './types';
+export { ReplayContact, ReplayService } from './types';
+export { createCarSample, createRecorder, REPLAY_HZ, REPLAY_SECONDS } from './recorder';
+export type { CarSample, Recorder, ReplayEvent, WheelSample } from './recorder';
+export { findMoments } from './moments';
+export type { Moment, MomentKind } from './moments';
+export { planShots, rateAt, shotAt } from './shots';
+export type { Cut, Shot, ShotKind, SlowSegment } from './shots';
 
-export const replaySlice: Slice = {
-  id: 'replay',
-  register: (ctx) => {
-    ctx.services.provide(ReplayService, { available: false });
-    ctx.screens.add({ id: 'replay', mount: () => () => undefined });
-  },
-};
+export const replaySlice: Slice = { id: 'replay', register: registerReplay };

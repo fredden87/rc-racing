@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { vec3 } from '@/shared';
+import { findMoments } from './moments';
+import type { CarSample } from './recorder';
+import { createCarSample, createRecorder, REPLAY_HZ } from './recorder';
+import { planShots, rateAt, shotAt } from './shots';
+
+/** A car driving along +x at 3 m/s, one frame at a time. */
+const drive = (frame: number) => (car: number, out: CarSample) => {
+  out.position.x = (frame / REPLAY_HZ) * 3;
+  out.position.z = car;
+  out.rpm = 1000 + frame;
+  out.place = car + 1;
+  out.airTime = 0;
+};
+
+describe('replay recorder', () => {
+  it('interpolates between frames', () => {
+    const recorder = createRecorder(2);
+    for (let i = 0; i < 4; i++) recorder.push(drive(i));
+    const out = recorder.sample(1.5 / REPLAY_HZ, 1, createCarSample());
+    expect(recorder.duration).toBeCloseTo(3 / REPLAY_HZ);
+    expect(out.position.x).toBeCloseTo((1.5 / REPLAY_HZ) * 3, 4);
+    expect(out.position.z).toBeCloseTo(1, 4);
+    expect(out.rpm).toBeCloseTo(1001.5, 2);
+    expect(out.rotation.w).toBeCloseTo(1);
+  });
+
+  it('keeps only the newest seconds', () => {
+    const recorder = createRecorder(1, 2);
+    for (let i = 0; i < 5 * REPLAY_HZ; i++) recorder.push(drive(i));
+    expect(recorder.duration).toBeCloseTo(2);
+    const oldest = recorder.sample(0, 0, createCarSample());
+    const newest = recorder.sample(recorder.duration, 0, createCarSample());
+    expect(oldest.rpm).toBeCloseTo(1000 + 3 * REPLAY_HZ - 1, 0);
+    expect(newest.rpm).toBeCloseTo(1000 + 5 * REPLAY_HZ - 1, 0);
+  });
+
+  it('does not glide a car that a marshal carried', () => {
+    const recorder = createRecorder(1);
+    recorder.push((_car, out) => (out.position.x = 0));
+    recorder.push((_car, out) => (out.position.x = 10));
+    expect(recorder.sample(0.4 / REPLAY_HZ, 0, createCarSample()).position.x).toBe(0);
+    expect(recorder.sample(0.6 / REPLAY_HZ, 0, createCarSample()).position.x).toBe(10);
+  });
+
+  it('moves hits with the window and drops old ones', () => {
+    const recorder = createRecorder(1, 2);
+    for (let i = 0; i < REPLAY_HZ; i++) recorder.push(drive(i));
+    recorder.mark(0, 'wall', 2, vec3(1, 0, 0));
+    recorder.mark(0, 'wall', 3, vec3(1, 0, 0));
+    expect(recorder.events()).toHaveLength(1);
+    expect(recorder.events()[0]?.speed).toBe(3);
+    for (let i = 0; i < 1.5 * REPLAY_HZ; i++) recorder.push(drive(i));
+    // 75 frames pushed into a window of 61: the hit at frame 29 is now 15 frames after the oldest.
+    expect(recorder.events()[0]?.time).toBeCloseTo(15 / REPLAY_HZ);
+    let seen = 0;
+    recorder.eventsBetween(0, recorder.duration, () => seen++);
+    expect(seen).toBe(1);
+    for (let i = 0; i < 3 * REPLAY_HZ; i++) recorder.push(drive(i));
+    expect(recorder.events()).toHaveLength(0);
+  });
+});
+
+describe('replay moments and shots', () => {
+  it('finds jumps and passes that stick', () => {
+    const recorder = createRecorder(2);
+    for (let i = 0; i < 20 * REPLAY_HZ; i++)
+      recorder.push((car, out) => {
+        const t = i / REPLAY_HZ;
+        out.airTime = car === 0 && t >= 8 && t < 8.6 ? t - 8 + 1 / REPLAY_HZ : 0;
+        out.place = t < 12 ? car + 1 : 2 - car;
+      });
+    const moments = findMoments(recorder);
+    const jump = moments.find((m) => m.kind === 'jump');
+    const pass = moments.find((m) => m.kind === 'overtake');
+    expect(jump?.car).toBe(0);
+    expect(jump?.strength).toBeCloseTo(0.6, 1);
+    expect(jump?.time).toBeCloseTo(8, 1);
+    expect(pass?.car).toBe(1);
+    expect(pass?.time).toBeCloseTo(12, 1);
+  });
+
+  it('covers the whole recording with shots and slows the big jump', () => {
+    const jump = { kind: 'jump' as const, time: 20, end: 20.7, car: 0, strength: 0.7 };
+    const pass = { kind: 'overtake' as const, time: 41, end: 41, car: 1, strength: 1 };
+    const cut = planShots(60, [jump, pass], { cars: 4, hero: 0, seed: 3 });
+    expect(cut.shots[0]?.start).toBe(0);
+    expect(cut.shots[cut.shots.length - 1]?.end).toBe(60);
+    cut.shots.forEach((shot, i) => {
+      expect(shot.end).toBeGreaterThan(shot.start);
+      if (i > 0) expect(shot.start).toBeCloseTo(cut.shots[i - 1]?.end ?? -1);
+    });
+    expect(cut.shots[shotAt(cut.shots, 20.3)]?.car).toBe(0);
+    expect(cut.shots[shotAt(cut.shots, 41)]?.car).toBe(1);
+    expect(rateAt(cut.slow, 20.4)).toBeLessThan(0.5);
+    expect(rateAt(cut.slow, 30)).toBe(1);
+    expect(planShots(60, [jump, pass], { cars: 4, hero: 0, seed: 3 })).toEqual(cut);
+  });
+});

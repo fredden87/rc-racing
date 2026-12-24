@@ -1,0 +1,331 @@
+import { CameraRigService } from '@/features/camera';
+import { ActionPressed } from '@/features/input';
+import type { Session } from '@/features/race';
+import { CarContact, CarModelsService, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
+import type { Vehicle } from '@/features/vehicle-dynamics';
+import type { SliceContext } from '@/shared';
+import { clamp, copy3, copyQuat, FIXED_DT } from '@/shared';
+import type { Stage } from '@/shared/render';
+import { findMoments } from '../moments';
+import type { PlaybackCar } from '../playback';
+import { capture, createPlaybackCar } from '../playback';
+import type { CarSample, ReplayEvent } from '../recorder';
+import { createCarSample, createRecorder, REPLAY_HZ } from '../recorder';
+import type { Cut, Shot } from '../shots';
+import { planShots, rateAt, shotAt } from '../shots';
+import type { CameraChoice, ReplayDeck } from '../types';
+import { ReplayContact, ReplayService } from '../types';
+import { createReplayBar } from '../ui/bar';
+import { createReplayCamera } from './cameras';
+
+const SPEEDS = [1, 2, 0.25, 0.5];
+const CHOICES: readonly CameraChoice[] = ['auto', 'stand', 'trackside', 'post', 'flyby', 'orbit'];
+const STEPS_PER_FRAME = Math.round(1 / (REPLAY_HZ * FIXED_DT));
+/** Recording stops this long after the results: the replay is about the race, not the cool-down lap. */
+const AFTER_FINISH = 5;
+const MIN_LENGTH = 3;
+/** A camera stays at least this long before it gives up on a car that drives away. */
+const MIN_HOLD = 1.5;
+
+interface Controller extends ReplayDeck {
+  readonly available: boolean;
+  readonly active: boolean;
+  readonly dt: number;
+  readonly revision: number;
+  readonly rate: number;
+  readonly cars: readonly Vehicle[];
+  enter(): void;
+  leave(): void;
+}
+
+const NO_CARS: readonly Vehicle[] = [];
+
+export const registerReplay = (ctx: SliceContext): void => {
+  const race = ctx.services.get(RaceControlService);
+  const rig = ctx.services.get(CameraRigService);
+  let current: Controller | null = null;
+  let frameDt = 0;
+  let onFrame: (() => void) | null = null;
+  let exit: (() => void) | null = null;
+  let revision = 0;
+
+  ctx.services.provide(ReplayService, {
+    get available() {
+      return current?.available ?? false;
+    },
+    get active() {
+      return current?.active ?? false;
+    },
+    get dt() {
+      return current?.dt ?? 0;
+    },
+    get revision() {
+      return revision;
+    },
+    get rate() {
+      return current?.rate ?? 0;
+    },
+    get cars() {
+      return current?.cars ?? NO_CARS;
+    },
+  });
+
+  ctx.systems.add({
+    id: 'replay',
+    // Before the race system, so the layer sees this frame's time while the session clock stands still.
+    order: 9,
+    update: (dt) => {
+      frameDt = dt;
+      onFrame?.();
+    },
+  });
+
+  const createController = (session: Session, stage: Stage): Controller & { record(): void; update(): void; dispose(): void } => {
+    const count = session.competitors.length;
+    const recorder = createRecorder(count);
+    const sample: CarSample = createCarSample();
+    const anchor: CarSample = createCarSample();
+    const director = createReplayCamera(session.track, stage.camera);
+    let playbacks: PlaybackCar[] = [];
+    let vehicles: readonly Vehicle[] = NO_CARS;
+    let cut: Cut = { shots: [], slow: [] };
+    let active = false;
+    let playing = false;
+    let time = 0;
+    let speed = 1;
+    let step = 0;
+    let rate = 0;
+    let choice: CameraChoice = 'auto';
+    let shown = -1;
+    let followed = 0;
+    let cutAt = 0;
+    let wasPaused = false;
+    let target: number | null = null;
+    let steps = 0;
+    let stopAt = Infinity;
+
+    const read = (car: number, out: CarSample): void => {
+      const c = session.competitors[car];
+      if (c) capture(c.car, c.place, out);
+    };
+    const offContact = ctx.bus.on(CarContact, (e) => {
+      if (e.session === session && !active && steps <= stopAt && e.speed > 0.5) recorder.mark(e.index, e.kind, e.speed, e.point);
+    });
+    const offFinish = ctx.bus.on(SessionFinished, (e) => {
+      if (e.session === session) stopAt = steps + AFTER_FINISH / FIXED_DT;
+    });
+    const replayHit = (e: ReplayEvent): void => {
+      ctx.bus.emit(ReplayContact, { index: e.car, kind: e.kind, speed: e.speed, point: e.point });
+    };
+    const winner = (): number => session.competitors.find((c) => c.place === 1)?.index ?? 0;
+
+    const duration = (): number => recorder.duration;
+
+    const direct = (dt: number): void => {
+      const index = shotAt(cut.shots, time);
+      const shot: Shot = cut.shots[index] ?? { start: 0, end: duration(), car: winner(), kind: 'stand', anchor: 0 };
+      const kind = choice === 'auto' ? shot.kind : choice;
+      // With a chosen camera the car stays put too, only the automatic edit switches between cars.
+      const car = choice === 'auto' ? shot.car : (session.player?.index ?? winner());
+      const cars = ctx.services.get(CarModelsService);
+      const pose = cars.poses[car];
+      const vehicle = vehicles[car];
+      if (!pose || !vehicle) return;
+      const stale = choice === 'auto' ? index !== shown : shown === -1;
+      if (stale || car !== followed || (director.lost() && time - cutAt > MIN_HOLD)) {
+        const when = choice === 'auto' && stale ? shot.anchor : time + 0.9;
+        recorder.sample(Math.min(duration(), when), car, anchor);
+        director.cut(kind, anchor, index + car);
+        cutAt = time;
+        shown = index;
+        followed = car;
+        stage.cut();
+      }
+      rig.target = car;
+      director.frame(dt, pose.position, vehicle.velocity, choice === 'auto' ? time - shot.start : time);
+    };
+
+    const self: Controller & { record(): void; update(): void; dispose(): void } = {
+      get available() {
+        return duration() >= MIN_LENGTH && (session.phase === 'finished' || session.config.limit.kind === 'open');
+      },
+      get active() {
+        return active;
+      },
+      get dt() {
+        return active ? step : 0;
+      },
+      get revision() {
+        return revision;
+      },
+      get rate() {
+        return rate;
+      },
+      get cars() {
+        return active ? vehicles : NO_CARS;
+      },
+      get time() {
+        return time;
+      },
+      get duration() {
+        return duration();
+      },
+      get playing() {
+        return playing;
+      },
+      get speed() {
+        return speed;
+      },
+      get camera() {
+        return choice;
+      },
+      get cameraLabel() {
+        return director.label;
+      },
+      get driver() {
+        return session.competitors[followed]?.entry.name ?? '';
+      },
+      get slow() {
+        return rateAt(cut.slow, time) < 0.9;
+      },
+      enter: () => {
+        if (active) return;
+        playbacks = session.competitors.map((c) => createPlaybackCar(c.car, session.track.ground));
+        vehicles = playbacks.map((p) => p.vehicle);
+        cut = planShots(duration(), findMoments(recorder), {
+          cars: count,
+          hero: session.player?.index ?? winner(),
+          seed: session.config.seed,
+        });
+        active = true;
+        playing = true;
+        time = 0;
+        speed = 1;
+        step = 0;
+        rate = 0;
+        choice = 'auto';
+        shown = -1;
+        revision++;
+        target = rig.target;
+        rig.override = true;
+        // The session stands still on its time scale; a pause on top would only mute the replay.
+        wasPaused = race.paused;
+        race.setPaused(false);
+        race.setTimeScale(0);
+      },
+      leave: () => {
+        if (!active) return;
+        active = false;
+        step = 0;
+        rate = 0;
+        revision++;
+        rig.override = false;
+        rig.target = target;
+        race.setTimeScale(1);
+        race.setPaused(wasPaused);
+        stage.cut();
+      },
+      toggle: () => {
+        if (!playing && time >= duration() - 0.05) {
+          time = 0;
+          shown = -1;
+          revision++;
+        }
+        playing = !playing;
+      },
+      seek: (to) => {
+        time = clamp(to, 0, duration());
+        shown = -1;
+        revision++;
+      },
+      cycleSpeed: () => {
+        speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1;
+      },
+      nextCamera: () => {
+        choice = CHOICES[(CHOICES.indexOf(choice) + 1) % CHOICES.length] ?? 'auto';
+        shown = -1;
+      },
+      record: () => {
+        if (active) return;
+        steps++;
+        if (steps <= stopAt && steps % STEPS_PER_FRAME === 0) recorder.push(read);
+      },
+      update: () => {
+        if (!active) return;
+        rate = playing ? speed * rateAt(cut.slow, time) : 0;
+        const before = time;
+        time = Math.min(duration(), time + frameDt * rate);
+        step = time - before;
+        if (playing && time >= duration()) playing = false;
+        const cars = ctx.services.get(CarModelsService);
+        for (let i = 0; i < count; i++) {
+          const playback = playbacks[i];
+          const pose = cars.poses[i];
+          if (!playback || !pose) continue;
+          recorder.sample(time, i, sample);
+          playback.apply(sample);
+          copy3(pose.position, sample.position);
+          copyQuat(pose.rotation, sample.rotation);
+          cars.models[i]?.update(playback.vehicle, pose, step);
+        }
+        if (step > 0) recorder.eventsBetween(before, time, replayHit);
+        direct(step);
+      },
+      dispose: () => {
+        self.leave();
+        offContact();
+        offFinish();
+        if (current === self) current = null;
+      },
+    };
+    return self;
+  };
+
+  ctx.services.get(SessionLayers).add({
+    id: 'replay',
+    order: 5,
+    create: (session, stage) => {
+      const controller = createController(session, stage);
+      current = controller;
+      return {
+        update: controller.update,
+        afterStep: controller.record,
+        dispose: controller.dispose,
+      };
+    },
+  });
+
+  ctx.screens.add({
+    id: 'replay',
+    mount: (root, params) => {
+      const wanted = params['from'] ?? (race.session?.phase === 'finished' ? 'results' : 'race');
+      const back = ctx.screens.get(wanted) ? wanted : 'menu';
+      const deck = current;
+      if (!deck?.available) {
+        // The navigator is still mounting this screen, so leave after it has finished.
+        queueMicrotask(() => {
+          if (ctx.nav.current === 'replay') ctx.nav.go(back);
+        });
+        return () => undefined;
+      }
+      deck.enter();
+      const leave = (): void => ctx.nav.go(back);
+      const bar = createReplayBar(root, deck, leave);
+      onFrame = bar.refresh;
+      exit = leave;
+      return () => {
+        onFrame = null;
+        exit = null;
+        bar.dispose();
+        deck.leave();
+      };
+    },
+  });
+
+  // Gamepad buttons arrive as actions; the keyboard is handled by the replay bar itself.
+  ctx.bus.on(ActionPressed, (action) => {
+    if (ctx.nav.current !== 'replay') return;
+    if (action === 'pause') exit?.();
+    if (action === 'camera') current?.nextCamera();
+  });
+};
