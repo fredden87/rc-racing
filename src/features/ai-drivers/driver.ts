@@ -12,6 +12,11 @@ import type { AiDriver, AiOptions, AiSituation, Rival } from './types';
 /** The kinds of slip a driver makes. */
 const Slip = { None: 0, LateBraking: 1, RunWide: 2, Lift: 3 } as const;
 
+/** Metres before a lip from which a driver keeps the car straight. */
+const SQUARE_UP = 2.2;
+/** Acceleration any car can count on up to a lip, m/s2. */
+const RUN_UP = 4;
+
 const point = (): LinePoint => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 });
 
 /**
@@ -45,6 +50,8 @@ export const createAiDriver = ({ track, car, difficulty, skill, rng, box, rivals
   let travelled = 0;
   let fresh = true;
   let launched = false;
+  /** The double being driven through instead of jumped. */
+  let rolling = -1;
   let sinceRelease = 0;
   let launchOffset = 0;
   let launchAt = 0;
@@ -83,6 +90,7 @@ export const createAiDriver = ({ track, car, difficulty, skill, rng, box, rivals
     lost = 0;
     idle = 0;
     speedBefore = 0;
+    rolling = -1;
   };
 
   const crowded = (): boolean => {
@@ -265,7 +273,15 @@ export const createAiDriver = ({ track, car, difficulty, skill, rng, box, rivals
     center.at(now.s + look, ahead);
     const edge = Math.max(0.1, half - hull.halfWidth - 0.03);
     // In the pit lane the plan is followed as it is; on track the racing line carries it forward.
-    const off = pit.busy ? lineNow + shift : clamp(racing.offsetAt(now.s + look) * style.line + shift, -edge, edge);
+    // Over a double the car goes where it was pointed at the lip, so square up before it.
+    let at = now.s + look;
+    for (let i = 0; i < jumps.length; i++) {
+      const j = jumps[i];
+      if (!j || j.min === 0) continue;
+      const to = signed(j.lip - now.s);
+      if (to < SQUARE_UP && to > -j.flight) at = j.lip - SQUARE_UP;
+    }
+    const off = pit.busy ? lineNow + shift : clamp(racing.offsetAt(at) * style.line + shift, -edge, edge);
     const dx = ahead.x + ahead.tz * off - car.position.x;
     const dz = ahead.z - ahead.tx * off - car.position.z;
     const alpha = wrapAngle(Math.atan2(dx, dz) - yaw);
@@ -301,11 +317,16 @@ export const createAiDriver = ({ track, car, difficulty, skill, rng, box, rivals
       const j = jumps[i];
       if (!j || j.min === 0 || pit.busy) continue;
       const to = signed(j.lip - now.s);
-      if (to < 0.1 || to > 2.2) continue;
-      // Too slow to clear a double: roll it. Nearly fast enough: hold it open.
-      if (v < j.min * 0.9) {
-        if (v > 3.2 && to > 0.7) target = Math.min(target, 2.8);
-      } else if (v < j.min * 1.08) commit = true;
+      if (to > 2.2 || to < -j.flight) {
+        if (rolling === i) rolling = -1;
+        continue;
+      }
+      // Clear a double or crawl through it: half the speed drives the nose into the far ramp.
+      const reachable = v >= j.min * 0.9 || v * v + 2 * RUN_UP * to >= j.min * j.min;
+      if (rolling === i) target = Math.min(target, 2.2);
+      else if (to < 0.1) continue;
+      else if (!reachable) rolling = i;
+      else if (v < j.min * 1.08) commit = true;
     }
 
     // Sideways the car is faster than its nose suggests: judge the real speed and breathe off the power.
