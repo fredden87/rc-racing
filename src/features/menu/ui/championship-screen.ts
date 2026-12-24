@@ -7,6 +7,7 @@ import { bestTire } from '@/features/race';
 import { TIRES } from '@/features/surfaces';
 import { trackById, TRACKS } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
+import { trophy } from './trophy';
 import { redraw } from './env';
 
 const trackName = (id: string): string => TRACKS.find((t) => t.id === id)?.name ?? id;
@@ -105,6 +106,11 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
 
   const prizes = (def: ChampionshipDef): string => `Prizes ${def.prizes.join(' / ')} credits`;
 
+  const bestSoFar = (def: ChampionshipDef): HTMLElement | null => {
+    const place = series.best(def.id);
+    return place === null ? null : el('p', { class: 'series-best' }, trophy(place, 30), place === 1 ? 'Champion' : `Best so far: ${ordinal(place)} overall`);
+  };
+
   const choose = (): Node[] => [
     el(
       'div',
@@ -123,6 +129,7 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
           'article',
           { class: 'series' },
           el('h3', { text: def.name }),
+          bestSoFar(def),
           el('p', { text: def.blurb }),
           el('p', {
             class: 'series-facts',
@@ -167,8 +174,32 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
     } else next = kit.button(sessionName(state), () => flow.startChampionship(), { class: 'btn-primary', key: 'next' });
     next.dataset['main'] = '';
 
+    // The next step up: the first series after this one that has not been won.
+    const further = series.defs.slice(series.defs.indexOf(def) + 1).find((d) => series.best(d.id) !== 1);
+    const finale =
+      over &&
+      el(
+        'div',
+        { class: 'finale' },
+        trophy(place, 120),
+        el(
+          'div',
+          {},
+          el('p', { class: 'finale-series', text: def.name }),
+          el('p', { class: 'headline', text: place === 1 ? 'You are the champion' : `${ordinal(place)} overall` }),
+          el('p', {
+            class: 'field-note',
+            text: [
+              def.prizes[place - 1] ? `Prize: ${def.prizes[place - 1]} credits.` : 'The first three take a cup and a prize home.',
+              place <= 3 ? further && `Next step up: ${further.name}, ${further.difficulty}.` : 'The series is open to you again at any time.',
+            ]
+              .filter(Boolean)
+              .join(' '),
+          }),
+        ),
+      );
     const body = [
-      el('h3', { class: 'series-title', text: over ? `${def.name}: you finished ${ordinal(place)}` : `${def.name}: ${sessionName(state)}` }),
+      finale || el('h3', { class: 'series-title', text: `${def.name}: ${sessionName(state)}` }),
       state.grid.length > 0 && el('p', { class: 'series-facts', text: `Grid for the main: ${state.grid.join(', ')}` }),
       el(
         'div',

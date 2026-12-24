@@ -171,6 +171,16 @@ const drivers = (v: unknown, what: string): number[] => {
   return new Set(out).size === out.length ? out : fail(what);
 };
 
+/** Reads the best places per series. Saves from before they were kept have none. */
+export const parseHonours = (data: unknown): Map<string, number> => {
+  if (data === undefined) return new Map();
+  return new Map(
+    Object.entries(record(data, 'honours')).flatMap(([id, place]): [string, number][] =>
+      CHAMPIONSHIPS.some((d) => d.id === id) ? [[id, Math.max(1, count(place, FIELD, 'honours'))]] : [],
+    ),
+  );
+};
+
 /** Reads a stored season back, throwing on anything that could not have been written by this game. */
 export const parseSeason = (data: unknown): Season => {
   const o = record(data, 'season');

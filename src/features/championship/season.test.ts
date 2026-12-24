@@ -180,6 +180,28 @@ describe('three A main legs', () => {
 });
 
 describe('saving', () => {
+  it('remembers the best place in every series, also after closing it', () => {
+    const a = game();
+    const play = (order: readonly string[]): void => {
+      a.champ.begin('club-cup');
+      while (a.champ.active && a.champ.active.round < a.champ.active.def.rounds.length) round(a.champ, order);
+    };
+    expect(a.champ.best('club-cup')).toBeNull();
+    const [me = '', b = '', c = '', ...rest] = names;
+    play([b, me, c, ...rest]);
+    expect(a.champ.best('club-cup')).toBe(2);
+    play([b, c, me, ...rest]);
+    a.champ.abandon();
+    const later = game();
+    later.save.load(JSON.parse(JSON.stringify(a.save.dump())));
+    expect(later.champ.best('club-cup')).toBe(2);
+    expect(later.champ.best('triple-a')).toBeNull();
+    // A save from before places were kept.
+    later.save.load({ started: 1, season: null });
+    expect(later.champ.best('club-cup')).toBeNull();
+    expect(() => later.save.load({ started: 1, season: null, honours: { 'club-cup': 'first' } })).toThrow();
+  });
+
   it('restores a season in the middle of a round', () => {
     const a = game();
     a.champ.begin('triple-a');

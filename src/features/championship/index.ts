@@ -2,7 +2,7 @@ import type { Slice, SliceContext } from '@/shared';
 import { createField } from '@/features/race';
 import type { SessionConfig } from '@/features/race';
 import { trackById } from '@/features/tracks';
-import { defOf, isOver, parseSeason, ranking, recordSession, startSeason, stateOf, PLAYER, type Season } from './season';
+import { defOf, isOver, parseHonours, parseSeason, ranking, recordSession, startSeason, stateOf, PLAYER, type Season } from './season';
 import { CHAMPIONSHIPS } from './series';
 import type { ChampionshipState, Championships } from './types';
 import { ChampionshipFinished, ChampionshipService } from './types';
@@ -13,6 +13,7 @@ export { ChampionshipFinished, ChampionshipService } from './types';
 const createChampionships = (ctx: SliceContext): Championships => {
   let season: Season | null = null;
   let started = 0;
+  let honours = new Map<string, number>();
   let view: ChampionshipState | null = null;
   /** The season whose session is out on the track. A loaded save is another season, even when it looks the same. */
   let racing: Season | null = null;
@@ -24,19 +25,21 @@ const createChampionships = (ctx: SliceContext): Championships => {
   ctx.saves.add({
     id: 'championship',
     version: 1,
-    dump: () => ({ started, season }),
+    dump: () => ({ started, season, honours: Object.fromEntries(honours) }),
     load: (data) => {
       if (typeof data !== 'object' || data === null) throw new Error('invalid championship save');
       const o = data as Record<string, unknown>;
       const n = o['started'];
       if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > 1e6) throw new Error('invalid championship save: started');
       const loaded = o['season'] === null ? null : parseSeason(o['season']);
+      honours = parseHonours(o['honours']);
       started = n;
       season = loaded;
       view = null;
     },
     reset: () => {
       started = 0;
+      honours = new Map();
       season = null;
       view = null;
     },
@@ -48,6 +51,7 @@ const createChampionships = (ctx: SliceContext): Championships => {
       if (season && !view) view = stateOf(season);
       return season ? view : null;
     },
+    best: (id) => honours.get(id) ?? null,
     begin: (id) => {
       const index = CHAMPIONSHIPS.findIndex((d) => d.id === id);
       const def = CHAMPIONSHIPS[index];
@@ -87,10 +91,11 @@ const createChampionships = (ctx: SliceContext): Championships => {
     record: (results) => {
       if (!season || racing !== season || !recordSession(season, results)) return;
       racing = null;
+      const place = isOver(season) ? ranking(season).indexOf(PLAYER) + 1 : 0;
+      const def = defOf(season);
+      if (place > 0) honours.set(def.id, Math.min(place, honours.get(def.id) ?? place));
       changed();
-      if (isOver(season)) {
-        const def = defOf(season);
-        const place = ranking(season).indexOf(PLAYER) + 1;
+      if (place > 0) {
         ctx.bus.emit(ChampionshipFinished, { def, place, prize: def.prizes[place - 1] ?? 0 });
       }
     },

@@ -68,6 +68,8 @@ export interface ChampionshipState {
 export interface Championships {
   readonly defs: readonly ChampionshipDef[];
   readonly active: ChampionshipState | null;
+  /** The player's best overall place in a series, null when it was never raced to its end. */
+  best(id: string): number | null;
   begin(id: string): void;
   /** Configuration of the next session with the player in the given car. The same rivals race every round. */
   nextRace(player: EntryConfig, assists: SessionConfig['assists']): SessionConfig;

@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 57 · Status: baseline playable, independent review approved · Last push: iteration 56
+Iteration: 58 · Status: baseline playable, independent review approved · Last push: iteration 56
 
 ## Backlog (in priority order)
-1. The end of a series is a table and "Close the series", and winning one leaves no trace: honours, a cup, what to race next
-2. The medium and hard series as a player of club level: does the money and the pace of the field fit the cars one can have by then?
+1. The medium and hard series as a player of club level: does the money and the pace of the field fit the cars one can have by then?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -40,8 +39,6 @@ Iteration: 57 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-48. Beating a mark in a time trial dropped a frame or two while the next ghost's car was built. All ghost cars a session can need are built
-    while it loads now and get a new lap to drive instead: every frame around the line is 17 ms.
 49. Looked at races on all five tracks. The gravel of the Saltpan Pit was paved with polygons as wide as a tyre; it is sandy fines with rounded
     grit and a few stones now, and the tyre marks show on it. Looks only, grip and bumps are untouched.
 50. Health: 60 fps, longest frame 16.8 ms, 10% busy, 185 to 192 kB of garbage per frame, no errors in a soak of all tracks and a cup.
@@ -67,6 +64,8 @@ Iteration: 57 · Status: baseline playable, independent review approved · Last 
     sideways nothing changes.
 57. Played the club cup from start to end. It is winnable and pays a good driver about 1600 credits against 2200 for the next car, but nothing
     said what the money is for. The result sheet names the car to save for, with what is missing and a bar.
+58. The end of a series was a table with a line above it, and nothing remained of a win. It ends with a cup for the first three, the prize
+    and the next series to try, and the list of series shows the best place in each. Older saves load and start without honours.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
