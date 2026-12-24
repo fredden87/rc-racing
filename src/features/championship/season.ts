@@ -85,17 +85,20 @@ const closeRound = (season: Season): void => {
 };
 
 /** Best two of the three legs count: 1 point for winning a leg, 2 for second, and so on. */
-const scoreLegs = (season: Season): void => {
+const rankLegs = (season: Season): { driver: number; places: number[]; total: number }[] => {
   const scores = season.tallies.map((_, driver) => {
     const places = season.legs.map((order) => {
       const at = order.indexOf(driver);
       return at < 0 ? FIELD + 1 : at + 1;
     });
     const sorted = [...places].sort((a, b) => a - b);
-    return { driver, total: (sorted[0] ?? 0) + (sorted[1] ?? 0), best: sorted[0] ?? 0, latest: places[places.length - 1] ?? 0 };
+    return { driver, places, total: (sorted[0] ?? 0) + (sorted[1] ?? 0), best: sorted[0] ?? 0, latest: places[places.length - 1] ?? 0 };
   });
-  scores.sort((a, b) => a.total - b.total || a.best - b.best || a.latest - b.latest);
-  scores.forEach((s, i) => {
+  return scores.sort((a, b) => a.total - b.total || a.best - b.best || a.latest - b.latest);
+};
+
+const scoreLegs = (season: Season): void => {
+  rankLegs(season).forEach((s, i) => {
     const tally = season.tallies[s.driver] as Tally;
     tally.points += s.total;
     addPlace(tally, i + 1);
@@ -145,7 +148,10 @@ export const stateOf = (season: Season): ChampionshipState => ({
   stage: season.stage,
   leg: season.legs.length,
   grid: season.grid.map((d) => nameOf(season, d)),
-  legs: season.legs.map((order) => order.map((d) => nameOf(season, d))),
+  legs:
+    season.legs.length === 0
+      ? []
+      : rankLegs(season).map((s) => ({ name: nameOf(season, s.driver), isPlayer: s.driver === PLAYER, places: s.places, total: s.total })),
   standings: ranking(season).map((d): Standing => {
     const t = season.tallies[d] as Tally;
     return { name: nameOf(season, d), isPlayer: d === PLAYER, points: t.points, wins: t.wins };

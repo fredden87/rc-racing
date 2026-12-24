@@ -164,10 +164,15 @@ describe('three A main legs', () => {
     // The player wins two legs and is last in one: that one is dropped.
     champ.record(finish(champ.nextRace(player, assists), names));
     expect(champ.active?.leg).toBe(1);
+    expect(champ.active?.legs[0]).toEqual({ name: 'You', isPlayer: true, places: [1], total: 1 });
     champ.record(finish(champ.nextRace(player, assists), last));
+    // Between the legs the round is ranked by what counts so far.
+    expect(champ.active?.legs[0]).toMatchObject({ places: [2, 1], total: 3 });
+    expect(champ.active?.legs.find((l) => l.isPlayer)).toMatchObject({ places: [1, 6], total: 7 });
     champ.record(finish(champ.nextRace(player, assists), names));
     expect(champ.active?.round).toBe(1);
     expect(champ.active?.stage).toBe('qualifying');
+    expect(champ.active?.legs).toEqual([]);
     expect(champ.active?.standings[0]).toEqual({ name: 'You', isPlayer: true, points: 2, wins: 1 });
     // Second in one leg and third in the dropped one.
     expect(champ.active?.standings[1]?.points).toBe(3);

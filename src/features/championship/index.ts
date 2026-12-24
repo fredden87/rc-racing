@@ -7,7 +7,7 @@ import { CHAMPIONSHIPS } from './series';
 import type { ChampionshipState, Championships } from './types';
 import { ChampionshipFinished, ChampionshipService } from './types';
 
-export type { ChampionshipDef, ChampionshipRound, ChampionshipState, Championships, Scoring, Stage, Standing } from './types';
+export type { ChampionshipDef, ChampionshipRound, ChampionshipState, Championships, LegScore, Scoring, Stage, Standing } from './types';
 export { ChampionshipFinished, ChampionshipService } from './types';
 
 const createChampionships = (ctx: SliceContext): Championships => {

@@ -37,6 +37,16 @@ export interface Standing {
   readonly wins: number;
 }
 
+/** How one driver stands in a round of three legs. */
+export interface LegScore {
+  readonly name: string;
+  readonly isPlayer: boolean;
+  /** Points of each leg run so far: 1 for a win, one more than the field for no lap at all. */
+  readonly places: readonly number[];
+  /** The best two together. Lowest leads. */
+  readonly total: number;
+}
+
 export type Stage = 'qualifying' | 'main';
 
 export interface ChampionshipState {
@@ -51,8 +61,8 @@ export interface ChampionshipState {
   readonly leg: number;
   /** Names in the order qualifying put them on the grid. Empty before qualifying. */
   readonly grid: readonly string[];
-  /** Finishing order, as names, of every leg run so far in this round. */
-  readonly legs: readonly (readonly string[])[];
+  /** The round so far, best first. Empty until its first leg has been run. */
+  readonly legs: readonly LegScore[];
 }
 
 export interface Championships {
