@@ -29,7 +29,9 @@ const RUN_UP = 0.8;
 /** Marshals come unasked to a car that cannot help itself: seconds beyond the edging, and at rest on the roof. */
 const OVER_EDGE = 1.5;
 const ON_ROOF = 0.5;
-const JUMP_START_PENALTY = 10;
+export const JUMP_START_PENALTY = 10;
+/** Among newcomers race control keeps every car on its slot until the tone, so nobody's first race begins with a penalty. */
+export const heldToTone = (config: SessionConfig): boolean => config.start === 'grid' && config.difficulty === 'easy';
 
 /** The driver behind the player's car: reads the devices and writes the car's input each step. */
 export type PlayerControl = (car: Competitor['car']) => void;
@@ -369,7 +371,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       if (now !== before && now <= 3 && !solo) bus.emit(CountdownTick, { session, seconds: now });
       // The driver's own car is live once the count begins: patience is part of the start.
       const me = session.player as Racer | null;
-      if (!solo && !staggered && me && now <= 3) {
+      if (!solo && !staggered && !heldToTone(config) && me && now <= 3) {
         me.car.held = false;
         if (me.penalty === 0 && Math.hypot(me.car.position.x - me.slotX, me.car.position.z - me.slotZ) > 0.15) {
           me.penalty = JUMP_START_PENALTY;
@@ -409,7 +411,11 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         r.ai.update(dt, now);
         if (r.finished) car.input.throttle = Math.min(car.input.throttle, 0.4);
         if (live && r.ai.wantsReset && r.resetting === 0) beginReset(r);
-      } else if (control) control(car);
+      } else if (control) {
+        control(car);
+        // A finger already on the trigger makes a clean launch at the tone, not spinning wheels before it.
+        if (phase === 'countdown' && heldToTone(config)) car.input.throttle = 0;
+      }
 
       if (r.resetting > 0) {
         car.input.throttle = 0;

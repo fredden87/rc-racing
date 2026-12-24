@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 85 · Status: baseline playable, independent review approved · Last push: iteration 83
+Iteration: 86 · Status: baseline playable, independent review approved · Last push: iteration 86
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -9,6 +9,8 @@ Iteration: 85 · Status: baseline playable, independent review approved · Last 
 (nothing)
 
 ## Key decisions
+- User: the target machine is a MacBook, much faster than the Linux laptop used from iteration 84 on. Judge frame rates there only (60 fps on an
+  M5 Pro). The laptop's Radeon 780M under WSL does about 30 fps on medium at 1080p: no reason to cut detail.
 - Custom vehicle physics instead of Rapier (reasons in AGENTS.md).
 - True model scale in metres; 240 Hz fixed step.
 - Started with /implement-parallel-native: core built first, then slices built in parallel by
@@ -43,8 +45,6 @@ Iteration: 85 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-76. Rivals crash since iteration 74, and nobody told the player. Race control names the car and the marshal who is on the way, the running
-    order says "Off", and a car standing still round the next corner is called out about two seconds before it is reached.
 77. User request: some love for the minimap. It is larger and drawn like a plan, at true width with edging and jumps. Rivals carry their place, the
     player is an arrow that points where the car points, the lap done so far is drawn in, a car waiting for a marshal blinks, and the
     pit lane lights up when it is time to stop. The menu's plan shows the jumps too.
@@ -71,6 +71,8 @@ Iteration: 85 · Status: baseline playable, independent review approved · Last 
 85. Seen for the first time without Apple's condensed fonts: "Nitro" and the gear were printed over each other and phones cut off track names.
     The gear stands in the dial now, names wrap, and Windows, Android and Linux get their own condensed face (`shared/font.ts`). `scripts/text-audit.mjs`
     checks every screen in five sizes with plain Arial. The minimap no longer draws a whole lap for a car that stands behind the line.
+86. Whoever held the throttle during the count got 10 s, and nothing had said so. Easy fields are held on the grid until the tone now (house rule),
+    a trigger already down gives a clean launch; in medium and hard fields the board names the price while the count runs.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

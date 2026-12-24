@@ -21,7 +21,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - Real, mains: all cars on a marked two-row grid, a spoken countdown and a tone [E3 1.1.11, 1.4; R 8.9.1-3].
   Row spacing 0.9 to 1.4 m (ROAR) or 2 to 3 m (EFRA). Best qualifier in front.
 - Real: moving before the tone costs 10 s [E3 9.2.4].
-- Game: same. The start is a tone, not a set of traffic lights. Jump start: 10 s added to the result.
+- Game: same. The start is a tone, not a set of traffic lights. Jump start: 10 s added to the result. The board says so during the count.
+  **House rule:** in an easy field race control holds every car until the tone, so a newcomer cannot jump the start.
   House rule: in a timed race those 10 s also come off the time left to race. Results go by laps first, so the
   head start could otherwise win a whole lap. The lap begun early counts, but never as a fastest lap or record.
 

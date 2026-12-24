@@ -421,6 +421,21 @@ describe('race session', () => {
     expect(jump(false)).toBe(0);
   });
 
+  it('holds a newcomer on the grid until the tone, trigger down or not', () => {
+    const s: Session = createSession({ ...config([entry('player')], 3), difficulty: 'easy' }, createEventBus(), (car) => {
+      car.input.throttle = 1;
+    });
+    const me = s.player;
+    if (!me) throw new Error('no player');
+    const { x, z } = me.car.position;
+    run(s, 9, () => s.phase === 'racing');
+    expect(Math.hypot(me.car.position.x - x, me.car.position.z - z)).toBeLessThan(0.02);
+    run(s, 1.5);
+    // Away at once, and without a penalty.
+    expect(me.car.speed).toBeGreaterThan(5);
+    expect(me.penalty).toBe(0);
+  });
+
   it('takes a jump start out of the time left, and never calls the early lap a fastest lap', () => {
     const drive = (early: boolean): Session => {
       const bus = createEventBus();
