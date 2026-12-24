@@ -2,6 +2,7 @@ import { bannerRect, plateRect, sign, stencil, stencilRect } from './atlas';
 import type { Builder, Spot } from './kit';
 import { freeSpot, linePoint, PIT_WIDTH, projection } from './kit';
 import { EDGE_GAP } from '../build';
+import { postBoard } from '../posts';
 import { chair, figure, randomLook } from './people';
 import { bannerStand, pitTable, trackCone } from './props';
 import type { Kit } from './props';
@@ -133,8 +134,7 @@ export const startArea = (k: Kit): void => {
     const dx = at.x - m.x;
     const dz = at.z - m.z;
     const l = Math.hypot(dx, dz) || 1;
-    const px = m.x - (dx / l) * 0.3 + at.tx * 0.4;
-    const pz = m.z - (dz / l) * 0.3 + at.tz * 0.4;
+    const { x: px, z: pz } = postBoard(track, m);
     if (site.clearance(px, pz) < 0.15) return;
     sets.metal.frame();
     sets.metal.link(shapes.rod, '#9aa0a6', px, y, pz, px, y + 0.7, pz, 0.014);

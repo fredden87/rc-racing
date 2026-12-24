@@ -18,3 +18,4 @@ export { TRACKS, trackById } from './catalog';
 export { buildTrack, EDGE_GAP } from './build';
 export type { TrackView } from './view/track-view';
 export { createTrackView } from './view/track-view';
+export { postBoard } from './posts';

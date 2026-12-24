@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { LinePoint, Projection, Track } from '@/features/tracks';
+import { postBoard } from '@/features/tracks';
 import type { Vec3 } from '@/shared';
 import { clamp, damp, wrap } from '@/shared';
 import type { CarSample } from '../recorder';
@@ -40,6 +41,8 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
   const point: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
   const projection: Projection = { s: 0, offset: 0, distance: 0 };
   const length = track.center.length;
+  // Whatever can hide a car: the lie of the land, the edging, the marshals and the number boards beside them.
+  const scene = { ground: track.ground, barriers: track.barriers, marshals: track.marshals.flatMap((m) => [m, postBoard(track, m)]) };
   let kind: ShotKind = 'stand';
   let label = '';
   let fresh = true;
@@ -71,18 +74,18 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
       probe.x = point.x;
       probe.y = point.y + BODY;
       probe.z = point.z;
-      if (!inSight(track, eye, probe)) return false;
+      if (!inSight(scene, eye, probe)) return false;
     }
     return true;
   };
-  /** A step in front of the marshal, towards the track. */
-  const atPost = (post: Track['marshals'][number]): void => {
+  /** A step in front of the marshal, towards the track, and `along` metres to the side. */
+  const atPost = (post: Track['marshals'][number], along: number): void => {
     track.center.at(post.s, point);
     const dx = point.x - post.x;
     const dz = point.z - post.z;
     const l = Math.hypot(dx, dz) || 1;
-    const x = post.x + (dx / l) * 0.35;
-    const z = post.z + (dz / l) * 0.35;
+    const x = post.x + (dx / l) * 0.35 + point.tx * along;
+    const z = post.z + (dz / l) * 0.35 + point.tz * along;
     eye.set(x, ground(x, z) + 0.8, z);
   };
   /** As `beside`, but from the other side or higher up when something is in the way of a car at `s`. */
@@ -114,19 +117,30 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
         eye.set(stand.x, ground(stand.x, stand.z) + stand.height + 1.15, stand.z);
         label = "Drivers' stand";
       } else if (kind === 'post') {
-        let best = 0;
-        let near = Infinity;
+        // The nearest post that sees the car, looking past either side of the marshal if need be.
+        let best = -1;
+        let beyond = 0;
+        let near = REACH.post - 1;
         track.marshals.forEach((m, i) => {
-          atPost(m);
-          // A post that does not see the car is only taken when no other one does.
-          const d = Math.hypot(m.x - p.x, m.z - p.z) + (watches(projection.s) ? 0 : 1000);
-          if (d < near) {
+          for (const along of [0, -0.5, 0.5]) {
+            atPost(m, along);
+            const d = Math.hypot(eye.x - p.x, eye.z - p.z);
+            if (d >= near || !watches(projection.s)) continue;
             near = d;
             best = i;
+            beyond = along;
+            break;
           }
         });
-        atPost(track.marshals[best] ?? { x: p.x, z: p.z, s: projection.s });
-        label = `Marshal post ${best + 1}`;
+        const post = track.marshals[best];
+        if (post) {
+          atPost(post, beyond);
+          label = `Marshal post ${best + 1}`;
+        } else {
+          kind = 'trackside';
+          spot(projection.s + 0.8, out, 0.38, 0.15, projection.s);
+          label = 'Trackside';
+        }
       } else if (kind === 'flyby') {
         let jump: (typeof track.jumps)[number] | undefined;
         let near = 6;
@@ -165,7 +179,7 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
         probe.z = position.z;
         const low = eye.y;
         let need = 0;
-        while (need < 1.2 && !inSight(track, eye, probe)) {
+        while (need < 1.2 && !inSight(scene, eye, probe)) {
           need += 0.1;
           eye.y = low + need;
         }
@@ -180,7 +194,7 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
         probe.x = position.x;
         probe.y = position.y + BODY;
         probe.z = position.z;
-        hidden = inSight(track, camera.position, probe) ? 0 : hidden + dt;
+        hidden = inSight(scene, camera.position, probe) ? 0 : hidden + dt;
       }
       leaving = !fresh && (dt > 0 ? flat > away : leaving);
       away = flat;

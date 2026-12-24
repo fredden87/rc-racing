@@ -2,8 +2,8 @@ import type { Track } from '@/features/tracks';
 import type { Vec3 } from '@/shared';
 
 const STEP = 0.2;
-/** Room a marshal takes up. */
-const BODY = 0.2;
+/** Room a marshal takes up, elbows included. */
+const BODY = 0.3;
 
 /** Whether no ground, track edging or marshal at a post stands between two points. */
 export const inSight = (track: Pick<Track, 'ground' | 'barriers' | 'marshals'>, from: Readonly<Vec3>, to: Readonly<Vec3>): boolean => {
