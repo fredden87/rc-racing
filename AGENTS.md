@@ -153,6 +153,8 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 - One simulated drive proves little: a 0.005% change in grip makes another race of it. Compare means over several seeds or
   drivers, before and after, and never tune to a single run.
 - `stage.warmUp()` compiles shaders while a session loads. Add meshes in a layer's `create`, hidden if need be, not in mid-race.
+- Vitest's `fsModuleCache` stays off: it goes by the test file alone and then tests the code of an earlier day. If a number does not move
+  when the game does, suspect the harness first.
 - An instanced and a plain mesh must never share a material, nor three's own depth material: three then works out the shader anew
   at every switch, every frame. Cast shadows from instanced meshes with `castInstanced`.
 - Ribs and edges thinner than a pixel sparkle in the sun from across the track. Far relief is flat quads in two tones, not boxes.
