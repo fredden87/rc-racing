@@ -8,9 +8,23 @@ describe('hud timing', () => {
     const book = createGapBook(4);
     for (let i = 0; i < 9; i++) book.pass(0, i * 5);
     for (let i = 0; i < 3; i++) book.pass(1, i * 5 + 1.5);
-    expect(book.gap(1, 0)).toEqual({ laps: 1, seconds: 1.5 });
-    expect(book.gap(0, 0)).toEqual({ laps: 0, seconds: 0 });
-    expect(book.gap(2, 0)).toBeNull();
+    expect(book.gap(1, 0, 11.5)).toEqual({ laps: 1, seconds: 1.5 });
+    expect(book.gap(0, 0, 40)).toEqual({ laps: 0, seconds: 0 });
+    expect(book.gap(2, 0, 40)).toBeNull();
+  });
+
+  it('never shows a car closer than one that runs ahead of it', () => {
+    const book = createGapBook(6);
+    const starts = [0, 0.3, 0.5, 0.7];
+    // Everybody loses a little more time per gate than the car in front.
+    const passes = starts.flatMap((late, i) => Array.from({ length: 5 }, (_, gate) => ({ i, at: late + gate * (4 + i * 0.6) })));
+    passes.sort((a, b) => a.at - b.at);
+    let next = 0;
+    for (let now = 2; now < 22; now += 0.1) {
+      for (let p = passes[next]; p && p.at <= now; p = passes[++next]) book.pass(p.i, p.at);
+      const shown = starts.map((_, i) => book.gap(i, 0, now)?.seconds ?? -1);
+      expect(shown, `at ${now.toFixed(1)} s`).toEqual([...shown].sort((a, b) => a - b));
+    }
   });
 
   it('estimates laps left from the laps already driven', () => {
