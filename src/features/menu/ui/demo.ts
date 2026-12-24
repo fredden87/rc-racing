@@ -1,12 +1,15 @@
-import * as THREE from 'three';
 import type { SliceContext } from '@/shared';
-import { clamp, createRng, damp } from '@/shared';
+import { createRng, set3, vec3 } from '@/shared';
 import { CameraRigService } from '@/features/camera';
 import type { Session } from '@/features/race';
 import { CarModelsService, createField, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
+import { createReplayCamera } from '@/features/replay';
+import type { LinePoint } from '@/features/tracks';
 import { TRACKS } from '@/features/tracks';
+import type { LiveShot } from '../broadcast';
+import { nextShot } from '../broadcast';
 
-/** The AI-only race that plays behind the menu, seen from the drivers' stand. */
+/** The AI-only race that plays behind the menu, shown like a broadcast. */
 export interface Demo {
   /** Starts one unless it is already running. */
   start(): void;
@@ -35,15 +38,25 @@ export const createDemo = (ctx: SliceContext): Demo => {
       mine.add(session);
       const rig = ctx.services.get(CameraRigService);
       const cars = ctx.services.get(CarModelsService);
-      const { stand } = session.track.def;
-      const eye = new THREE.Vector3(stand.x, session.track.ground.heightAt(stand.x, stand.z) + stand.height + 1.15, stand.z);
-      const aim = new THREE.Vector3();
-      const look = new THREE.Vector3();
-      const forward = new THREE.Vector3();
-      const right = new THREE.Vector3();
-      const up = new THREE.Vector3();
-      const world = new THREE.Vector3(0, 1, 0);
-      let fresh = true;
+      const { track } = session;
+      const director = createReplayCamera(track, stage.camera);
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const anchor = { position: vec3() };
+      const point: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
+      let shot: LiveShot | null = null;
+      let shots = 0;
+      let elapsed = 0;
+      /** Moves the camera to where the next thing is about to happen. */
+      const cut = (): void => {
+        const cars = session.competitors.map((c) => ({ index: c.index, s: c.s, progress: c.progress, speed: c.car.speed }));
+        // Whoever wants less motion gets the view from the drivers' stand and no cuts.
+        shot = calm ? { kind: 'stand', car: cars[0]?.index ?? 0, hold: Infinity, ahead: 0 } : nextShot(shots, shot?.kind ?? null, cars, track);
+        track.center.at((session.competitors[shot.car]?.s ?? 0) + shot.ahead, point);
+        set3(anchor.position, point.x, point.y, point.z);
+        director.cut(shot.kind, anchor, shots);
+        shots++;
+        elapsed = 0;
+      };
       // Share of the screen the menu panel hides, from the left or from the bottom.
       let left = 0;
       let bottom = 0;
@@ -58,35 +71,29 @@ export const createDemo = (ctx: SliceContext): Demo => {
       return {
         update: ({ dt }) => {
           rig.override = true;
-          const leader = session.competitors.find((c) => c.place === 1);
-          const pose = leader ? cars.poses[leader.index] : undefined;
-          if (!pose) return;
           if (age-- <= 0) {
             age = 30;
             measure();
           }
-          if (fresh) aim.copy(pose.position);
-          else aim.lerp(look.copy(pose.position), damp(3, dt));
-          const camera = stage.camera;
-          const distance = eye.distanceTo(aim);
-          const fov = clamp((2 * Math.atan(2.4 / distance) * 180) / Math.PI, 12, 40);
-          const spread = Math.tan((fov * Math.PI) / 360) * distance;
-          // Aim off target so that the cars sit in the middle of the part the panel leaves free.
-          forward.copy(aim).sub(eye).normalize();
-          right.crossVectors(forward, world).normalize();
-          up.crossVectors(right, forward);
-          look.copy(aim).addScaledVector(right, -spread * camera.aspect * left).addScaledVector(up, -spread * bottom);
-          camera.position.copy(eye);
-          camera.lookAt(look);
-          if (Math.abs(camera.fov - fov) > 0.01) {
-            camera.fov = fov;
-            camera.updateProjectionMatrix();
-          }
+          elapsed += dt;
+          const fresh = !shot || elapsed > shot.hold || (elapsed > 1.5 && director.lost());
+          if (fresh) cut();
+          if (!shot) return;
+          const pose = cars.poses[shot.car];
+          const vehicle = session.competitors[shot.car]?.car;
+          if (!pose || !vehicle) return;
+          rig.target = shot.car;
+          director.frame(dt, pose.position, vehicle.velocity, elapsed);
+          // Turn off target so that the cars sit in the middle of the part the panel leaves free.
+          const { camera } = stage;
+          const half = Math.tan((camera.fov * Math.PI) / 360);
+          camera.rotateY(Math.atan(half * camera.aspect * left));
+          camera.rotateX(-Math.atan(half * bottom));
           if (fresh) stage.cut();
-          fresh = false;
         },
         dispose: () => {
           rig.override = false;
+          rig.target = null;
         },
       };
     },

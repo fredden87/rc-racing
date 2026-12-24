@@ -4,26 +4,31 @@ import type { Vec3 } from '@/shared';
 import { clamp, damp, wrap } from '@/shared';
 import type { CarSample } from '../recorder';
 import type { ShotKind } from '../shots';
+import { inSight } from '../sight';
 
 /** Half the height of the picture at the car, and the lens limits in degrees, per kind of shot. */
 const LENS: Readonly<Record<ShotKind, { half: number; min: number; max: number; follow: number; lead: number }>> = {
   stand: { half: 1.1, min: 6, max: 34, follow: 9, lead: 0.1 },
   trackside: { half: 0.42, min: 14, max: 52, follow: 16, lead: 0.03 },
   post: { half: 0.7, min: 11, max: 46, follow: 11, lead: 0.08 },
-  flyby: { half: 0.62, min: 22, max: 58, follow: 18, lead: 0.02 },
+  flyby: { half: 0.62, min: 14, max: 58, follow: 18, lead: 0.02 },
   orbit: { half: 0.36, min: 30, max: 48, follow: 30, lead: 0 },
 };
 /** Beyond this a car is a speck even through the lens, and the camera moves on. */
 const REACH: Readonly<Record<ShotKind, number>> = { stand: Infinity, trackside: 8, post: 13, flyby: 9, orbit: Infinity };
 const ORBIT_RADIUS = 0.95;
+/** Height at which the body of a car is looked for: a roof above the edging is not enough. */
+const BODY = 0.04;
+/** Seconds a car may be hidden behind a hill or the edging before the camera gives up. */
+const HIDDEN = 0.4;
 
 export interface ReplayCamera {
   readonly label: string;
   /** Takes up a new position, chosen from where the car will be. */
-  cut(kind: ShotKind, anchor: CarSample, side: number): void;
+  cut(kind: ShotKind, anchor: Pick<CarSample, 'position'>, side: number): void;
   /** Aims at the car. `elapsed` is the time since the shot began. */
   frame(dt: number, position: Readonly<Vec3>, velocity: Readonly<Vec3>, elapsed: number): void;
-  /** True when the car is leaving a fixed camera far behind. */
+  /** True when the car is leaving a fixed camera far behind, or is hidden from it. */
   lost(): boolean;
 }
 
@@ -41,6 +46,9 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
   let turn = 0;
   let away = 0;
   let leaving = false;
+  let hidden = 0;
+  let lift = 0;
+  const probe = { x: 0, y: 0, z: 0 };
 
   const ground = (x: number, z: number): number => track.ground.heightAt(x, z);
 
@@ -56,6 +64,36 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
     eye.set(x, ground(x, z) + height, z);
   };
 
+  /** Whether a camera at `eye` sees a car come up to distance `s` and pass it. */
+  const watches = (s: number): boolean => {
+    for (const back of [5, 3.5, 2, 0.8, 0]) {
+      track.center.at(wrap(s - back, length), point);
+      probe.x = point.x;
+      probe.y = point.y + BODY;
+      probe.z = point.z;
+      if (!inSight(track, eye, probe)) return false;
+    }
+    return true;
+  };
+  /** A step in front of the marshal, towards the track. */
+  const atPost = (post: Track['marshals'][number]): void => {
+    track.center.at(post.s, point);
+    const dx = point.x - post.x;
+    const dz = point.z - post.z;
+    const l = Math.hypot(dx, dz) || 1;
+    const x = post.x + (dx / l) * 0.35;
+    const z = post.z + (dz / l) * 0.35;
+    eye.set(x, ground(x, z) + 0.8, z);
+  };
+  /** As `beside`, but from the other side or higher up when something is in the way of a car at `s`. */
+  const spot = (at: number, out: number, clear: number, height: number, s: number): void => {
+    for (const up of [0, 0.15, 0.35, 0.6])
+      for (const side of [out, -out]) {
+        beside(at, side, clear, height + up);
+        if (watches(s)) return;
+      }
+  };
+
   return {
     get label() {
       return label;
@@ -64,6 +102,8 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
       kind = next;
       fresh = true;
       drift.set(0, 0, 0);
+      hidden = 0;
+      lift = 0;
       const p = anchor.position;
       track.center.project(p.x, p.z, projection);
       track.center.at(projection.s, point);
@@ -77,21 +117,15 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
         let best = 0;
         let near = Infinity;
         track.marshals.forEach((m, i) => {
-          const d = Math.hypot(m.x - p.x, m.z - p.z);
+          atPost(m);
+          // A post that does not see the car is only taken when no other one does.
+          const d = Math.hypot(m.x - p.x, m.z - p.z) + (watches(projection.s) ? 0 : 1000);
           if (d < near) {
             near = d;
             best = i;
           }
         });
-        const post = track.marshals[best] ?? { x: p.x, z: p.z, s: projection.s };
-        track.center.at(post.s, point);
-        const dx = point.x - post.x;
-        const dz = point.z - post.z;
-        const l = Math.hypot(dx, dz) || 1;
-        // A step in front of the marshal, towards the track.
-        const x = post.x + (dx / l) * 0.35;
-        const z = post.z + (dz / l) * 0.35;
-        eye.set(x, ground(x, z) + 0.8, z);
+        atPost(track.marshals[best] ?? { x: p.x, z: p.z, s: projection.s });
         label = `Marshal post ${best + 1}`;
       } else if (kind === 'flyby') {
         let jump: (typeof track.jumps)[number] | undefined;
@@ -103,12 +137,12 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
             jump = j;
           }
         }
-        beside(jump ? jump.landing + 0.45 : projection.s + 0.9, out, 0.5, 0.17);
+        spot(jump ? jump.landing + 0.45 : projection.s + 0.9, out, 0.5, 0.17, jump ? jump.landing : projection.s);
         track.center.at(wrap(jump ? jump.landing : projection.s, length), point);
         drift.set(point.tx * 0.14, 0, point.tz * 0.14);
         label = jump ? 'Jump camera' : 'Trackside';
       } else if (kind === 'trackside') {
-        beside(projection.s + 0.8, out, 0.38, 0.15);
+        spot(projection.s + 0.8, out, 0.38, 0.15, projection.s);
         label = 'Trackside';
       } else {
         turn = (side * 2.4) % (Math.PI * 2);
@@ -125,11 +159,29 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
         const x = position.x + Math.sin(a) * ORBIT_RADIUS;
         const z = position.z + Math.cos(a) * ORBIT_RADIUS;
         eye.set(x, Math.max(position.y + 0.24, ground(x, z) + 0.1), z);
+        // Rises over the edging and the hills it meets on its way round.
+        probe.x = position.x;
+        probe.y = position.y + 0.05;
+        probe.z = position.z;
+        const low = eye.y;
+        let need = 0;
+        while (need < 1.2 && !inSight(track, eye, probe)) {
+          need += 0.1;
+          eye.y = low + need;
+        }
+        lift = fresh || need > lift ? need : lift + (need - lift) * damp(2, dt);
+        eye.y = low + lift;
       } else if (kind === 'flyby') eye.addScaledVector(drift, dt);
       camera.position.copy(eye);
       camera.position.y = Math.max(eye.y, ground(eye.x, eye.z) + 0.08);
       camera.lookAt(aim);
       const flat = Math.hypot(position.x - eye.x, position.z - eye.z);
+      if (kind === 'trackside' || kind === 'post' || kind === 'flyby') {
+        probe.x = position.x;
+        probe.y = position.y + BODY;
+        probe.z = position.z;
+        hidden = inSight(track, camera.position, probe) ? 0 : hidden + dt;
+      }
       leaving = !fresh && (dt > 0 ? flat > away : leaving);
       away = flat;
       const distance = Math.max(0.3, camera.position.distanceTo(aim));
@@ -141,6 +193,6 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
       }
       fresh = false;
     },
-    lost: () => leaving && away > REACH[kind],
+    lost: () => hidden > HIDDEN || (leaving && away > REACH[kind]),
   };
 };
