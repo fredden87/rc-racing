@@ -18,7 +18,7 @@ export const raceScreen: ScreenBuilder = (env, root) => {
 
   const render = (): void => {
     const session = race.session;
-    if (!race.paused || !session) {
+    if (!race.paused || race.resuming || !session) {
       root.replaceChildren();
       return;
     }
@@ -26,7 +26,7 @@ export const raceScreen: ScreenBuilder = (env, root) => {
     const item = (label: string, key: string, act: () => void, cls = ''): HTMLElement =>
       kit.button(label, act, { key, class: cls });
     const finished = session.phase === 'finished' && flow.results !== null;
-    const resume = item('Resume', 'resume', () => race.setPaused(false), 'btn-primary');
+    const resume = item('Resume', 'resume', () => race.resume(), 'btn-primary');
     resume.dataset['main'] = '';
     const restartName = start === 'staggered' ? 'Restart heat' : mode === 'practice' || mode === 'trial' ? 'Restart' : 'Restart race';
     root.replaceChildren(
@@ -60,7 +60,7 @@ export const raceScreen: ScreenBuilder = (env, root) => {
   const offs = [
     ctx.bus.on(PauseChanged, render),
     ctx.bus.on(ActionPressed, (action) => {
-      if (action === 'pause') race.setPaused(!race.paused);
+      if (action === 'pause') race.togglePause();
       else if (action === 'reset' && !race.paused) {
         const player = race.session?.player;
         if (player) race.session?.requestReset(player.index);

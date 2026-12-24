@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 86 · Status: baseline playable, independent review approved · Last push: iteration 86
+Iteration: 87 · Status: baseline playable, independent review approved · Last push: iteration 86
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,11 +45,6 @@ Iteration: 86 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-77. User request: some love for the minimap. It is larger and drawn like a plan, at true width with edging and jumps. Rivals carry their place, the
-    player is an arrow that points where the car points, the lap done so far is drawn in, a car waiting for a marshal blinks, and the
-    pit lane lights up when it is time to stop. The menu's plan shows the jumps too.
-    Unexplained: test races now and then got a jump start with nobody driving. The car does not roll on any track; two browsers had it at the
-    same moment, so probably a real gamepad on this computer.
 78. The new minimap showed that four of six tracks are the same snake. Cordage Quay is laid out anew: a sweeper flat out, a chicane, two hairpins back
     to back and a loop. Nitro won long races there by 7.6% at first; the chicane and 20 laps instead of 21 bring that to 5.3%. New lap board times;
     saved laps of the old layout are dropped. Tents and spectators no longer stand in any infield.
@@ -73,6 +68,8 @@ Iteration: 86 · Status: baseline playable, independent review approved · Last 
     checks every screen in five sizes with plain Arial. The minimap no longer draws a whole lap for a car that stands behind the line.
 86. Whoever held the throttle during the count got 10 s, and nothing had said so. Easy fields are held on the grid until the tone now (house rule),
     a trigger already down gives a clean launch; in medium and hard fields the board names the price while the count runs.
+87. Resume threw the player back into a car at full speed. A three beat count (1.7 s) runs first now, in races and lessons, with the touch controls
+    already up; pausing again breaks it off. A car at rest goes on at once. `RaceControl.resume` and `togglePause` are the way in.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

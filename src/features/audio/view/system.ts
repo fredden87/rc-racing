@@ -11,6 +11,7 @@ import {
   PenaltyGiven,
   PitService,
   RaceControlService,
+  ResumeTick,
   SessionFinished,
   SessionLayers,
   StartTone,
@@ -101,6 +102,8 @@ export const registerAudio = (ctx: SliceContext): void => {
     wake();
     if (desk) sfx.uiSound(desk, id);
   });
+  // The track is silent until the race goes on, so the count sounds like the menus.
+  ctx.bus.on(ResumeTick, () => ctx.bus.emit(UiSound, 'move'));
   ctx.bus.on(CountdownTick, () => play(sfx.countdownBeep));
   ctx.bus.on(StartTone, () => play(sfx.startTone));
   ctx.bus.on(CarReleased, (e) => play((d) => sfx.callTone(d, mine(e))));

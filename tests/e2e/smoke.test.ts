@@ -175,3 +175,30 @@ test('offers a fresh start when the graphics card drops out', async ({ page }) =
   await press(page, 'Reload');
   await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
 });
+
+test('counts the driver back in after a pause on the move', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /quick race/i);
+  await press(page, /start race/i);
+  // Held on the grid, the car leaves with the tone.
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => speed(page), { timeout: 20_000 }).toBeGreaterThan(20);
+  await page.keyboard.press('Escape');
+  const paused = page.getByRole('dialog', { name: 'Paused' });
+  await expect(paused).toBeVisible();
+  const clock = await page.locator('.hud-clock-v').innerText();
+  const count = page.locator('.hud-call.is-resume');
+  await press(page, 'Resume');
+  await expect(count).toBeVisible();
+  await expect(paused).toBeHidden();
+  // Pausing again breaks the count off.
+  await page.keyboard.press('Escape');
+  await expect(paused).toBeVisible();
+  await expect(count).toBeHidden();
+  expect(await page.locator('.hud-clock-v').innerText()).toBe(clock);
+  await page.keyboard.press('Escape');
+  await expect(count).toBeVisible();
+  await expect(count).toBeHidden({ timeout: 10_000 });
+  await expect(page.locator('.hud-clock-v')).not.toHaveText(clock);
+  expect(problems).toEqual([]);
+});
