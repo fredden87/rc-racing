@@ -63,6 +63,11 @@ export const createTraffic = (car: VehicleBody, rivals: readonly Rival[], length
           // Alongside: leave a car's width, never lean on the other one.
           const away = apart >= 0 ? 1 : -1;
           if ((plan.offset - r.offset) * away < 0.46) plan.offset = Math.max(-room, Math.min(room, r.offset + away * 0.46));
+          // Side by side it is now or never for whoever started the move.
+          if (passing === i) {
+            stillPassing = true;
+            plan.push = style.push;
+          }
           if (Math.abs(apart) < 0.3 && ds > 0.15) plan.cap = Math.min(plan.cap, Math.max(1.5, along - 0.4));
           continue;
         }
@@ -85,6 +90,7 @@ export const createTraffic = (car: VehicleBody, rivals: readonly Rival[], length
           }
           passing = i;
           stillPassing = true;
+          plan.push = style.push;
           const free = passSide > 0 ? left : right;
           if (free >= 0.4) plan.offset = Math.max(-room, Math.min(room, r.offset + passSide * 0.5));
           // Not yet clear of the other car: do not run into the back of it.

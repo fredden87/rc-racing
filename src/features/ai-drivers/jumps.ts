@@ -14,7 +14,12 @@ export interface JumpPlan {
   readonly max: number;
   /** Speed needed to clear the gap of a double, 0 when the jump can be rolled at any speed. */
   readonly min: number;
+  /** Worth lining up for: a double, or a real flight over a track that does not bend away below it. */
+  readonly square: boolean;
 }
+
+/** Metres a track may move aside over the first six after a lip and still count as straight. */
+const STRAIGHT = 0.6;
 
 /**
  * Speed that brings a car leaving the lip at `rise` (dy/dx) down again `reach` metres further on,
@@ -52,7 +57,12 @@ export const planJumps = (track: Track, overshoot: number): JumpPlan[] => {
     const max = flightSpeed(reach, rise, top - height(lip + reach));
     const clear = gap + 0.25;
     const min = isDouble ? flightSpeed(clear, rise, top - height(lip + clear)) * 1.04 : 0;
-    return { lip, run, flight: jump.height < 0.18 ? Math.min(end, 0.8) : end, max: Math.max(max, min * 1.12, 3.5), min: Number.isFinite(min) ? min : 0 };
+    center.at(lip, p);
+    const { x, z, tx, tz } = p;
+    center.at(lip + 6, p);
+    const aside = Math.abs((p.x - x) * tz - (p.z - z) * tx);
+    const square = min > 0 || (jump.height >= 0.18 && aside < STRAIGHT);
+    return { square, lip, run, flight: jump.height < 0.18 ? Math.min(end, 0.8) : end, max: Math.max(max, min * 1.12, 3.5), min: Number.isFinite(min) ? min : 0 };
   };
   return track.jumps.map(plan);
 };

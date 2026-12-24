@@ -43,7 +43,7 @@ export const createAiDriver = ({ track, car, difficulty, skill, rng, box, rivals
 
   const here = point();
   const ahead = point();
-  const plan: Plan = { offset: 0, cap: 0 };
+  const plan: Plan = { offset: 0, cap: 0, push: 1 };
   const road: Road = { half: 1, tx: 0, tz: 1, turn: 0, turnIn: Infinity, qualifying: false };
 
   let prevS = Number.NaN;
@@ -253,6 +253,7 @@ export const createAiDriver = ({ track, car, difficulty, skill, rng, box, rivals
     makeSlips();
     plan.offset = lerp(launchOffset, lineNow, smoothstep(0.3, 6, travelled - launchAt));
     plan.cap = style.top;
+    plan.push = 1;
     if (slip === Slip.RunWide) {
       const k = racing.curvatureAt(now.s + 0.8);
       if (Math.abs(k) > 0.2) plan.offset -= Math.sign(k) * 0.35;
@@ -273,11 +274,11 @@ export const createAiDriver = ({ track, car, difficulty, skill, rng, box, rivals
     center.at(now.s + look, ahead);
     const edge = Math.max(0.1, half - hull.halfWidth - 0.03);
     // In the pit lane the plan is followed as it is; on track the racing line carries it forward.
-    // Over a double the car goes where it was pointed at the lip, so square up before it.
+    // Over a jump the car goes where it was pointed at the lip, so square up before it.
     let at = now.s + look;
     for (let i = 0; i < jumps.length; i++) {
       const j = jumps[i];
-      if (!j || j.min === 0) continue;
+      if (!j?.square) continue;
       const to = signed(j.lip - now.s);
       if (to < SQUARE_UP && to > -j.flight) at = j.lip - SQUARE_UP;
     }
@@ -306,7 +307,7 @@ export const createAiDriver = ({ track, car, difficulty, skill, rng, box, rivals
     const later = profile.at(from + 0.5);
     // A glow engine answers late, so the trigger goes in while the car is still slowing for the apex.
     const early = v > 1.5 ? profile.at(from + v * foresight) : 0;
-    let target = Math.min(Math.max(planned, Math.min(early, planned + 1.2)), plan.cap);
+    let target = Math.min(Math.max(planned, Math.min(early, planned + 1.2)) * (profile.safe(now.s) ? plan.push : 1), plan.cap);
     // How hard the plan is already braking here: asked for up front, or the car trails behind it.
     const slowing = Math.max(0, planned * planned - later * later);
     if (Math.abs(alpha) > 0.9) target = Math.min(target, 2);
