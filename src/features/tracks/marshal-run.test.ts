@@ -23,6 +23,17 @@ describe('a turn marshal', () => {
     }
   });
 
+  it('is back at the post at once when recalled', () => {
+    const m = createMarshalRun(1, 1);
+    m.call(2);
+    for (let i = 0; i < 60; i++) m.update(DT, 6, 1);
+    expect(m.x).toBeGreaterThan(1.5);
+    m.recall();
+    expect([m.x, m.z, m.yaw, m.pose]).toEqual([1, 1, null, 'stand']);
+    m.update(DT, 6, 1);
+    expect(m.x).toBe(1);
+  });
+
   it('never moves faster than a person can sprint and stays put when nobody calls', () => {
     const m = createMarshalRun(0, 0);
     m.update(DT, 5, 5);

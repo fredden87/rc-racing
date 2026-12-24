@@ -18,6 +18,8 @@ export interface MarshalRun {
   readonly phase: number;
   /** Called to a car that will be back on the track in `seconds`. */
   call(seconds: number): void;
+  /** Back at the post at once, for jumps in a replay. */
+  recall(): void;
   /** Moves on; the target is where the car lies now. */
   update(dt: number, targetX: number, targetZ: number): void;
 }
@@ -35,6 +37,14 @@ export const createMarshalRun = (postX: number, postZ: number): MarshalRun => {
     call: (seconds: number): void => {
       left = seconds;
       waited = 0;
+    },
+    recall: (): void => {
+      left = -Infinity;
+      state.x = postX;
+      state.z = postZ;
+      state.yaw = null;
+      state.pose = 'stand';
+      state.phase = 0;
     },
     update: (dt: number, targetX: number, targetZ: number): void => {
       if (left === -Infinity) return;

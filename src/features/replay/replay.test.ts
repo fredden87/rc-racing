@@ -44,6 +44,18 @@ describe('replay recorder', () => {
     expect(recorder.sample(0.6 / REPLAY_HZ, 0, createCarSample()).position.x).toBe(10);
   });
 
+  it('remembers when a marshal was called, as long as the window reaches', () => {
+    const recorder = createRecorder(2, 2);
+    for (let i = 0; i < REPLAY_HZ; i++) recorder.push(drive(i));
+    recorder.call(1, 4, 1.6);
+    expect(recorder.callsBetween(-1, 0.5)).toEqual([]);
+    expect(recorder.callsBetween(0.5, 1)).toEqual([{ time: (REPLAY_HZ - 1) / REPLAY_HZ, car: 1, post: 4, seconds: 1.6 }]);
+    for (let i = 0; i < 1.5 * REPLAY_HZ; i++) recorder.push(drive(i));
+    expect(recorder.callsBetween(-1, 2)[0]?.time).toBeCloseTo(15 / REPLAY_HZ);
+    for (let i = 0; i < 2 * REPLAY_HZ; i++) recorder.push(drive(i));
+    expect(recorder.callsBetween(-1, 2)).toEqual([]);
+  });
+
   it('moves hits with the window and drops old ones', () => {
     const recorder = createRecorder(1, 2);
     for (let i = 0; i < REPLAY_HZ; i++) recorder.push(drive(i));

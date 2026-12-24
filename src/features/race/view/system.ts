@@ -8,11 +8,12 @@ import { createSession } from '../session';
 import type { Session, SessionConfig } from '../types';
 import type { RaceControl, SessionLayer, SessionLayerFactory } from './control';
 import { PauseChanged, RaceControlService, SessionLayers, SessionStarted, SessionStopped } from './control';
+import type { Scenery } from './world';
 import { CarModelsService, createWorldLayer } from './world';
 
 export const registerRace = (ctx: SliceContext): void => {
   const factories = createRegistry<SessionLayerFactory>();
-  const shared: { models: CarModel[]; poses: Pose[] } = { models: [], poses: [] };
+  const shared: { models: CarModel[]; poses: Pose[]; scenery: Scenery | null } = { models: [], poses: [], scenery: null };
   factories.add(createWorldLayer(shared, ctx.bus));
   ctx.services.provide(SessionLayers, factories);
   ctx.services.provide(CarModelsService, shared);

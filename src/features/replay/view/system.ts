@@ -1,7 +1,7 @@
 import { CameraRigService } from '@/features/camera';
 import { ActionPressed } from '@/features/input';
 import type { Session } from '@/features/race';
-import { CarContact, CarModelsService, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
+import { CarContact, CarModelsService, CarReset, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
 import type { Vehicle } from '@/features/vehicle-dynamics';
 import type { SliceContext } from '@/shared';
 import { clamp, copy3, copyQuat, FIXED_DT, UiSound } from '@/shared';
@@ -24,6 +24,8 @@ const STEPS_PER_FRAME = Math.round(1 / (REPLAY_HZ * FIXED_DT));
 /** Recording stops this long after the results: the replay is about the race, not the cool-down lap. */
 const AFTER_FINISH = 5;
 const MIN_LENGTH = 3;
+/** A marshal is back at the post this long after a call, however far the car lay. */
+const MARSHAL_TRIP = 15;
 /** A camera stays at least this long before it gives up on a car that drives away. */
 const MIN_HOLD = 1.5;
 
@@ -111,11 +113,29 @@ export const registerReplay = (ctx: SliceContext): void => {
     const offContact = ctx.bus.on(CarContact, (e) => {
       if (e.session === session && !active && steps <= stopAt && e.speed > 0.5) recorder.mark(e.index, e.kind, e.speed, e.point);
     });
+    const offReset = ctx.bus.on(CarReset, (e) => {
+      if (e.session === session && !active && steps <= stopAt) recorder.call(e.index, e.post, e.seconds);
+    });
     const offFinish = ctx.bus.on(SessionFinished, (e) => {
       if (e.session === session) stopAt = steps + AFTER_FINISH / FIXED_DT;
     });
     const replayHit = (e: ReplayEvent): void => {
       ctx.bus.emit(ReplayContact, { index: e.car, kind: e.kind, speed: e.speed, point: e.point });
+    };
+    const sendMarshals = (from: number, to: number): void => {
+      const { poses, scenery } = ctx.services.get(CarModelsService);
+      for (const c of recorder.callsBetween(from, to)) {
+        const pose = poses[c.car];
+        if (pose) scenery?.callMarshal(c.post, pose.position, c.seconds, { seconds: to - c.time, from: recorder.sample(c.time, c.car, anchor).position });
+      }
+    };
+    /** Playback jumps: everything that remembers the past starts afresh from here. */
+    const jump = (to: number): void => {
+      time = to;
+      shown = -1;
+      revision++;
+      ctx.services.get(CarModelsService).scenery?.recallMarshals();
+      sendMarshals(to - MARSHAL_TRIP, to);
     };
     const winner = (): number => session.competitors.find((c) => c.place === 1)?.index ?? 0;
 
@@ -199,13 +219,13 @@ export const registerReplay = (ctx: SliceContext): void => {
         });
         active = true;
         playing = true;
-        time = 0;
+        const { scenery } = ctx.services.get(CarModelsService);
+        if (scenery) scenery.clock = 0;
         speed = 1;
         step = 0;
         rate = 0;
         choice = 'auto';
-        shown = -1;
-        revision++;
+        jump(0);
         target = rig.target;
         rig.override = true;
         // The session stands still on its time scale; a pause on top would only mute the replay.
@@ -219,6 +239,9 @@ export const registerReplay = (ctx: SliceContext): void => {
         step = 0;
         rate = 0;
         revision++;
+        const { scenery } = ctx.services.get(CarModelsService);
+        if (scenery) scenery.clock = null;
+        scenery?.recallMarshals();
         rig.override = false;
         rig.target = target;
         race.setTimeScale(1);
@@ -226,17 +249,11 @@ export const registerReplay = (ctx: SliceContext): void => {
         stage.cut();
       },
       toggle: () => {
-        if (!playing && time >= duration() - 0.05) {
-          time = 0;
-          shown = -1;
-          revision++;
-        }
+        if (!playing && time >= duration() - 0.05) jump(0);
         playing = !playing;
       },
       seek: (to) => {
-        time = clamp(to, 0, duration());
-        shown = -1;
-        revision++;
+        jump(clamp(to, 0, duration()));
       },
       cycleSpeed: () => {
         speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1;
@@ -268,12 +285,17 @@ export const registerReplay = (ctx: SliceContext): void => {
           copyQuat(pose.rotation, sample.rotation);
           cars.models[i]?.update(playback.vehicle, pose, step);
         }
-        if (step > 0) recorder.eventsBetween(before, time, replayHit);
+        if (cars.scenery) cars.scenery.clock = step;
+        if (step > 0) {
+          recorder.eventsBetween(before, time, replayHit);
+          sendMarshals(before, time);
+        }
         direct(step);
       },
       dispose: () => {
         self.leave();
         offContact();
+        offReset();
         offFinish();
         if (current === self) current = null;
       },
