@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 33 · Status: baseline playable, independent review approved · Last push: iteration 32
+Iteration: 34 · Status: baseline playable, independent review approved · Last push: iteration 32
 
 ## Backlog (in priority order)
 1. Critical play as an experienced player: a new car, hard opponents
@@ -30,12 +30,12 @@ Iteration: 33 · Status: baseline playable, independent review approved · Last 
   loose far more. `bestTire(track)` reads it from the surfaces of the track.
 - Setup (iteration 33): springs and ride height have an ideal per surface, by its bumps (`setupGrip`); the kit setup is neutral,
   so handling ranges and balance stay as they are. Rivals always run the kit setup.
+- Classes (iteration 34): `ruggedness`, the garage's rough ground score, decides the grip left in ruts (`ruggedGrip`, 0.22 per
+  point); up to clay all are equal. The Thunderbox costs 2800 instead of 4200, as it is slow on smooth tracks.
 - Default assists stop wheelspin properly (a full-throttle Skitter used to spin by itself). Off is still the raw car.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-24. A car on its roof is turned over by a marshal without a call, as at a real race. Traced why
-    beginners roll: five times in 100 minutes, the traced ones on Foxhole's rollers taken flat out. That is fair.
 25. Marshals close up: they kneel beside the car instead of in it, reach down to it, run with their feet on the ground and wear
     shoes instead of boxes. Health: 60 fps at 1080p with six cars as before, main thread 12% busy, all checks pass in Safari's engine.
 26. The timing board showed cars closer than the one ahead of them (gaps from different gates). Gaps now run on between gates and
@@ -62,6 +62,8 @@ Iteration: 33 · Status: baseline playable, independent review approved · Last 
 33. Springs and ride height had no trade-off: low was always a little better and stiffness did nothing. Carpet now wants stiff and
     low, loose ground soft and high, clay about the kit. In laps driven to the limit the right chassis brings 1.5 to 2.7% in the
     hall and on the salt pan, the wrong one costs 3 to 5%. The garage shows the grip per ground, the setup screen what suits.
+34. Raced the whole fleet on every track. The touring car was the quickest on gravel and the dearest car slow everywhere. Now
+    the truggy leads on the salt pan and the short course truck in the garden, the Needle only where it is smooth.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
