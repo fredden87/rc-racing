@@ -49,6 +49,15 @@ export const StageService = defineService<Stage>('stage');
 
 const SHADOW_SPAN = 9;
 
+/** Passes are remade when the chain changes, the effects inside them stay alive. */
+class ChainPass extends EffectPass {
+  release(): void {
+    // Without its effects the pass stops listening to them and leaves them alone when it goes.
+    this.setEffects([]);
+    this.dispose();
+  }
+}
+
 export const createStage = (canvas: HTMLCanvasElement): Stage => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
   renderer.toneMapping = THREE.NoToneMapping;
@@ -94,20 +103,17 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
   const handlers = new Set<(q: Quality) => void>();
   const focusPoint = new THREE.Vector3();
 
-  let passes: EffectPass[] = [];
+  let passes: ChainPass[] = [];
   const rebuild = (): void => {
     composer.removeAllPasses();
-    for (const p of passes) {
-      // Passes are remade, the effects inside them stay alive.
-      p.fullscreenMaterial.dispose();
-    }
+    for (const p of passes) p.release();
     passes = [];
     composer.addPass(renderPass);
     if (quality !== 'low') composer.addPass(ao);
     ao.configuration.halfRes = quality === 'medium';
     ao.setQualityMode(quality === 'high' ? 'Medium' : 'Performance');
     const add = (...effects: ConstructorParameters<typeof EffectPass>[1][]): void => {
-      const pass = new EffectPass(camera, ...effects);
+      const pass = new ChainPass(camera, ...effects);
       passes.push(pass);
       composer.addPass(pass);
     };
