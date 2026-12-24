@@ -48,6 +48,7 @@ export const MENU_CSS = `
 .field { padding: 9px 0; border-bottom: 1px solid var(--line); }
 .field-label { margin-bottom: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .field-note { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.headline + .field-note { margin-bottom: 14px; }
 .stack { display: flex; flex-direction: column; gap: 4px; }
 .seg { display: flex; flex-wrap: wrap; gap: 4px; }
 .seg .btn { flex: 1 1 auto; min-width: 46px; font-size: 15px; }

@@ -70,7 +70,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
   const over = series !== null && series.after.round >= series.after.def.rounds.length;
   const button = (label: string, key: string, act: () => void): HTMLElement => kit.button(label, act, { key });
 
-  const headline = !me ? 'Result' : heat ? `You qualified P${me.place}` : me.time === null ? 'You did not finish' : `You finished ${ordinal(me.place)}`;
+  const headline = !me ? 'Result' : heat ? `You qualified P${me.place}` : me.laps === 0 ? 'You did not finish' : `You finished ${ordinal(me.place)}`;
   const earned = sheet.earned;
   const total = earned.reduce((sum, i) => sum + i.amount, 0);
   const pay = el(
@@ -122,6 +122,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
         { class: 'page-body', attrs: { 'data-scroll': '' } },
         el('p', { class: 'headline', text: headline }),
         heat && el('p', { class: 'field-note', text: 'This order is the grid for the main.' }),
+        !heat && me && me.time === null && me.laps > 0 && el('p', { class: 'field-note', text: 'The race closed before you were round again. Every lap you completed counts.' }),
         advice,
         table(sheet, rows),
         el(

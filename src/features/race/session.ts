@@ -171,6 +171,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       const r = racers[index];
       return limit.kind === 'time' && r ? Math.max(0, limit.seconds - used(r)) : null;
     },
+    get closesIn() {
+      return limit.kind === 'time' && phase === 'racing' && waited > 0 ? Math.max(0, LAST_LAP_LIMIT - waited) : null;
+    },
     step: (dt) => step(dt),
     requestReset: (index) => {
       const r = racers[index];

@@ -159,8 +159,14 @@ describe('race session', () => {
 
   it('closes a timed race 40 seconds after the winner, also for a player still out there', () => {
     const s = createSession({ ...config([entry('player'), entry('ai', 3)], 0), limit: { kind: 'time', seconds: 30 } }, createEventBus(), null);
-    run(s, 40 + 30 + 60, () => s.phase === 'finished');
+    run(s, 20);
+    expect(s.closesIn).toBeNull();
+    run(s, 80, () => s.competitors[1]?.finished === true);
+    run(s, 10);
+    expect(s.closesIn).toBeCloseTo(30, 0);
+    run(s, 60, () => s.phase === 'finished');
     expect(s.phase).toBe('finished');
+    expect(s.closesIn).toBeNull();
     expect(s.player?.finished).toBe(false);
     expect(s.player?.place).toBe(2);
   });

@@ -92,7 +92,7 @@ export interface ResultRow {
   readonly name: string;
   readonly isPlayer: boolean;
   readonly place: number;
-  /** Including penalties. Null when it did not finish. */
+  /** Including penalties. Null for a car that had not taken the flag when the race closed: its laps count all the same. */
   readonly time: number | null;
   readonly laps: number;
   readonly bestLap: number | null;
@@ -113,6 +113,8 @@ export interface Session {
   readonly time: number;
   /** Seconds left in a timed race for this car, null without a time limit. */
   remaining(index: number): number | null;
+  /** Seconds until race control closes a timed race, null as long as the time runs or nobody is home. */
+  readonly closesIn: number | null;
   step(dt: number): void;
   /** Calls a marshal, who puts the car back where it left the track. */
   requestReset(index: number): void;

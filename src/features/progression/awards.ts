@@ -36,12 +36,14 @@ export const raceAwards = ({ config, results, resets, newTrack, trackName }: Rac
     if (rivals > 0 && me.place === 1) add('Top qualifier', 60);
     return items;
   }
+  // Short sprints pay less than long races, so they cannot be farmed.
+  const length = Math.min(1.5, Math.max(0.35, me.laps / 6));
   if (me.time === null) {
+    // Still out there when the race closed: the place counts, the extras are for those who took the flag.
+    add(`Classified ${ordinal(me.place)} of ${results.length}`, (60 + 35 * (results.length - me.place)) * length);
     add(lapsLabel, laps);
     return items;
   }
-  // Short sprints pay less than long races, so they cannot be farmed.
-  const length = Math.min(1.5, Math.max(0.35, me.laps / 6));
   const win = rivals > 0 && me.place === 1 ? 80 : 0;
   const purse = (60 + 35 * (results.length - me.place) + win) * length;
   add(`Finished ${ordinal(me.place)} of ${results.length}`, purse);
