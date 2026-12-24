@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { clamp, createEventBus, FIXED_DT } from '@/shared';
+import { carById, defaultSetup } from '@/features/cars';
+import type { PowerType } from '@/features/powertrain';
+import { createSession } from '@/features/race';
+import type { LinePoint } from '@/features/tracks';
+import { buildTrack, TRACKS } from '@/features/tracks';
+
+// Somebody's first race: the starting car, default help and nothing but on/off keys. This driver looks
+// a little ahead, decides twenty times a second, acts 0.2 s late and has no idea about jumps. The AI
+// steers far too smoothly to notice when the cars get too hard for people.
+
+const LATE = 4;
+const REPORT = process.env['DRIVE_REPORT'] === '1';
+
+interface Keys {
+  steer: number;
+  throttle: number;
+  brake: number;
+}
+
+const firstRace = (trackId: string, power: PowerType, seconds: number): { laps: number; marshals: number; onRoof: number } => {
+  const def = TRACKS.find((t) => t.id === trackId);
+  if (!def) throw new Error(`unknown track ${trackId}`);
+  const track = buildTrack(def);
+  const spec = carById('skitter');
+  const keys: Keys = { steer: 0, throttle: 0, brake: 0 };
+  const session = createSession(
+    {
+      mode: 'quick',
+      trackId,
+      time: 'noon',
+      limit: { kind: 'time', seconds },
+      start: 'grid',
+      difficulty: 'easy',
+      seed: 21,
+      assists: { steering: 0.5, stability: 0.5 },
+      entries: [
+        { name: 'You', driver: 'player', carId: spec.id, power, setup: defaultSetup(spec), look: { livery: spec.liveries[0]?.id ?? '', custom: null, number: 7 }, skill: 0 },
+      ],
+    },
+    createEventBus(),
+    ({ input }) => {
+      // Keys ramp the wheel like a thumb does.
+      input.steer += clamp(keys.steer - input.steer, -7 * FIXED_DT, 7 * FIXED_DT);
+      input.throttle = keys.throttle;
+      input.brake = keys.brake;
+    },
+    track,
+  );
+  const me = session.player;
+  if (!me) throw new Error('no player');
+  const { car } = me;
+  const { center } = track;
+  const p: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
+  const plans: Keys[] = [];
+  let still = 0;
+  let backing = 0;
+  let onRoof = 0;
+  for (let i = 0; i < seconds / FIXED_DT + 1200; i++) {
+    if (session.phase === 'racing' && i % 12 === 0) {
+      const q = car.rotation;
+      const fx = 2 * (q.x * q.z + q.w * q.y);
+      const fz = 1 - 2 * (q.x ** 2 + q.y ** 2);
+      center.at((me.s + 0.9 + car.speed * 0.34) % center.length, p);
+      const dx = p.x - car.position.x;
+      const dz = p.z - car.position.z;
+      const right = Math.atan2(dz * fx - dx * fz, dx * fx + dz * fz) + car.angularVelocity.y * 0.15;
+      let bend = 0.02;
+      for (let ahead = 0.5; ahead < 1.2 + car.speed * 0.5; ahead += 0.4) bend = Math.max(bend, Math.abs(center.at((me.s + ahead) % center.length, p).curvature));
+      const pace = Math.min(13, Math.sqrt(5 / bend));
+      // Nose against the pipe and the track behind: anybody backs out of that, turning the nose round.
+      if (backing === 0 && car.speed < 1.5 && Math.abs(right) > 1.6) backing = 16;
+      if (backing > 0) {
+        backing--;
+        plans.push({ steer: -Math.sign(right), throttle: 0, brake: 1 });
+      } else plans.push({ steer: Math.abs(right) < 0.09 ? 0 : Math.sign(right), throttle: car.speed < pace ? 1 : 0, brake: car.speed > pace * 1.3 ? 1 : 0 });
+      if (plans.length > LATE) Object.assign(keys, plans.shift());
+      if (car.upright < 0.2) onRoof += 12 * FIXED_DT;
+      still = car.speed < 0.5 && me.resetting === 0 ? still + 1 : 0;
+      if (still > 50) {
+        still = 0;
+        session.requestReset(me.index);
+      }
+    }
+    session.step(FIXED_DT);
+  }
+  return { laps: me.lapTimes.length, marshals: me.resets, onRoof };
+};
+
+describe.each(['electric', 'nitro'] as const)('a beginner with a keyboard, %s', (power) => {
+  it.each(TRACKS.map((t) => t.id))('gets round %s on four wheels', (id) => {
+    const r = firstRace(id, power, 150);
+    if (REPORT) console.log('beginner', id.padEnd(13), power.padEnd(9), JSON.stringify(r));
+    expect(r.laps).toBeGreaterThanOrEqual(2);
+    // Before the help in the air was fixed this was 22 to 33 s on the tracks with jumps.
+    expect(r.onRoof).toBeLessThan(8);
+    expect(r.marshals).toBeLessThanOrEqual(6);
+  });
+});
