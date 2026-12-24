@@ -42,6 +42,17 @@ const parseRecord = (value: unknown): StoredRecord => {
   return { time, carId, livery, number, ghost };
 };
 
+/** Grows when a track is laid out anew: a lap of the old layout is no lap of the new one. */
+export const RECORDS_VERSION = 2;
+/** The tracks laid anew with each version. */
+const RELAID: Readonly<Record<number, string>> = { 2: 'quayside' };
+
+/** Takes the laps off a track that changed with the version after `from`. */
+export const migrateRecords = (data: unknown, from: number): unknown => {
+  const records = Object.entries(object(object(data, 'data')['records'], 'records'));
+  return { records: Object.fromEntries(records.filter(([name]) => name.split('|')[0] !== RELAID[from + 1])) };
+};
+
 export const createRecordStore = (): RecordStore => {
   let records = new Map<string, StoredRecord>();
   const key = (trackId: string, power: PowerType): string => `${trackId}|${power}`;

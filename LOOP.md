@@ -1,9 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 77 · Status: baseline playable, independent review approved · Last push: iteration 77
+Iteration: 78 · Status: baseline playable, independent review approved · Last push: iteration 77
 
 ## Backlog (in priority order)
-(empty: play critically and add what is weak)
+1. Lanternfield and the garden have nearly the layout of Foxhole. Lay them out anew, each with a character of its own (as Cordage Quay in
+   iteration 78). Add the track to `RELAID` in `time-trial/records.ts`, so that laps of the old layout go.
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -41,8 +42,6 @@ Iteration: 77 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-68. Drove from the drivers' stand, the real view of the sport, and lost the car in every pack: six small cars that look alike, now and
-    then behind a marshal. An arrow marks it there, through whatever stands in front, and far corners are zoomed in as closely as near ones.
 69. After a race the player knew the place, not where the time went. The result sheet is a real timing sheet now: average and consistency
     of everybody, all of the player's laps with stops and marshals noted, and the lap that cost the most.
 70. Health: 60 fps from the chase camera and the drivers' stand, longest frame 16.8 ms, no errors in the soak, no dead code. Memory per frame
@@ -65,6 +64,9 @@ Iteration: 77 · Status: baseline playable, independent review approved · Last 
     pit lane lights up when it is time to stop. The menu's plan shows the jumps too.
     Unexplained: test races now and then got a jump start with nobody driving. The car does not roll on any track; two browsers had it at the
     same moment, so probably a real gamepad on this computer.
+78. The new minimap showed that four of six tracks are the same snake. Cordage Quay is laid out anew: a sweeper flat out, a chicane, two hairpins back
+    to back and a loop. Nitro won long races there by 7.6% at first; the chicane and 20 laps instead of 21 bring that to 5.3%. New lap board times;
+    saved laps of the old layout are dropped. Tents and spectators no longer stand in any infield.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
