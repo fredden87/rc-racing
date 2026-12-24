@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LinePoint } from '@/features/tracks';
 import { buildTrack, trackById } from '@/features/tracks';
-import { gazeInto } from './gaze';
+import { gazeInto, lensFor } from './gaze';
 
 const track = buildTrack(trackById('foxhole'));
 const at = (s: number): LinePoint => track.center.at(s, { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 });
@@ -22,6 +22,13 @@ describe('the eyes of the chase camera', () => {
       expect(Math.sign(turn)).toBe(Math.sign(left));
     }
     expect(bends).toBeGreaterThan(20);
+  });
+
+  it('see as much of the bend on a phone held upright as the picture bears', () => {
+    expect(lensFor(58, 16 / 9)).toBe(58);
+    expect(lensFor(58, 4 / 3)).toBe(58);
+    expect(lensFor(58, 390 / 844)).toBe(80);
+    expect(lensFor(58, 3 / 4)).toBeGreaterThan(62);
   });
 
   it('stay with a car that points the wrong way', () => {

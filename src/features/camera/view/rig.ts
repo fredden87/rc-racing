@@ -5,7 +5,7 @@ import type { Quality } from '@/shared/render';
 import { StageService } from '@/shared/render';
 import { ActionPressed, PlayerInputService } from '@/features/input';
 import { CarContact, CarModelsService, SessionLayers } from '@/features/race';
-import { gazeInto } from '../gaze';
+import { gazeInto, lensFor } from '../gaze';
 
 export type CameraMode = 'chase' | 'low' | 'stand';
 const MODES: readonly CameraMode[] = ['chase', 'low', 'stand'];
@@ -117,10 +117,12 @@ export const registerCamera = (ctx: SliceContext): void => {
             // Slow on the way up so jumps read as jumps.
             height = lerp(height, p.y, damp(p.y > height ? 5 : 9, dt));
             const speed = clamp(moving / 18, 0, 1);
-            const back = k.back * (1 + speed * 0.12);
+            // A narrow picture shows little to the sides: stand further back as well.
+            const narrow = clamp((1 - cam.aspect) * 0.8, 0, 0.4);
+            const back = k.back * (1 + speed * 0.12 + narrow);
             const sx = Math.sin(heading);
             const sz = Math.cos(heading);
-            eye.set(p.x - sx * back, height + k.up, p.z - sz * back);
+            eye.set(p.x - sx * back, height + k.up * (1 + narrow), p.z - sz * back);
             const ground = session.track.ground.heightAt(eye.x, eye.z) + 0.1;
             eye.y = Math.max(eye.y, ground);
             const free = input.lookingBack || c.wrongWay || c.pit.inLane || session.phase === 'countdown';
@@ -129,7 +131,7 @@ export const registerCamera = (ctx: SliceContext): void => {
             // Only the eyes turn, about the camera: the car keeps its place on the road.
             const reach = back + k.ahead;
             aim.set(eye.x + Math.sin(heading + gaze) * reach, lerp(height, p.y, 0.5) + k.aim, eye.z + Math.cos(heading + gaze) * reach);
-            fov = lerp(fov, k.fov + speed * 12, fresh ? 1 : damp(4, dt));
+            fov = lerp(fov, lensFor(k.fov, cam.aspect) + speed * 12 * (1 - narrow * 2), fresh ? 1 : damp(4, dt));
           }
           const s = shake * ctx.settings.number('camera.shake') * 0.02;
           cam.position.copy(eye);
