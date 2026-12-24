@@ -48,6 +48,16 @@ export interface ReplayEvent {
   readonly point: Readonly<Vec3>;
 }
 
+/** A car handed to a turn marshal. */
+export interface MarshalCall {
+  /** Seconds from the oldest held frame. */
+  readonly time: number;
+  readonly car: number;
+  readonly post: number;
+  /** From the call until the car is back on the track. */
+  readonly seconds: number;
+}
+
 export interface Recorder {
   readonly cars: number;
   /** Frames held. */
@@ -66,6 +76,10 @@ export interface Recorder {
   events(): ReplayEvent[];
   /** Calls `visit` for the hits with from < time <= to. No allocation. */
   eventsBetween(from: number, to: number, visit: (e: ReplayEvent) => void): void;
+  /** Records a call for a marshal at the newest frame. */
+  call(car: number, post: number, seconds: number): void;
+  /** Calls inside the held window with from < time <= to, oldest first. */
+  callsBetween(from: number, to: number): MarshalCall[];
   clear(): void;
 }
 
@@ -117,6 +131,7 @@ export const createRecorder = (cars: number, seconds = REPLAY_SECONDS): Recorder
   const data = new Float32Array(capacity * cars * STRIDE);
   const scratch = createCarSample();
   const stored: Stored[] = [];
+  let calls: { tick: number; car: number; post: number; seconds: number }[] = [];
   let total = 0;
   let count = 0;
 
@@ -279,7 +294,16 @@ export const createRecorder = (cars: number, seconds = REPLAY_SECONDS): Recorder
         visit(e);
       }
     },
+    call: (car, post, seconds) => {
+      calls = calls.filter((c) => c.tick >= oldest());
+      calls.push({ tick: Math.max(0, total - 1), car, post, seconds });
+    },
+    callsBetween: (from, to) =>
+      calls
+        .map(({ tick, car, post, seconds }) => ({ time: (tick - oldest()) / REPLAY_HZ, car, post, seconds }))
+        .filter((c) => c.time >= 0 && c.time > from && c.time <= to),
     clear: () => {
+      calls = [];
       total = 0;
       count = 0;
       stored.length = 0;
