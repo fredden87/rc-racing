@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { EngineCore, EngineParams } from './engine-core';
 import { createEngineCore } from './engine-core';
-import { commutationFrequency, createEngineParams, firingFrequency, START_SECONDS, startSequence } from './engine-params';
+import { createEngineParams, START_SECONDS, startSequence } from './engine-params';
 import { BPM, grooveStep } from './groove';
 import { ambiencePlan, attenuation, chooseVoices, dopplerRatio, panOf, sliderGain } from './mix';
+
+/** A two-stroke fires once per turn. */
+const firingFrequency = (rpm: number): number => rpm / 60;
+/** A two-pole brushless motor commutates six times per turn. */
+const commutationFrequency = (rpm: number): number => (rpm / 60) * 6;
 
 const RATE = 48000;
 
