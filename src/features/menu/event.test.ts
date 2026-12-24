@@ -5,7 +5,7 @@ import type { ResultRow } from '@/features/race';
 import { createSession } from '@/features/race';
 import { buildTrack, TRACKS, trackById } from '@/features/tracks';
 import type { Choices, Ride } from './event';
-import { betterField, DEFAULT_CHOICES, expectedStops, gapText, mainAfter, parseChoices, planEvent, playerEntry, raceLimit, runtime } from './event';
+import { betterField, DEFAULT_CHOICES, expectedStops, gapText, mainAfter, outpaced, parseChoices, planEvent, playerEntry, raceLimit, runtime } from './event';
 
 const REPORT = process.env['DRIVE_REPORT'] === '1';
 const ride: Ride = {
@@ -112,6 +112,10 @@ describe('event planning', () => {
     expect(betterField('hard', me({ place: 3, bestLap: null, time: null }))).toBe('medium');
     expect(betterField('easy', me({ place: 3, bestLap: 30 }))).toBeNull();
     expect(betterField('easy', [row(0, { isPlayer: true })])).toBeNull();
+    // Nothing gentler to offer there: that calls for practice.
+    expect(outpaced(me({ place: 3, bestLap: 30 }))).toBe(true);
+    expect(outpaced(me({ place: 3, bestLap: 21.5 }))).toBe(false);
+    expect(outpaced([row(0, { isPlayer: true })])).toBe(false);
   });
 
   it('survives nonsense in saved choices', () => {

@@ -2,7 +2,7 @@ import { el, formatTime, ordinal } from '@/shared';
 import { ProgressionService } from '@/features/progression';
 import type { ResultRow } from '@/features/race';
 import { ReplayService } from '@/features/replay';
-import { betterField, gapText } from '../event';
+import { betterField, gapText, outpaced } from '../event';
 import { legsTable, standingsTable } from './championship-screen';
 import type { ScreenBuilder } from './env';
 import type { ResultSheet } from './flow';
@@ -99,6 +99,22 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
       }),
     );
 
+  const coaching =
+    !field &&
+    sheet.config.mode === 'quick' &&
+    !heat &&
+    sheet.config.difficulty === 'easy' &&
+    outpaced(rows) &&
+    el(
+      'p',
+      { class: 'advice' },
+      ctx.settings.choice('driving.line') === 'off'
+        ? 'Were the others too quick? The racing line in the settings shows where to brake. '
+        : 'Were the others too quick? Lift where the line ahead turns orange, and let the car roll through the bend. ',
+      button('Practise here alone', 'practice', () => flow.leaveTo('setup', { mode: 'practice' })),
+      button('How to drive', 'lesson', () => flow.leaveTo('tutorial')),
+    );
+
   let primary: HTMLElement;
   if (series) {
     if (over) primary = button('Final standings', 'standings', () => flow.leaveTo('championship'));
@@ -124,6 +140,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
         heat && el('p', { class: 'field-note', text: 'This order is the grid for the main.' }),
         !heat && me && me.time === null && me.laps > 0 && el('p', { class: 'field-note', text: 'The race closed before you were round again. Every lap you completed counts.' }),
         advice,
+        coaching,
         table(sheet, rows),
         el(
           'div',
