@@ -103,6 +103,7 @@ export const MENU_CSS = `
 .sheet td.is-fastest { color: var(--good); }
 .sheet tr.is-me td.is-fastest { color: var(--ink); text-decoration: underline; }
 .headline { margin: 0 0 10px; font-size: clamp(30px, 5vw, 52px); font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1; }
+.advice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 18px; font-size: 16px; }
 .pay ul { list-style: none; margin: 0; padding: 0; }
 .pay li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .pay .pay-total { border-bottom: 2px solid var(--paper); font-size: 19px; font-weight: 800; }

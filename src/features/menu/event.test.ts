@@ -3,7 +3,7 @@ import { carById, defaultSetup } from '@/features/cars';
 import type { ResultRow } from '@/features/race';
 import { TRACKS, trackById } from '@/features/tracks';
 import type { Choices, Ride } from './event';
-import { DEFAULT_CHOICES, expectedStops, gapText, mainAfter, parseChoices, planEvent, raceLimit } from './event';
+import { betterField, DEFAULT_CHOICES, expectedStops, gapText, mainAfter, parseChoices, planEvent, raceLimit } from './event';
 
 const ride: Ride = {
   carId: 'skitter',
@@ -72,6 +72,18 @@ describe('event planning', () => {
     expect(gapText(row(2), row(0))).toBe('+2.000');
     expect(gapText(row(2, { laps: 4 }), row(0))).toBe('+1 lap');
     expect(gapText(row(2, { time: null }), row(0))).toBe('DNF');
+  });
+
+  it('points the player at the field that fits', () => {
+    const me = (over: Partial<ResultRow>): ResultRow[] => [row(0, { place: 2 }), row(1, { place: 3 }), row(2, { isPlayer: true, ...over })];
+    expect(betterField('easy', me({ place: 1 }))).toBe('medium');
+    expect(betterField('hard', me({ place: 1 }))).toBeNull();
+    // A close race fits, wherever it ended.
+    expect(betterField('medium', me({ place: 3, bestLap: 21.5 }))).toBeNull();
+    expect(betterField('medium', me({ place: 3, bestLap: 23 }))).toBe('easy');
+    expect(betterField('hard', me({ place: 3, bestLap: null, time: null }))).toBe('medium');
+    expect(betterField('easy', me({ place: 3, bestLap: 30 }))).toBeNull();
+    expect(betterField('easy', [row(0, { isPlayer: true })])).toBeNull();
   });
 
   it('survives nonsense in saved choices', () => {

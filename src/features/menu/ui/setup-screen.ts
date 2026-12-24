@@ -14,6 +14,11 @@ import { drawPlan } from './plan';
 
 const TITLES: Record<EventMode, string> = { quick: 'Quick race', trial: 'Time trial', practice: 'Free practice' };
 const TIME_NAMES: Record<TimeOfDay, string> = { morning: 'Morning', noon: 'Noon', dusk: 'Dusk', night: 'Night' };
+const FIELD_NOTES: Record<Difficulty, string> = {
+  easy: 'Club newcomers. They brake early and leave room.',
+  medium: 'Club regulars, some three seconds a lap quicker.',
+  hard: 'Finalists. Few mistakes, and they defend.',
+};
 const ASSISTS = [
   { value: 0, label: 'Off' },
   { value: 0.5, label: 'Some' },
@@ -123,6 +128,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
             choices.difficulty,
             pick('difficulty'),
           ),
+          FIELD_NOTES[choices.difficulty],
         ),
       mode === 'quick' &&
         kit.field(

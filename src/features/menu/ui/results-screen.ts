@@ -2,7 +2,7 @@ import { el, formatTime, ordinal } from '@/shared';
 import { ProgressionService } from '@/features/progression';
 import type { ResultRow } from '@/features/race';
 import { ReplayService } from '@/features/replay';
-import { gapText } from '../event';
+import { betterField, gapText } from '../event';
 import { legsTable, standingsTable } from './championship-screen';
 import type { ScreenBuilder } from './env';
 import type { ResultSheet } from './flow';
@@ -87,6 +87,19 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
     ),
   );
 
+  const field = sheet.config.mode === 'quick' && !heat ? betterField(sheet.config.difficulty, rows) : null;
+  const advice =
+    field &&
+    el(
+      'p',
+      { class: 'advice' },
+      me?.place === 1 ? `You beat the ${sheet.config.difficulty} field. ` : `The ${sheet.config.difficulty} field is a good deal quicker for now. `,
+      button(`Race the ${field} field`, 'field', () => {
+        env.choose({ difficulty: field });
+        flow.again(field);
+      }),
+    );
+
   let primary: HTMLElement;
   if (series) {
     if (over) primary = button('Final standings', 'standings', () => flow.leaveTo('championship'));
@@ -110,6 +123,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
         { class: 'page-body', attrs: { 'data-scroll': '' } },
         el('p', { class: 'headline', text: headline }),
         heat && el('p', { class: 'field-note', text: 'This order is the grid for the main.' }),
+        advice,
         table(sheet, rows),
         el(
           'div',
