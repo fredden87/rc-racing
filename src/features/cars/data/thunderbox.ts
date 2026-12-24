@@ -6,7 +6,7 @@ export const thunderbox: CarSpec = {
   name: 'Thunderbox',
   className: 'Monster truck',
   personality: 'Balloon tyres, too much power, a high centre of gravity and no regrets.',
-  price: 4200,
+  price: 2800,
   style: 'monster',
   defaultTire: 'block',
   chassis: {

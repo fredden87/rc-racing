@@ -1,11 +1,12 @@
 /** Turns what the player picked on the setup screen into sessions. No DOM here. */
 import { formatTime } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
-import { carById, powertrainSpec } from '@/features/cars';
+import { carById, powertrainSpec, ruggedGrip } from '@/features/cars';
 import type { CarLook, CarSetup } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
 import { createField, gridFromResults } from '@/features/race';
+import { surfaceIndex } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
 import { trackById } from '@/features/tracks';
 
@@ -152,10 +153,13 @@ const EFFORT: Readonly<Record<Difficulty, { readonly nitro: number; readonly ele
 export const runtime = (ride: Ride, track: TrackDef, pace: Difficulty): number => {
   const spec = powertrainSpec(carById(ride.carId), ride.power, ride.setup);
   const effort = EFFORT[pace][ride.power];
+  // A car that keeps its grip in the ruts is quicker there, and pays for it.
+  const rugged = ruggedGrip(carById(ride.carId));
+  const pull = track.nodes.reduce((sum, n) => sum + (rugged[surfaceIndex(n.surface ?? track.surface)] ?? 1), 0) / track.nodes.length;
   // An engine drinks for turning over too, so the ground matters less to it.
-  if (spec.type === 'nitro') return 4.48 / (spec.burn * effort * track.draw ** 0.35);
+  if (spec.type === 'nitro') return 4.48 / (spec.burn * effort * pull * track.draw ** 0.35);
   // A third cell stretches less than its share: the trucks that carry it are heavy.
-  return (5.2 * spec.capacity * spec.cells ** 0.6) / (spec.maxCurrent * effort * track.draw);
+  return (5.2 * spec.capacity * spec.cells ** 0.6) / (spec.maxCurrent * effort * pull ** 1.5 * track.draw);
 };
 
 /** Stops to plan for in a race at the pace of a field. */

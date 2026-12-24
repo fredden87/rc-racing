@@ -1,6 +1,6 @@
 import { clamp01, FIXED_DT } from '@/shared';
 import type { CarSetup, CarSpec } from '@/features/cars';
-import { CARS, defaultSetup, powertrainSpec, vehicleParams } from '@/features/cars';
+import { CARS, defaultSetup, powertrainSpec, ruggedness, vehicleParams } from '@/features/cars';
 import type { PowerType, PowertrainOutput } from '@/features/powertrain';
 import { createPowertrain } from '@/features/powertrain';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
@@ -52,13 +52,12 @@ export const carStats = (spec: CarSpec, power: PowerType, setup: CarSetup): CarS
   }
   const corner = 7;
   const mu = (surface.grip * tyre * (p.tires.front + p.tires.rear)) / 2;
-  const clearance = p.cgHeight + p.hull.floor;
   return {
     topSpeed: speed,
     sprint,
     grip: (mu * (mass * GRAVITY + p.aero.downforce * corner * corner)) / (mass * GRAVITY),
     weight: p.mass + (power === 'nitro' ? spec.nitro.spec.tankMass : 0),
-    rough: clamp01((0.55 * p.suspension.travel) / 0.092 + (0.3 * p.wheelRadiusRear) / 0.072 + (0.15 * clearance) / 0.055),
+    rough: ruggedness(spec),
   };
 };
 

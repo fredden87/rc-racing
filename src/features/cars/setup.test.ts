@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CarSetup } from './index';
-import { carById, defaultSetup, powertrainSpec, setupGrip } from './index';
+import { carById, defaultSetup, powertrainSpec, ruggedGrip, setupGrip, vehicleParams } from './index';
 import { createPowertrain } from '@/features/powertrain';
 import { surfaceIndex } from '@/features/surfaces';
 import { FIXED_DT } from '@/shared';
@@ -47,5 +47,21 @@ describe('springs and ride height', () => {
       expect(grip('clay', { stiffness: value })).toBeLessThan(1);
       expect(grip('clay', { rideHeight: value })).toBeLessThan(1);
     }
+  });
+});
+
+describe('the class of car', () => {
+  const grip = (id: string, surface: 'clay' | 'gravel'): number => {
+    const spec = carById(id);
+    return vehicleParams(spec, 'electric', { ...defaultSetup(spec), tire: 'block' }).tires.table[surfaceIndex(surface)] ?? 0;
+  };
+
+  it('decides how much grip is left in the ruts, and nothing on clay', () => {
+    expect(grip('needle', 'gravel')).toBeLessThan(grip('quadrel', 'gravel') * 0.97);
+    expect(grip('brackish', 'gravel')).toBeGreaterThan(grip('quadrel', 'gravel') * 1.02);
+    expect(grip('thunderbox', 'gravel')).toBeGreaterThan(grip('brackish', 'gravel') * 1.02);
+    // The first car is the reference the surfaces are written for.
+    expect([...ruggedGrip(carById('skitter'))].every((g) => g === 1)).toBe(true);
+    expect(grip('needle', 'clay')).toBeCloseTo(grip('thunderbox', 'clay'), 5);
   });
 });
