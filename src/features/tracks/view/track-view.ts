@@ -17,7 +17,7 @@ import type { Shapes, Site } from './kit';
 import type { Pose } from './people';
 import { figure, randomLook } from './people';
 import { driversStand, pitLane, startArea } from './race-area';
-import { createSky, moodOf } from './sky';
+import { createSky, heatOf, moodOf } from './sky';
 import { facingTrack } from './surroundings';
 import { dressVenue, venueTerrain } from './venues';
 import type { Kit } from './props';
@@ -189,6 +189,7 @@ const buildWorld = (track: Track, time: TimeOfDay, stage: Stage, wind: Wind): Wo
   const site = createSite(track, time, stage.quality);
   const night = time === 'night';
   const sky = createSky(root, stage, moodOf(def.venue, time), def.venue, night);
+  stage.setHeat(heatOf(def.venue, time));
   const terrain = venueTerrain(site);
   const ground = createGround(site, root, terrain.pools, terrain.lamp, terrain.horizon);
   createEdging(site, root);

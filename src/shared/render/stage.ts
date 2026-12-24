@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import type { Vec3 } from '../math';
 import { defineService } from '../slice';
 import { CameraBlurEffect } from './camera-blur';
+import { HeatShimmerEffect } from './heat-shimmer';
 
 export type Quality = 'low' | 'medium' | 'high';
 
@@ -34,6 +35,8 @@ export interface Stage {
   setEnvironment(sky: THREE.Scene, intensity: number): void;
   setExposure(value: number): void;
   setBloom(intensity: number): void;
+  /** Shimmering air over the ground, 0..1. Left out on low quality. */
+  setHeat(value: number): void;
   /** Keeps shadows and focus on this point. */
   focus(point: Readonly<Vec3>): void;
   /** Unit vector from the scene towards the sun. */
@@ -122,6 +125,7 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
   const bloom = new BloomEffect({ blendFunction: BlendFunction.ADD, mipmapBlur: true, luminanceThreshold: 1, luminanceSmoothing: 0.25, intensity: 0.35, radius: 0.65 });
   const dof = new DepthOfFieldEffect(camera, { focusDistance: 1, focusRange: 2.6, bokehScale: 1.6, resolutionScale: 0.5 });
   const blur = new CameraBlurEffect(camera);
+  const shimmer = new HeatShimmerEffect(camera);
   const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
   const vignette = new VignetteEffect({ darkness: 0.38, offset: 0.32 });
   const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
@@ -130,6 +134,7 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
   let wantsDof = false;
   let wantsBlur = false;
   let cold = false;
+  let hot = false;
   const handlers = new Set<(q: Quality) => void>();
   const focusPoint = new THREE.Vector3();
 
@@ -150,6 +155,7 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
     if (wantsDof && quality !== 'low') add(dof);
     if (wantsBlur && quality !== 'low') add(blur);
     if (quality === 'low') add(tone, vignette);
+    else if (hot) add(shimmer, bloom, tone, vignette);
     else add(bloom, tone, vignette);
     add(smaa);
   };
@@ -208,6 +214,12 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
     setBloom: (v) => {
       bloom.intensity = v;
     },
+    setHeat: (v) => {
+      shimmer.strength = v;
+      if (hot === v > 0) return;
+      hot = v > 0;
+      rebuild();
+    },
     focus: (p) => {
       focusPoint.set(p.x, p.y, p.z);
       // Snap to shadow texels so edges do not crawl as the car moves.
@@ -238,6 +250,7 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
       const focusDistance = camera.position.distanceTo(focusPoint);
       dof.cocMaterial.focusDistance = focusDistance;
       blur.track(dt, focusDistance);
+      if (hot) shimmer.track();
       composer.render(dt);
       restore?.();
     },
