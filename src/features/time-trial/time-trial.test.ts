@@ -10,7 +10,7 @@ import { decodeGhost, encodeGhost, SAMPLE_HZ, STRIDE, writeSample } from './code
 import { createGhost } from './ghost';
 import { createPacer } from './pacer';
 import { createLapRecorder } from './recorder';
-import { createRecordStore, migrateRecords } from './records';
+import { createRecordStore, migrateRecords, RECORDS_VERSION } from './records';
 
 const at = (x: number, y: number, z: number, yaw: number, roll = 0): Pose => {
   const q = [Math.sin(roll / 2) * Math.sin(yaw / 2), Math.sin(yaw / 2) * Math.cos(roll / 2), Math.sin(roll / 2) * Math.cos(yaw / 2), Math.cos(yaw / 2) * Math.cos(roll / 2)];
@@ -58,6 +58,15 @@ describe('records', () => {
     store.load(migrateRecords(JSON.parse(JSON.stringify(store.dump())), 1));
     expect(store.get('quayside', 'nitro')).toBeNull();
     expect(store.get('foxhole', 'nitro')?.time).toBe(20);
+  });
+
+  it('takes a save through every version in between', () => {
+    const store = createRecordStore();
+    for (const id of ['saltpan', 'backyard', 'boxwood']) store.offer(id, 'electric', record(20));
+    let data: unknown = store.dump();
+    for (let version = 4; version < RECORDS_VERSION; version++) data = migrateRecords(data, version);
+    store.load(data);
+    expect(['saltpan', 'backyard', 'boxwood'].map((id) => store.get(id, 'electric')?.time)).toEqual([undefined, undefined, 20]);
   });
 
   it('keeps only the best lap per track and power type', () => {
