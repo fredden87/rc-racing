@@ -1,9 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 22 · Status: baseline playable, independent review approved · Last push: iteration 20
+Iteration: 23 · Status: baseline playable, independent review approved · Last push: iteration 23
 
 ## Backlog (in priority order)
-1. The first cup as a new player, played with keys
+1. Cars leave the track where a jump is followed by a bend (Lanternfield at 71 and 104 m, Foxhole at 93 m): fair, or too easy?
+2. A car on its roof waits for a call. Say so louder, or fetch it unasked in the easy class?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -27,9 +28,6 @@ Iteration: 22 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-13. Sound recorded from running races and judged by spectrogram and level per bus, not by ear. Tyres and gravel were 16 dB
-    under a nitro engine and are now 10 dB under it (4 dB under an electric motor). The electric whine no longer jumps a
-    fifth when the driver lifts, and has the roughness of a real rotor.
 14. Time trial with ghost and a round of the three-leg series played in the browser: both work. Between the legs the standings
     were all zeros; now the round so far is shown, leg by leg, with the best two counted.
 15. Health: hidden things are drawn once while a session loads, so 3 of 4 shaders no longer compile in mid-race. Dead code
@@ -51,6 +49,9 @@ Iteration: 22 · Status: baseline playable, independent review approved · Last 
     result sheet offers another one after a win or when the player is over 10% off the middle of the field.
 22. The driving lesson played with real keys, about a minute from start to end. Its panel covered the player's car, and on phones
     the Marshal button it asks for: now a low strip under the car, on phones at the top. It ends on the way to a race.
+23. The first cup played from the menu to the final standings. Keyboard drivers of five skills showed the easy field is in reach
+    (the better ones lap in 22 to 30 s, the field in 18 to 28 s) but a jump over the pipe cost about 9 s of pushing against it
+    from outside. Marshals now fetch such a car unasked, and driving along outside the edging no longer counts as on the track.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
