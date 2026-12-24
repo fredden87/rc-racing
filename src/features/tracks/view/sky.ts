@@ -32,8 +32,8 @@ const DAY: Record<TimeOfDay, Mood> = {
     stars: 0, disc: 1, fog: '#c6d4dc', fogNear: 30, fogFar: 125, exposure: 0.96, bloom: 0.26, environment: 0.72,
   },
   dusk: {
-    sunDirection: [-0.78, 0.28, -0.4], sun: '#ff9b55', sunIntensity: 3.4, zenith: '#39477a', horizon: '#f29c62', soil: '#4c3b36', cloud: '#ffb184', cover: 0.46,
-    stars: 0, disc: 1.3, fog: '#b98b7a', fogNear: 22, fogFar: 98, exposure: 1.32, bloom: 0.42, environment: 0.95,
+    sunDirection: [-0.78, 0.28, -0.4], sun: '#ffb47c', sunIntensity: 3.7, zenith: '#3f68b4', horizon: '#e9b694', soil: '#46464f', cloud: '#ffc3a0', cover: 0.46,
+    stars: 0, disc: 1.3, fog: '#b3a09f', fogNear: 22, fogFar: 98, exposure: 1.32, bloom: 0.42, environment: 0.95,
   },
   night: {
     sunDirection: [-0.34, 0.82, -0.46], sun: '#dce6ff', sunIntensity: 1.7, zenith: '#03060f', horizon: '#1b2442', soil: '#0a0b0f', cloud: '#232b45', cover: 0.62,
