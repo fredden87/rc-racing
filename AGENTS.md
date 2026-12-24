@@ -78,8 +78,8 @@ Hard constraints:
 - Import another slice only as `@/features/<slice>` (its index.ts), the kernel only as `@/shared`.
 - Dependencies point one way:
   surfaces -> powertrain -> vehicle-dynamics -> cars; surfaces -> tracks; then pit-stop,
-  ai-drivers, input -> race -> camera, audio, effects, progression, time-trial, championship, replay ->
-  garage, hud, tutorial, menu -> save-load.
+  ai-drivers, input -> race -> camera, audio, effects, championship, time-trial, replay -> progression ->
+  garage, hud, save-load -> tutorial, menu.
 - Slice anatomy: `index.ts` (public API), data and simulation files at the slice root, `view/` for
   Three.js, `ui/` for DOM, `*.test.ts` next to the code. Small slices skip what they do not need.
 - Only view/ and ui/ may use Three.js, the DOM or unseeded randomness. ESLint enforces this, deep
@@ -133,4 +133,7 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
   were judged critically, docs match the code, and the work is committed.
 
 ## Known pitfalls
+- Hull corners hit the ground in left/right pairs on the same velocity; solving them one by one spins the car.
+- Traction control looks at wheelspin only. Reacting to sideways slip too slows nitro out of every corner.
+- Changing motors, brakes, tyres or AI moves the nitro/electric balance: run `src/features/championship/balance.test.ts`.
 - three stays below 0.188 until `postprocessing` supports it; TypeScript below 6.1 for typescript-eslint.

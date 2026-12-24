@@ -43,7 +43,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   1/8 tanks hold 125 cc [E2 5.2]; drivers report 7 to 10 minutes per tank, stop with a margin, and lose about 5 to
   6 s [F]. Jumps stay away from pit entry and exit [R 5.3.5].
 - Game: numbered boxes beside the straight, lane speed limiter, fuel by the second.
-  **House rule:** consumption is about twice as fast as real, so a 5-minute race already has fuel strategy.
+  **House rule:** a tank lasts about 8 minutes, as in reality, but an electric pack only about 6 to 7. A 10-minute race
+  therefore needs one stop from everybody, and in 7 to 8 minutes nitro can save the stop electric has to make.
   **House rule:** electric cars swap packs in long races (PROMPT.md); real electric heats fit on one pack.
 
 ## Tracks
@@ -65,6 +66,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   with marked grid boxes [E3 1.1.13].
 - Game: `tracks` tests enforce width, length, stand distance and grid position. All layouts run clockwise seen from above
   unless a venue has a reason not to.
+- **House rule:** the garden is lined with garden hose, the evening asphalt track with painted curbs, and the salt pan with
+  pipe on both sides, because that is what such places have. Heights stay within the rulebook's edging.
 
 ## Classes and sound of the event
 - Real: 2WD buggy, 4WD buggy, trucks and touring cars race in separate classes [E3 6; R 1-2].
