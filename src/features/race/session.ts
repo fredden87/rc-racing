@@ -164,7 +164,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     step: (dt) => step(dt),
     requestReset: (index) => {
       const r = racers[index];
-      if (r && r.resetting === 0 && phase === 'racing' && !r.pit.servicing) beginReset(r);
+      if (r && r.resetting === 0 && phase === 'racing') beginReset(r);
     },
     results: () => final ?? classify(),
   };
@@ -288,7 +288,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     if (!r.offTrack) r.outFor = 0;
     else if (car.airTime === 0) r.outFor += dt;
     r.overFor = car.upright < 0.2 && car.speed < 0.8 ? r.overFor + dt : 0;
-    if ((r.missedFor > 5 || r.outFor > OVER_EDGE || r.overFor > ON_ROOF) && r.resetting === 0) beginReset(r);
+    if ((r.missedFor > 5 || r.outFor > OVER_EDGE || r.overFor > ON_ROOF) && r.resetting === 0 && !r.pit.servicing) beginReset(r);
   };
 
   /** Laps first, then time. Staggered cars started at different moments, so those still running compare by pace. */
