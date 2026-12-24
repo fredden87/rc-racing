@@ -1,6 +1,5 @@
 import type { SliceContext } from '@/shared';
-import { el } from '@/shared';
-import { UiSound } from '@/features/audio';
+import { el, UiSound } from '@/shared';
 
 type Child = Node | string | null | undefined | false;
 

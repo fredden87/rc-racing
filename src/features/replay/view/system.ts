@@ -4,7 +4,7 @@ import type { Session } from '@/features/race';
 import { CarContact, CarModelsService, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
 import type { Vehicle } from '@/features/vehicle-dynamics';
 import type { SliceContext } from '@/shared';
-import { clamp, copy3, copyQuat, FIXED_DT } from '@/shared';
+import { clamp, copy3, copyQuat, FIXED_DT, UiSound } from '@/shared';
 import type { Stage } from '@/shared/render';
 import { findMoments } from '../moments';
 import type { PlaybackCar } from '../playback';
@@ -310,7 +310,7 @@ export const registerReplay = (ctx: SliceContext): void => {
       }
       deck.enter();
       const leave = (): void => ctx.nav.go(back);
-      const bar = createReplayBar(root, deck, leave);
+      const bar = createReplayBar(root, deck, leave, (kind) => ctx.bus.emit(UiSound, kind));
       onFrame = bar.refresh;
       exit = leave;
       return () => {

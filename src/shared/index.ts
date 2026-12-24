@@ -6,3 +6,4 @@ export * from './world';
 export * from './slice';
 export * from './dom';
 export * from './format';
+export * from './ui-sound';

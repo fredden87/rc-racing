@@ -17,7 +17,7 @@ import {
 } from '@/features/race';
 import { ReplayContact, ReplayService } from '@/features/replay';
 import type { SliceContext } from '@/shared';
-import { UiSound } from '../events';
+import { UiSound } from '@/shared';
 import { sliderGain } from '../mix';
 import type { Desk } from './desk';
 import { createDesk, glide } from './desk';
