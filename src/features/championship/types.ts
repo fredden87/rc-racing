@@ -61,7 +61,10 @@ export interface Championships {
   begin(id: string): void;
   /** Configuration of the next session with the player in the given car. The same rivals race every round. */
   nextRace(player: EntryConfig, assists: SessionConfig['assists']): SessionConfig;
-  /** Takes the result of the session nextRace described: a grid from qualifying, points from a main. */
+  /**
+   * Takes the result of the session nextRace described: a grid from qualifying, points from a main.
+   * Ignored when another season has been started or loaded since.
+   */
   record(results: readonly ResultRow[]): void;
   abandon(): void;
 }

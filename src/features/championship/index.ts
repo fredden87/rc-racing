@@ -14,6 +14,8 @@ const createChampionships = (ctx: SliceContext): Championships => {
   let season: Season | null = null;
   let started = 0;
   let view: ChampionshipState | null = null;
+  /** The season whose session is out on the track. A loaded save is another season, even when it looks the same. */
+  let racing: Season | null = null;
   const changed = (): void => {
     view = null;
     ctx.requestSave();
@@ -67,6 +69,7 @@ const createChampionships = (ctx: SliceContext): Championships => {
         season.playerName = me.name.slice(0, 40);
         changed();
       }
+      racing = season;
       const main = season.stage === 'main';
       const grid = main ? season.grid.map((d) => field[d]).filter((e) => e !== undefined) : field;
       return {
@@ -82,7 +85,8 @@ const createChampionships = (ctx: SliceContext): Championships => {
       };
     },
     record: (results) => {
-      if (!season || !recordSession(season, results)) return;
+      if (!season || racing !== season || !recordSession(season, results)) return;
+      racing = null;
       changed();
       if (isOver(season)) {
         const def = defOf(season);

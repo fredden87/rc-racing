@@ -101,7 +101,8 @@ export const createFlow = (ctx: SliceContext, demo: Demo): Flow => {
       const before = series.active;
       series.record(rows);
       const after = series.active;
-      if (before && after) championship = { before, after };
+      // Unchanged means a save was loaded in mid-race: that season has not run this session.
+      if (before && after && after !== before) championship = { before, after };
     }
     results = {
       config: session.config,

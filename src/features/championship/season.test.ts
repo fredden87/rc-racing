@@ -135,9 +135,21 @@ describe('a points season', () => {
     expect(at(a)).toBeLessThan(at(b));
   });
 
+  it('does not book a race into a season that was loaded while it ran', () => {
+    const { champ, save } = game();
+    champ.begin('club-cup');
+    const heat = champ.nextRace(player, assists);
+    save.load(JSON.parse(JSON.stringify(save.dump())));
+    champ.record(finish(heat, names));
+    expect(champ.active?.stage).toBe('qualifying');
+    champ.record(finish(champ.nextRace(player, assists), names));
+    expect(champ.active?.stage).toBe('main');
+  });
+
   it('ignores results that are not from its field', () => {
     const { champ } = game();
     champ.begin('club-cup');
+    champ.nextRace(player, assists);
     champ.record([]);
     expect(champ.active?.stage).toBe('qualifying');
   });
