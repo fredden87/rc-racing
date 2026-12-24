@@ -42,11 +42,11 @@ export const registerRacingLine = (ctx: SliceContext): void => {
     id: 'racing-line',
     order: 22,
     create: (session, stage): SessionLayer | null => {
-      const me = session.player;
-      if (!me) return null;
+      const { player, guest } = session;
+      if (!player) return null;
       const { track, config } = session;
       const replay = ctx.services.get(ReplayService);
-      const { positions, at, speed, indices } = paintDashes(track, clubPace(track, me.car));
+      const { positions, at, speed, indices } = paintDashes(track, clubPace(track, player.car));
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       geometry.setAttribute('at', new THREE.BufferAttribute(at, 1));
@@ -65,13 +65,28 @@ export const registerRacingLine = (ctx: SliceContext): void => {
       mesh.frustumCulled = false;
       mesh.visible = false;
       stage.scene.add(mesh);
+      // One line on the ground, that each driver sees light up ahead of their own car.
+      const seats = (guest ? [player, guest] : [player]).map((me) => ({ me, fade: 0, speed: 0 }));
+      mesh.onBeforeRender = () => {
+        const seat = seats[stage.drawing];
+        if (!seat) return;
+        uniforms.uFade.value = seat.fade;
+        uniforms.uSpeed.value = seat.speed;
+        uniforms.uAt.value = seat.me.s;
+        material.uniformsNeedUpdate = true;
+      };
       return {
         update: ({ dt }) => {
-          const wanted = showsLine(ctx.settings.choice('driving.line'), config) && !me.finished && !me.pit.inLane && replay.active !== true;
-          uniforms.uFade.value = replay.active === true ? 0 : clamp01(uniforms.uFade.value + ((wanted ? 1 : 0) - uniforms.uFade.value) * damp(5, dt));
-          mesh.visible = uniforms.uFade.value > 0.01;
-          uniforms.uAt.value = me.s;
-          uniforms.uSpeed.value += (me.car.speed - uniforms.uSpeed.value) * damp(12, dt);
+          const replaying = replay.active === true;
+          const shown = showsLine(ctx.settings.choice('driving.line'), config) && !replaying;
+          mesh.visible = false;
+          for (const seat of seats) {
+            const { me } = seat;
+            const wanted = shown && !me.finished && !me.pit.inLane;
+            seat.fade = replaying ? 0 : clamp01(seat.fade + ((wanted ? 1 : 0) - seat.fade) * damp(5, dt));
+            seat.speed += (me.car.speed - seat.speed) * damp(12, dt);
+            mesh.visible ||= seat.fade > 0.01;
+          }
         },
         dispose: () => {
           mesh.removeFromParent();

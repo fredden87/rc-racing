@@ -14,7 +14,7 @@ const DESKTOP = [[1600, 900], [1280, 720], [1024, 768]];
 const PHONE = [[667, 375], [390, 844]];
 const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'championship', 'garage', 'records', 'settings'];
 const RACES = ['race nitro', 'race electric'];
-const JOBS = [[DESKTOP, MENUS], [DESKTOP, RACES], [PHONE, MENUS], [PHONE, RACES]];
+const JOBS = [[DESKTOP, MENUS], [DESKTOP, RACES], [DESKTOP, ['race two']], [PHONE, MENUS], [PHONE, RACES]];
 
 /** Runs in the page. */
 const look = () => {
@@ -86,7 +86,8 @@ await Promise.all(
           else {
             nav.go('setup', { mode: 'quick' });
             await wait(150);
-            press(detail.toUpperCase());
+            if (detail === 'two') document.querySelector('[data-key="guest:nitro"]').click();
+            else press(detail.toUpperCase());
             await wait(100);
             press('START RACE');
           }

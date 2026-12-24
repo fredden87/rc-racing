@@ -23,14 +23,18 @@ export type RaceLimit =
  */
 export type StartKind = 'grid' | 'staggered';
 
+/** The people at this machine: the owner of the save file, and a friend. */
+export type Seat = 'player' | 'guest';
+
 export interface EntryConfig {
   readonly name: string;
-  readonly driver: 'player' | 'ai';
+  /** 'guest' is a second person at the same machine, on their own half of the screen. */
+  readonly driver: Seat | 'ai';
   readonly carId: string;
   readonly power: PowerType;
   readonly setup: CarSetup;
   readonly look: CarLook;
-  /** 0..1 within the difficulty. Ignored for the player. */
+  /** 0..1 within the difficulty. Ignored for people. */
   readonly skill: number;
 }
 
@@ -117,6 +121,8 @@ export interface Session {
   readonly competitors: readonly Competitor[];
   /** Null when only AI cars race. */
   readonly player: Competitor | null;
+  /** The second person, when two share the screen. */
+  readonly guest: Competitor | null;
   readonly phase: SessionPhase;
   /** Seconds to the start signal, 0 once racing. */
   readonly countdown: number;

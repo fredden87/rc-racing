@@ -20,11 +20,34 @@ import { HeatShimmerEffect } from './heat-shimmer';
 
 export type Quality = 'low' | 'medium' | 'high';
 
+/** Where a picture stands in the window, as shares of its width and height from the top left. */
+export interface Frame {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** One picture of the scene. */
+export interface View {
+  readonly camera: THREE.PerspectiveCamera;
+  readonly frame: Frame;
+  /** Keeps shadows and focus on this point. */
+  focus(point: Readonly<Vec3>): void;
+  /** Call on a camera cut, so motion blur does not smear across it. */
+  cut(): void;
+}
+
 /** The one renderer, scene and camera, plus light and post-processing that all slices share. */
-export interface Stage {
+export interface Stage extends View {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene: THREE.Scene;
-  readonly camera: THREE.PerspectiveCamera;
+  /** The second picture, for a second driver. Only drawn while the window is split. */
+  readonly guest: View;
+  /** Draws two pictures: side by side, or one above the other in a tall window. */
+  setSplit(on: boolean): void;
+  /** Which picture is being drawn, for `onBeforeRender`: 0 the main one, 1 the guest's. */
+  readonly drawing: 0 | 1;
   /** Key light. Direction, colour and intensity belong to whoever dresses the scene. */
   readonly sun: THREE.DirectionalLight;
   readonly quality: Quality;
@@ -37,14 +60,10 @@ export interface Stage {
   setBloom(intensity: number): void;
   /** Shimmering air over the ground, 0..1. Left out on low quality. */
   setHeat(value: number): void;
-  /** Keeps shadows and focus on this point. */
-  focus(point: Readonly<Vec3>): void;
   /** Unit vector from the scene towards the sun. */
   readonly sunDirection: THREE.Vector3;
   setDepthOfField(on: boolean): void;
   setMotionBlur(on: boolean): void;
-  /** Call on a camera cut, so motion blur does not smear across it. */
-  cut(): void;
   /** Draws hidden things once in the next frame, so that none of them compiles a shader in the middle of a race. */
   warmUp(): void;
   render(dt: number): void;
@@ -53,6 +72,11 @@ export interface Stage {
 export const StageService = defineService<Stage>('stage');
 
 const SHADOW_SPAN = 9;
+const WHOLE: Frame = { left: 0, top: 0, width: 1, height: 1 };
+const LEFT: Frame = { left: 0, top: 0, width: 0.5, height: 1 };
+const RIGHT: Frame = { left: 0.5, top: 0, width: 0.5, height: 1 };
+const UPPER: Frame = { left: 0, top: 0, width: 1, height: 0.5 };
+const LOWER: Frame = { left: 0, top: 0.5, width: 1, height: 0.5 };
 
 /** Passes are remade when the chain changes, the effects inside them stay alive. */
 class ChainPass extends EffectPass {
@@ -98,6 +122,9 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
   renderer.info.autoReset = false;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.03, 160);
+  const guestCamera = camera.clone();
+  /** The effects hold on to one camera, so the guest's picture is drawn with it, and it is put back afterwards. */
+  const kept = camera.clone();
   const sun = new THREE.DirectionalLight(0xffffff, 3);
   const sunDirection = new THREE.Vector3(0.5, 0.6, 0.4).normalize();
   sun.castShadow = true;
@@ -137,6 +164,10 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
   let hot = false;
   const handlers = new Set<(q: Quality) => void>();
   const focusPoint = new THREE.Vector3();
+  const guestPoint = new THREE.Vector3();
+  let split = false;
+  let drawing: 0 | 1 = 0;
+  let frames: readonly [Frame, Frame] = [WHOLE, WHOLE];
 
   let passes: ChainPass[] = [];
   const rebuild = (): void => {
@@ -158,6 +189,16 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
     else if (hot) add(shimmer, bloom, tone, vignette);
     else add(bloom, tone, vignette);
     add(smaa);
+    fit();
+  };
+
+  /** Gives the passes the size of one picture and the canvas that of the window. */
+  const fit = (): void => {
+    if (!split) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    composer.setSize(w * frames[0].width, h * frames[0].height);
+    renderer.setSize(w, h);
   };
 
   const resize = (): void => {
@@ -169,8 +210,12 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
     const ratio = Math.min(window.devicePixelRatio, cap, Math.sqrt(budget / (w * h)));
     renderer.setPixelRatio(ratio);
     composer.setSize(w, h);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    frames = !split ? [WHOLE, WHOLE] : w >= h ? [LEFT, RIGHT] : [UPPER, LOWER];
+    fit();
+    for (const c of [camera, guestCamera]) {
+      c.aspect = (w * frames[0].width) / (h * frames[0].height);
+      c.updateProjectionMatrix();
+    }
   };
   window.addEventListener('resize', resize);
 
@@ -188,10 +233,57 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
   };
   setQuality('medium');
 
+  const take = (to: THREE.PerspectiveCamera, from: THREE.PerspectiveCamera): void => {
+    to.position.copy(from.position);
+    to.quaternion.copy(from.quaternion);
+    if (to.fov === from.fov) return;
+    to.fov = from.fov;
+    to.updateProjectionMatrix();
+  };
+
+  const draw = (which: 0 | 1, point: THREE.Vector3, dt: number): void => {
+    drawing = which;
+    // Snap to shadow texels so edges do not crawl as the car moves.
+    const g = ((SHADOW_SPAN * 2) / sun.shadow.mapSize.x) * 16;
+    sun.target.position.set(Math.round(point.x / g) * g, 0, Math.round(point.z / g) * g);
+    sun.position.copy(sun.target.position).addScaledVector(sunDirection, 30);
+    camera.updateMatrixWorld();
+    const focusDistance = camera.position.distanceTo(point);
+    dof.cocMaterial.focusDistance = focusDistance;
+    blur.track(which, dt, focusDistance);
+    if (hot) shimmer.track();
+    const { left, top, width, height } = frames[which];
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    renderer.setViewport(left * w, (1 - top - height) * h, width * w, height * h);
+    composer.render(dt);
+  };
+
   return {
     renderer,
     scene,
     camera,
+    get frame() {
+      return frames[0];
+    },
+    guest: {
+      camera: guestCamera,
+      get frame() {
+        return frames[1];
+      },
+      focus: (p) => guestPoint.set(p.x, p.y, p.z),
+      cut: () => blur.cut(1),
+    },
+    setSplit: (on) => {
+      if (split === on) return;
+      split = on;
+      blur.cut(0);
+      blur.cut(1);
+      resize();
+    },
+    get drawing() {
+      return drawing;
+    },
     sun,
     sunDirection,
     get quality() {
@@ -220,14 +312,7 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
       hot = v > 0;
       rebuild();
     },
-    focus: (p) => {
-      focusPoint.set(p.x, p.y, p.z);
-      // Snap to shadow texels so edges do not crawl as the car moves.
-      const texel = (SHADOW_SPAN * 2) / sun.shadow.mapSize.x;
-      const g = texel * 16;
-      sun.target.position.set(Math.round(p.x / g) * g, 0, Math.round(p.z / g) * g);
-      sun.position.copy(sun.target.position).addScaledVector(sunDirection, 30);
-    },
+    focus: (p) => focusPoint.set(p.x, p.y, p.z),
     setDepthOfField: (on) => {
       if (wantsDof === on) return;
       wantsDof = on;
@@ -238,7 +323,7 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
       wantsBlur = on;
       rebuild();
     },
-    cut: () => blur.cut(),
+    cut: () => blur.cut(0),
     warmUp: () => {
       cold = true;
     },
@@ -246,13 +331,15 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
       const restore = cold ? revealAll(scene) : null;
       cold = false;
       renderer.info.reset();
-      camera.updateMatrixWorld();
-      const focusDistance = camera.position.distanceTo(focusPoint);
-      dof.cocMaterial.focusDistance = focusDistance;
-      blur.track(dt, focusDistance);
-      if (hot) shimmer.track();
-      composer.render(dt);
+      draw(0, focusPoint, dt);
       restore?.();
+      if (!split) return;
+      take(kept, camera);
+      take(camera, guestCamera);
+      guestCamera.updateMatrixWorld();
+      draw(1, guestPoint, dt);
+      take(camera, kept);
+      drawing = 0;
     },
   };
 };

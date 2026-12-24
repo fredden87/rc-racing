@@ -35,18 +35,21 @@ export const registerRace = (ctx: SliceContext): void => {
     for (const l of [...layers].reverse()) l.dispose();
     layers = [];
     session = null;
+    ctx.services.get(PlayerInputService).share(false);
     control.setPaused(false);
     scale = 1;
   };
   const start = (config: SessionConfig): Session => {
     stop();
     const input = ctx.services.get(PlayerInputService);
-    const next = createSession(config, ctx.bus, (car) => {
-      input.step(FIXED_DT);
-      car.input.steer = input.steer;
-      car.input.throttle = input.throttle;
-      car.input.brake = input.brake;
+    const next = createSession(config, ctx.bus, (car, seat) => {
+      const hands = seat === 'guest' ? input.guest : input.own;
+      hands.step(FIXED_DT);
+      car.input.steer = hands.steer;
+      car.input.throttle = hands.throttle;
+      car.input.brake = hands.brake;
     });
+    input.share(next.guest !== null);
     session = next;
     const stage = ctx.services.get(StageService);
     layers = [...factories.items]

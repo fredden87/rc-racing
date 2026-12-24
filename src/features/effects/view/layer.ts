@@ -281,17 +281,20 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
   const offContact = ctx.bus.on(CarContact, (e) => {
     if (e.session !== session || replay.active === true) return;
     impact(e.index, e.kind, e.speed, e.point);
-    if (e.index === session.player?.index) rumble.knock(e.kind, e.speed);
+    for (const f of fists) if (e.index === f.me.index) f.rumble.knock(e.kind, e.speed);
   });
   const offReplay = ctx.bus.on(ReplayContact, (e) => impact(e.index, e.kind, e.speed, e.point));
 
-  const hands = ctx.services.get(PlayerInputService);
-  const rumble = createRumble();
+  const input = ctx.services.get(PlayerInputService);
+  /** The people driving, each with what their gamepad does. */
+  const fists = [
+    { me: session.player, hands: input.own },
+    { me: session.guest, hands: input.guest },
+  ].flatMap(({ me, hands }) => (me ? [{ me, hands, rumble: createRumble() }] : []));
   const feel = { speed: 0, bumps: 0, slide: 0 };
-  /** What the player's car does, felt through the gamepad. */
-  const shakeHands = (dt: number): void => {
-    const me = session.player;
-    if (dt <= 0 || !me || me.finished || me.car.held || replay.active === true) {
+  /** What a driver's car does, felt through the gamepad. */
+  const shakeHands = ({ me, hands, rumble }: (typeof fists)[number], dt: number): void => {
+    if (dt <= 0 || me.finished || me.car.held || replay.active === true) {
       rumble.clear();
       hands.rumble(0, 0);
       return;
@@ -369,13 +372,13 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
         chips.update(step);
         sparks.update(step);
       }
-      shakeHands(replaying ? 0 : dt);
+      for (const f of fists) shakeHands(f, replaying ? 0 : dt);
       relight();
       for (const m of meshes) m.sync();
       markMesh.sync();
     },
     dispose: () => {
-      hands.rumble(0, 0);
+      for (const f of fists) f.hands.rumble(0, 0);
       offContact();
       offReplay();
       for (const m of meshes) m.dispose();

@@ -107,7 +107,7 @@ export const registerTutorial = (ctx: SliceContext): void => {
       const render = (): void => {
         const { step, index, done } = lesson;
         const paused = race.paused && !race.resuming;
-        const { device } = input;
+        const { device } = input.own;
         const words = wordsFor(device, input.bindings);
         const prompt = promptFor(step.id, words);
         const state = [step.id, paused, device, words.throttle, words.brake, words.steer, words.reset].join('|');

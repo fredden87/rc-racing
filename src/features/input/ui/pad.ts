@@ -12,21 +12,30 @@ export const activePad = (): Gamepad | null => {
   return used;
 };
 
+/** Two drivers: with one gamepad the guest takes it, as the owner knows the keys. With more, the first is the owner's. */
+export const seatPads = (): { readonly player: Gamepad | null; readonly guest: Gamepad | null } => {
+  const pads = (navigator.getGamepads?.() ?? []).filter((p) => p?.connected === true);
+  const [first = null, second = null] = pads;
+  return second ? { player: first, guest: second } : { player: null, guest: first };
+};
+
 /** Longer than the gap between two calls, so the motors do not stutter; short enough to stop by itself. */
 const PULSE = 120;
 const EVERY = 50;
-let since = 0;
-let shaking = false;
 
-/** Runs the motors at these strengths for a moment. Browsers and pads without motors ignore it. */
-export const shake = (strong: number, weak: number): void => {
-  const on = strong > 0.02 || weak > 0.02;
-  if (!on && !shaking) return;
-  const now = performance.now();
-  if (on && now - since < EVERY) return;
-  since = now;
-  shaking = on;
-  const motors = (activePad() as { vibrationActuator?: GamepadHapticActuator | null } | null)?.vibrationActuator;
-  // Refused while the page is in the background: nothing to do about it.
-  motors?.playEffect('dual-rumble', { duration: on ? PULSE : 1, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }).catch(() => undefined);
+/** Runs a pad's motors at given strengths for a moment. Browsers and pads without motors ignore it. */
+export const createShaker = () => {
+  let since = 0;
+  let shaking = false;
+  return (pad: Gamepad | null, strong: number, weak: number): void => {
+    const on = strong > 0.02 || weak > 0.02;
+    if (!on && !shaking) return;
+    const now = performance.now();
+    if (on && now - since < EVERY) return;
+    since = now;
+    shaking = on;
+    const motors = (pad as { vibrationActuator?: GamepadHapticActuator | null } | null)?.vibrationActuator;
+    // Refused while the page is in the background: nothing to do about it.
+    motors?.playEffect('dual-rumble', { duration: on ? PULSE : 1, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }).catch(() => undefined);
+  };
 };

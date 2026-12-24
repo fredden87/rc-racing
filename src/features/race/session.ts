@@ -8,7 +8,7 @@ import { createPitStop, PIT_SPEED } from '@/features/pit-stop';
 import type { LinePoint, Projection, Track } from '@/features/tracks';
 import { buildTrack, EDGE_GAP, trackById } from '@/features/tracks';
 import { collideVehicles } from '@/features/vehicle-dynamics';
-import type { Competitor, ResultRow, Session, SessionConfig, SessionPhase } from './types';
+import type { Competitor, ResultRow, Seat, Session, SessionConfig, SessionPhase } from './types';
 import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
 
 const COUNTDOWN = 3.8;
@@ -33,8 +33,8 @@ export const JUMP_START_PENALTY = 10;
 /** Among newcomers race control keeps every car on its slot until the tone, so nobody's first race begins with a penalty. */
 export const heldToTone = (config: SessionConfig): boolean => config.start === 'grid' && config.difficulty === 'easy';
 
-/** The driver behind the player's car: reads the devices and writes the car's input each step. */
-export type PlayerControl = (car: Competitor['car']) => void;
+/** The people behind their cars: reads the devices of a seat and writes the car's input each step. */
+export type PlayerControl = (car: Competitor['car'], seat: Seat) => void;
 
 type Racer = { -readonly [K in keyof Competitor]: Competitor[K] } & {
   gate: number;
@@ -101,9 +101,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     car.powertrain.start();
     car.held = true;
     center.project(slot.x, slot.z, p);
-    const isPlayer = entry.driver === 'player';
-    car.assists.steering = isPlayer ? config.assists.steering : 0.6;
-    car.assists.stability = isPlayer ? config.assists.stability : 0.6;
+    const isPerson = entry.driver !== 'ai';
+    car.assists.steering = isPerson ? config.assists.steering : 0.6;
+    car.assists.stability = isPerson ? config.assists.stability : 0.6;
     const stop = createPitStop(track.pit, index, length);
     return {
       index,
@@ -153,19 +153,21 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       overFor: 0,
       gateGap: signed(track.startS - p.s),
       wide: false,
-      go: staggered ? index * STAGGER : isPlayer ? 0 : rng.range(0.1, 0.32) - entry.skill * 0.06,
+      go: staggered ? index * STAGGER : isPerson ? 0 : rng.range(0.1, 0.32) - entry.skill * 0.06,
       slotX: slot.x,
       slotZ: slot.z,
     };
   });
   rivals.push(...racers);
   const order = [...racers];
+  const people = racers.filter((r) => r.entry.driver !== 'ai');
 
   const session: Session = {
     config,
     track,
     competitors: racers,
     player: racers.find((r) => r.entry.driver === 'player') ?? null,
+    guest: racers.find((r) => r.entry.driver === 'guest') ?? null,
     get phase() {
       return phase;
     },
@@ -369,15 +371,15 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       countdown = Math.max(0, countdown - dt);
       const now = Math.ceil(countdown);
       if (now !== before && now <= 3 && !solo) bus.emit(CountdownTick, { session, seconds: now });
-      // The driver's own car is live once the count begins: patience is part of the start.
-      const me = session.player as Racer | null;
-      if (!solo && !staggered && !heldToTone(config) && me && now <= 3) {
-        me.car.held = false;
-        if (me.penalty === 0 && Math.hypot(me.car.position.x - me.slotX, me.car.position.z - me.slotZ) > 0.15) {
-          me.penalty = JUMP_START_PENALTY;
-          bus.emit(PenaltyGiven, { session, index: me.index, seconds: JUMP_START_PENALTY, reason: 'jump-start' });
+      // A driver's own car is live once the count begins: patience is part of the start.
+      if (!solo && !staggered && !heldToTone(config) && now <= 3)
+        for (const me of people) {
+          me.car.held = false;
+          if (me.penalty === 0 && Math.hypot(me.car.position.x - me.slotX, me.car.position.z - me.slotZ) > 0.15) {
+            me.penalty = JUMP_START_PENALTY;
+            bus.emit(PenaltyGiven, { session, index: me.index, seconds: JUMP_START_PENALTY, reason: 'jump-start' });
+          }
         }
-      }
       if (countdown === 0) {
         phase = 'racing';
         bus.emit(StartTone, { session });
@@ -400,8 +402,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
           r.lastLapCalled =
             limit.kind === 'laps' ? r.lapTime !== null && r.lap === limit.laps - 1 : limit.kind === 'time' && r.clock !== null && used(r) >= limit.seconds;
       }
-      const asAi = r.entry.driver === 'ai' || r.finished;
-      if (asAi) {
+      const { driver } = r.entry;
+      if (driver === 'ai' || r.finished) {
         now.s = r.s;
         now.offset = r.offset;
         now.remaining = metresLeft(r);
@@ -412,7 +414,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         if (r.finished) car.input.throttle = Math.min(car.input.throttle, 0.4);
         if (live && r.ai.wantsReset && r.resetting === 0) beginReset(r);
       } else if (control) {
-        control(car);
+        control(car, driver);
         // A finger already on the trigger makes a clean launch at the tone, not spinning wheels before it.
         if (phase === 'countdown' && heldToTone(config)) car.input.throttle = 0;
       }
@@ -455,9 +457,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       const flagged = racers.some((r) => r.finished) && (limit.kind === 'laps' || time >= limit.seconds);
       if (stranded || flagged) waited += dt;
       const home = racers.every((r) => r.finished);
-      const player = session.player;
-      // The last lap of a timed race has a limit for everybody. A lap race waits for the player.
-      const over = limit.kind === 'time' ? waited > LAST_LAP_LIMIT : waited > LAP_RACE_WAIT && (!player || player.finished);
+      // The last lap of a timed race has a limit for everybody. A lap race waits for the people in it.
+      const over = limit.kind === 'time' ? waited > LAST_LAP_LIMIT : waited > LAP_RACE_WAIT && people.every((r) => r.finished);
       if (home || over) {
         phase = 'finished';
         rank(settle);

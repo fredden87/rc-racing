@@ -72,6 +72,27 @@ test('starts a race from disk, renders it and drives', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('splits the screen for two drivers, each with their own keys', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /quick race/i);
+  await page.locator('[data-key="guest:electric"]').click();
+  await page.locator('[data-key="opponents:0"]').click();
+  await press(page, /start race/i);
+  const boards = page.locator('.hud');
+  await expect(boards).toHaveCount(2);
+  await expect(boards.first().locator('.hud-clock-v')).toHaveText(/1:5\d/, { timeout: 20_000 });
+  const pace = async (i: number): Promise<number> => Number.parseInt((await boards.nth(i).locator('.hud-speed').innerText()) || '0', 10);
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(() => pace(1), { timeout: 5_000 }).toBeGreaterThan(20);
+  expect(await pace(0)).toBeLessThan(5);
+  await page.keyboard.up('ArrowUp');
+  expect(await colours(page)).toBeGreaterThan(40);
+  await page.keyboard.press('Escape');
+  await press(page, /quit to menu/i);
+  await expect(boards).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test('remembers settings after a reload', async ({ page }) => {
   const problems = await open(page);
   await press(page, /^settings/i);

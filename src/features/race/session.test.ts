@@ -3,10 +3,10 @@ import type { EventBus } from '@/shared';
 import { createEventBus, FIXED_DT, wrap } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import type { LinePoint } from '@/features/tracks';
-import type { EntryConfig, Session, SessionConfig } from './index';
-import { createSession, gridFromResults, LapCompleted, PenaltyGiven, PitService, SessionFinished } from './index';
+import type { EntryConfig, PlayerControl, Session, SessionConfig } from './index';
+import { createSession, gridFromResults, JUMP_START_PENALTY, LapCompleted, PenaltyGiven, PitService, SessionFinished } from './index';
 
-const entry = (driver: 'player' | 'ai', i = 0, power: 'electric' | 'nitro' = 'electric'): EntryConfig => ({
+const entry = (driver: EntryConfig['driver'], i = 0, power: 'electric' | 'nitro' = 'electric'): EntryConfig => ({
   name: `Driver ${i}`,
   driver,
   carId: 'quadrel',
@@ -60,6 +60,40 @@ const started = (laps = 3): { s: Session; bus: EventBus } => {
   run(s, 6, () => s.phase === 'racing');
   return { s, bus };
 };
+
+describe('two drivers at one machine', () => {
+  const pair = (over: Partial<SessionConfig> = {}, control: PlayerControl = () => undefined): { s: Session; bus: EventBus } => {
+    const bus = createEventBus();
+    return { s: createSession({ ...config([entry('ai', 1), entry('guest', 2), entry('player', 3)], 1), ...over }, bus, control), bus };
+  };
+
+  it('hands each their own car', () => {
+    const { s } = pair({}, (car, seat) => {
+      if (s.phase === 'racing') car.input.throttle = seat === 'guest' ? 1 : 0;
+    });
+    run(s, 6, () => s.time > 1);
+    expect(s.guest?.index).toBe(1);
+    expect(s.player?.index).toBe(2);
+    expect(s.guest?.car.speed).toBeGreaterThan(5);
+    expect(s.player?.car.speed).toBeLessThan(0.5);
+  });
+
+  it('holds both to the start: an early guest pays, the player does not', () => {
+    const { s } = pair({}, (car, seat) => {
+      car.input.throttle = seat === 'guest' ? 1 : 0;
+    });
+    run(s, 6, () => s.phase === 'racing');
+    expect([s.guest?.penalty, s.player?.penalty]).toEqual([JUMP_START_PENALTY, 0]);
+  });
+
+  it('gives the guest a marshal of their own', () => {
+    const { s } = pair();
+    run(s, 6, () => s.phase === 'racing');
+    s.requestReset(1);
+    expect(s.guest?.resets).toBe(1);
+    expect(s.player?.resets).toBe(0);
+  });
+});
 
 describe('race session', () => {
   it('counts a lap only after a full tour of the track', () => {

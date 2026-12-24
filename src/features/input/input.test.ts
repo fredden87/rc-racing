@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createStepper, FIXED_DT } from '@/shared';
-import { CONTROLS, DEFAULT_BINDINGS, parseBindings, rebind } from './bindings';
-import type { Hands } from './mix';
+import { CONTROLS, DEFAULT_BINDINGS, GUEST_KEYS, parseBindings, rebind, withoutGuest } from './bindings';
+import type { Positions } from './mix';
 import { createMixer } from './mix';
 import { createRamp } from './ramp';
 
@@ -22,6 +22,18 @@ describe('key bindings', () => {
       expect(new Set(allKeys(b)).size).toBe(allKeys(b).length);
       expect(parseBindings(JSON.parse(JSON.stringify(b)))).toEqual(b);
     }
+  });
+
+  it('leaves the first of two drivers a key for everything, and none of the second', () => {
+    let b = DEFAULT_BINDINGS;
+    for (const [c, k] of [['throttle', 'ArrowUp'], ['left', 'ArrowLeft'], ['right', 'ArrowRight'], ['reset', 'KeyW'], ['pause', 'KeyS']] as const) b = rebind(b, c, k);
+    for (const bindings of [DEFAULT_BINDINGS, b]) {
+      const own = withoutGuest(bindings);
+      expect(CONTROLS.every((c) => own[c].length > 0)).toBe(true);
+      expect(new Set(allKeys(own)).size).toBe(allKeys(own).length);
+      for (const k of Object.values(GUEST_KEYS)) expect(allKeys(own)).not.toContain(k);
+    }
+    expect(withoutGuest(DEFAULT_BINDINGS).throttle).toEqual(['KeyW']);
   });
 
   it('repairs a save in which a control had lost its key', () => {
@@ -59,12 +71,12 @@ describe('key ramp', () => {
 });
 
 describe('several devices', () => {
-  const none: Hands = { steer: 0, throttle: 0, brake: 0 };
-  const hands = (over: Partial<Hands>): Hands => ({ ...none, ...over });
+  const none: Positions = { steer: 0, throttle: 0, brake: 0 };
+  const hands = (over: Partial<Positions>): Positions => ({ ...none, ...over });
 
   it('ramps keys, d-pad and buttons but follows a stick, triggers and a thumb', () => {
     const mixer = createMixer();
-    const seen = (keys: Hands, pad: { stick: Hands; digital: Hands } | null, touch: Hands | null): boolean[] => {
+    const seen = (keys: Positions, pad: { stick: Positions; digital: Positions } | null, touch: Positions | null): boolean[] => {
       mixer.read(keys, pad, touch, 0.08);
       return [mixer.target.directSteer, mixer.target.directPedals];
     };

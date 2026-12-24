@@ -354,7 +354,7 @@ export const registerReplay = (ctx: SliceContext): void => {
       }
       deck.enter();
       const leave = (): void => ctx.nav.go(back);
-      const bar = createReplayBar(root, deck, leave, (kind) => ctx.bus.emit(UiSound, kind), () => ctx.services.get(PlayerInputService).device === 'pad');
+      const bar = createReplayBar(root, deck, leave, (kind) => ctx.bus.emit(UiSound, kind), () => ctx.services.get(PlayerInputService).own.device === 'pad');
       const pad = createReplayPad(deck, bar.press);
       onFrame = () => {
         pad(activePad(), frameDt);

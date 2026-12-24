@@ -73,8 +73,8 @@ export const createFlow = (ctx: SliceContext, demo: Demo): Flow => {
   /** Changed assists take hold at once, not only in the next race. */
   const applyAssists = (): void => {
     const session = race.session;
-    if (!session?.player || session.config.mode === 'tutorial') return;
-    Object.assign(session.player.car.assists, assists());
+    if (!session || session.config.mode === 'tutorial') return;
+    for (const who of [session.player, session.guest]) if (who) Object.assign(who.car.assists, assists());
   };
   ctx.settings.onChange((id) => {
     if (id.startsWith('driving.')) applyAssists();

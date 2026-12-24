@@ -1,4 +1,4 @@
-import { el, formatTime } from '@/shared';
+import { clamp, el, formatTime } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
@@ -8,7 +8,7 @@ import { marksOf, TimeTrialService } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
 import { TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
-import { expectedStops, HEAT_SECONDS, planEvent, raceLimit, runtime, weatherFor } from '../event';
+import { expectedStops, opponentRange, HEAT_SECONDS, planEvent, raceLimit, runtime, weatherFor } from '../event';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { drawPlan } from './plan';
@@ -18,6 +18,8 @@ const TITLES: Record<EventMode, string> = { quick: 'Quick race', trial: 'Time tr
 /** In the order of the day. A track lists the time it looks best at first. */
 const TIMES: readonly TimeOfDay[] = ['morning', 'noon', 'dusk', 'night'];
 const TIME_NAMES: Record<TimeOfDay, string> = { morning: 'Morning', noon: 'Noon', dusk: 'Dusk', night: 'Night' };
+/** Two at one machine: where their hands go. */
+const GUEST_NOTE = 'The screen splits in two. Player 1 drives with W A S D, player 2 with the arrow keys and right Shift for the marshal, or with a gamepad. Two gamepads: one each.';
 const FIELD_NOTES: Record<Difficulty, string> = {
   easy: 'Club newcomers, from the quick one to the first-timer. They leave room.',
   medium: 'Club regulars. The slowest of them laps like the quickest newcomer.',
@@ -162,7 +164,15 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           choices.heat ? `${HEAT_SECONDS / 60} minute staggered heat sets the grid for the main.` : 'Straight to the grid, you start at the back.',
         ),
       mode === 'quick' &&
-        kit.field('Opponents', kit.segmented('opponents', [1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) })), choices.opponents, pick('opponents'))),
+        kit.field(
+          'Opponents',
+          kit.segmented(
+            'opponents',
+            opponentRange(choices.guest).map((n) => ({ value: n, label: n === 0 ? 'None' : String(n) })),
+            clamp(choices.opponents, opponentRange(choices.guest)[0] ?? 1, opponentRange(choices.guest).at(-1) ?? 5),
+            pick('opponents'),
+          ),
+        ),
       mode === 'quick' &&
         kit.field(
           'Difficulty',
@@ -193,6 +203,12 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         ),
         ride.power === 'nitro' ? 'Higher top speed, heavier, lag off the corner, refuels.' : 'Instant punch, lighter, lower top speed, swaps packs.',
       ),
+      mode === 'quick' &&
+        kit.field(
+          'Second driver',
+          kit.segmented('guest', [{ value: 'none' as const, label: 'Nobody' }, { value: 'electric' as const, label: 'Electric' }, { value: 'nitro' as const, label: 'Nitro' }], choices.guest, pick('guest')),
+          choices.guest === 'none' ? undefined : GUEST_NOTE,
+        ),
       kit.field(
         'Driving assists',
         kit.segmented('assists', ASSISTS, assistLevel, (v) => {
