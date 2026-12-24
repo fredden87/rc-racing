@@ -1,17 +1,16 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 6 · Status: baseline playable, first review round fixed · Last push: iteration 5
+Iteration: 7 · Status: baseline playable, independent review approved · Last push: iteration 5
 
 ## Backlog (in priority order)
-1. Independent review: round 2 checks the fixes of iteration 6
+1. AI cars need marshals on Foxhole (1 to 2 per car in the field test), the other tracks are clean
 2. Critical play of all six cars in both power types: garage, race, LOD switch, dirt, lettering
-3. Championship played through in the browser, including the three-leg series; time-trial ghost and delta sign
+3. Three-leg series and time-trial ghost played through in the browser (Harvest Club Cup is done, start to finish)
 4. Sound judged by ear or by offline render: engine loops, start sequence, mix
 5. Firefox and Safari check (Firefox is not installed on this machine; Safari is)
 6. Trees are cut-out discs up close; people are plain: better foliage and faces, marshals who run to a car
 7. AI: one hard-difficulty flip per lap on the garden's roller exit; fewer mistakes on medium
-8. HUD on a narrow phone in portrait: the penalty note runs under the time box
-9. Replay buttons are silent; heat shimmer over hot asphalt; results heading says "Result" twice
+8. Heat shimmer over hot asphalt
 
 ## Blocked
 None.
@@ -39,6 +38,8 @@ None.
 6. Twelve review findings fixed: saves shared between tabs, early starts, gates beside the track, races nobody finishes,
    DNF order, imports in mid-race, key ramps per physics step, key swaps, replay on phones, engine start on the grid,
    adjustable drag brake, leaking effect passes.
+7. Review approved (Opus, round 2). Soak in Chrome: a race on every track and a whole cup, no errors, steady memory.
+   Marshals put a car back where it left, penalty note readable on phones, replay buttons have sound.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
