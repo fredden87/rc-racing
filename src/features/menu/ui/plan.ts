@@ -31,3 +31,23 @@ export const drawPlan = (def: TrackDef): PlanDrawing => {
   node.querySelector('svg')?.setAttribute('aria-label', `Plan of ${def.name}`);
   return { node, length: track.center.length };
 };
+
+const waiting: { readonly def: TrackDef; readonly figure: HTMLElement }[] = [];
+const drawNext = (): void => {
+  const next = waiting.shift();
+  if (!next) return;
+  // Pages left in the meantime need nothing any more.
+  if (next.figure.isConnected) next.figure.replaceWith(drawPlan(next.def).node);
+  if (waiting.length > 0) window.setTimeout(drawNext, 20);
+};
+
+/** For a page with many plans: it opens at once, and tracks not built yet are drawn into it one after the other. */
+export const planSoon = (def: TrackDef): HTMLElement => {
+  if (built.has(def.id)) return drawPlan(def).node;
+  const figure = document.createElement('figure');
+  figure.className = 'plan';
+  figure.innerHTML = '<svg aria-hidden="true"></svg>';
+  waiting.push({ def, figure });
+  if (waiting.length === 1) window.setTimeout(drawNext, 60);
+  return figure;
+};
