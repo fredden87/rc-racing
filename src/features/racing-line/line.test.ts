@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { clubPace } from '@/features/ai-drivers';
 import { buildCar, carById, defaultSetup } from '@/features/cars';
-import type { Projection } from '@/features/tracks';
+import type { LinePoint, Projection } from '@/features/tracks';
 import { buildTrack, TRACKS } from '@/features/tracks';
 import { paintDashes, showsLine } from './line';
 
@@ -23,10 +23,12 @@ describe('the racing line on the ground', () => {
       const { positions, speed, at, count, indices } = paintDashes(track, clubPace(track, car));
       expect(count).toBeGreaterThan(100);
       const on: Projection = { s: 0, offset: 0, distance: 0 };
+      const edge: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
       for (let i = 0; i < at.length; i++) {
         const [x = 0, y = 0, z = 0] = positions.subarray(i * 3, i * 3 + 3);
         track.center.project(x, z, on, at[i]);
-        expect(Math.abs(on.offset)).toBeLessThan(def.width / 2);
+        // Against the edge right there: a track is wider in some places than in others.
+        expect(Math.abs(on.offset), `${def.id} at ${on.s.toFixed(1)}`).toBeLessThan(track.center.at(on.s, edge).half - 0.05);
         expect(y - track.ground.heightAt(x, z)).toBeCloseTo(0.012, 3);
       }
       // Seen from above, or it would not be seen at all.
