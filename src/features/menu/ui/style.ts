@@ -85,6 +85,11 @@ export const MENU_CSS = `
 .series p { margin: 2px 0; }
 .series .btn { margin-top: 10px; }
 .series-title { font-size: 20px !important; }
+.series-best { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.trophy { flex: none; }
+.finale { display: flex; align-items: center; gap: 24px; margin-bottom: 22px; padding-bottom: 20px; border-bottom: 2px solid var(--signal); }
+.finale-series { margin: 0; color: var(--signal); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.finale .headline { margin: 0; }
 .series-facts { color: var(--muted); font-size: 14px; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 32px; align-items: start; }
 .rounds { margin: 0; padding-left: 24px; }
