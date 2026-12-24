@@ -1,0 +1,41 @@
+import type { CarSpec } from '../types';
+import { electric, nitro } from './base';
+
+export const quadrel: CarSpec = {
+  id: 'quadrel',
+  name: 'Quadrel',
+  className: '4WD buggy',
+  personality: 'All four tyres pulling. Point it, squeeze, and it goes exactly there.',
+  price: 2200,
+  style: 'buggy4',
+  defaultTire: 'pin',
+  chassis: {
+    rollerMass: 1.16,
+    gyration: { x: 0.128, y: 0.14, z: 0.075 },
+    cgHeight: 0.05,
+    wheelbase: 0.283,
+    trackFront: 0.222,
+    trackRear: 0.222,
+    weightFront: 0.47,
+    wheelRadiusFront: 0.042,
+    wheelRadiusRear: 0.042,
+    wheelInertia: 1.15e-4,
+    suspension: { travel: 0.048, stiffness: 260, bump: 6.2, rebound: 9, antiRollFront: 80, antiRollRear: 60, rollCenter: 0.55 },
+    steering: { maxAngle: 0.5, rate: 9 },
+    drive: { front: 0.45, lock: 0.4 },
+    brakes: { torque: 0.8, front: 0.52 },
+    aero: { drag: 0.0072, downforce: 0.008 },
+    hull: { halfWidth: 0.115, halfLength: 0.2, floor: -0.027, roof: 0.072 },
+    airControl: 1,
+    tank: { x: 0.006, y: 0.01, z: -0.02 },
+    gripFront: 1,
+    gripRear: 1.07,
+  },
+  electric: { spec: electric({ name: 'Volta 8.5', gearRatio: 8.6, kv: 3850, maxCurrent: 68, capacity: 5000 }), mass: 0.48 },
+  nitro: { spec: nitro({ name: 'Sizzle .15', ratios: [12.1, 7.8], peakTorque: 0.140 }), mass: 0.66 },
+  liveries: [
+    { id: 'signal', name: 'Signal', base: '#d8231f', accent: '#f7f3ea', trim: '#1b1b1f', pattern: 'split', price: 0 },
+    { id: 'glacier', name: 'Glacier', base: '#e9eef0', accent: '#1d6fb8', trim: '#13202e', pattern: 'blocks', price: 500 },
+    { id: 'wasp', name: 'Pollen', base: '#f2b705', accent: '#1a1a1a', trim: '#f7f3ea', pattern: 'stripes', price: 800 },
+  ],
+};

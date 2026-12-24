@@ -1,0 +1,41 @@
+import type { CarSpec } from '../types';
+import { electric, nitro } from './base';
+
+export const needle: CarSpec = {
+  id: 'needle',
+  name: 'Needle GT',
+  className: 'Touring car',
+  personality: 'Millimetres off the ground and nervous about dirt. On a smooth track nothing is faster.',
+  price: 3600,
+  style: 'touring',
+  defaultTire: 'slick',
+  chassis: {
+    rollerMass: 0.98,
+    gyration: { x: 0.12, y: 0.13, z: 0.065 },
+    cgHeight: 0.036,
+    wheelbase: 0.257,
+    trackFront: 0.166,
+    trackRear: 0.166,
+    weightFront: 0.49,
+    wheelRadiusFront: 0.032,
+    wheelRadiusRear: 0.032,
+    wheelInertia: 5.5e-5,
+    suspension: { travel: 0.024, stiffness: 420, bump: 8, rebound: 11, antiRollFront: 190, antiRollRear: 150, rollCenter: 0.6 },
+    steering: { maxAngle: 0.48, rate: 11 },
+    drive: { front: 0.48, lock: 0.45 },
+    brakes: { torque: 0.7, front: 0.54 },
+    aero: { drag: 0.0052, downforce: 0.016 },
+    hull: { halfWidth: 0.097, halfLength: 0.215, floor: -0.02, roof: 0.075 },
+    airControl: 0.7,
+    tank: { x: 0.006, y: 0.005, z: -0.02 },
+    gripFront: 1,
+    gripRear: 1.05,
+  },
+  electric: { spec: electric({ name: 'Volta 6.5', gearRatio: 6.5, kv: 4100, maxCurrent: 68, resistance: 0.028, capacity: 5000 }), mass: 0.42 },
+  nitro: { spec: nitro({ name: 'Sizzle .12R', ratios: [9.2, 6.0], peakTorque: 0.122, maxRpm: 37000, peakRpm: 29000, shiftRpm: 30500 }), mass: 0.58 },
+  liveries: [
+    { id: 'pearl', name: 'Pearl Diver', base: '#ece8df', accent: '#e4572e', trim: '#20262e', pattern: 'sweep', price: 0 },
+    { id: 'kelp', name: 'Kelp', base: '#23563f', accent: '#e7c65a', trim: '#f4efe2', pattern: 'stripes', price: 600 },
+    { id: 'ultra', name: 'Late Brake', base: '#2436a5', accent: '#f4597b', trim: '#f3f0ea', pattern: 'bolt', price: 1000 },
+  ],
+};

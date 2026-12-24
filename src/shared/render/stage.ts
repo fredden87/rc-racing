@@ -1,0 +1,203 @@
+import { N8AOPostPass } from 'n8ao';
+import {
+  BlendFunction,
+  BloomEffect,
+  DepthOfFieldEffect,
+  EffectComposer,
+  EffectPass,
+  RenderPass,
+  SMAAEffect,
+  SMAAPreset,
+  ToneMappingEffect,
+  ToneMappingMode,
+  VignetteEffect,
+} from 'postprocessing';
+import * as THREE from 'three';
+import type { Vec3 } from '../math';
+import { defineService } from '../slice';
+import { CameraBlurEffect } from './camera-blur';
+
+export type Quality = 'low' | 'medium' | 'high';
+
+/** The one renderer, scene and camera, plus light and post-processing that all slices share. */
+export interface Stage {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene: THREE.Scene;
+  readonly camera: THREE.PerspectiveCamera;
+  /** Key light. Direction, colour and intensity belong to whoever dresses the scene. */
+  readonly sun: THREE.DirectionalLight;
+  readonly quality: Quality;
+  setQuality(q: Quality): void;
+  /** Rebuilds textures or counts that depend on quality. Returns the unsubscribe function. */
+  onQuality(handler: (q: Quality) => void): () => void;
+  /** Light from the sky: renders `sky` into an environment map for all materials. */
+  setEnvironment(sky: THREE.Scene, intensity: number): void;
+  setExposure(value: number): void;
+  setBloom(intensity: number): void;
+  /** Keeps shadows and focus on this point. */
+  focus(point: Readonly<Vec3>): void;
+  /** Unit vector from the scene towards the sun. */
+  readonly sunDirection: THREE.Vector3;
+  setDepthOfField(on: boolean): void;
+  setMotionBlur(on: boolean): void;
+  /** Call on a camera cut, so motion blur does not smear across it. */
+  cut(): void;
+  render(dt: number): void;
+}
+
+export const StageService = defineService<Stage>('stage');
+
+const SHADOW_SPAN = 9;
+
+export const createStage = (canvas: HTMLCanvasElement): Stage => {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.info.autoReset = false;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.03, 160);
+  const sun = new THREE.DirectionalLight(0xffffff, 3);
+  const sunDirection = new THREE.Vector3(0.5, 0.6, 0.4).normalize();
+  sun.castShadow = true;
+  sun.shadow.bias = -0.0002;
+  sun.shadow.normalBias = 0.006;
+  sun.shadow.radius = 2.5;
+  const cam = sun.shadow.camera;
+  cam.left = cam.bottom = -SHADOW_SPAN;
+  cam.right = cam.top = SHADOW_SPAN;
+  cam.near = 1;
+  cam.far = 60;
+  scene.add(sun, sun.target);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  let environment: THREE.WebGLRenderTarget | null = null;
+
+  const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
+  const renderPass = new RenderPass(scene, camera);
+  const ao = new N8AOPostPass(scene, camera, 1, 1);
+  ao.configuration.aoRadius = 0.22;
+  ao.configuration.distanceFalloff = 0.6;
+  ao.configuration.intensity = 2.6;
+  ao.configuration.gammaCorrection = false;
+  ao.configuration.color = new THREE.Color(0.02, 0.012, 0.01);
+  const bloom = new BloomEffect({ blendFunction: BlendFunction.ADD, mipmapBlur: true, luminanceThreshold: 1, luminanceSmoothing: 0.25, intensity: 0.35, radius: 0.65 });
+  const dof = new DepthOfFieldEffect(camera, { focusDistance: 1, focusRange: 2.6, bokehScale: 1.6, resolutionScale: 0.5 });
+  const blur = new CameraBlurEffect(camera);
+  const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
+  const vignette = new VignetteEffect({ darkness: 0.38, offset: 0.32 });
+  const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
+
+  let quality: Quality = 'medium';
+  let wantsDof = false;
+  let wantsBlur = false;
+  const handlers = new Set<(q: Quality) => void>();
+  const focusPoint = new THREE.Vector3();
+
+  let passes: EffectPass[] = [];
+  const rebuild = (): void => {
+    composer.removeAllPasses();
+    for (const p of passes) {
+      // Passes are remade, the effects inside them stay alive.
+      p.fullscreenMaterial.dispose();
+    }
+    passes = [];
+    composer.addPass(renderPass);
+    if (quality !== 'low') composer.addPass(ao);
+    ao.configuration.halfRes = quality === 'medium';
+    ao.setQualityMode(quality === 'high' ? 'Medium' : 'Performance');
+    const add = (...effects: ConstructorParameters<typeof EffectPass>[1][]): void => {
+      const pass = new EffectPass(camera, ...effects);
+      passes.push(pass);
+      composer.addPass(pass);
+    };
+    if (wantsDof && quality !== 'low') add(dof);
+    if (wantsBlur && quality !== 'low') add(blur);
+    if (quality === 'low') add(tone, vignette);
+    else add(bloom, tone, vignette);
+    add(smaa);
+  };
+
+  const resize = (): void => {
+    const cap = { low: 1, medium: 1.25, high: 1.6 }[quality];
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    // Never draw more than the tier's share of a 1440p frame, whatever the screen's density.
+    const budget = { low: 1.6e6, medium: 2.6e6, high: 4e6 }[quality];
+    const ratio = Math.min(window.devicePixelRatio, cap, Math.sqrt(budget / (w * h)));
+    renderer.setPixelRatio(ratio);
+    composer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  window.addEventListener('resize', resize);
+
+  const setQuality = (q: Quality): void => {
+    quality = q;
+    const size = { low: 1024, medium: 2048, high: 4096 }[q];
+    if (sun.shadow.mapSize.x !== size) {
+      sun.shadow.mapSize.set(size, size);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+    rebuild();
+    resize();
+    for (const h of [...handlers]) h(q);
+  };
+  setQuality('medium');
+
+  return {
+    renderer,
+    scene,
+    camera,
+    sun,
+    sunDirection,
+    get quality() {
+      return quality;
+    },
+    setQuality,
+    onQuality: (h) => {
+      handlers.add(h);
+      return () => handlers.delete(h);
+    },
+    setEnvironment: (sky, intensity) => {
+      environment?.dispose();
+      environment = pmrem.fromScene(sky, 0, 0.1, 200);
+      scene.environment = environment.texture;
+      scene.environmentIntensity = intensity;
+    },
+    setExposure: (v) => {
+      renderer.toneMappingExposure = v;
+    },
+    setBloom: (v) => {
+      bloom.intensity = v;
+    },
+    focus: (p) => {
+      focusPoint.set(p.x, p.y, p.z);
+      // Snap to shadow texels so edges do not crawl as the car moves.
+      const texel = (SHADOW_SPAN * 2) / sun.shadow.mapSize.x;
+      const g = texel * 16;
+      sun.target.position.set(Math.round(p.x / g) * g, 0, Math.round(p.z / g) * g);
+      sun.position.copy(sun.target.position).addScaledVector(sunDirection, 30);
+    },
+    setDepthOfField: (on) => {
+      if (wantsDof === on) return;
+      wantsDof = on;
+      rebuild();
+    },
+    setMotionBlur: (on) => {
+      if (wantsBlur === on) return;
+      wantsBlur = on;
+      rebuild();
+    },
+    cut: () => blur.cut(),
+    render: (dt) => {
+      renderer.info.reset();
+      camera.updateMatrixWorld();
+      const focusDistance = camera.position.distanceTo(focusPoint);
+      dof.cocMaterial.focusDistance = focusDistance;
+      blur.track(dt, focusDistance);
+      composer.render(dt);
+    },
+  };
+};

@@ -1,0 +1,41 @@
+import type { CarSpec } from '../types';
+import { electric, nitro } from './base';
+
+export const thunderbox: CarSpec = {
+  id: 'thunderbox',
+  name: 'Thunderbox',
+  className: 'Monster truck',
+  personality: 'Balloon tyres, too much power, a high centre of gravity and no regrets.',
+  price: 4200,
+  style: 'monster',
+  defaultTire: 'block',
+  chassis: {
+    rollerMass: 2.05,
+    gyration: { x: 0.16, y: 0.17, z: 0.115 },
+    cgHeight: 0.09,
+    wheelbase: 0.32,
+    trackFront: 0.315,
+    trackRear: 0.315,
+    weightFront: 0.48,
+    wheelRadiusFront: 0.072,
+    wheelRadiusRear: 0.072,
+    wheelInertia: 6.2e-4,
+    suspension: { travel: 0.092, stiffness: 270, bump: 8, rebound: 12, antiRollFront: 120, antiRollRear: 90, rollCenter: 0.62 },
+    steering: { maxAngle: 0.5, rate: 7.5 },
+    drive: { front: 0.5, lock: 0.5 },
+    brakes: { torque: 1.9, front: 0.5 },
+    aero: { drag: 0.014, downforce: 0.004 },
+    hull: { halfWidth: 0.165, halfLength: 0.235, floor: -0.035, roof: 0.13 },
+    airControl: 1.1,
+    tank: { x: 0.006, y: 0.02, z: -0.03 },
+    gripFront: 0.98,
+    gripRear: 1.03,
+  },
+  electric: { spec: electric({ name: 'Slab 3S', gearRatio: 14.8, cells: 3, kv: 2600, maxCurrent: 88, resistance: 0.034, capacity: 5600, rotorInertia: 6e-6 }), mass: 0.72 },
+  nitro: { spec: nitro({ name: 'Kettle .25', ratios: [20.0, 13.2], peakTorque: 0.190, crankInertia: 1.1e-5, tankMass: 0.16 }), mass: 0.95 },
+  liveries: [
+    { id: 'outhouse', name: 'Outhouse', base: '#6a3fa0', accent: '#b7e04b', trim: '#17131f', pattern: 'bolt', price: 0 },
+    { id: 'brick', name: 'Brickyard', base: '#b5392c', accent: '#f0c9a0', trim: '#241513', pattern: 'checker', price: 700 },
+    { id: 'mint', name: 'Afternoon Mint', base: '#8fd3b6', accent: '#23403a', trim: '#f8f5ec', pattern: 'sweep', price: 1000 },
+  ],
+};

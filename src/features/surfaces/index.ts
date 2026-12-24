@@ -1,0 +1,86 @@
+/** Ground materials and tyre compounds: how much they grip, drag, and throw around. Pure data. */
+
+export type SurfaceId = 'clay' | 'dirt' | 'grass' | 'carpet' | 'asphalt' | 'sand' | 'gravel' | 'wood';
+
+export interface Surface {
+  readonly id: SurfaceId;
+  readonly name: string;
+  /** Peak friction coefficient on the ideal tyre. */
+  readonly grip: number;
+  /** Friction kept when sliding, as a fraction of the peak. Low = snappy, high = driftable. */
+  readonly slide: number;
+  /** Slip angle in radians at which the tyre peaks. */
+  readonly peakSlip: number;
+  /** Rolling resistance as a fraction of wheel load. */
+  readonly rolling: number;
+  /** Height of the baked-in bumps in metres. */
+  readonly bumps: number;
+  /** Loose material thrown up by the tyres, 0..1. */
+  readonly loose: number;
+  /** Linear RGB of dust, spray and dirt that sticks to bodies. */
+  readonly dust: readonly [number, number, number];
+}
+
+const s = (v: Surface): Surface => v;
+
+/** Index in this list is the surface number stored in height grids. */
+export const SURFACES: readonly Surface[] = [
+  s({ id: 'clay', name: 'Packed clay', grip: 1.3, slide: 0.84, peakSlip: 0.15, rolling: 0.022, bumps: 0.0025, loose: 0.35, dust: [0.42, 0.22, 0.12] }),
+  s({ id: 'dirt', name: 'Loose dirt', grip: 0.98, slide: 0.88, peakSlip: 0.22, rolling: 0.04, bumps: 0.006, loose: 0.8, dust: [0.36, 0.23, 0.13] }),
+  s({ id: 'grass', name: 'Grass', grip: 0.8, slide: 0.86, peakSlip: 0.24, rolling: 0.09, bumps: 0.009, loose: 0.3, dust: [0.2, 0.24, 0.08] }),
+  s({ id: 'carpet', name: 'Racing carpet', grip: 1.6, slide: 0.8, peakSlip: 0.12, rolling: 0.02, bumps: 0, loose: 0, dust: [0.3, 0.3, 0.3] }),
+  s({ id: 'asphalt', name: 'Asphalt', grip: 1.45, slide: 0.8, peakSlip: 0.12, rolling: 0.015, bumps: 0.0008, loose: 0.08, dust: [0.35, 0.33, 0.31] }),
+  s({ id: 'sand', name: 'Sand', grip: 0.86, slide: 0.92, peakSlip: 0.28, rolling: 0.075, bumps: 0.008, loose: 1, dust: [0.62, 0.48, 0.3] }),
+  s({ id: 'gravel', name: 'Gravel', grip: 0.94, slide: 0.88, peakSlip: 0.24, rolling: 0.05, bumps: 0.007, loose: 0.75, dust: [0.45, 0.42, 0.37] }),
+  s({ id: 'wood', name: 'Plywood', grip: 1.15, slide: 0.84, peakSlip: 0.15, rolling: 0.016, bumps: 0, loose: 0, dust: [0.45, 0.33, 0.2] }),
+];
+
+export const surfaceIndex = (id: SurfaceId): number => SURFACES.findIndex((x) => x.id === id);
+
+export const surfaceAt = (index: number): Surface => {
+  const v = SURFACES[index];
+  if (!v) throw new Error(`unknown surface ${index}`);
+  return v;
+};
+
+export type TireId = 'pin' | 'block' | 'slick';
+
+export interface Tire {
+  readonly id: TireId;
+  readonly name: string;
+  readonly note: string;
+  readonly grip: Readonly<Record<SurfaceId, number>>;
+}
+
+export const TIRES: readonly Tire[] = [
+  {
+    id: 'pin',
+    name: 'Mini pin',
+    note: 'Short dense pins. Best on packed clay and carpet.',
+    grip: { clay: 1, dirt: 0.93, grass: 0.93, carpet: 1, asphalt: 0.86, sand: 0.88, gravel: 0.9, wood: 1 },
+  },
+  {
+    id: 'block',
+    name: 'Step block',
+    note: 'Tall open blocks that dig in. Best on dirt, grass, sand and gravel.',
+    grip: { clay: 0.92, dirt: 1.05, grass: 1.1, carpet: 0.84, asphalt: 0.8, sand: 1.12, gravel: 1.08, wood: 0.93 },
+  },
+  {
+    id: 'slick',
+    name: 'Slick',
+    note: 'Smooth soft rubber. Best on asphalt, useless in the loose.',
+    grip: { clay: 0.82, dirt: 0.68, grass: 0.62, carpet: 0.98, asphalt: 1.04, sand: 0.6, gravel: 0.64, wood: 1.02 },
+  },
+];
+
+export const tireById = (id: TireId): Tire => {
+  const t = TIRES.find((x) => x.id === id);
+  if (!t) throw new Error(`unknown tire ${id}`);
+  return t;
+};
+
+/** Friction multiplier of a tyre, per surface index. */
+export const tireGripTable = (id: TireId): Float32Array => {
+  const t = tireById(id);
+  return Float32Array.from(SURFACES, (x) => t.grip[x.id]);
+};

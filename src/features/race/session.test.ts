@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import type { EventBus } from '@/shared';
+import { createEventBus, FIXED_DT, wrap } from '@/shared';
+import { carById, defaultSetup } from '@/features/cars';
+import type { LinePoint } from '@/features/tracks';
+import type { EntryConfig, Session, SessionConfig } from './index';
+import { createSession, LapCompleted, PitService, SessionFinished } from './index';
+
+const entry = (driver: 'player' | 'ai', i = 0, power: 'electric' | 'nitro' = 'electric'): EntryConfig => ({
+  name: `Driver ${i}`,
+  driver,
+  carId: 'quadrel',
+  power,
+  setup: defaultSetup(carById('quadrel')),
+  look: { livery: 'signal', custom: null, number: i },
+  skill: i / 6,
+});
+const config = (entries: EntryConfig[], laps: number): SessionConfig => ({
+  mode: 'quick',
+  trackId: 'foxhole',
+  time: 'noon',
+  laps,
+  difficulty: 'medium',
+  seed: 5,
+  assists: { steering: 0.5, stability: 0.5 },
+  entries,
+});
+const run = (s: Session, seconds: number, until?: () => boolean): void => {
+  for (let i = 0; i < seconds / FIXED_DT; i++) {
+    s.step(FIXED_DT);
+    if (until?.()) return;
+  }
+};
+/** Carries the player's car along the centre line (or any path) at a set speed, without driving physics. */
+const carry = (s: Session, bus: EventBus, metres: number, speed: number, offset: (s: number) => number = () => 0): void => {
+  void bus;
+  const me = s.player;
+  if (!me) throw new Error('no player');
+  const p: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
+  let at = me.s;
+  const dir = Math.sign(metres);
+  for (let d = 0; d < Math.abs(metres); d += speed * FIXED_DT) {
+    at = wrap(at + dir * speed * FIXED_DT, s.track.center.length);
+    s.track.center.at(at, p);
+    const off = offset(at);
+    me.car.position.x = p.x + p.tz * off;
+    me.car.position.z = p.z - p.tx * off;
+    me.car.velocity.x = p.tx * speed * dir;
+    me.car.velocity.z = p.tz * speed * dir;
+    me.car.position.y = s.track.ground.heightAt(me.car.position.x, me.car.position.z) + me.car.params.cgHeight;
+    s.step(FIXED_DT);
+  }
+};
+const started = (laps = 3): { s: Session; bus: EventBus } => {
+  const bus = createEventBus();
+  const s = createSession(config([entry('player')], laps), bus, () => undefined);
+  run(s, 6, () => s.phase === 'racing');
+  return { s, bus };
+};
+
+describe('race session', () => {
+  it('counts a lap only after a full tour of the track', () => {
+    const { s, bus } = started();
+    const laps: number[] = [];
+    bus.on(LapCompleted, (e) => laps.push(e.time));
+    carry(s, bus, 5, 8);
+    expect(s.player?.lap).toBe(0);
+    carry(s, bus, s.track.center.length - 8, 8);
+    expect(s.player?.lap).toBe(0);
+    carry(s, bus, 8, 8);
+    expect(s.player?.lap).toBe(1);
+    expect(laps[0]).toBeGreaterThan(17);
+    expect(laps[0]).toBeLessThan(21);
+  });
+
+  it('gives nothing for driving back and forth over the line', () => {
+    const { s, bus } = started();
+    for (let i = 0; i < 4; i++) {
+      carry(s, bus, 4, 5);
+      carry(s, bus, -4, 5);
+    }
+    expect(s.player?.lap).toBe(0);
+  });
+
+  it('flags wrong-way driving', () => {
+    const { s, bus } = started();
+    carry(s, bus, 12, 6);
+    expect(s.player?.wrongWay).toBe(false);
+    carry(s, bus, -8, 5);
+    expect(s.player?.wrongWay).toBe(true);
+  });
+
+  it('detects a shortcut and puts the car back where it left', () => {
+    const { s, bus } = started();
+    const me = s.player;
+    if (!me) throw new Error('no player');
+    carry(s, bus, 20, 8);
+    const before = me.progress;
+    // Jump across the infield to a point 60 m further on.
+    const p: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
+    s.track.center.at(me.s + 60, p);
+    me.car.place(p.x, p.z, Math.atan2(p.tx, p.tz));
+    run(s, 1);
+    expect(me.missedGate).toBe(true);
+    expect(me.progress).toBeLessThan(before + 10);
+    run(s, 7);
+    expect(me.resets).toBe(1);
+    expect(me.missedGate).toBe(false);
+    expect(Math.abs(me.s - wrap(s.track.startS + before, s.track.center.length))).toBeLessThan(12);
+  });
+
+  it('services a car that stops in its own pit box, and only there', () => {
+    const { s, bus } = started(20);
+    const me = s.player;
+    const box = s.track.pit.boxes[0];
+    const other = s.track.pit.boxes[3];
+    if (!me || !box || !other) throw new Error('no pit box');
+    const states: string[] = [];
+    bus.on(PitService, (e) => states.push(e.state));
+    me.car.place(other.x, other.z, other.yaw);
+    run(s, 2);
+    expect(states).toEqual([]);
+    me.car.powertrain.state.energy = 0.2;
+    me.car.place(box.x, box.z, box.yaw);
+    run(s, 8);
+    expect(states).toEqual(['start', 'done']);
+    expect(me.pit.stops).toBe(1);
+    expect(me.car.powertrain.state.energy).toBeGreaterThan(0.98);
+  });
+
+  it('runs a full field of AI cars to the finish, the same way every time', () => {
+    const play = (): string => {
+      const bus = createEventBus();
+      const field = [0, 1, 2, 3, 4, 5].map((i) => entry('ai', i, i % 2 ? 'nitro' : 'electric'));
+      const s = createSession(config(field, 2), bus, null);
+      let out = '';
+      bus.on(SessionFinished, (e) => {
+        out = JSON.stringify(e.results.map((r) => [r.name, r.time, r.bestLap]));
+      });
+      run(s, 180, () => s.phase === 'finished');
+      expect(s.phase).toBe('finished');
+      expect(s.competitors.every((c) => c.finished)).toBe(true);
+      if (process.env['DRIVE_REPORT'] === '1') console.log(out, s.competitors.map((c) => c.resets));
+      return out;
+    };
+    expect(play()).toBe(play());
+  });
+});

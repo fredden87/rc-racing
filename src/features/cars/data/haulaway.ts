@@ -1,0 +1,41 @@
+import type { CarSpec } from '../types';
+import { electric, nitro } from './base';
+
+export const haulaway: CarSpec = {
+  id: 'haulaway',
+  name: 'Haulaway',
+  className: 'Short course truck',
+  personality: 'A door-to-door brawler. Wide body, soft manners, happiest in a crowd.',
+  price: 2600,
+  style: 'shortcourse',
+  defaultTire: 'pin',
+  chassis: {
+    rollerMass: 1.52,
+    gyration: { x: 0.145, y: 0.16, z: 0.095 },
+    cgHeight: 0.062,
+    wheelbase: 0.328,
+    trackFront: 0.255,
+    trackRear: 0.255,
+    weightFront: 0.46,
+    wheelRadiusFront: 0.053,
+    wheelRadiusRear: 0.053,
+    wheelInertia: 2.2e-4,
+    suspension: { travel: 0.056, stiffness: 275, bump: 7, rebound: 10, antiRollFront: 90, antiRollRear: 70, rollCenter: 0.55 },
+    steering: { maxAngle: 0.5, rate: 8.5 },
+    drive: { front: 0.42, lock: 0.4 },
+    brakes: { torque: 1.2, front: 0.52 },
+    aero: { drag: 0.0125, downforce: 0.007 },
+    hull: { halfWidth: 0.147, halfLength: 0.27, floor: -0.032, roof: 0.1 },
+    airControl: 0.9,
+    tank: { x: 0.006, y: 0.01, z: -0.03 },
+    gripFront: 1,
+    gripRear: 1.08,
+  },
+  electric: { spec: electric({ name: 'Volta 550', gearRatio: 10.5, kv: 3700, maxCurrent: 80, resistance: 0.027, capacity: 6000 }), mass: 0.56 },
+  nitro: { spec: nitro({ name: 'Sizzle .18', ratios: [14.8, 9.8], peakTorque: 0.168, tankMass: 0.14 }), mass: 0.76 },
+  liveries: [
+    { id: 'freight', name: 'Freight Line', base: '#1c5fa8', accent: '#f5f1e6', trim: '#d8231f', pattern: 'stripes', price: 0 },
+    { id: 'mustard', name: 'Hot Mustard', base: '#d99a1c', accent: '#2b2a26', trim: '#f6f0df', pattern: 'split', price: 500 },
+    { id: 'orchard', name: 'Orchard', base: '#3f7d3a', accent: '#f4d9c0', trim: '#c2332b', pattern: 'blocks', price: 800 },
+  ],
+};

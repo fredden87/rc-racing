@@ -1,0 +1,15 @@
+import { brackish } from './data/brackish';
+import { haulaway } from './data/haulaway';
+import { needle } from './data/needle';
+import { quadrel } from './data/quadrel';
+import { skitter } from './data/skitter';
+import { thunderbox } from './data/thunderbox';
+import type { CarSpec } from './types';
+
+export const CARS: readonly CarSpec[] = [skitter, quadrel, haulaway, brackish, needle, thunderbox];
+
+export const carById = (id: string): CarSpec => {
+  const c = CARS.find((x) => x.id === id);
+  if (!c) throw new Error(`unknown car ${id}`);
+  return c;
+};

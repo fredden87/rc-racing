@@ -1,0 +1,46 @@
+import type { Rng } from '@/shared';
+import type { Track } from '@/features/tracks';
+import type { VehicleBody } from '@/features/vehicle-dynamics';
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+/** What a driver can see of another car. */
+export interface Rival {
+  readonly car: VehicleBody;
+  /** Distance along the centre line and offset from it. */
+  readonly s: number;
+  readonly offset: number;
+}
+
+export interface AiOptions {
+  readonly track: Track;
+  readonly car: VehicleBody;
+  readonly difficulty: Difficulty;
+  /** 0..1 differences between drivers of one field. */
+  readonly skill: number;
+  readonly rng: Rng;
+  /** Pit box index. */
+  readonly box: number;
+  /** All other cars. */
+  readonly rivals: readonly Rival[];
+}
+
+/** Facts about the driver's own race, refreshed by the race before each update. */
+export interface AiSituation {
+  s: number;
+  offset: number;
+  /** Metres still to race, Infinity in practice. */
+  remaining: number;
+  /** Being serviced or waiting on the grid. */
+  held: boolean;
+  pitServed: boolean;
+}
+
+export interface AiDriver {
+  /** Writes steer, throttle and brake into the car's input. */
+  update(dt: number, now: AiSituation): void;
+  /** True when it has given up freeing itself and wants to be put back on the track. */
+  readonly wantsReset: boolean;
+  /** True while it is on its way to its pit box. */
+  readonly pitting: boolean;
+}

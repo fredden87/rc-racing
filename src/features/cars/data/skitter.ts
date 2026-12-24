@@ -1,0 +1,41 @@
+import type { CarSpec } from '../types';
+import { electric, nitro } from './base';
+
+export const skitter: CarSpec = {
+  id: 'skitter',
+  name: 'Skitter',
+  className: '2WD buggy',
+  personality: 'Light, rear-driven and always a little sideways. Rewards patient throttle hands.',
+  price: 0,
+  style: 'buggy2',
+  defaultTire: 'pin',
+  chassis: {
+    rollerMass: 1.02,
+    gyration: { x: 0.125, y: 0.135, z: 0.07 },
+    cgHeight: 0.054,
+    wheelbase: 0.285,
+    trackFront: 0.215,
+    trackRear: 0.22,
+    weightFront: 0.38,
+    wheelRadiusFront: 0.04,
+    wheelRadiusRear: 0.043,
+    wheelInertia: 1.1e-4,
+    suspension: { travel: 0.052, stiffness: 225, bump: 5.5, rebound: 8, antiRollFront: 70, antiRollRear: 35, rollCenter: 0.5 },
+    steering: { maxAngle: 0.52, rate: 9 },
+    drive: { front: 0, lock: 0.35 },
+    brakes: { torque: 0.62, front: 0.42 },
+    aero: { drag: 0.0068, downforce: 0.007 },
+    hull: { halfWidth: 0.11, halfLength: 0.2, floor: -0.029, roof: 0.075 },
+    airControl: 1,
+    tank: { x: 0, y: 0.01, z: -0.03 },
+    gripFront: 0.97,
+    gripRear: 1.17,
+  },
+  electric: { spec: electric({ name: 'Volta 13.5', gearRatio: 8.1 }), mass: 0.46 },
+  nitro: { spec: nitro({ name: 'Sizzle .12', ratios: [12.3, 8.0] }), mass: 0.62 },
+  liveries: [
+    { id: 'tangerine', name: 'Tangerine Dash', base: '#ef5a1c', accent: '#f6efe0', trim: '#17212b', pattern: 'sweep', price: 0 },
+    { id: 'lagoon', name: 'Lagoon', base: '#0f7f8c', accent: '#f3c53c', trim: '#0d2430', pattern: 'bolt', price: 400 },
+    { id: 'plum', name: 'Plum Job', base: '#5b2a5e', accent: '#f08a7c', trim: '#f4e9dc', pattern: 'scallop', price: 700 },
+  ],
+};

@@ -1,0 +1,141 @@
+import * as THREE from 'three';
+import type { SliceContext } from '@/shared';
+import { clamp, damp, defineService, lerp, wrapAngle } from '@/shared';
+import type { Quality } from '@/shared/render';
+import { StageService } from '@/shared/render';
+import { ActionPressed, PlayerInputService } from '@/features/input';
+import { CarContact, CarModelsService, SessionLayers } from '@/features/race';
+
+export type CameraMode = 'chase' | 'low' | 'stand';
+const MODES: readonly CameraMode[] = ['chase', 'low', 'stand'];
+
+export interface CameraRig {
+  /** While set, the rig leaves the camera alone (replay, garage). */
+  override: boolean;
+  /** Competitor to follow. Null follows the player, or the leader when nobody plays. */
+  target: number | null;
+}
+export const CameraRigService = defineService<CameraRig>('camera.rig');
+
+/** Arm length, height, look-ahead and lens of the two chase cameras. */
+const CHASE = {
+  chase: { back: 1.02, up: 0.46, ahead: 0.75, aim: 0.1, fov: 58 },
+  low: { back: 0.66, up: 0.2, ahead: 0.7, aim: 0.09, fov: 66 },
+} as const;
+
+export const registerCamera = (ctx: SliceContext): void => {
+  const rig: CameraRig = { override: false, target: null };
+  ctx.services.provide(CameraRigService, rig);
+  ctx.settings.add({
+    id: 'camera.mode', kind: 'choice', group: 'Driving', label: 'Camera', initial: 'chase',
+    options: [{ value: 'chase', label: 'Chase' }, { value: 'low', label: 'Low chase' }, { value: 'stand', label: "Drivers' stand" }],
+  });
+  ctx.settings.add({ id: 'camera.shake', kind: 'slider', group: 'Graphics', label: 'Camera shake', min: 0, max: 1, step: 0.05, initial: 0.6 });
+  ctx.settings.add({ id: 'camera.quality', kind: 'choice', group: 'Graphics', label: 'Quality', initial: 'medium',
+    options: [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }] });
+  ctx.settings.add({ id: 'camera.dof', kind: 'toggle', group: 'Graphics', label: 'Depth of field', hint: 'Medium and high quality', initial: true });
+  ctx.settings.add({ id: 'camera.blur', kind: 'toggle', group: 'Graphics', label: 'Motion blur', hint: 'Medium and high quality', initial: true });
+  const stage = ctx.services.get(StageService);
+  const apply = (id: string): void => {
+    if (id === 'camera.quality') stage.setQuality(ctx.settings.choice(id) as Quality);
+    if (id === 'camera.dof') stage.setDepthOfField(ctx.settings.toggle(id));
+    if (id === 'camera.blur') stage.setMotionBlur(ctx.settings.toggle(id));
+    if (id === 'camera.mode') stage.cut();
+  };
+  ctx.settings.onChange(apply);
+  apply('camera.dof');
+  apply('camera.blur');
+  ctx.bus.on(ActionPressed, (a) => {
+    if (a !== 'camera') return;
+    const i = MODES.indexOf(ctx.settings.choice('camera.mode') as CameraMode);
+    ctx.settings.set('camera.mode', MODES[(i + 1) % MODES.length] ?? 'chase');
+  });
+
+  ctx.services.get(SessionLayers).add({
+    id: 'camera',
+    order: 10,
+    create: (session) => {
+      const cars = ctx.services.get(CarModelsService);
+      const input = ctx.services.get(PlayerInputService);
+      const cam = stage.camera;
+      const eye = new THREE.Vector3();
+      const aim = new THREE.Vector3();
+      const want = new THREE.Vector3();
+      let heading = 0;
+      let height = 0;
+      let fov = 58;
+      let shake = 0;
+      let clock = 0;
+      let fresh = true;
+      let lastMode = '';
+      const stand = session.track.def.stand;
+      const standY = session.track.ground.heightAt(stand.x, stand.z) + stand.height + 1.15;
+      const off = ctx.bus.on(CarContact, (e) => {
+        if (e.index === (rig.target ?? session.player?.index)) shake = Math.min(1, shake + e.speed * (e.kind === 'landing' ? 0.05 : 0.09));
+      });
+      return {
+        update: ({ dt }) => {
+          const leader = session.competitors.find((c) => c.place === 1);
+          const who = rig.target ?? session.player?.index ?? leader?.index ?? 0;
+          const pose = cars.poses[who];
+          const c = session.competitors[who];
+          if (!pose || !c) return;
+          stage.focus(pose.position);
+          if (rig.override) {
+            fresh = true;
+            return;
+          }
+          clock += dt;
+          const mode = ctx.settings.choice('camera.mode') as CameraMode;
+          if (mode !== lastMode) fresh = true;
+          lastMode = mode;
+          const { car } = c;
+          const p = pose.position;
+          shake *= 1 - damp(6, dt);
+          if (mode === 'stand') {
+            want.set(p.x, p.y, p.z);
+            if (fresh) aim.copy(want);
+            // The operator's eyes lead the car a little and never quite keep up.
+            aim.lerp(want.addScaledVector(new THREE.Vector3(car.velocity.x, 0, car.velocity.z), 0.12), damp(9, dt));
+            eye.set(stand.x, standY, stand.z);
+            fov = clamp((2 * Math.atan(1.9 / eye.distanceTo(aim)) * 180) / Math.PI, 9, 42);
+          } else {
+            const k = CHASE[mode];
+            const moving = Math.hypot(car.velocity.x, car.velocity.z);
+            const travel = moving > 1 && car.forwardSpeed > 0 ? Math.atan2(car.velocity.x, car.velocity.z) : car.yaw;
+            const mix = clamp((moving - 1) / 4, 0, 0.55);
+            const face = car.yaw + wrapAngle(travel - car.yaw) * mix + (input.lookingBack && c === session.player ? Math.PI : 0);
+            if (fresh) {
+              heading = face;
+              height = p.y;
+            }
+            heading += wrapAngle(face - heading) * (input.lookingBack ? 1 : damp(8.5, dt));
+            // Slow on the way up so jumps read as jumps.
+            height = lerp(height, p.y, damp(p.y > height ? 5 : 9, dt));
+            const speed = clamp(moving / 18, 0, 1);
+            const back = k.back * (1 + speed * 0.12);
+            const sx = Math.sin(heading);
+            const sz = Math.cos(heading);
+            eye.set(p.x - sx * back, height + k.up, p.z - sz * back);
+            const ground = session.track.ground.heightAt(eye.x, eye.z) + 0.1;
+            eye.y = Math.max(eye.y, ground);
+            aim.set(p.x + sx * k.ahead, lerp(height, p.y, 0.5) + k.aim, p.z + sz * k.ahead);
+            fov = lerp(fov, k.fov + speed * 12, fresh ? 1 : damp(4, dt));
+          }
+          const s = shake * ctx.settings.number('camera.shake') * 0.02;
+          cam.position.copy(eye);
+          cam.position.x += Math.sin(clock * 61) * s;
+          cam.position.y += Math.sin(clock * 73 + 1) * s;
+          cam.lookAt(aim);
+          if (Math.abs(cam.fov - fov) > 0.01) {
+            cam.fov = fov;
+            cam.updateProjectionMatrix();
+          }
+          if (fresh) stage.cut();
+          fresh = false;
+        },
+        dispose: off,
+      };
+    },
+  });
+};

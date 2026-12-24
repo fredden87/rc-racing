@@ -1,0 +1,26 @@
+import { defineEvent, defineService } from '@/shared';
+
+/** Buttons that do something once per press. */
+export type Action = 'reset' | 'pause' | 'camera';
+/** Everything that can be bound to a key. */
+export type Control = Action | 'left' | 'right' | 'throttle' | 'brake' | 'lookBack';
+
+export interface PlayerInput {
+  /** -1 left .. +1 right, ramped for keys, direct for sticks. */
+  readonly steer: number;
+  readonly throttle: number;
+  readonly brake: number;
+  readonly lookingBack: boolean;
+  /** KeyboardEvent.code values per control. */
+  readonly bindings: Readonly<Record<Control, readonly string[]>>;
+  /** Replaces the first key of a control and takes it away from any other. */
+  bind(control: Control, code: string): void;
+  resetBindings(): void;
+  /** On-screen controls write here; null hands control back to keys and gamepad. */
+  setTouch(value: { steer: number; throttle: number; brake: number } | null): void;
+  press(action: Action): void;
+  readonly gamepadName: string | null;
+}
+
+export const PlayerInputService = defineService<PlayerInput>('input.player');
+export const ActionPressed = defineEvent<Action>('input.action');

@@ -1,0 +1,92 @@
+import type { SliceContext } from '@/shared';
+import { createRegistry, createStepper } from '@/shared';
+import { StageService } from '@/shared/render';
+import { PlayerInputService } from '@/features/input';
+import type { CarModel } from '@/features/cars';
+import type { Pose } from '@/features/vehicle-dynamics';
+import { createSession } from '../session';
+import type { Session, SessionConfig } from '../types';
+import type { RaceControl, SessionLayer, SessionLayerFactory } from './control';
+import { PauseChanged, RaceControlService, SessionLayers, SessionStarted, SessionStopped } from './control';
+import { CarModelsService, createWorldLayer } from './world';
+
+export const registerRace = (ctx: SliceContext): void => {
+  const factories = createRegistry<SessionLayerFactory>();
+  const shared: { models: CarModel[]; poses: Pose[] } = { models: [], poses: [] };
+  factories.add(createWorldLayer(shared));
+  ctx.services.provide(SessionLayers, factories);
+  ctx.services.provide(CarModelsService, shared);
+
+  let session: Session | null = null;
+  let layers: SessionLayer[] = [];
+  let paused = false;
+  let scale = 1;
+  const advance = createStepper((dt) => {
+    if (!session) return;
+    session.step(dt);
+    for (const l of layers) l.afterStep?.(dt);
+  });
+
+  const stop = (): void => {
+    if (!session) return;
+    const old = session;
+    for (const l of [...layers].reverse()) l.dispose();
+    layers = [];
+    session = null;
+    control.setPaused(false);
+    scale = 1;
+    ctx.bus.emit(SessionStopped, { session: old });
+  };
+  const start = (config: SessionConfig): Session => {
+    stop();
+    const input = ctx.services.get(PlayerInputService);
+    const next = createSession(config, ctx.bus, (car) => {
+      car.input.steer = input.steer;
+      car.input.throttle = input.throttle;
+      car.input.brake = input.brake;
+    });
+    session = next;
+    const stage = ctx.services.get(StageService);
+    layers = [...factories.items]
+      .sort((a, b) => a.order - b.order)
+      .map((f) => f.create(next, stage))
+      .filter((l) => l !== null);
+    stage.cut();
+    ctx.bus.emit(SessionStarted, { session: next });
+    return next;
+  };
+  const control: RaceControl = {
+    get session() {
+      return session;
+    },
+    get paused() {
+      return paused;
+    },
+    start,
+    restart: () => {
+      if (session) start(session.config);
+    },
+    stop,
+    setPaused: (v) => {
+      if (paused === v) return;
+      paused = v;
+      ctx.bus.emit(PauseChanged, { paused });
+    },
+    setTimeScale: (v) => {
+      scale = v;
+    },
+  };
+  ctx.services.provide(RaceControlService, control);
+
+  ctx.systems.add({
+    id: 'race',
+    order: 10,
+    update: (frameDt) => {
+      if (!session) return;
+      const dt = paused ? 0 : frameDt * scale;
+      const alpha = advance(dt);
+      const frame = { dt, alpha };
+      for (const l of layers) l.update(frame);
+    },
+  });
+};

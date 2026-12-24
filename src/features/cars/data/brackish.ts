@@ -1,0 +1,41 @@
+import type { CarSpec } from '../types';
+import { electric, nitro } from './base';
+
+export const brackish: CarSpec = {
+  id: 'brackish',
+  name: 'Brackish',
+  className: 'Truggy',
+  personality: 'Long, wide and unbothered. Swallows rough ground that throws buggies around.',
+  price: 3200,
+  style: 'truggy',
+  defaultTire: 'block',
+  chassis: {
+    rollerMass: 1.5,
+    gyration: { x: 0.15, y: 0.165, z: 0.095 },
+    cgHeight: 0.062,
+    wheelbase: 0.325,
+    trackFront: 0.275,
+    trackRear: 0.275,
+    weightFront: 0.47,
+    wheelRadiusFront: 0.053,
+    wheelRadiusRear: 0.053,
+    wheelInertia: 2.4e-4,
+    suspension: { travel: 0.066, stiffness: 285, bump: 7.5, rebound: 11, antiRollFront: 90, antiRollRear: 60, rollCenter: 0.52 },
+    steering: { maxAngle: 0.5, rate: 8.5 },
+    drive: { front: 0.45, lock: 0.45 },
+    brakes: { torque: 1.25, front: 0.52 },
+    aero: { drag: 0.0095, downforce: 0.009 },
+    hull: { halfWidth: 0.142, halfLength: 0.235, floor: -0.03, roof: 0.085 },
+    airControl: 1,
+    tank: { x: 0.006, y: 0.01, z: -0.03 },
+    gripFront: 1,
+    gripRear: 1.06,
+  },
+  electric: { spec: electric({ name: 'Gridlock 4-pole', gearRatio: 10.2, kv: 3700, maxCurrent: 84, resistance: 0.026, capacity: 6200, rotorInertia: 5e-6 }), mass: 0.6 },
+  nitro: { spec: nitro({ name: 'Kettle .21', ratios: [14.4, 9.6], peakTorque: 0.177, crankInertia: 1e-5, tankMass: 0.14 }), mass: 0.82 },
+  liveries: [
+    { id: 'estuary', name: 'Estuary', base: '#1f5b4d', accent: '#e8d7a5', trim: '#10201c', pattern: 'scallop', price: 0 },
+    { id: 'rust', name: 'Rust Belt', base: '#a8431f', accent: '#e9e1d2', trim: '#2a1a14', pattern: 'blocks', price: 600 },
+    { id: 'midnight', name: 'Low Tide', base: '#1c2747', accent: '#ff7a45', trim: '#dfe6ee', pattern: 'sweep', price: 900 },
+  ],
+};

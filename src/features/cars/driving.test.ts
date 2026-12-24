@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { createBarrierField, createHeightGrid, FIXED_DT } from '@/shared';
+import type { PowerType } from '@/features/powertrain';
+import { surfaceIndex } from '@/features/surfaces';
+import type { VehicleBody } from '@/features/vehicle-dynamics';
+import { buildCar, CARS, defaultSetup } from './index';
+
+const flat = (shape: (x: number, z: number) => number = () => 0, surface: 'clay' | 'asphalt' = 'clay') => {
+  const g = createHeightGrid(-30, -30, 0.1, 601, 1501);
+  g.surfaces.fill(surfaceIndex(surface));
+  for (let r = 0; r < g.rows; r++)
+    for (let c = 0; c < g.cols; c++) g.heights[r * g.cols + c] = shape(g.originX + c * g.cell, g.originZ + r * g.cell);
+  return g;
+};
+const noWalls = createBarrierField([]);
+const clay = flat();
+const asphalt = flat(undefined, 'asphalt');
+// A ramp to 0.35 m over 1.6 m at z = 8, then a drop to a flat landing.
+const jump = flat((_x, z) => (z > 8 && z < 9.6 ? 0.35 * ((z - 8) / 1.6) ** 1.4 : z >= 9.6 && z < 9.8 ? 0.35 : 0));
+
+const run = (car: VehicleBody, seconds: number, each?: (time: number) => boolean | void): number => {
+  const steps = Math.round(seconds / FIXED_DT);
+  for (let i = 0; i < steps; i++) {
+    car.step(FIXED_DT);
+    if (each?.(i * FIXED_DT)) return i * FIXED_DT;
+  }
+  return seconds;
+};
+
+const POWERS: readonly PowerType[] = ['electric', 'nitro'];
+const cases = CARS.flatMap((spec) => POWERS.map((power) => ({ name: `${spec.name} ${power}`, spec, power })));
+const REPORT = process.env['DRIVE_REPORT'] === '1';
+
+describe.each(cases)('$name', ({ name, spec, power }) => {
+  const ground = spec.style === 'touring' ? asphalt : clay;
+  const make = (g = ground): VehicleBody => {
+    const car = buildCar(spec, power, defaultSetup(spec), g, noWalls);
+    car.place(0, -28, 0);
+    car.powertrain.startWarm();
+    run(car, 0.5);
+    return car;
+  };
+
+  it('launches hard and reaches a sensible top speed', () => {
+    const car = make();
+    car.input.throttle = 1;
+    let to8 = 0;
+    run(car, 7, (t) => {
+      if (to8 === 0 && car.forwardSpeed > 8) to8 = t;
+    });
+    const top = car.forwardSpeed;
+    if (REPORT) console.log(name.padEnd(22), 'to 8 m/s', to8.toFixed(2), 'top', top.toFixed(1), 'x drift', car.position.x.toFixed(2));
+    expect(to8).toBeGreaterThan(0.35);
+    expect(to8).toBeLessThan(1.5);
+    expect(top).toBeGreaterThan(power === 'electric' ? 12 : 14);
+    expect(top).toBeLessThan(power === 'electric' ? 20 : 24);
+    expect(Math.abs(car.position.x)).toBeLessThan(1.5);
+    expect(car.upright).toBeGreaterThan(0.95);
+  });
+
+  it('stops from 10 m/s within a few metres', () => {
+    const car = make();
+    car.input.throttle = 1;
+    run(car, 6, () => car.forwardSpeed > 10);
+    car.input.throttle = 0;
+    car.input.brake = 1;
+    const from = car.position.z;
+    run(car, 4, () => car.forwardSpeed < 0.3);
+    const distance = car.position.z - from;
+    if (REPORT) console.log(name.padEnd(22), 'brake', distance.toFixed(2));
+    expect(distance).toBeGreaterThan(3);
+    expect(distance).toBeLessThan(9.5);
+    expect(car.upright).toBeGreaterThan(0.95);
+  });
+
+  it('corners hard without rolling over', () => {
+    const car = make();
+    car.input.throttle = 0.35;
+    car.input.steer = 0;
+    run(car, 3, () => car.forwardSpeed > 5.5);
+    car.input.steer = 1;
+    let peak = 0;
+    let lowest = 1;
+    run(car, 2.5, (t) => {
+      car.input.throttle = car.speed < 5 ? 0.45 : 0.1;
+      lowest = Math.min(lowest, car.upright);
+      if (t > 0.8) peak = Math.max(peak, (Math.abs(car.angularVelocity.y) * car.speed) / 9.81);
+    });
+    if (REPORT) console.log(name.padEnd(22), 'lateral g', peak.toFixed(2), 'speed', car.speed.toFixed(1), 'upright', lowest.toFixed(2));
+    expect(peak).toBeGreaterThan(0.8);
+    expect(peak).toBeLessThan(2.4);
+    expect(lowest).toBeGreaterThan(0.75);
+  });
+
+  it('flies off a ramp and lands on its wheels', () => {
+    const car = make(jump);
+    car.input.throttle = 1;
+    let air = 0;
+    let height = 0;
+    run(car, 7, () => {
+      if (car.position.z < 8) car.input.throttle = car.forwardSpeed < 9 ? 1 : 0.2;
+      else car.input.throttle = car.airTime > 0 ? 0.25 : 0;
+      air = Math.max(air, car.airTime);
+      height = Math.max(height, car.position.y);
+    });
+    if (REPORT) console.log(name.padEnd(22), 'air', air.toFixed(2), 'height', height.toFixed(2), 'upright', car.upright.toFixed(2));
+    expect(air).toBeGreaterThan(0.35);
+    expect(air).toBeLessThan(1.4);
+    expect(car.upright).toBeGreaterThan(0.9);
+  });
+
+  it('pitches up on throttle and down on brake in the air', () => {
+    const pitchAfter = (throttle: number, brake: number): number => {
+      const car = make();
+      car.assists.stability = 0;
+      car.position.y += 3;
+      car.input.throttle = throttle;
+      car.input.brake = brake;
+      run(car, 0.35);
+      return 2 * (car.rotation.w * car.rotation.x - car.rotation.y * car.rotation.z);
+    };
+    expect(pitchAfter(1, 0)).toBeLessThan(-0.3);
+    expect(pitchAfter(0, 1)).toBeGreaterThan(0.3);
+  });
+
+  it('stands still and settles', () => {
+    const car = make();
+    const { x, y, z } = car.position;
+    run(car, 3);
+    expect(Math.hypot(car.position.x - x, car.position.z - z)).toBeLessThan(0.02);
+    expect(Math.abs(car.position.y - y)).toBeLessThan(0.004);
+    expect(car.wheels.every((w) => w.grounded)).toBe(true);
+  });
+});

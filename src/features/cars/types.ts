@@ -1,0 +1,57 @@
+import type { ElectricSpec, NitroSpec } from '@/features/powertrain';
+import type { TireId } from '@/features/surfaces';
+import type { VehicleParams } from '@/features/vehicle-dynamics';
+
+export type BodyStyle = 'buggy2' | 'buggy4' | 'truggy' | 'monster' | 'shortcourse' | 'touring';
+export type LiveryPattern = 'sweep' | 'split' | 'bolt' | 'stripes' | 'checker' | 'scallop' | 'blocks' | 'plain';
+
+/** Colours are CSS hex strings in sRGB. */
+export interface Livery {
+  readonly id: string;
+  readonly name: string;
+  readonly base: string;
+  readonly accent: string;
+  readonly trim: string;
+  readonly pattern: LiveryPattern;
+  /** Credits. 0 = comes with the car. */
+  readonly price: number;
+}
+
+/** How one particular car is painted. Custom colours replace the livery's own. */
+export interface CarLook {
+  readonly livery: string;
+  readonly custom: { readonly base: string; readonly accent: string; readonly trim: string } | null;
+  /** 0..99 */
+  readonly number: number;
+}
+
+/** Workshop choices. Sliders run from -1 to 1, 0 is the kit setup. */
+export interface CarSetup {
+  readonly tire: TireId;
+  /** -1 short (acceleration) .. 1 tall (top speed). */
+  readonly gearing: number;
+  /** -1 soft .. 1 stiff. */
+  readonly stiffness: number;
+  /** -1 low .. 1 high. */
+  readonly rideHeight: number;
+}
+
+export interface CarSpec {
+  readonly id: string;
+  readonly name: string;
+  readonly className: string;
+  readonly personality: string;
+  /** Credits. 0 = owned from the start. */
+  readonly price: number;
+  readonly style: BodyStyle;
+  readonly defaultTire: TireId;
+  readonly chassis: Omit<VehicleParams, 'tires' | 'mass'> & {
+    /** Mass without powertrain, kg. */
+    readonly rollerMass: number;
+    readonly gripFront: number;
+    readonly gripRear: number;
+  };
+  readonly electric: { readonly spec: ElectricSpec; readonly mass: number };
+  readonly nitro: { readonly spec: NitroSpec; readonly mass: number };
+  readonly liveries: readonly Livery[];
+}
