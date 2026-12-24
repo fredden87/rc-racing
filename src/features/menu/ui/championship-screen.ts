@@ -1,23 +1,23 @@
 import { el, ordinal } from '@/shared';
 import { carById } from '@/features/cars';
-import type { ChampionshipDef, ChampionshipState } from '@/features/championship';
+import type { ChampionshipDef, ChampionshipRound, ChampionshipState } from '@/features/championship';
 import { ChampionshipService } from '@/features/championship';
 import type { RaceLimit } from '@/features/race';
 import { bestTire } from '@/features/race';
-import { TIRES } from '@/features/surfaces';
+import type { TireId } from '@/features/surfaces';
 import { trackById, TRACKS } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
 import { planSoon } from './plan';
 import { trophy } from './trophy';
+import { swapTires, tireName } from './tyres';
 import { redraw } from './env';
 
 const trackName = (id: string): string => TRACKS.find((t) => t.id === id)?.name ?? id;
 
 /** The compound that is quickest at a round, so that the set can be bought in time. */
-const tireFor = (trackId: string): string => {
-  const best = bestTire(trackById(trackId));
-  return `${TIRES.find((t) => t.id === best)?.name ?? best} tyres`;
-};
+const tireFor = (round: ChampionshipRound): TireId => bestTire(trackById(round.trackId), round.weather);
+
+const conditions = (round: ChampionshipRound): string => (round.weather === 'wet' ? `${round.time}, after rain` : round.time);
 
 const limitText = (limit: RaceLimit): string => {
   if (limit.kind === 'laps') return `${limit.laps} laps`;
@@ -146,7 +146,7 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
             'ol',
             { class: 'series-rounds' },
             ...def.rounds.map((r) =>
-              el('li', {}, planSoon(trackById(r.trackId)), el('b', { text: trackName(r.trackId) }), el('span', { text: `${limitText(r.limit)}, ${r.time}` })),
+              el('li', {}, planSoon(trackById(r.trackId)), el('b', { text: trackName(r.trackId) }), el('span', { text: `${limitText(r.limit)}, ${conditions(r)}` })),
             ),
           ),
         );
@@ -168,7 +168,8 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
           { class: i < state.round ? 'is-done' : i === state.round ? 'is-next' : '' },
           planSoon(trackById(r.trackId)),
           el('b', { text: trackName(r.trackId) }),
-          el('span', { text: `heat ${limitText(r.qualifying)}, main ${limitText(r.limit)}, ${r.time}. ${tireFor(r.trackId)}` }),
+          el('span', { text: `heat ${limitText(r.qualifying)}, main ${limitText(r.limit)}, ${conditions(r)}. ${tireName(tireFor(r))} tyres` }),
+          i === state.round && swapTires(env, tireFor(r), refresh),
         ),
       ),
     );

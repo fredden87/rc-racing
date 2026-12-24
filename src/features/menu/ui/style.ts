@@ -107,6 +107,8 @@ export const MENU_CSS = `
 .rounds li b { align-self: end; }
 .rounds li.is-next .plan { border-color: var(--signal); }
 .rounds li span { font-size: 13px; color: var(--muted); }
+.rounds .btn-swap { grid-column: 2; justify-self: start; margin-top: 8px; }
+.setup-preview .btn-swap { margin-top: 12px; }
 .rounds li.is-done { opacity: 0.5; }
 .rounds li.is-next { color: var(--signal); }
 

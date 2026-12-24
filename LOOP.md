@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 92 · Status: baseline playable, independent review approved · Last push: iteration 90
+Iteration: 93 · Status: baseline playable, independent review approved · Last push: iteration 93
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 92 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-83. Bug, probably the jump starts of iteration 77: gamepad triggers had no dead zone. One that rests at 2% rolled the car 0.7 m off its slot before
-    the tone, 10 s penalty. The first tenth of the travel does nothing now. Paused after this iteration at the user's request.
 84. First run on Linux (WSL). Firefox is unblocked: with a display it passes every smoke test. Without WebGL 2 the player got an empty page;
     a notice says what is wrong now, also when the graphics card drops out in mid-race. `npm run check` takes 27 s instead of 92: Vitest's module
     wrapper made races 3 times slower than in the game, so each test file is bundled first, and the long ones are split. No test left out.
@@ -72,6 +70,9 @@ Iteration: 92 · Status: baseline playable, independent review approved · Last 
 92. The nitro Needle spun in the same hairpin every lap at Lanternfield (15% behind its electric twin) and skipped over the washboard in the hall.
     Tuning: 30 mm of travel instead of 24, springs 340 instead of 420, more damping. It is quicker with both motors, no longer falls, and nitro is
     within 2.5% on every track. `every-car.test.ts` holds all six cars to 5%. Tried and dropped: roller speeds by travel, learning from flights in the AI (all slower).
+93. Rain was only in quick races, where nobody has to plan for it. The finale of the Five Grounds Season (Lanternfield at night) and the clay round of the
+    Lantern Endurance are run after rain now, printed on the calendar with the tyres for it. One press fits the quickest set from the setup screen
+    or the next round, or buys and fits it (`menu/ui/tyres.ts`); it took a trip to the garage and back before.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

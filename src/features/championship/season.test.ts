@@ -3,8 +3,8 @@ import { createEventBus, createRegistry, createServices, createSettings } from '
 import type { FrameSystem, SaveSection, Screen, SliceContext } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import type { EntryConfig, ResultRow, SessionConfig } from '@/features/race';
-import { DRIVERS } from '@/features/race';
-import { TRACKS } from '@/features/tracks';
+import { bestTire, DRIVERS } from '@/features/race';
+import { trackById, TRACKS, weathersOf } from '@/features/tracks';
 import type { Championships } from './index';
 import { ChampionshipFinished, championshipSlice, ChampionshipService } from './index';
 
@@ -71,6 +71,25 @@ describe('championship data', () => {
     expect(champ.defs.length).toBeGreaterThanOrEqual(3);
     expect(champ.defs.some((d) => d.scoring === 'legs')).toBe(true);
     for (const def of champ.defs) for (const r of def.rounds) expect(TRACKS.map((t) => t.id)).toContain(r.trackId);
+  });
+
+  it('only forecasts weather a track can have, and sends the rivals out on the tyres for it', () => {
+    const { champ } = game();
+    let wet = 0;
+    for (const def of champ.defs) {
+      champ.begin(def.id);
+      for (const r of def.rounds) {
+        const track = trackById(r.trackId);
+        const weather = r.weather ?? 'dry';
+        expect(weathersOf(track)).toContain(weather);
+        const config = champ.nextRace(player, assists);
+        expect(config.weather).toBe(weather);
+        for (const e of config.entries) if (e.driver !== 'player') expect(e.setup.tire).toBe(bestTire(track, weather));
+        if (weather === 'wet') wet++;
+        round(champ, names);
+      }
+    }
+    expect(wet).toBeGreaterThan(0);
   });
 });
 

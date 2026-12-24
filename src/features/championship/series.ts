@@ -33,7 +33,7 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
   {
     id: 'mixed-season',
     name: 'Five Grounds Season',
-    blurb: 'Clay, carpet, lawn, sand and floodlights. One car has to cope with all of it.',
+    blurb: 'Clay, carpet, lawn, sand and a finale under floodlights, in the wet. One car has to cope with all of it.',
     difficulty: 'medium',
     scoring: 'points',
     rounds: [
@@ -41,19 +41,19 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
       { trackId: 'boxwood', time: 'noon', qualifying: minutes(1.25), limit: minutes(3) },
       { trackId: 'backyard', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
       { trackId: 'saltpan', time: 'noon', qualifying: minutes(1.25), limit: minutes(3) },
-      { trackId: 'lanternfield', time: 'night', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'lanternfield', time: 'night', weather: 'wet', qualifying: minutes(1.25), limit: minutes(3) },
     ],
     prizes: [2200, 1300, 700],
   },
   {
     id: 'lantern-endurance',
     name: 'Lantern Endurance',
-    blurb: 'Long mains into the night. Few tanks or packs last: plan your stop.',
+    blurb: 'Long mains into the night, one of them after rain. Few tanks or packs last: plan your stop.',
     difficulty: 'hard',
     scoring: 'points',
     rounds: [
       { trackId: 'saltpan', time: 'dusk', qualifying: minutes(1.5), limit: minutes(10) },
-      { trackId: 'foxhole', time: 'dusk', qualifying: minutes(1.5), limit: minutes(9) },
+      { trackId: 'foxhole', time: 'dusk', weather: 'wet', qualifying: minutes(1.5), limit: minutes(9) },
       { trackId: 'lanternfield', time: 'night', qualifying: minutes(1.5), limit: minutes(9) },
     ],
     prizes: [3200, 1900, 1000],
