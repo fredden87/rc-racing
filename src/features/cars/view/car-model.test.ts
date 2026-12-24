@@ -121,7 +121,7 @@ it('every tyre, setup extreme and livery pattern builds', () => {
   for (const spec of CARS) {
     for (const tire of ['pin', 'block', 'slick'] as const)
       for (const rideHeight of [-1, 1]) {
-        const car = model(spec, 'nitro', 'low', { tire, rideHeight, gearing: 1, stiffness: -1 });
+        const car = model(spec, 'nitro', 'low', { tire, rideHeight, gearing: 1, stiffness: -1, dragBrake: 0 });
         expect(allFinite(car.group)).toBe(true);
         car.dispose();
       }

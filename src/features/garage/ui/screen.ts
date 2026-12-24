@@ -24,11 +24,12 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-type Slider = 'gearing' | 'stiffness' | 'rideHeight';
-const SLIDERS: readonly { readonly key: Slider; readonly label: string; readonly low: string; readonly high: string; readonly part: PartId }[] = [
+type Slider = 'gearing' | 'stiffness' | 'rideHeight' | 'dragBrake';
+const SLIDERS: readonly { readonly key: Slider; readonly label: string; readonly low: string; readonly high: string; readonly part: PartId | null }[] = [
   { key: 'gearing', label: 'Gearing', low: 'Short', high: 'Tall', part: 'gear-set' },
   { key: 'stiffness', label: 'Suspension', low: 'Soft', high: 'Stiff', part: 'shock-kit' },
   { key: 'rideHeight', label: 'Ride height', low: 'Low', high: 'High', part: 'shock-kit' },
+  { key: 'dragBrake', label: 'Drag brake', low: 'Off', high: 'Strong', part: null },
 ];
 
 const money = (n: number): string => n.toLocaleString('en-US');
@@ -45,6 +46,12 @@ const effect = (key: Slider, value: number, now: CarStats, kit: CarStats): strin
     return value > 0
       ? 'Stiff: turns in sharply and rolls less on smooth tracks, but skips over ruts and lands hard.'
       : 'Soft: soaks up bumps and landings and keeps the tyres down, but rolls more in the corners.';
+  }
+  if (key === 'dragBrake') {
+    if (value === 0) return 'Kit drag: the motor slows the car gently when you let go of the trigger.';
+    return value > 0
+      ? 'Strong: lifting tucks the nose into a corner without touching the brake, but upsets the rear on loose ground.'
+      : 'Light: the car rolls on when you lift. Smooth and quick, but you have to brake yourself.';
   }
   if (value === 0) return 'Kit height: enough clearance for most tracks.';
   return value > 0
@@ -446,6 +453,8 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
         tyreBuy.offer(wanted);
         const kitStats = carStats(spec, l.power, { ...setup, gearing: 0 });
         for (const s of sliders) {
+          // The controller's setting: an engine has no such thing.
+          s.node.hidden = s.key === 'dragBrake' && l.power !== 'electric';
           const allowed = progression.allows(viewing, { ...kit, [s.key]: 0.5 });
           s.input.value = String(setup[s.key]);
           s.input.disabled = !allowed;
