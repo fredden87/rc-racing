@@ -35,8 +35,28 @@ describe('jump plans', () => {
   });
 });
 
+describe('lining up', () => {
+  const plansOf = (id: string) => planJumps(buildTrack(trackById(id)), STYLES.hard.overshoot);
+
+  it('happens for doubles and for flights along a straight, not where the track bends below them', () => {
+    expect(planJumps(track, STYLES.hard.overshoot).map((j) => j.square)).toEqual([true, true, false]);
+    // The big jump of the garden lands in a corner: the line has to carry on over it.
+    expect(plansOf('backyard').some((j) => j.square && j.min === 0)).toBe(false);
+  });
+});
+
 describe('speed profile', () => {
   const profile = (difficulty: Difficulty) => createSpeedProfile(track, car(), STYLES[difficulty], 0.5, planJumps(track, STYLES[difficulty].overshoot));
+
+  it('leaves no room to push at a jump', () => {
+    const jumps = planJumps(track, STYLES.hard.overshoot);
+    const p = profile('hard');
+    for (const j of jumps) expect(p.safe(j.lip - 1)).toBe(false);
+    let safe = 0;
+    for (let s = 0; s < track.center.length; s++) if (p.safe(s)) safe++;
+    expect(safe).toBeGreaterThan(track.center.length * 0.5);
+  });
+
 
   it('brakes ahead of corners instead of stepping down', () => {
     const p = profile('hard');

@@ -36,7 +36,7 @@ const entry = (track: Track, carId: string, power: PowerType, i = 0): EntryConfi
   };
 };
 
-const race = (track: Track, entries: EntryConfig[], limit: RaceLimit, difficulty: Difficulty = 'medium'): Session => {
+const race = (track: Track, entries: EntryConfig[], limit: RaceLimit, difficulty: Difficulty = 'medium', seed = 21): Session => {
   const config: SessionConfig = {
     mode: 'quick',
     trackId: track.def.id,
@@ -44,7 +44,7 @@ const race = (track: Track, entries: EntryConfig[], limit: RaceLimit, difficulty
     limit,
     start: 'grid',
     difficulty,
-    seed: 21,
+    seed,
     assists: { steering: 0.5, stability: 0.5 },
     entries,
   };
@@ -143,4 +143,17 @@ describe('strategy', () => {
     if (REPORT) console.log('hard', hard, 'easy', easy);
     expect(hard).toBeLessThan(easy * 0.93);
   });
+
+  it('lets the better driver through from the back of the grid', () => {
+    const track = trackFor('foxhole');
+    const places = [5, 6, 7, 8, 9, 10].map((seed) => {
+      const entries = Array.from({ length: 6 }, (_, i) => ({ ...entry(track, 'quadrel', 'electric', i), skill: i === 5 ? 2 : 0.2 }));
+      const s = race(track, entries, { kind: 'time', seconds: 300 }, 'medium', seed);
+      run(s, 420);
+      return s.results().find((r) => r.index === 5)?.place ?? 6;
+    });
+    if (REPORT) console.log('from the back', places.join(' '));
+    // Before drivers pushed to get past, it came third or worse on average.
+    expect(places.reduce((a, b) => a + b, 0) / places.length).toBeLessThanOrEqual(2.5);
+  }, 60_000);
 });

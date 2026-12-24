@@ -7,6 +7,8 @@ import type { AiSituation, Rival } from './types';
 export interface Plan {
   offset: number;
   cap: number;
+  /** Speed over the planned one that the driver risks to get past another car, 1 = none. */
+  push: number;
 }
 
 export interface PitPlanner {

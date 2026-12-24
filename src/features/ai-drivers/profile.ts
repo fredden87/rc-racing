@@ -8,10 +8,14 @@ const GRAVITY = 9.81;
 const SPACING = 0.25;
 /** Speed given up over rollers per 1/m of bend in the line. */
 const ROLLER_BEND = 3;
+/** Metres before a jump or rollers in which nobody forces a pass any more. */
+const HOLD_BACK = 3;
 
 /** The speed one driver plans to carry at every point of the lap in one car. */
 export interface SpeedProfile {
   at(s: number): number;
+  /** False from shortly before a jump or a set of rollers until the car is down again: no place to push. */
+  safe(s: number): boolean;
   /** Takes more care over the stretch leading up to `s`, after something went wrong there. */
   ease(s: number, factor: number): void;
 }
@@ -39,6 +43,7 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
   const drive = new Float64Array(n);
   const caution = new Float64Array(n).fill(1);
   const speed = new Float64Array(n);
+  const risky = new Uint8Array(n);
   const p: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
   const height = (s: number): number => center.at(s, p).y;
 
@@ -82,7 +87,10 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
     corner[i] = (corner[i] ?? 0) * Math.sqrt(0.5 + 0.5 * contact);
     // Hit too fast, the first roller throws the car onto the face of the last one.
     // Skimming the crests it cannot steer either: where the line bends over them it has to go slower.
-    if (sharp > 0.7) corner[i] = Math.min(corner[i] ?? 0, (style.rollers * Math.sqrt(GRAVITY / sharp)) / (1 + ROLLER_BEND * (bend[i] ?? 0)));
+    if (sharp > 0.7) {
+      corner[i] = Math.min(corner[i] ?? 0, (style.rollers * Math.sqrt(GRAVITY / sharp)) / (1 + ROLLER_BEND * (bend[i] ?? 0)));
+      for (let d = 0; d <= HOLD_BACK; d += step) risky[(i - Math.round(d / step) + n) % n] = 1;
+    }
   }
 
   const index = (s: number): number => {
@@ -91,6 +99,7 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
   };
   // Brakes do nothing in the air: slowing for what follows a jump has to happen before it.
   for (const j of jumps) for (let d = 0; d <= j.flight; d += step) brake[index(j.lip + d)] = 0.8;
+  for (const j of jumps) for (let d = -HOLD_BACK; d <= j.flight; d += step) risky[index(j.lip + d)] = 1;
 
   const build = (): void => {
     for (let i = 0; i < n; i++) speed[i] = (corner[i] ?? 0) * (caution[i] ?? 1);
@@ -128,6 +137,7 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
       const a = speed[i % n] ?? 0;
       return a + ((speed[(i + 1) % n] ?? 0) - a) * (u - i);
     },
+    safe: (s) => risky[index(s)] === 0,
     ease: (s, factor) => {
       for (let d = -5; d <= 0.6; d += step) {
         const i = index(s + d);
