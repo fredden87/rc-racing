@@ -34,6 +34,8 @@ export interface CarSetup {
   readonly stiffness: number;
   /** -1 low .. 1 high. */
   readonly rideHeight: number;
+  /** Electric only: how hard the motor slows the car off the throttle. -1 off .. 1 double. */
+  readonly dragBrake: number;
 }
 
 export interface CarSpec {

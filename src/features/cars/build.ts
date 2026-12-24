@@ -11,12 +11,16 @@ export const defaultSetup = (spec: CarSpec): CarSetup => ({
   gearing: 0,
   stiffness: 0,
   rideHeight: 0,
+  dragBrake: 0,
 });
 
-/** The motor or engine with the chosen gearing. */
+/** The motor or engine with the chosen gearing and drag brake. */
 export const powertrainSpec = (spec: CarSpec, power: PowerType, setup: CarSetup): PowertrainSpec => {
   const k = 1 - setup.gearing * 0.14;
-  if (power === 'electric') return { ...spec.electric.spec, gearRatio: spec.electric.spec.gearRatio * k };
+  if (power === 'electric') {
+    const motor = spec.electric.spec;
+    return { ...motor, gearRatio: motor.gearRatio * k, dragBrake: motor.dragBrake * (1 + setup.dragBrake) };
+  }
   const [first, second] = spec.nitro.spec.ratios;
   return { ...spec.nitro.spec, ratios: [first * k, second * k] };
 };

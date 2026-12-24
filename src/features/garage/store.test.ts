@@ -36,6 +36,20 @@ const free = CARS.find((c) => c.price === 0) ?? CARS[0]!;
 const locked = CARS.find((c) => c.price > 0) ?? CARS[1]!;
 const dear = free.liveries.find((l) => l.price > 0) ?? free.liveries[1]!;
 
+describe('drag brake', () => {
+  it('is free to set, survives a save and is off in saves from before it existed', () => {
+    const { store } = garage();
+    expect(store.setSetup(free.id, { ...defaultSetup(free), dragBrake: 1 })).toBe(true);
+    const data = JSON.parse(JSON.stringify(store.dump())) as { cars: Record<string, { setup: Record<string, unknown> }> };
+    const other = garage().store;
+    other.load(data);
+    expect(other.forCar(free.id).setup.dragBrake).toBe(1);
+    delete data.cars[free.id]?.setup['dragBrake'];
+    other.load(data);
+    expect(other.forCar(free.id).setup.dragBrake).toBe(0);
+  });
+});
+
 describe('selection rules', () => {
   it('starts with the free car, electric, kit setup and number 7', () => {
     const { store } = garage();

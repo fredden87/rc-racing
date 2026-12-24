@@ -78,6 +78,8 @@ const parseSetup = (v: unknown): CarSetup => {
     gearing: slider(s['gearing'], 'gearing'),
     stiffness: slider(s['stiffness'], 'stiffness'),
     rideHeight: slider(s['rideHeight'], 'ride height'),
+    // Saves from before the drag brake could be set.
+    dragBrake: s['dragBrake'] === undefined ? 0 : slider(s['dragBrake'], 'drag brake'),
   };
 };
 
@@ -116,7 +118,7 @@ export const createGarageStore = (owned: () => Ownership, changed: () => void = 
     const own = owned();
     const plain = defaultSetup(spec);
     const usable = <K extends keyof CarSetup>(key: K): CarSetup[K] => (own.allows(carId, { ...plain, [key]: k.setup[key] }) ? k.setup[key] : plain[key]);
-    const setup: CarSetup = { tire: usable('tire'), gearing: usable('gearing'), stiffness: usable('stiffness'), rideHeight: usable('rideHeight') };
+    const setup: CarSetup = { tire: usable('tire'), gearing: usable('gearing'), stiffness: usable('stiffness'), rideHeight: usable('rideHeight'), dragBrake: usable('dragBrake') };
     const livery = own.ownsLivery(carId, k.look.livery) ? k.look.livery : (spec.liveries[0]?.id ?? '');
     return { carId, power: k.power, setup, look: { ...k.look, livery } };
   };
@@ -154,6 +156,7 @@ export const createGarageStore = (owned: () => Ownership, changed: () => void = 
           gearing: clamp(setup.gearing, -1, 1),
           stiffness: clamp(setup.stiffness, -1, 1),
           rideHeight: clamp(setup.rideHeight, -1, 1),
+          dragBrake: clamp(setup.dragBrake, -1, 1),
         },
       });
       return true;
