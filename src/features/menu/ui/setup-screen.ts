@@ -14,6 +14,8 @@ import { redraw } from './env';
 import { drawPlan } from './plan';
 
 const TITLES: Record<EventMode, string> = { quick: 'Quick race', trial: 'Time trial', practice: 'Free practice' };
+/** In the order of the day. A track lists the time it looks best at first. */
+const TIMES: readonly TimeOfDay[] = ['morning', 'noon', 'dusk', 'night'];
 const TIME_NAMES: Record<TimeOfDay, string> = { morning: 'Morning', noon: 'Noon', dusk: 'Dusk', night: 'Night' };
 const FIELD_NOTES: Record<Difficulty, string> = {
   easy: 'Club newcomers. They brake early and leave room.',
@@ -109,7 +111,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const options = el(
       'section',
       { class: 'setup-options' },
-      kit.field('Time of day', kit.segmented('time', track.times.map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time'))),
+      kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time'))),
       mode === 'quick' &&
         kit.field(
           'Race length',

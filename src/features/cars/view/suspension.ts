@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { clamp } from '@/shared';
+import { castInstanced } from '@/shared/render';
 import type { V3 } from './geometry';
 import { at, Mesher } from './geometry';
 import type { Axle, Dims } from './dims';
+import type { LinkageMaterials } from './materials';
 import type { Profile } from './shell';
 import { hubGeometry, nutGeometry, rimGeometry, rimLook, tyreGeometry } from './wheels';
 import type { TireId } from '@/features/surfaces';
@@ -42,12 +44,6 @@ export const anchorsOf = (d: Dims, profile: Profile): readonly [AxleAnchors, Axl
   return [one(d.front), one(d.rear)];
 };
 
-export interface LinkageMaterials {
-  readonly rubber: THREE.Material;
-  readonly plastic: THREE.Material;
-  readonly metal: THREE.Material;
-}
-
 export interface Linkage {
   /** Everything that moves with the wheels. */
   readonly meshes: readonly THREE.InstancedMesh[];
@@ -63,9 +59,8 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const X = new THREE.Vector3(1, 0, 0);
 
 const instanced = (geometry: THREE.BufferGeometry, material: THREE.Material, count: number): THREE.InstancedMesh => {
-  const mesh = new THREE.InstancedMesh(geometry, material, count);
+  const mesh = castInstanced(new THREE.InstancedMesh(geometry, material, count));
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  mesh.castShadow = true;
   // The parts never leave the car, so one fixed sphere serves culling.
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.45);
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);

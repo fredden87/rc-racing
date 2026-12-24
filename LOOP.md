@@ -1,9 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 39 · Status: baseline playable, independent review approved · Last push: iteration 38
+Iteration: 40 · Status: baseline playable, independent review approved · Last push: iteration 38
 
 ## Backlog (in priority order)
-1. Health iteration (40), then a new critical play to find the next weaknesses
+1. Critical play as a beginner with the default assists: first ten minutes, tutorial, first cup
+2. Physics and AI allocate about 80 kB per frame in boxed numbers (`screenshots/alloc.mjs`); no hitches seen so far
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -36,8 +37,6 @@ Iteration: 39 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-30. Health: 14 exports nobody imported are private and an event nobody heard is gone; no unused styles. 60 fps at 1080p with six cars,
-    main thread 12% busy, no memory growth over full races on all tracks and a whole cup, all checks pass in Safari's engine.
 31. Juno Park and Teo Marsh won 56 of 60 races and Priya Dass none: fixed skills, and always the same grid. Every regular now has a
     home track (shown on the setup screen) and a form of the day, and without a heat lots decide who comes and who stands where.
     All five win; all five won at least one of ten club cups. The average strength of the field is as before.
@@ -63,6 +62,9 @@ Iteration: 39 · Status: baseline playable, independent review approved · Last 
 39. Played the medium season, the endurance series and the Triple A from start to finish. A jump start paid off: three seconds' lead
     could win a whole lap, for 10 s nobody ranks by, and set a fastest lap no car can drive. The 10 s now also come off the time
     left, and a jumped lap is never a fastest lap. Result sheets give lapped cars their time and gaps instead of "+1 lap" for all.
+40. Health: 60 fps, no dead code. Shaders were worked out again several times in every frame, because plain and instanced meshes shared
+    materials and three's depth material. Each kind has its own now: garbage per frame on Lanternfield down from about 250 to 209 kB,
+    shadows as before. Times of day are listed in the order of the day.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

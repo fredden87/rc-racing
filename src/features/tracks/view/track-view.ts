@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Vec3 } from '@/shared';
 import { createRng, damp, wrapAngle } from '@/shared';
 import type { Stage } from '@/shared/render';
-import { disposeTree } from '@/shared/render';
+import { castInstanced, disposeTree } from '@/shared/render';
 import { createMarshalRun } from '../marshal-run';
 import type { TimeOfDay, Track, VenueStyle } from '../types';
 import { createAtlas } from './atlas';
@@ -87,8 +87,7 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
     p.runner.visible = false;
     root.add(p.runner);
   }
-  const mesh = new THREE.InstancedMesh(standing, material, posts.length);
-  mesh.castShadow = true;
+  const mesh = castInstanced(new THREE.InstancedMesh(standing, material.clone(), posts.length));
   mesh.receiveShadow = true;
   const m = new THREE.Matrix4();
   const place = (i: number): void => {
