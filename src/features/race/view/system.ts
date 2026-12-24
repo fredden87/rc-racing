@@ -4,10 +4,11 @@ import { StageService } from '@/shared/render';
 import { PlayerInputService } from '@/features/input';
 import type { CarModel } from '@/features/cars';
 import type { Pose } from '@/features/vehicle-dynamics';
+import { createResumeCount, needsCount } from '../resume';
 import { createSession } from '../session';
 import type { Session, SessionConfig } from '../types';
 import type { RaceControl, SessionLayer, SessionLayerFactory } from './control';
-import { PauseChanged, RaceControlService, SessionLayers, SessionStarted } from './control';
+import { PauseChanged, RaceControlService, ResumeTick, SessionLayers, SessionStarted } from './control';
 import type { Scenery } from './world';
 import { CarModelsService, createWorldLayer } from './world';
 
@@ -22,6 +23,7 @@ export const registerRace = (ctx: SliceContext): void => {
   let layers: SessionLayer[] = [];
   let paused = false;
   let scale = 1;
+  const count = createResumeCount((seconds) => ctx.bus.emit(ResumeTick, { seconds }));
   const advance = createStepper((dt) => {
     if (!session) return;
     session.step(dt);
@@ -69,9 +71,26 @@ export const registerRace = (ctx: SliceContext): void => {
     },
     stop,
     setPaused: (v) => {
-      if (paused === v) return;
+      if (paused === v && !count.running) return;
+      count.cancel();
       paused = v;
       ctx.bus.emit(PauseChanged, { paused });
+    },
+    resume: () => {
+      if (!paused || count.running) return;
+      if (!session || !needsCount(session)) {
+        control.setPaused(false);
+        return;
+      }
+      count.start();
+      ctx.bus.emit(PauseChanged, { paused });
+    },
+    get resuming() {
+      return count.running;
+    },
+    togglePause: () => {
+      if (paused && !count.running) control.resume();
+      else control.setPaused(true);
     },
     setTimeScale: (v) => {
       scale = v;
@@ -84,6 +103,7 @@ export const registerRace = (ctx: SliceContext): void => {
     order: 10,
     update: (frameDt) => {
       if (!session) return;
+      if (count.step(frameDt)) control.setPaused(false);
       const dt = paused ? 0 : frameDt * scale;
       const alpha = advance(dt);
       const frame = { dt, alpha };

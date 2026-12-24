@@ -3,7 +3,7 @@ import { clamp01, el, formatTime, ordinal } from '@/shared';
 import { PlayerInputService } from '@/features/input';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
 import { paintOf } from '@/features/cars';
-import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, RaceControlService, StartTone } from '@/features/race';
+import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone } from '@/features/race';
 import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
 import type { Obstacle } from '../hazard';
 import { hazardAhead } from '../hazard';
@@ -158,6 +158,13 @@ export const createBoard = (
   const offs = [
     ctx.bus.on(CountdownTick, (e) => {
       if (e.session === session && !heat) say(String(e.seconds), 'is-count', 1.05, 4);
+    }),
+    ctx.bus.on(ResumeTick, (e) => say(String(e.seconds), 'is-count is-resume', 0.1, 9)),
+    // The number goes when the race does, or when the player pauses again.
+    ctx.bus.on(PauseChanged, () => {
+      if (control.resuming || !call.classList.contains('is-resume')) return;
+      callLeft = 0;
+      call.hidden = true;
     }),
     ctx.bus.on(StartTone, (e) => {
       if (e.session !== session) return;
@@ -461,7 +468,7 @@ export const createBoard = (
       }
       const wants = wantsTouch();
       if (wants !== touching) layout(wants);
-      const hideTouch = !wants || control.paused;
+      const hideTouch = !wants || (control.paused && !control.resuming);
       if (touch.node.hidden !== hideTouch) {
         touch.node.hidden = hideTouch;
         if (hideTouch) touch.release();

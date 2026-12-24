@@ -106,7 +106,7 @@ export const registerTutorial = (ctx: SliceContext): void => {
 
       const render = (): void => {
         const { step, index, done } = lesson;
-        const paused = race.paused;
+        const paused = race.paused && !race.resuming;
         const { device } = input;
         const words = wordsFor(device, input.bindings);
         const prompt = promptFor(step.id, words);
@@ -127,7 +127,7 @@ export const registerTutorial = (ctx: SliceContext): void => {
           ...(summary
             ? [button('Drive it again', restart), button('Back to the pits', leave), button('On to a race', () => ctx.nav.go('setup', { mode: 'quick' }), true)]
             : paused
-              ? [button('Leave the lesson', leave), button('Skip step', skip), button('Resume', () => race.setPaused(false), true)]
+              ? [button('Leave the lesson', leave), button('Skip step', skip), button('Resume', () => race.resume(), true)]
               : [button('Leave the lesson', leave), button('Skip step', skip)]),
         );
         // While the car is driven its controls are its own: only a pause and the last page listen to them.
@@ -185,7 +185,7 @@ export const registerTutorial = (ctx: SliceContext): void => {
       };
 
       const off = ctx.bus.on(ActionPressed, (action) => {
-        if (action === 'pause') race.setPaused(!race.paused);
+        if (action === 'pause') race.togglePause();
         else if (action === 'reset' && !race.paused && current?.player) current.requestReset(current.player.index);
       });
 
