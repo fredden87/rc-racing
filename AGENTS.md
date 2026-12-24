@@ -139,5 +139,7 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 - Hull corners hit the ground in left/right pairs on the same velocity; solving them one by one spins the car.
 - Traction control looks at wheelspin only. Reacting to sideways slip too slows nitro out of every corner.
 - Changing motors, brakes, tyres or AI moves the nitro/electric balance: run `src/features/championship/balance.test.ts`.
+- One simulated drive proves little: a 0.005% change in grip makes another race of it. Compare means over several seeds or
+  drivers, before and after, and never tune to a single run.
 - `stage.warmUp()` compiles shaders while a session loads. Add meshes in a layer's `create`, hidden if need be, not in mid-race.
 - three stays below 0.188 until `postprocessing` supports it; TypeScript below 6.1 for typescript-eslint.

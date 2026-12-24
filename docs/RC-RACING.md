@@ -75,6 +75,12 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - **House rule:** the garden is lined with garden hose, the evening asphalt track with painted curbs, and the salt pan with
   pipe on both sides, because that is what such places have. Heights stay within the rulebook's edging.
 
+## Tyres and setup
+- Game, **house rule** (general practice in the hobby, not taken from the rulebooks above): pins on clay and carpet, blocks in the
+  loose, slicks where asphalt leads. Stiff and low on smooth ground, soft and high on rough. The kit setup is right on clay.
+  Long travel and tall wheels keep their grip in ruts, so trucks lead there and the touring car on smooth ground. The setup
+  screen names tyre and chassis for each track; parts cost credits, which no real club does.
+
 ## Classes and sound of the event
 - Real: 2WD buggy, 4WD buggy, trucks and touring cars race in separate classes [E3 6; R 1-2].
 - Game: opponents drive the player's class by default ("Class race"); "Open class" mixes them.
