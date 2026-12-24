@@ -1,9 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 27 · Status: baseline playable, independent review approved · Last push: iteration 26
+Iteration: 28 · Status: baseline playable, independent review approved · Last push: iteration 26
 
 ## Backlog (in priority order)
-1. Critical play as an experienced player: the pit stop seen from the car, the garage, a new car
+1. Critical play as an experienced player: the garage, a new car, hard opponents
 2. The lesson, the cup and the setup screen on a phone, held upright and on its side
 
 ## Blocked
@@ -30,8 +30,6 @@ Iteration: 27 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-18. Heat shimmer over the ground at noon: strongest on the gravel pit, faint on clay and lawn, none in the hall. Only distant
-    things waver, the car in front stays still. 60 fps at 1600x900.
 19. Played as a beginner on keys, with a bot in `championship/beginner.test.ts` (ten 150 s runs) and real key events in the
     browser. Holding the throttle over a jump looped the car: about 120 s on the roof in ten 90 s runs, now under 1 s. A marshal could
     set a car down exactly on the gate it missed, which then never counted, for ever: it now gets a 0.8 m run-up.
@@ -57,6 +55,8 @@ Iteration: 27 · Status: baseline playable, independent review approved · Last 
     Nitro burns 15% more (0.0076, tuning) and the forecast is fitted to measured consumption per track, power and pace. In
     ten-minute races of six nearly every car now stops once, a few gamble on none, nobody runs dry and both powers win.
     Lantern Endurance mains last 9 to 10 minutes, so that the stop its text speaks of is real.
+28. The mechanic of a box gets up when its car stops and leans over the wall with a fuel gun or a fresh pack, also in the replay,
+    and pulls back when the service is done. No marshal takes a car away from the crew any more.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
