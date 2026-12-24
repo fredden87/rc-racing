@@ -43,9 +43,9 @@ const parseRecord = (value: unknown): StoredRecord => {
 };
 
 /** Grows when a track is laid out anew: a lap of the old layout is no lap of the new one. */
-export const RECORDS_VERSION = 4;
+export const RECORDS_VERSION = 6;
 /** The tracks laid anew with each version. */
-const RELAID: Readonly<Record<number, string>> = { 2: 'quayside', 3: 'lanternfield', 4: 'backyard' };
+const RELAID: Readonly<Record<number, string>> = { 2: 'quayside', 3: 'lanternfield', 4: 'backyard', 5: 'saltpan', 6: 'backyard' };
 
 /** Takes the laps off a track that changed with the version after `from`. */
 export const migrateRecords = (data: unknown, from: number): unknown => {
