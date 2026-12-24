@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 69 · Status: baseline playable, independent review approved · Last push: iteration 68
+Iteration: 70 · Status: baseline playable, independent review approved · Last push: iteration 68
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -36,14 +36,11 @@ Iteration: 69 · Status: baseline playable, independent review approved · Last 
 - So is medium (iteration 59): `spread` 0.22, hard has none. The last of each field laps about like the first of the one below; its best
   driver is as quick as before.
 - Default assists stop wheelspin properly (a full-throttle Skitter used to spin by itself). Off is still the raw car.
-- The 80 kB per frame left in physics and AI (iteration 45) are numbers boxed by the engine, not objects of ours. Longest frame 16.8 ms:
+- Of the 185 kB per frame, three and the drawing take about 105. The 80 left in physics and AI (iteration 45) are numbers boxed by the engine, not objects of ours. Longest frame 16.8 ms:
   not worth rewriting the physics for.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-60. Health: 60 fps, longest frame 16.8 ms, heap 27 to 35 MB over many sessions, no dead code, a line about the fields added to the rules document.
-    Played Lantern Endurance: the hard field is fair (within 5%; only the wrong tyres on the salt pan put the player out of it), but "long mains
-    into the night" had a sun nailed to the sky. The evening falls with the race clock now: long shadows, first stars after 9 minutes.
 61. A fuel stop always filled the tank to the brim, also with two laps to go. A fresh pull on the throttle ends it early now, the HUD tells how
     many laps the fuel is good for, and the AI drivers take what they need plus a margin. In nine-minute hard races nitro and electric
     finished 1 to 5 s apart on three tracks: a late 2 s splash against a 6.4 s pack swap. The balance over a lap and a race is unchanged.
@@ -65,6 +62,8 @@ Iteration: 69 · Status: baseline playable, independent review approved · Last 
     then behind a marshal. An arrow marks it there, through whatever stands in front, and far corners are zoomed in as closely as near ones.
 69. After a race the player knew the place, not where the time went. The result sheet is a real timing sheet now: average and consistency
     of everybody, all of the player's laps with stops and marshals noted, and the lap that cost the most.
+70. Health: 60 fps from the chase camera and the drivers' stand, longest frame 16.8 ms, no errors in the soak, no dead code. Memory per frame
+    is what it was; the note about it named only part of the total.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

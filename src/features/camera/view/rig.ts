@@ -96,10 +96,9 @@ export const registerCamera = (ctx: SliceContext): void => {
           const p = pose.position;
           shake *= 1 - damp(6, dt);
           if (mode === 'stand') {
-            want.set(p.x, p.y, p.z);
-            if (fresh) aim.copy(want);
+            if (fresh) aim.set(p.x, p.y, p.z);
             // The operator's eyes lead the car a little and never quite keep up.
-            aim.lerp(want.addScaledVector(new THREE.Vector3(car.velocity.x, 0, car.velocity.z), 0.12), damp(9, dt));
+            aim.lerp(want.set(p.x + car.velocity.x * 0.12, p.y, p.z + car.velocity.z * 0.12), damp(9, dt));
             eye.set(stand.x, standY, stand.z);
             fov = clamp((2 * Math.atan(1.9 / eye.distanceTo(aim)) * 180) / Math.PI, 5, 42);
           } else {
