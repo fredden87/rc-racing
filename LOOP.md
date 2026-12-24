@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 14 · Status: baseline playable, independent review approved · Last push: iteration 14
+Iteration: 15 · Status: baseline playable, independent review approved · Last push: iteration 14
 
 ## Backlog (in priority order)
 1. Balance margin in 2-minute races is thin: nitro wins only Foxhole, by 0.3%. Less lag (0.052 s) and 7% more torque were
@@ -27,7 +27,6 @@ Iteration: 14 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-5. First full browser review: dial, stars, trees, gravel and night light fixed. Playwright smoke test on the built file.
 6. Twelve review findings fixed: saves shared between tabs, early starts, gates beside the track, races nobody finishes,
    DNF order, imports in mid-race, key ramps per physics step, key swaps, replay on phones, engine start on the grid,
    adjustable drag brake, leaking effect passes.
@@ -46,6 +45,8 @@ Iteration: 14 · Status: baseline playable, independent review approved · Last 
     fifth when the driver lifts, and has the roughness of a real rotor.
 14. Time trial with ghost and a round of the three-leg series played in the browser: both work. Between the legs the standings
     were all zeros; now the round so far is shown, leg by leg, with the best two counted.
+15. Health: hidden things are drawn once while a session loads, so 3 of 4 shaders no longer compile in mid-race. Dead code
+    removed and slice APIs cut to what other slices use. 60.0 fps at 1080p with six cars at night, main thread about 80% idle.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
