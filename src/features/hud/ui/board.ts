@@ -141,6 +141,8 @@ export const createBoard = (
   };
 
   const gaps = createGapBook(track.checkpoints.length);
+  /** In a staggered heat every car is timed on its own clock, which starts at its first gate. */
+  const clockOf = (car: Competitor): number => (heat ? (car.clock ?? 0) : session.time);
   const energy = createEnergyBook();
   const mine = (e: { session: Session; index: number }): boolean => e.session === session && e.index === me.index;
   let served = false;
@@ -182,8 +184,7 @@ export const createBoard = (
     ctx.bus.on(GatePassed, (e) => {
       const car = e.session === session ? competitors[e.index] : undefined;
       if (!car) return;
-      // In a staggered heat every car is timed on its own clock, which starts at its first gate.
-      gaps.pass(car.index, heat ? (car.clock ?? 0) : session.time);
+      gaps.pass(car.index, clockOf(car));
       if (car === me && e.gate === 0) energy.lineCrossed(me.car.powertrain.state.energy);
     }),
     ctx.bus.on(CarFinished, (e) => {
@@ -277,20 +278,26 @@ export const createBoard = (
     delta.value.node.classList.toggle('is-slower', gap !== null && gap > 0);
   };
 
+  /** The gap shown on the row above: whoever got past since the last gate is not further back than the car behind. */
+  let above = 0;
   const gapTo = (car: Competitor, leader: Competitor): string => {
     if (car === leader) return car.finished ? formatTime((car.finishTime ?? 0) + car.penalty, 1) : 'Lead';
     if (car.finished && leader.finished) {
       if (car.lap < leader.lap) return `+${leader.lap - car.lap}L`;
       return `+${((car.finishTime ?? 0) + car.penalty - (leader.finishTime ?? 0) - leader.penalty).toFixed(1)}`;
     }
-    const gap = gaps.gap(car.index, leader.index);
+    const gap = gaps.gap(car.index, leader.index, clockOf(car));
     if (!gap) return '';
-    return gap.laps > 0 ? `+${gap.laps}L` : `+${gap.seconds.toFixed(1)}`;
+    if (gap.laps > 0) return `+${gap.laps}L`;
+    // Cars in a heat run against their own clocks, so their order is not one on the road.
+    if (!heat) above = Math.max(above, gap.seconds);
+    return `+${(heat ? gap.seconds : above).toFixed(1)}`;
   };
 
   const runningOrder = (): void => {
     sorted.sort((a, b) => a.place - b.place);
     const leader = sorted[0] as Competitor;
+    above = 0;
     rows.forEach((row, i) => {
       const car = sorted[i] as Competitor;
       row.node.classList.toggle('is-me', car === me);
