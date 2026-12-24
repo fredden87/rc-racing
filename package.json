@@ -8,10 +8,12 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run typecheck && npm run bundle",
     "e2e": "playwright test --project=chrome",
+    "e2e:firefox": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test --project=firefox",
     "e2e:webkit": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test --project=webkit",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "bundle": "vite build",
+    "check": "node scripts/check.mjs",
     "shots": "node scripts/shots.mjs"
   },
   "dependencies": {

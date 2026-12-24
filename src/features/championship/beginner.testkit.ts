@@ -90,7 +90,9 @@ const firstRace = (trackId: string, power: PowerType, seconds: number, nerve: nu
   return { laps: me.lapTimes.length, marshals: me.resets, onRoof };
 };
 
-describe.each(['electric', 'nitro'] as const)('a beginner with a keyboard, %s', (power) => {
+/** Split by power type, as files run side by side. */
+export const beginnerTests = (power: PowerType): void => {
+  describe(`a beginner with a keyboard, ${power}`, () => {
   it.each(TRACKS.map((t) => t.id))('gets round %s on four wheels', (id) => {
     const runs = NERVES.map((nerve) => firstRace(id, power, 150, nerve));
     for (const r of runs) {
@@ -104,3 +106,4 @@ describe.each(['electric', 'nitro'] as const)('a beginner with a keyboard, %s', 
     expect(runs.reduce((sum, r) => sum + r.marshals, 0) / runs.length).toBeLessThanOrEqual(3.75);
   });
 });
+};

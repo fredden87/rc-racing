@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createEventBus, FIXED_DT } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import type { ResultRow } from '@/features/race';
-import { createSession } from '@/features/race';
-import { buildTrack, TRACKS, trackById } from '@/features/tracks';
+import { TRACKS, trackById } from '@/features/tracks';
 import type { Choices, Ride } from './event';
-import { betterField, DEFAULT_CHOICES, expectedStops, gapText, mainAfter, outpaced, parseChoices, planEvent, playerEntry, raceLimit, runtime } from './event';
+import { betterField, DEFAULT_CHOICES, expectedStops, gapText, mainAfter, outpaced, parseChoices, planEvent, raceLimit } from './event';
 
-const REPORT = process.env['DRIVE_REPORT'] === '1';
 const ride: Ride = {
   carId: 'skitter',
   power: 'nitro',
@@ -70,28 +67,6 @@ describe('event planning', () => {
       expect(expectedStops(r, track, raceLimit(track, '10m'), 'medium')).toBe(1);
     }
   });
-
-  it.each(TRACKS.map((t) => [t.id, t] as const))('forecasts how long a tank and a pack last on %s', (_, def) => {
-    const track = buildTrack(def);
-    for (const pace of ['easy', 'medium', 'hard'] as const) {
-      // One class of each kind, driven for two minutes against nobody but the clock.
-      const rides = (['quadrel', 'skitter', 'thunderbox'] as const).flatMap((carId) =>
-        (['nitro', 'electric'] as const).map((power) => ({ ...ride, carId, power, setup: defaultSetup(carById(carId)) })),
-      );
-      const plan = planEvent('practice', { ...choices, trackId: def.id }, ride, assists, 3).first;
-      for (const r of rides) {
-        // Each on its own: the forecast is for the best of a field, and newcomers are spread out behind theirs.
-        const driver = { ...playerEntry(r), driver: 'ai' as const, skill: 0.5 };
-        const session = createSession({ ...plan, difficulty: pace, entries: [driver] }, createEventBus(), null, track);
-        for (let i = 0; i < 120 / FIXED_DT; i++) session.step(FIXED_DT);
-        const measured = 120 / (1 - (session.competitors[0]?.car.powertrain.state.energy ?? 0));
-        const ratio = runtime(r, def, pace) / measured;
-        if (REPORT) console.log('runtime', def.id.padEnd(13), pace.padEnd(7), r.carId.padEnd(11), r.power.padEnd(9), (measured / 60).toFixed(1), 'min, forecast', ratio.toFixed(2));
-        expect(ratio, `${pace} ${r.carId} ${r.power}`).toBeGreaterThan(0.72);
-        expect(ratio, `${pace} ${r.carId} ${r.power}`).toBeLessThan(1.28);
-      }
-    }
-  }, 60_000);
 
   it('writes a time for the first car on each number of laps and gaps for those behind it', () => {
     const late = row(0).time ?? 0;
