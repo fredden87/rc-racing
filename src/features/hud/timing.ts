@@ -1,0 +1,78 @@
+/** What the timing screen knows beyond the session itself: gaps and consumption. */
+
+export interface Gap {
+  /** Whole laps behind the leader, 0 on the lead lap. */
+  readonly laps: number;
+  /** Seconds behind at the last gate this car passed. */
+  readonly seconds: number;
+}
+
+export interface GapBook {
+  /** A car passed its next timing gate at this time on its clock. */
+  pass(index: number, clock: number): void;
+  /** Null until the car has passed a gate, or while it is ahead of the leader's record. */
+  gap(index: number, leader: number): Gap | null;
+}
+
+export const createGapBook = (gatesPerLap: number): GapBook => {
+  const times: number[][] = [];
+  return {
+    pass: (index, clock) => {
+      (times[index] ??= []).push(clock);
+    },
+    gap: (index, leader) => {
+      const mine = times[index];
+      const theirs = times[leader];
+      if (!mine || !theirs || mine.length === 0 || mine.length > theirs.length) return null;
+      const at = mine.length - 1;
+      return {
+        laps: Math.floor((theirs.length - mine.length) / gatesPerLap),
+        seconds: Math.max(0, (mine[at] ?? 0) - (theirs[at] ?? 0)),
+      };
+    },
+  };
+};
+
+export interface EnergyBook {
+  /** The car crossed the line with this much fuel or charge left, 0..1. */
+  lineCrossed(energy: number): void;
+  /** After a pit stop the running lap says nothing about consumption. */
+  serviced(): void;
+  /** Laps the remaining energy is good for, null before the first measured lap. */
+  lapsLeft(energy: number): number | null;
+}
+
+export const createEnergyBook = (): EnergyBook => {
+  let before: number | null = null;
+  const used: number[] = [];
+  return {
+    lineCrossed: (energy) => {
+      if (before !== null && before - energy > 0.002) {
+        used.push(before - energy);
+        if (used.length > 3) used.shift();
+      }
+      before = energy;
+    },
+    serviced: () => {
+      before = null;
+    },
+    lapsLeft: (energy) => (used.length === 0 ? null : (energy * used.length) / used.reduce((a, b) => a + b, 0)),
+  };
+};
+
+/**
+ * Whether to call the car in. `lapsToGo` is what is left of the race, null when it has no end. A car
+ * that will reach the flag anyway is left alone.
+ */
+export const needsStop = (energy: number, lapsLeft: number | null, lapsToGo: number | null): boolean => {
+  const low = energy < 0.14 || (lapsLeft !== null && lapsLeft < 1.7);
+  if (!low) return false;
+  if (lapsToGo === null) return true;
+  return lapsLeft === null ? lapsToGo > 1 : lapsToGo > lapsLeft - 0.15;
+};
+
+/** 125 -> "2:05". */
+export const formatClock = (seconds: number): string => {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
