@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 82 · Status: baseline playable, independent review approved · Last push: iteration 80
+Iteration: 83 · Status: baseline playable, independent review approved · Last push: iteration 83
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -44,8 +44,6 @@ Iteration: 82 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-73. Bug: the garage and the lessons did not know the gamepad, so a player without a keyboard at hand could enter the garage and never leave.
-    The menus' key and pad navigation lives in the input slice now and every screen uses it; an end-to-end test plays with a pad alone.
 74. Measured three-minute races on all tracks: easy and medium fields strung out, the lead hardly ever changed and no rival ever needed a
     marshal. Drivers in a field have lapses now (`lapse` in the tuning): straight on at a turn-in for up to a second, some tenths to 5 s lost, up to
     four marshal calls a race. Pace over a race moves by under 2%; balance and lap boards are as they were, as a driver alone takes care.
@@ -71,6 +69,8 @@ Iteration: 82 · Status: baseline playable, independent review approved · Last 
 82. Quick races led nowhere but to credits. The club hands out twelve badges now, once each, for how a race was driven: from the back of the grid, by
     less than half a second, with a stop, six even laps, untouched for five minutes and so on (`progression/badges.ts`). 2450 credits in all,
     about a car. They stand on the Records page and lead to a race. Stand view on the new layouts checked: 2 of 72 moments blocked.
+83. Bug, probably the jump starts of iteration 77: gamepad triggers had no dead zone. One that rests at 2% rolled the car 0.7 m off its slot before
+    the tone, 10 s penalty. The first tenth of the travel does nothing now. Paused after this iteration at the user's request.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
