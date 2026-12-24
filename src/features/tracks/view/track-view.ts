@@ -4,6 +4,7 @@ import { createRng, damp, wrapAngle } from '@/shared';
 import type { Stage } from '@/shared/render';
 import { castInstanced, disposeTree } from '@/shared/render';
 import { createMarshalRun } from '../marshal-run';
+import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay, Track, VenueStyle } from '../types';
 import { createAtlas } from './atlas';
 import { Cloth } from './cloth';
@@ -188,15 +189,15 @@ interface World {
   dispose(): void;
 }
 
-const buildWorld = (track: Track, time: TimeOfDay, stage: Stage, wind: Wind): World => {
+const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stage, wind: Wind): World => {
   const root = new THREE.Group();
   stage.scene.add(root);
   const { def } = track;
   const site = createSite(track, time, stage.quality);
-  const sky = createSky(root, stage, def.venue, time);
-  stage.setHeat(heatOf(def.venue, time));
+  const sky = createSky(root, stage, def.venue, time, weather);
+  stage.setHeat(weather === 'wet' ? 0 : heatOf(def.venue, time));
   const terrain = venueTerrain(site);
-  const ground = createGround(site, root, terrain.pools, terrain.lamp, terrain.horizon);
+  const ground = createGround(site, root, terrain.pools, terrain.lamp, terrain.horizon, weather);
   createEdging(site, root);
 
   const sets = createSets();
@@ -242,13 +243,13 @@ const buildWorld = (track: Track, time: TimeOfDay, stage: Stage, wind: Wind): Wo
 };
 
 /** Builds the world around a track, sets light, sky and environment on the stage. */
-export const createTrackView = (track: Track, time: TimeOfDay, stage: Stage): TrackView => {
+export const createTrackView = (track: Track, time: TimeOfDay, weather: Weather, stage: Stage): TrackView => {
   const wind: Wind = { uTime: { value: 0 } };
-  let world = buildWorld(track, time, stage, wind);
+  let world = buildWorld(track, time, weather, stage, wind);
   // Ground detail, textures and plant counts depend on the quality tier.
   const unsubscribe = stage.onQuality(() => {
     world.dispose();
-    world = buildWorld(track, time, stage, wind);
+    world = buildWorld(track, time, weather, stage, wind);
   });
   return {
     callMarshal: (post, car, seconds, passed) => world.callMarshal(post, car, seconds, passed),

@@ -4,6 +4,7 @@ import { carById, defaultSetup } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import type { EntryConfig, RaceLimit, Session, SessionConfig } from '@/features/race';
 import { bestTire, createSession } from '@/features/race';
+import type { Weather } from '@/features/surfaces';
 import type { Track } from '@/features/tracks';
 import { buildTrack, TRACKS } from '@/features/tracks';
 
@@ -35,11 +36,12 @@ export const entry = (track: Track, carId: string, power: PowerType, i = 0): Ent
   };
 };
 
-export const race = (track: Track, entries: EntryConfig[], limit: RaceLimit, difficulty: Difficulty = 'medium', seed = 21): Session => {
+export const race = (track: Track, entries: EntryConfig[], limit: RaceLimit, difficulty: Difficulty = 'medium', seed = 21, weather: Weather = 'dry'): Session => {
   const config: SessionConfig = {
     mode: 'quick',
     trackId: track.def.id,
     time: 'noon',
+    weather,
     limit,
     start: 'grid',
     difficulty,

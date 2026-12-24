@@ -1,5 +1,5 @@
 /** How much each surface throws up, marks and dirties. Pure numbers, no rendering. */
-import type { SurfaceId } from '@/features/surfaces';
+import type { Surface, SurfaceId, Weather } from '@/features/surfaces';
 import { clamp01 } from '@/shared';
 import type { ParticleKind } from './particles';
 
@@ -31,6 +31,44 @@ export const SPRAY: Readonly<Record<SurfaceId, SurfaceSpray>> = {
   wood: { dust: 0.03, grain: 0, clip: 0, dirt: 0, tint: [0.45, 0.4, 0.38], scuff: 0, skid: 0.4 },
 };
 
+/** After rain the tyres throw water and mud: 0..1 mist and drops, and how much of both is clean water. */
+const WET: Readonly<Record<SurfaceId, { readonly mist: number; readonly drops: number; readonly clean: number }>> = {
+  clay: { mist: 0.35, drops: 0.7, clean: 0.35 },
+  dirt: { mist: 0.3, drops: 0.9, clean: 0.25 },
+  grass: { mist: 0.4, drops: 0.5, clean: 0.85 },
+  carpet: { mist: 0, drops: 0, clean: 1 },
+  asphalt: { mist: 0.95, drops: 0.55, clean: 0.9 },
+  sand: { mist: 0.12, drops: 0.8, clean: 0.15 },
+  gravel: { mist: 0.45, drops: 0.8, clean: 0.5 },
+  wood: { mist: 0.6, drops: 0.4, clean: 0.95 },
+};
+const WATER = [0.62, 0.66, 0.7] as const;
+
+export interface Throw extends SurfaceSpray {
+  /** Colour of what flies. */
+  readonly colour: readonly [number, number, number];
+}
+
+/** What tyres throw up from a surface as the weather left it. */
+export const throwOf = (surface: Surface, weather: Weather): Throw => {
+  const dry = SPRAY[surface.id];
+  if (weather === 'dry') return { ...dry, colour: surface.dust };
+  const { mist, drops, clean } = WET[surface.id];
+  // Soaked ground is darker than its dust.
+  const mix = (i: 0 | 1 | 2): number => surface.dust[i] * 0.6 * (1 - clean) + WATER[i] * clean;
+  return {
+    ...dry,
+    dust: mist,
+    grain: drops,
+    clip: dry.clip * 0.5,
+    dirt: dry.dirt * 1.7,
+    // Water washes the rubber off hard ground; soft ground takes a deeper rut.
+    skid: dry.skid * (dry.scuff > 0 ? 1 : 0.3),
+    scuff: Math.min(0.6, dry.scuff * 1.5),
+    colour: [mix(0), mix(1), mix(2)],
+  };
+};
+
 /** Particles per second of one wheel at full tilt, before the surface's own share. */
 export const DUST_RATE = 34;
 export const GRAIN_RATE = 46;
@@ -43,6 +81,10 @@ export const throwing = (speed: number, slideSpeed: number, load: number): numbe
   const slide = clamp01((slideSpeed - 0.5) / 4);
   return Math.min(1, roll * 0.5 + slide * 0.9) * Math.min(1, 0.35 + load / 5);
 };
+
+/** The same on wet ground, where a tyre that only rolls throws water too. */
+export const splashing = (speed: number, slideSpeed: number, load: number): number =>
+  load <= 0 ? 0 : Math.max(throwing(speed, slideSpeed, load), clamp01((speed - 1) / 9) * 0.65);
 
 /** 0..1 darkness of the mark one wheel leaves. */
 export const markStrength = (spray: SurfaceSpray, speed: number, slip: number, slideSpeed: number): number => {
@@ -73,6 +115,10 @@ const kind = (k: ParticleKind): ParticleKind => k;
 
 /** Fine dust hanging in the air: it starts as big as a wheel and spreads into a thin cloud. */
 export const DUST = kind({ life: [0.6, 1.5], size: [0.045, 0.23], alpha: 0.34, drag: 3.2, gravity: -0.05, bounce: 0, aspect: 1, spin: 0.8 });
+/** Water off a wet tyre: a fine plume that stands behind the wheel for a moment and falls. */
+export const MIST = kind({ life: [0.16, 0.42], size: [0.022, 0.13], alpha: 0.21, drag: 2.6, gravity: 1.2, bounce: 0, aspect: 1, spin: 1 });
+/** How many more puffs of it than of dust. */
+export const MIST_SHARE = 3.2;
 export const GRAIN = kind({ life: [0.25, 0.65], size: [0.008, 0.007], alpha: 1, drag: 0.8, gravity: 9.81, bounce: 0.25, aspect: 1.2, spin: 12 });
 export const CLIPPING = kind({ life: [0.4, 0.9], size: [0.007, 0.007], alpha: 1, drag: 2.5, gravity: 5, bounce: 0.05, aspect: 3.4, spin: 16 });
 export const DEBRIS = kind({ life: [0.5, 1.1], size: [0.009, 0.008], alpha: 1, drag: 0.6, gravity: 9.81, bounce: 0.35, aspect: 1.8, spin: 18 });

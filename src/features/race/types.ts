@@ -2,6 +2,7 @@ import type { CarLook, CarSetup, CarSpec } from '@/features/cars';
 import type { Difficulty } from '@/features/ai-drivers';
 import type { PitStatus } from '@/features/pit-stop';
 import type { PowerType } from '@/features/powertrain';
+import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay, Track } from '@/features/tracks';
 import type { Assists, ContactKind, VehicleBody } from '@/features/vehicle-dynamics';
 import type { Vec3 } from '@/shared';
@@ -37,6 +38,8 @@ export interface SessionConfig {
   readonly mode: RaceMode;
   readonly trackId: string;
   readonly time: TimeOfDay;
+  /** Dry unless it says otherwise. */
+  readonly weather?: Weather;
   readonly limit: RaceLimit;
   readonly start: StartKind;
   readonly difficulty: Difficulty;

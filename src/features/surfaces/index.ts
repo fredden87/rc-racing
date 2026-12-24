@@ -79,8 +79,25 @@ const tireById = (id: TireId): Tire => {
   return t;
 };
 
+/** Dry, or raced on after a shower. */
+export type Weather = 'dry' | 'wet';
+
+/**
+ * What a soaking leaves of a tyre's grip. Water lifts a slick off anything hard, open blocks push it aside,
+ * and wet sand packs down and holds better than dry.
+ */
+const WET: Readonly<Record<TireId, Readonly<Record<SurfaceId, number>>>> = {
+  pin: { clay: 0.8, dirt: 0.86, grass: 0.82, carpet: 1, asphalt: 0.92, sand: 1.12, gravel: 0.97, wood: 0.7 },
+  block: { clay: 0.92, dirt: 0.93, grass: 0.92, carpet: 1, asphalt: 0.9, sand: 1.14, gravel: 1, wood: 0.72 },
+  slick: { clay: 0.6, dirt: 0.68, grass: 0.62, carpet: 1, asphalt: 0.64, sand: 1.08, gravel: 0.9, wood: 0.5 },
+};
+
+/** Grip of a tyre on a surface as the weather left it. */
+export const tireGrip = (tire: Tire, surface: SurfaceId, weather: Weather = 'dry'): number =>
+  tire.grip[surface] * (weather === 'wet' ? WET[tire.id][surface] : 1);
+
 /** Friction multiplier of a tyre, per surface index. */
-export const tireGripTable = (id: TireId): Float32Array => {
+export const tireGripTable = (id: TireId, weather: Weather = 'dry'): Float32Array => {
   const t = tireById(id);
-  return Float32Array.from(SURFACES, (x) => t.grip[x.id]);
+  return Float32Array.from(SURFACES, (x) => tireGrip(t, x.id, weather));
 };

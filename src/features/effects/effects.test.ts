@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '@/shared';
-import { dirtAfter, due, DUST, GRAIN, markStrength, smokeRate, SPRAY, throwing } from './emission';
+import { dirtAfter, due, DUST, GRAIN, markStrength, smokeRate, splashing, SPRAY, throwing, throwOf } from './emission';
 import { createMarks } from './marks';
 import { createEmission, createParticles } from './particles';
 import { createRumble } from './rumble';
+import { SURFACES } from '@/features/surfaces';
+
+describe('wet ground', () => {
+  it('gives water instead of dust, and none indoors', () => {
+    for (const surface of SURFACES) {
+      const [dry, wet] = [throwOf(surface, 'dry'), throwOf(surface, 'wet')];
+      expect(dry.colour).toBe(surface.dust);
+      if (surface.id === 'carpet') expect(wet.dust + wet.grain).toBe(0);
+      else expect(wet.colour[2] - wet.colour[0]).toBeGreaterThan(dry.colour[2] - dry.colour[0]);
+    }
+  });
+
+  it('is thrown up by rolling tyres too, but not by a car that stands or flies', () => {
+    expect(splashing(8, 0, 6)).toBeGreaterThan(throwing(8, 0, 6) * 1.5);
+    expect(splashing(0.5, 0, 6)).toBe(0);
+    expect(splashing(8, 3, 0)).toBe(0);
+  });
+});
 
 describe('particles', () => {
   it('live, move and die, and stand still when time does', () => {

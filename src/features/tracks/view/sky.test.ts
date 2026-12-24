@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import type { Weather } from '@/features/surfaces';
 import type { Stage } from '@/shared/render';
 import type { TimeOfDay, VenueStyle } from '../types';
 import { createSky } from './sky';
 
-const light = (venue: VenueStyle, time: TimeOfDay, seconds: number) => {
+const light = (venue: VenueStyle, time: TimeOfDay, seconds: number, weather: Weather = 'dry') => {
   const scene = new THREE.Scene();
   const stage = {
     scene,
@@ -16,7 +17,7 @@ const light = (venue: VenueStyle, time: TimeOfDay, seconds: number) => {
     setExposure: () => undefined,
     setBloom: () => undefined,
   } as unknown as Stage;
-  createSky(new THREE.Group(), stage, venue, time).advance(seconds);
+  createSky(new THREE.Group(), stage, venue, time, weather).advance(seconds);
   return { height: stage.sunDirection.y, sun: stage.sun.intensity, sky: scene.environmentIntensity, haze: (scene.fog as THREE.Fog).color.getHex(), back: (scene.background as THREE.Color).getHex() };
 };
 
@@ -31,6 +32,13 @@ describe('the light during a race', () => {
     expect(end.haze).not.toBe(start.haze);
     expect(end.back).toBe(end.haze);
     expect(light('beach', 'dusk', 5000)).toEqual(end);
+  });
+
+  it('is paler and hazier after rain, at any hour', () => {
+    for (const time of ['morning', 'noon', 'dusk', 'night'] as const) {
+      expect(light('claypark', time, 0, 'wet').sun).toBeLessThan(light('claypark', time, 0).sun * 0.8);
+      expect(light('claypark', time, 0, 'wet').haze).not.toBe(light('claypark', time, 0).haze);
+    }
   });
 
   it('stays as it is at any other time and in the hall', () => {

@@ -2,6 +2,7 @@ import type { BarrierField, Ground } from '@/shared';
 import type { PowerType, PowertrainSpec } from '@/features/powertrain';
 import { createPowertrain } from '@/features/powertrain';
 import { clamp01 } from '@/shared';
+import type { Weather } from '@/features/surfaces';
 import { SURFACES, tireGripTable } from '@/features/surfaces';
 import type { VehicleBody, VehicleParams } from '@/features/vehicle-dynamics';
 import { createVehicle } from '@/features/vehicle-dynamics';
@@ -56,7 +57,7 @@ export const ruggedGrip = (spec: CarSpec): Float32Array =>
   Float32Array.from(SURFACES, ({ bumps }) => 1 + RUGGED_GRIP * (ruggedness(spec) - REFERENCE) * clamp01((bumps - KIT_BUMPS) / 0.004));
 
 /** Chassis numbers after the workshop: this is where power type and setup change the handling. */
-export const vehicleParams = (spec: CarSpec, power: PowerType, setup: CarSetup): VehicleParams => {
+export const vehicleParams = (spec: CarSpec, power: PowerType, setup: CarSetup, weather: Weather = 'dry'): VehicleParams => {
   const { rollerMass, gripFront, gripRear, ...c } = spec.chassis;
   const stiff = 1 + setup.stiffness * 0.35;
   const lift = setup.rideHeight * c.suspension.travel * 0.16;
@@ -80,7 +81,7 @@ export const vehicleParams = (spec: CarSpec, power: PowerType, setup: CarSetup):
     // Fuel cars stop on a steel disc, electric cars on the motor.
     brakes: isNitro ? { ...c.brakes, torque: c.brakes.torque * 1.15 } : c.brakes,
     hull: { ...c.hull, floor: c.hull.floor - lift * 0.6 },
-    tires: { table: tireGripTable(setup.tire).map((g, i) => g * (chassis[i] ?? 1) * (rugged[i] ?? 1)), front: gripFront, rear: gripRear },
+    tires: { table: tireGripTable(setup.tire, weather).map((g, i) => g * (chassis[i] ?? 1) * (rugged[i] ?? 1)), front: gripFront, rear: gripRear },
   };
 };
 
@@ -90,5 +91,6 @@ export const buildCar = (
   setup: CarSetup,
   ground: Ground,
   barriers: BarrierField,
+  weather: Weather = 'dry',
 ): VehicleBody =>
-  createVehicle(vehicleParams(spec, power, setup), createPowertrain(powertrainSpec(spec, power, setup)), ground, barriers);
+  createVehicle(vehicleParams(spec, power, setup, weather), createPowertrain(powertrainSpec(spec, power, setup)), ground, barriers);

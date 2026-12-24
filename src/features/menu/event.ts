@@ -6,9 +6,10 @@ import type { CarLook, CarSetup } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
 import { createField, gridFromResults } from '@/features/race';
-import { surfaceIndex } from '@/features/surfaces';
+import type { TireId, Weather } from '@/features/surfaces';
+import { surfaceIndex, tireGrip, TIRES } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
-import { trackById } from '@/features/tracks';
+import { trackById, weathersOf } from '@/features/tracks';
 
 export type EventMode = 'quick' | 'trial' | 'practice';
 
@@ -19,6 +20,7 @@ export type Length = (typeof LENGTHS)[number];
 export interface Choices {
   readonly trackId: string;
   readonly time: TimeOfDay;
+  readonly weather: Weather;
   readonly length: Length;
   readonly opponents: number;
   readonly difficulty: Difficulty;
@@ -30,6 +32,7 @@ export interface Choices {
 export const DEFAULT_CHOICES: Choices = {
   trackId: 'foxhole',
   time: 'morning',
+  weather: 'dry',
   length: '2m',
   opponents: 5,
   difficulty: 'easy',
@@ -52,6 +55,7 @@ export const parseChoices = (data: unknown): Choices => {
   return {
     trackId: typeof d['trackId'] === 'string' && d['trackId'].length < 64 ? d['trackId'] : DEFAULT_CHOICES.trackId,
     time: oneOf(d['time'], ['morning', 'noon', 'dusk', 'night'], DEFAULT_CHOICES.time),
+    weather: oneOf(d['weather'], ['dry', 'wet'], DEFAULT_CHOICES.weather),
     length: oneOf(d['length'], LENGTHS, DEFAULT_CHOICES.length),
     opponents: typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5 ? n : DEFAULT_CHOICES.opponents,
     difficulty: oneOf(d['difficulty'], ['easy', 'medium', 'hard'], DEFAULT_CHOICES.difficulty),
@@ -59,6 +63,9 @@ export const parseChoices = (data: unknown): Choices => {
     openClass: d['openClass'] === true,
   };
 };
+
+/** The weather chosen, as far as this track and this kind of event can have it: the lap board counts dry laps only. */
+export const weatherFor = (mode: EventMode, track: TrackDef, wanted: Weather): Weather => (mode !== 'trial' && weathersOf(track).includes(wanted) ? wanted : 'dry');
 
 export const raceLimit = (track: TrackDef, length: Length): RaceLimit => {
   if (length === 'short' || length === 'normal' || length === 'long') return { kind: 'laps', laps: track.laps[length] };
@@ -97,10 +104,12 @@ export const planEvent = (
   seed: number,
 ): EventPlan => {
   const track = trackById(choices.trackId);
+  const weather = weatherFor(mode, track, choices.weather);
   const base = {
     mode,
     trackId: track.id,
     time: track.times.includes(choices.time) ? choices.time : (track.times[0] ?? 'noon'),
+    weather,
     seed,
     assists,
   };
@@ -113,7 +122,7 @@ export const planEvent = (
     limit: raceLimit(track, choices.length),
     start: 'grid',
     difficulty: choices.difficulty,
-    entries: createField(track, me, choices.opponents, seed, { openClass: choices.openClass, lots: true }),
+    entries: createField(track, me, choices.opponents, seed, { openClass: choices.openClass, lots: true, weather }),
   };
   if (!choices.heat) return { first: main, main: null };
   return { first: { ...main, limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };
@@ -154,21 +163,31 @@ const EFFORT: Readonly<Record<Difficulty, { readonly nitro: number; readonly ele
   hard: { nitro: 1.17, electric: 1.29 },
 };
 
+/** Grip of the tyres that are on over the lap, next to the car's own set in the dry: a quicker car takes more out of its pack. */
+const traction = ({ setup, carId }: Ride, track: TrackDef, weather: Weather): number => {
+  const over = (id: TireId, w: Weather): number => {
+    const tire = TIRES.find((t) => t.id === id);
+    return tire ? track.nodes.reduce((sum, n) => sum + tireGrip(tire, n.surface ?? track.surface, w), 0) : 1;
+  };
+  return over(setup.tire, weather) / over(carById(carId).defaultTire, 'dry');
+};
+
 /** Seconds a full tank or pack lasts here at the pace of the best of a field. Measured with the AI, see the test. */
-export const runtime = (ride: Ride, track: TrackDef, pace: Difficulty): number => {
+export const runtime = (ride: Ride, track: TrackDef, pace: Difficulty, weather: Weather = 'dry'): number => {
   const spec = powertrainSpec(carById(ride.carId), ride.power, ride.setup);
   const effort = EFFORT[pace][ride.power];
   // A car that keeps its grip in the ruts is quicker there, and pays for it.
   const rugged = ruggedGrip(carById(ride.carId));
   const pull = track.nodes.reduce((sum, n) => sum + (rugged[surfaceIndex(n.surface ?? track.surface)] ?? 1), 0) / track.nodes.length;
+  const hold = traction(ride, track, weather);
   // An engine drinks for turning over too, so the ground matters less to it.
-  if (spec.type === 'nitro') return 4.48 / (spec.burn * effort * pull * track.draw ** 0.35);
+  if (spec.type === 'nitro') return 4.48 / (spec.burn * effort * pull * track.draw ** 0.35 * hold ** 0.25);
   // A third cell stretches less than its share: the trucks that carry it are heavy.
-  return (5.2 * spec.capacity * spec.cells ** 0.6) / (spec.maxCurrent * effort * pull ** 1.5 * track.draw);
+  return (5.2 * spec.capacity * spec.cells ** 0.6) / (spec.maxCurrent * effort * pull ** 1.5 * track.draw * hold ** 0.9);
 };
 
 /** Stops to plan for in a race at the pace of a field. */
-export const expectedStops = (ride: Ride, track: TrackDef, limit: RaceLimit, pace: Difficulty): number => {
+export const expectedStops = (ride: Ride, track: TrackDef, limit: RaceLimit, pace: Difficulty, weather: Weather = 'dry'): number => {
   if (limit.kind === 'open') return 0;
   const lap =
     track.nodes.reduce((sum, a, i) => {
@@ -176,7 +195,7 @@ export const expectedStops = (ride: Ride, track: TrackDef, limit: RaceLimit, pac
       return sum + Math.hypot(b.x - a.x, b.z - a.z);
     }, 0) / PACE;
   const duration = limit.kind === 'time' ? limit.seconds + lap / 2 : limit.laps * lap;
-  return Math.max(0, Math.ceil(duration / (runtime(ride, track, pace) * 0.95)) - 1);
+  return Math.max(0, Math.ceil(duration / (runtime(ride, track, pace, weather) * 0.95)) - 1);
 };
 
 /**

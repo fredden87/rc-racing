@@ -1,8 +1,8 @@
 import { clamp01, createRng } from '@/shared';
 import type { CarSpec } from '@/features/cars';
 import { CARS, carById, defaultSetup, setupGrip } from '@/features/cars';
-import type { Tire, TireId } from '@/features/surfaces';
-import { surfaceIndex, TIRES } from '@/features/surfaces';
+import type { Tire, TireId, Weather } from '@/features/surfaces';
+import { surfaceIndex, tireGrip, TIRES } from '@/features/surfaces';
 import type { TrackDef } from '@/features/tracks';
 import type { EntryConfig, ResultRow } from './types';
 
@@ -45,6 +45,8 @@ interface FieldOptions {
   readonly openClass?: boolean;
   /** Draw the rivals and their order; otherwise they come in the order of DRIVERS. */
   readonly lots?: boolean;
+  /** Rivals mount the tyres for it. */
+  readonly weather?: Weather;
 }
 
 /**
@@ -56,7 +58,7 @@ export const createField = (
   player: EntryConfig | null,
   opponents: number,
   seed: number,
-  { openClass = false, lots = false }: FieldOptions = {},
+  { openClass = false, lots = false, weather = 'dry' }: FieldOptions = {},
 ): EntryConfig[] => {
   const rng = createRng(seed);
   const pool = CARS.filter((c) => suits(c, track));
@@ -71,7 +73,7 @@ export const createField = (
       driver: 'ai',
       carId: spec.id,
       power: (i + seed) % 2 === 0 ? 'electric' : 'nitro',
-      setup: { ...defaultSetup(spec), tire: bestTire(track) },
+      setup: { ...defaultSetup(spec), tire: bestTire(track, weather) },
       look: { livery: rng.pick(spec.liveries).id, custom: d.paint, number: d.number },
       skill: form[who] ?? d.skill,
     };
@@ -80,8 +82,8 @@ export const createField = (
 };
 
 /** The compound an experienced driver would mount here: the most grip over the whole lap, whatever the car. */
-export const bestTire = (track: TrackDef): TireId => {
-  const gripOf = (tire: Tire): number => track.nodes.reduce((sum, n) => sum + tire.grip[n.surface ?? track.surface], 0);
+export const bestTire = (track: TrackDef, weather: Weather = 'dry'): TireId => {
+  const gripOf = (tire: Tire): number => track.nodes.reduce((sum, n) => sum + tireGrip(tire, n.surface ?? track.surface, weather), 0);
   return TIRES.reduce((a, b) => (gripOf(b) > gripOf(a) ? b : a)).id;
 };
 

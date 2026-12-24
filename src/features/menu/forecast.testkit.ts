@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createEventBus, FIXED_DT } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
-import { createSession } from '@/features/race';
-import { buildTrack, TRACKS } from '@/features/tracks';
+import { bestTire, createSession } from '@/features/race';
+import { buildTrack, TRACKS, weathersOf } from '@/features/tracks';
 import type { Ride } from './event';
 import { DEFAULT_CHOICES, planEvent, playerEntry, runtime } from './event';
 
@@ -37,6 +37,15 @@ export const forecastTests = (power: PowerType): void => {
         expect(ratio, `${pace} ${r.carId} ${r.power}`).toBeLessThan(1.28);
       }
     }
+    if (!weathersOf(def).includes('wet')) return;
+    const wet: Ride = { ...ride, carId: 'quadrel', power, setup: { ...defaultSetup(carById('quadrel')), tire: bestTire(def, 'wet') } };
+    const plan = planEvent('practice', { ...DEFAULT_CHOICES, trackId: def.id, weather: 'wet' }, wet, assists, 3).first;
+    const session = createSession({ ...plan, entries: [{ ...playerEntry(wet), driver: 'ai', skill: 0.5 }] }, createEventBus(), null, track);
+    for (let i = 0; i < 120 / FIXED_DT; i++) session.step(FIXED_DT);
+    const ratio = (runtime(wet, def, 'medium', 'wet') * (1 - (session.competitors[0]?.car.powertrain.state.energy ?? 0))) / 120;
+    if (REPORT) console.log('runtime', def.id.padEnd(13), 'medium, wet', power, ratio.toFixed(2));
+    expect(ratio, 'wet').toBeGreaterThan(0.8);
+    expect(ratio, 'wet').toBeLessThan(1.25);
   }, 60_000);
 });
 };

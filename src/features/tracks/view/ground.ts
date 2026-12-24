@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createRng, fbm2, lerp, smoothstep } from '@/shared';
+import type { Weather } from '@/features/surfaces';
 import { SURFACES } from '@/features/surfaces';
 import type { Raster, Pool } from './detail';
 import { detailMap, splatMaps } from './detail';
@@ -36,6 +37,18 @@ const FINISHES: Record<(typeof SURFACES)[number]['id'], Finish> = {
   sand: f({ tile: 1.5, tint: [0.74, 0.69, 0.66], polish: 0.86, flat: 0.8, marks: 0.2, marbles: 0.5, ripple: 1 }),
   gravel: f({ tile: 0.6, tint: [1.12, 1.04, 0.94], polish: 0.82, flat: 0.72, marks: 0.2, marbles: 0.9 }),
   wood: f({ tile: 1.2, mix: 0, tint: [0.74, 0.72, 0.7], polish: 0.45, flat: 0, marks: 0.36 }),
+};
+
+/** After rain: how dark and shiny a surface soaks, and how readily water stands on it. */
+const WATER: Record<(typeof SURFACES)[number]['id'], readonly [number, number]> = {
+  clay: [0.85, 0.9],
+  dirt: [0.9, 0.8],
+  grass: [0.55, 0.12],
+  carpet: [0, 0],
+  asphalt: [1, 1],
+  sand: [0.75, 0.2],
+  gravel: [0.85, 0.55],
+  wood: [0.9, 0.5],
 };
 
 const noiseTexture = (): THREE.DataTexture => {
@@ -96,6 +109,7 @@ uniform vec4 uDetailAt;
 uniform vec4 uShape[8];
 uniform vec4 uGroove[8];
 uniform vec4 uExtra[8];
+uniform vec2 uWater[8];
 uniform vec3 uLamp;
 varying vec3 vGround;
 varying vec3 vUpward;
@@ -191,6 +205,20 @@ float seam = shape.z * step(abs(fract(gp.y / 2.0 + 0.27) - 0.5), 0.0125);
 base = mix(base, vec3(0.085, 0.09, 0.1) * (0.9 + 0.3 * nNear.a), seam);
 rough = mix(rough, 0.5, seam);
 
+// Rain darkens the ground and fills its pores; where it lies low and nobody drives, it stands in puddles.
+vec2 water = mix(uWater[i0], uWater[i1], share);
+if (water.x > 0.0) {
+  float dried = clamp(wear, 0.0, 1.0);
+  float soak = water.x * (0.82 + 0.18 * nMid.b) * (1.0 - 0.3 * dried);
+  float level = smoothstep(0.985, 0.998, vUpward.y);
+  float puddle = water.y * level * (1.0 - 0.75 * dried) * smoothstep(0.55, 0.6, nBroad.b + (nMid.g - 0.5) * 0.3 - (mix(r0, r1, share) - 0.5) * 0.06);
+  base *= 1.0 - 0.45 * soak;
+  rough *= 1.0 - 0.5 * soak;
+  base *= 1.0 - 0.35 * puddle;
+  rough = mix(rough, 0.05, puddle);
+  slope *= 1.0 - 0.94 * puddle;
+}
+
 diffuseColor.rgb = base;
 `;
 
@@ -202,7 +230,7 @@ export interface GroundWork {
   dispose(): void;
 }
 
-export const createGround = (site: Site, root: THREE.Object3D, pools: readonly Pool[], lamp: THREE.Color, horizon: Horizon): GroundWork => {
+export const createGround = (site: Site, root: THREE.Object3D, pools: readonly Pool[], lamp: THREE.Color, horizon: Horizon, weather: Weather): GroundWork => {
   const { track, step, quality } = site;
   const g = track.ground;
   const layers = bakeLayers(quality === 'low' ? 256 : 512, track.def.venue === 'hall');
@@ -219,7 +247,8 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
   const finishes = SURFACES.map((s) => {
     // Indoors the asphalt layer is the bare concrete round the carpet: nobody has raced on it.
     if (track.def.venue === 'hall' && s.id === 'asphalt') return f({ tile: 2.2, flat: 0, marks: 0 });
-    return FINISHES[s.id];
+    // The rain takes the crumbs along and most of the rubber.
+    return weather === 'wet' ? { ...FINISHES[s.id], marbles: 0, damp: 0, marks: FINISHES[s.id].marks * 0.5 } : FINISHES[s.id];
   });
   const uniforms = {
     uAlbedo: { value: textures.uAlbedo },
@@ -233,6 +262,7 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
     uShape: { value: finishes.map((v) => new THREE.Vector4(v.tile, v.mix, v.seam, v.flat)) },
     uGroove: { value: finishes.map((v) => new THREE.Vector4(v.tint[0], v.tint[1], v.tint[2], v.polish)) },
     uExtra: { value: finishes.map((v) => new THREE.Vector4(v.damp, v.marks, v.marbles, v.ripple)) },
+    uWater: { value: SURFACES.map((s) => new THREE.Vector2(...(weather === 'wet' ? WATER[s.id] : ([0, 0] as const)))) },
     uLamp: { value: new THREE.Vector3(lamp.r, lamp.g, lamp.b) },
   };
   const material = new THREE.MeshStandardMaterial({ metalness: 0 });

@@ -50,6 +50,17 @@ describe('event planning', () => {
     expect(main.start).toBe('grid');
   });
 
+  it('races on after rain where rain can fall, with the rivals on other tyres', () => {
+    const wet = planEvent('quick', { ...choices, weather: 'wet' }, ride, assists, 4).first;
+    const dry = planEvent('quick', choices, ride, assists, 4).first;
+    expect(wet.weather).toBe('wet');
+    expect(wet.entries[0]?.setup.tire).not.toBe(dry.entries[0]?.setup.tire);
+    expect(planEvent('quick', { ...choices, trackId: 'boxwood', weather: 'wet' }, ride, assists, 4).first.weather).toBe('dry');
+    // The lap board and its ghosts were driven in the dry.
+    expect(planEvent('trial', { ...choices, weather: 'wet' }, ride, assists, 4).first.weather).toBe('dry');
+    expect(parseChoices({ trackId: 'foxhole' }).weather).toBe('dry');
+  });
+
   it('puts the player alone on an open track for trials and practice', () => {
     for (const mode of ['trial', 'practice'] as const) {
       const { first } = planEvent(mode, choices, ride, assists, 1);
