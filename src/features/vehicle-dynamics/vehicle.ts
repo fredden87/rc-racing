@@ -493,18 +493,19 @@ export const createVehicle = (
   const flyControl = (throttle: number, brake: number): void => {
     const pitchRate = dot(angularVelocity, left);
     // Positive pitch about +x (left) is nose down.
-    const want = (brake - Math.max(0, throttle)) * 5.5;
+    let want = (brake - Math.max(0, throttle)) * 5.5;
+    const a = assists.stability;
+    const path = velocity.y / Math.max(2, Math.hypot(velocity.x, velocity.z));
+    const nose = fwd.y - clamp(path, -0.35, 0.35);
+    // Help from half way up: the trigger still tips the car, but a finger that stays on it does not flip it over.
+    if (a > 0) want *= 1 - Math.min(1, a * 2) * clamp01((Math.abs(nose) - 0.12) / 0.33) * (nose * want < 0 ? 1 : 0);
     const command = Math.abs(want) > 0.2;
     addScaled(torque, left, clamp((want - pitchRate) * (command ? 7 : 0.8), -38, 38) * ix * p.airControl);
-    const a = assists.stability;
     if (a > 0) {
       // Level the roll, and with no trigger input follow the flight path.
       const rollRate = dot(angularVelocity, fwd);
-      addScaled(torque, fwd, (-left.y * 55 - rollRate * 9) * iz * a);
-      if (!command) {
-        const path = velocity.y / Math.max(2, Math.hypot(velocity.x, velocity.z));
-        addScaled(torque, left, ((fwd.y - clamp(path, -0.35, 0.35)) * 30 - pitchRate * 6) * ix * a);
-      }
+      addScaled(torque, fwd, (-left.y * 170 - rollRate * 20) * iz * a);
+      if (!command) addScaled(torque, left, (nose * 30 - pitchRate * 6) * ix * a);
       addScaled(torque, up, -dot(angularVelocity, up) * 2.5 * iy * a);
     }
   };
