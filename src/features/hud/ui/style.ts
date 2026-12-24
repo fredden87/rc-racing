@@ -4,6 +4,9 @@ export const HUD_CSS = `
   --edge-t: max(10px, env(safe-area-inset-top)); --edge-b: max(10px, env(safe-area-inset-bottom));
   --edge-l: max(10px, env(safe-area-inset-left)); --edge-r: max(10px, env(safe-area-inset-right)); }
 .hud[hidden], .hud [hidden], .hud.is-lesson .hud-map, .hud.is-lesson .hud-times, .hud.is-lesson .hud-call { display: none !important; }
+.hud-marker { position: fixed; left: -13px; top: -20px; z-index: 1; width: 26px; height: 19px; pointer-events: none; will-change: transform; background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.hud-marker[hidden] { display: none; }
+.hud-marker::after { content: ''; position: absolute; inset: 2px 4px 4px; background: var(--signal); clip-path: inherit; }
 .hud-box { background: var(--panel); border-radius: 2px; }
 .hud-label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted); }
 
