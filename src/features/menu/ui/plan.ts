@@ -22,6 +22,7 @@ export const drawPlan = (def: TrackDef): PlanDrawing => {
   node.innerHTML = `<svg viewBox="${x} ${y} ${width} ${height}" role="img">
     <path class="verge" d="${plan.line}" stroke-width="${def.width + 0.5}"/>
     <path class="road" d="${plan.line}" stroke-width="${def.width}"/>
+    <path class="jump" d="${plan.jumps}"/>
     <path class="pit" d="${plan.pit}"/>
     <path class="line" d="${plan.startLine}"/>
     <path class="arrow" d="${plan.arrow}"/>

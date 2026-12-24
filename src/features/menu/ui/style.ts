@@ -69,6 +69,7 @@ export const MENU_CSS = `
 .plan .verge, .plan .road { fill: none; stroke-linejoin: round; }
 .plan .verge { stroke: var(--paper); }
 .plan .road { stroke: #46525a; }
+.plan .jump { fill: #7c8886; }
 .plan .pit { fill: none; stroke: var(--muted); stroke-width: 0.4; stroke-dasharray: 0.8 0.6; }
 .plan .line { stroke: var(--paper); stroke-width: 0.45; }
 .plan .arrow { fill: var(--signal); }

@@ -228,6 +228,7 @@ export const createBoard = (
   let shownPlace = 0;
   let placeChanged = 0;
   let stuck = 0;
+  let pitCalled = false;
   let touching: boolean | null = null;
   let shown = false;
   let since = 1;
@@ -385,6 +386,8 @@ export const createBoard = (
     let filled: number | null = null;
     if (!me.pit.inLane) served = false;
     stuck = session.phase === 'racing' && !me.car.held && input.throttle > 0.5 && me.car.speed < 0.3 ? stuck + dt : 0;
+    const empty = needsStop(power.energy, energy.lapsLeft(power.energy), lapsToGo());
+    pitCalled = !me.finished && !me.pit.servicing && (me.pit.inLane ? !served : empty);
     if (me.resetting > 0) message = `Marshal on the way: ${me.resetting.toFixed(1)} s`;
     else if (me.pit.servicing) {
       const fill = nitro ? fillState(energy.lapsLeft(power.energy), lapsToGo()) : { text: 'In your box: new pack going in', enough: false };
@@ -408,7 +411,7 @@ export const createBoard = (
     } else if (stuck > 2) message = `Stuck? ${marshal} for a marshal`;
     // Not on the first metres, where everybody is still getting away.
     else if (session.time > 6 && hazardAhead(me.s, me.car.speed, length, others) !== null) message = 'Car stopped ahead';
-    else if (needsStop(power.energy, energy.lapsLeft(power.energy), lapsToGo())) {
+    else if (empty) {
       message = nitro ? 'Low fuel: pit now' : 'Low battery: pit now';
       urgent = true;
     } else if (power.temperature >= power.warnTemperature) message = nitro ? 'Engine overheating: lift off' : 'Motor overheating: ease off';
@@ -461,6 +464,7 @@ export const createBoard = (
         touch.node.hidden = hideTouch;
         if (hideTouch) touch.release();
       }
+      if (visible) map.update(pitCalled);
       since += dt;
       orderSince += dt;
       // Twenty updates a second is as fast as anyone reads.
@@ -472,7 +476,6 @@ export const createBoard = (
       clock();
       boards();
       gauges();
-      map.update();
       if (orderSince >= 0.25 && !solo) {
         orderSince = 0;
         runningOrder();

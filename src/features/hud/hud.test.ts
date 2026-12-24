@@ -66,4 +66,16 @@ describe('hud timing', () => {
       expect(plan.stand.y).toBeGreaterThanOrEqual(ys.reduce((a, b) => a + b, 0) / ys.length - 0.1);
     }
   });
+
+  it('draws the lap from the start line on, and every jump', () => {
+    for (const def of TRACKS) {
+      const track = buildTrack(def);
+      const plan = trackPlan(track);
+      const p = track.center.at(track.startS, { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 });
+      const [u = NaN, v = NaN] = plan.line.slice(1).split('L')[0]?.split(' ').map(Number) ?? [];
+      expect(Math.hypot(u - p.x * plan.flip, v - p.z * plan.flip), def.id).toBeLessThan(0.05);
+      expect(plan.jumps.split('M').length - 1, def.id).toBe(track.jumps.length);
+      expect(plan.jumps.includes('NaN')).toBe(false);
+    }
+  });
 });

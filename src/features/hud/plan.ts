@@ -4,8 +4,10 @@ import type { LinePoint, Track } from '@/features/tracks';
 /** A track seen from above in SVG coordinates (y down), one unit per metre. */
 export interface TrackPlan {
   readonly viewBox: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
-  /** Closed centre line. */
+  /** Closed centre line, starting at the start line in the direction of travel. */
   readonly line: string;
+  /** The jumps from take-off to landing, as wide as the track. */
+  readonly jumps: string;
   readonly pit: string;
   readonly startLine: string;
   /** Small arrow just past the line, showing the direction of travel. */
@@ -47,7 +49,7 @@ export const trackPlan = (track: Track): TrackPlan => {
     return point(p.x + p.tz * offset, p.z - p.tx * offset);
   };
 
-  const line = `M${Array.from({ length: count }, (_, i) => at((i / count) * center.length, 0)).join('L')}Z`;
+  const line = `M${Array.from({ length: count }, (_, i) => at(wrap(startS + (i / count) * center.length, center.length), 0)).join('L')}Z`;
   const pitLength = wrap(pit.exit - pit.entry, center.length);
   const steps = Math.max(2, Math.ceil(pitLength / SPACING));
   const lane = Array.from({ length: steps + 1 }, (_, i) => {
@@ -55,12 +57,20 @@ export const trackPlan = (track: Track): TrackPlan => {
     return at(s, pit.laneOffset(s));
   });
   const half = center.at(startS, p).half;
+  const across = (s: number, side: 1 | -1): string => at(s, center.at(s, p).half * side);
+  const jumps = track.jumps.map((j) => {
+    const span = wrap(j.landing - j.takeoff, center.length);
+    const cuts = Math.max(1, Math.ceil(span / SPACING));
+    const along = (side: 1 | -1): string[] => Array.from({ length: cuts + 1 }, (_, i) => across(wrap(j.takeoff + (i / cuts) * span, center.length), side));
+    return `M${[...along(1), ...along(-1).reverse()].join('L')}Z`;
+  });
   const startLine = `M${at(startS, half)}L${at(startS, -half)}`;
   const arrow = `M${at(startS + 3.2, 0)}L${at(startS + 2, 0.7)}L${at(startS + 2, -0.7)}Z`;
 
   return {
     viewBox: { x: x0 - PAD, y: y0 - PAD, width: x1 - x0 + PAD * 2, height: y1 - y0 + PAD * 2 },
     line,
+    jumps: jumps.join(''),
     pit: `M${lane.join('L')}`,
     startLine,
     arrow,
