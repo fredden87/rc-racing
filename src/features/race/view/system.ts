@@ -1,5 +1,5 @@
 import type { SliceContext } from '@/shared';
-import { createRegistry, createStepper } from '@/shared';
+import { createRegistry, createStepper, FIXED_DT } from '@/shared';
 import { StageService } from '@/shared/render';
 import { PlayerInputService } from '@/features/input';
 import type { CarModel } from '@/features/cars';
@@ -41,6 +41,7 @@ export const registerRace = (ctx: SliceContext): void => {
     stop();
     const input = ctx.services.get(PlayerInputService);
     const next = createSession(config, ctx.bus, (car) => {
+      input.step(FIXED_DT);
       car.input.steer = input.steer;
       car.input.throttle = input.throttle;
       car.input.brake = input.brake;
