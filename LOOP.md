@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 88 · Status: baseline playable, independent review approved · Last push: iteration 88
+Iteration: 90 · Status: baseline playable, independent review approved · Last push: iteration 88
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 88 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-80. Health, and the last of the three look-alikes: the garden goes once round the lawn over two ramps and home on the paved path between the
-    beds. Its lead for electric went from 4.4% to nothing. 60 fps on the new layouts too, longest frame 16.8 ms; no errors in the soak (races, a whole championship), no leak, no dead code.
 81. The championship page was the plainest in the game: text on the left, nothing on the right. Every round shows the plan of its track now, before
     and during a series, with the next one marked. The page opens at once and the plans follow one by one (`planSoon`), instead of 0.46 s later.
 82. Quick races led nowhere but to credits. The club hands out twelve badges now, once each, for how a race was driven: from the back of the grid, by
@@ -66,9 +64,13 @@ Iteration: 88 · Status: baseline playable, independent review approved · Last 
     already up; pausing again breaks it off. A car at rest goes on at once. `RaceControl.resume` and `togglePause` are the way in.
 88. In Safari's engine on Linux medium quality was black: 504 triangles of plain paint lay on a single point of the livery, its texture filter
     returned NaN there and bloom spread that over the picture. Macs were never affected. Every such triangle has an area now, and a test keeps it so.
-89. The clumsy keyboard driver only ever drove the Skitter. In the other five cars the garden cost 3 to 5 marshal calls a race, the salt pan 2 to 5:
+89. The clumsy keyboard driver only ever drove the Skitter. In the other five cars the garden cost 2 to 5 marshal calls a race, the salt pan 1.5 to 5:
     ramps stood right behind a bend, so cars took off sideways. They stand further down a straighter run now and are lower in the garden: 1.9
-    and 0.5 calls. Every car is tested on every track, with the ramp of the real keys. A limit on lock at speed was tried and brought nothing. `scripts/drive.mjs` is new.
+    and 0.5 calls (garden laps are 2 s quicker). Every car is tested on every track, with the ramp of the real keys. A limit on lock at speed was tried and brought nothing. `scripts/drive.mjs` is new.
+90. Health. **The tests of iterations 85 to 89 partly ran on old code**: since the bundling of 84 Vitest kept each bundle in a cache that only looked at
+    the test file itself. The cache is off and everything ran afresh. All that had slipped through came from 89: the lap boards of the garden and salt pan, the
+    garden's battery forecast, and newcomers on their roofs at Lanternfield, now that they steer with the real keys. Its rollers and jumps are lower (1.6 to
+    0.6 calls), boards and forecast are measured again, balance stays within 5.3%. No leak over 12 races, no dead code but one type.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
