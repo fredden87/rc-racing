@@ -132,6 +132,9 @@ export const HUD_CSS = `
   /* The corner boards shrink so that the clock fits between them. */
   .hud-pos { gap: 6px; padding: 3px 6px; }
   .hud-pos .hud-label { display: none; }
+  /* Hung below its box: beside the lap it would run under the clock. */
+  .hud-pos { position: relative; }
+  .hud-penalty { position: absolute; top: 100%; left: -3px; margin-top: 3px; padding: 1px 6px; background: var(--ink); white-space: nowrap; }
   .hud-pos-n { font-size: 24px; }
   .hud-pos-n small { font-size: 13px; }
   .hud-times { min-width: 116px; }
