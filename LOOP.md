@@ -1,9 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 56 · Status: baseline playable, independent review approved · Last push: iteration 56
+Iteration: 57 · Status: baseline playable, independent review approved · Last push: iteration 56
 
 ## Backlog (in priority order)
-1. Play the championship as a newcomer: is the first cup winnable, does the money lead somewhere worth driving for?
+1. The end of a series is a table and "Close the series", and winning one leaves no trace: honours, a cup, what to race next
+2. The medium and hard series as a player of club level: does the money and the pace of the field fit the cars one can have by then?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -39,9 +40,6 @@ Iteration: 56 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-47. The race behind the menu was specks from one fixed spot. It is shown like a broadcast now, with the cameras of the replay: a car on the
-    grid, then jumps and the closest fight, clear of the menu panel. With reduced motion it stays one calm view from the stand. Cameras, in
-    replays too, now look for a spot that sees the car past hills, edging and marshals, and cut when it is hidden (0 to 6% of the time).
 48. Beating a mark in a time trial dropped a frame or two while the next ghost's car was built. All ghost cars a session can need are built
     while it loads now and get a new lap to drive instead: every frame around the line is 17 ms.
 49. Looked at races on all five tracks. The gravel of the Saltpan Pit was paved with polygons as wide as a tyre; it is sandy fines with rounded
@@ -67,6 +65,8 @@ Iteration: 56 · Status: baseline playable, independent review approved · Last 
 56. A phone held upright showed the track a second ahead only half the time. Narrow pictures get a taller lens (up to 80 degrees) and a camera
     further back and higher: out of the picture 37% of the time on Foxhole, not 52. The hairpins of the hall stay hard there (71%); held
     sideways nothing changes.
+57. Played the club cup from start to end. It is winnable and pays a good driver about 1600 credits against 2200 for the next car, but nothing
+    said what the money is for. The result sheet names the car to save for, with what is missing and a bar.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

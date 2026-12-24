@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { carById, defaultSetup } from '@/features/cars';
+import { carById, CARS, defaultSetup } from '@/features/cars';
 import type { ResultRow } from '@/features/race';
 import { marksOf, newlyBeaten } from '@/features/time-trial';
 import { markAwards, prizeAward, raceAwards, trialAward } from './awards';
-import { PARTS } from './index';
+import { nextGoal, PARTS } from './index';
 import { createWallet, STARTING_CREDITS } from './wallet';
 import type { LineItem } from './index';
 
@@ -117,5 +117,13 @@ describe('progression', () => {
     expect(b.service.credits).toBe(a.service.credits);
     b.section.reset();
     expect(b.service.credits).toBe(STARTING_CREDITS);
+  });
+
+  it('names a car worth saving for', () => {
+    const with_ = (credits: number, owned: readonly string[]): ReturnType<typeof nextGoal> => nextGoal({ credits, ownsCar: (id) => owned.includes(id) });
+    expect(with_(1910, ['skitter'])).toMatchObject({ car: { id: 'quadrel' }, missing: 290 });
+    // In reach: the best of those, not the cheapest.
+    expect(with_(3000, ['skitter'])).toMatchObject({ car: { id: 'thunderbox' }, missing: 0 });
+    expect(with_(9000, CARS.map((c) => c.id))).toBeNull();
   });
 });

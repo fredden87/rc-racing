@@ -8,6 +8,7 @@ import { createWallet } from './wallet';
 
 export type { LineItem, PartId, Progression } from './types';
 export { CreditsEarned, ProgressionService } from './types';
+export { nextGoal } from './goal';
 export { PARTS } from './parts';
 
 export const progressionSlice: Slice = {
