@@ -3,6 +3,7 @@ import type { Vec3 } from '@/shared';
 import { createRng, damp, wrapAngle } from '@/shared';
 import type { Stage } from '@/shared/render';
 import { disposeTree } from '@/shared/render';
+import { createMarshalRun } from '../marshal-run';
 import type { TimeOfDay, Track, VenueStyle } from '../types';
 import { createAtlas } from './atlas';
 import { Cloth } from './cloth';
@@ -13,6 +14,7 @@ import type { MeadowOptions } from './foliage';
 import { createGround } from './ground';
 import { Builder, createSets, createShapes, createSite, meshSets } from './kit';
 import type { Shapes, Site } from './kit';
+import type { Pose } from './people';
 import { figure, randomLook } from './people';
 import { driversStand, pitLane, startArea } from './race-area';
 import { createSky, moodOf } from './sky';
@@ -21,6 +23,8 @@ import { dressVenue, venueTerrain } from './venues';
 import type { Kit } from './props';
 
 export interface TrackView {
+  /** Sends the marshal of a post to a car, whose position is followed until it is set down after `seconds`. */
+  callMarshal(post: number, car: Readonly<Vec3>, seconds: number): void;
   update(dt: number, cameraPosition: Readonly<Vec3>): void;
   dispose(): void;
 }
@@ -33,27 +37,86 @@ const MEADOWS: Record<VenueStyle, MeadowOptions> = {
   floodlit: { lawnTrack: false, grass: 'lush', clover: 700, leaves: 250, pebbles: 900, crumbs: 1400 },
 };
 
-/** Turn marshals in orange vests at their posts; the one nearest the action turns to follow it. */
-const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object3D): ((dt: number, eye: Readonly<Vec3>) => void) => {
-  const builder = new Builder();
-  const rng = createRng(site.track.def.seed + 900);
-  figure(builder, shapes, 0, 0, 0, 0, { ...randomLook(rng), vest: '#ff7a1a', cap: '#ff7a1a', pants: '#242831' }, 'stand');
+interface Marshals {
+  call(post: number, car: Readonly<Vec3>, seconds: number): void;
+  update(dt: number, eye: Readonly<Vec3>): void;
+  /** The poses nobody holds right now are not in the scene, so they are freed here. */
+  dispose(): void;
+}
+
+const RUN_FRAMES = 10;
+const NOWHERE = new THREE.Vector3(0, 0, 0);
+
+/**
+ * Turn marshals in orange vests at their posts; the one nearest the action turns to follow it. One who
+ * is called leaves the post, runs to the car and comes back.
+ */
+const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object3D): Marshals => {
+  const look = { ...randomLook(createRng(site.track.def.seed + 900)), vest: '#ff7a1a', cap: '#ff7a1a', pants: '#242831' };
+  const drawn = (pose: Pose, phase = 0): THREE.BufferGeometry => {
+    const builder = new Builder();
+    figure(builder, shapes, 0, 0, 0, 0, look, pose, 1, phase);
+    return builder.geometry();
+  };
+  const standing = drawn('stand');
+  const kneeling = drawn('kneel');
+  const running = Array.from({ length: RUN_FRAMES }, (_, i) => drawn('run', i / RUN_FRAMES));
   const posts = site.track.marshals.map((m) => {
     const home = facingTrack(kit, m.x, m.z);
-    return { x: m.x, y: site.height(m.x, m.z), z: m.z, home, yaw: home };
+    return { x: m.x, y: site.height(m.x, m.z), z: m.z, home, yaw: home, run: createMarshalRun(m.x, m.z), car: null as Readonly<Vec3> | null, runner: null as THREE.Mesh | null };
   });
-  const mesh = new THREE.InstancedMesh(builder.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), posts.length);
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+  const mesh = new THREE.InstancedMesh(standing, material, posts.length);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   const m = new THREE.Matrix4();
   const place = (i: number): void => {
     const p = posts[i];
-    if (p) mesh.setMatrixAt(i, m.makeRotationY(p.yaw).setPosition(p.x, p.y, p.z));
+    if (!p) return;
+    m.makeRotationY(p.yaw).setPosition(p.x, p.y, p.z);
+    // Away from the post: the runner is drawn on its own.
+    if (p.car) m.scale(NOWHERE);
+    mesh.setMatrixAt(i, m);
   };
   posts.forEach((_, i) => place(i));
   mesh.computeBoundingSphere();
   root.add(mesh);
-  return (dt, eye) => {
+
+  const follow = (i: number, dt: number): void => {
+    const p = posts[i];
+    if (!p?.car || !p.runner) return;
+    p.run.update(dt, p.car.x, p.car.z);
+    const { x, z, yaw, pose, phase } = p.run;
+    if (yaw === null) {
+      p.car = null;
+      p.runner.visible = false;
+      place(i);
+      mesh.instanceMatrix.needsUpdate = true;
+      return;
+    }
+    p.yaw += wrapAngle(yaw - p.yaw) * damp(12, dt);
+    p.runner.geometry = pose === 'run' ? (running[Math.floor(phase * RUN_FRAMES) % RUN_FRAMES] ?? standing) : pose === 'kneel' ? kneeling : standing;
+    p.runner.position.set(x, site.height(x, z), z);
+    p.runner.rotation.y = p.yaw;
+  };
+  const call = (post: number, car: Readonly<Vec3>, seconds: number): void => {
+    const p = posts[post];
+    if (!p) return;
+    if (!p.runner) {
+      p.runner = new THREE.Mesh(standing, material);
+      p.runner.castShadow = true;
+      p.runner.receiveShadow = true;
+      root.add(p.runner);
+    }
+    p.car = car;
+    p.runner.visible = true;
+    p.run.call(seconds);
+    follow(post, 0);
+    place(post);
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+
+  const update = (dt: number, eye: Readonly<Vec3>): void => {
     let near = -1;
     let best = 8;
     for (let i = 0; i < posts.length; i++) {
@@ -69,6 +132,10 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
     for (let i = 0; i < posts.length; i++) {
       const p = posts[i];
       if (!p) continue;
+      if (p.car) {
+        follow(i, dt);
+        continue;
+      }
       const want = i === near ? Math.atan2(eye.x - p.x, eye.z - p.z) : p.home;
       const turn = wrapAngle(want - p.yaw);
       if (Math.abs(turn) < 0.002) continue;
@@ -78,9 +145,14 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
     }
     if (moved) mesh.instanceMatrix.needsUpdate = true;
   };
+  const dispose = (): void => {
+    for (const g of [standing, kneeling, ...running]) g.dispose();
+  };
+  return { call, update, dispose };
 };
 
 interface World {
+  readonly callMarshal: Marshals['call'];
   update(dt: number, eye: Readonly<Vec3>): void;
   dispose(): void;
 }
@@ -117,12 +189,14 @@ const buildWorld = (track: Track, time: TimeOfDay, stage: Stage, wind: Wind): Wo
   for (const shape of Object.values(shapes)) shape.dispose();
 
   return {
+    callMarshal: marshals.call,
     update: (dt, eye) => {
       sky.follow(eye.x, eye.y, eye.z);
       venue.update(wind.uTime.value);
-      marshals(dt, eye);
+      marshals.update(dt, eye);
     },
     dispose: () => {
+      marshals.dispose();
       venue.dispose();
       ground.dispose();
       disposeTree(root);
@@ -140,6 +214,7 @@ export const createTrackView = (track: Track, time: TimeOfDay, stage: Stage): Tr
     world = buildWorld(track, time, stage, wind);
   });
   return {
+    callMarshal: (post, car, seconds) => world.callMarshal(post, car, seconds),
     update: (dt, cameraPosition) => {
       wind.uTime.value += dt;
       world.update(dt, cameraPosition);

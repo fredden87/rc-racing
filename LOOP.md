@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 10 · Status: baseline playable, independent review approved · Last push: iteration 8
+Iteration: 11 · Status: baseline playable, independent review approved · Last push: iteration 11
 
 ## Backlog (in priority order)
 1. Balance margin in 2-minute races is thin: nitro wins only Foxhole, by 0.3%. Less lag (0.052 s) and 7% more torque were
@@ -9,7 +9,7 @@ Iteration: 10 · Status: baseline playable, independent review approved · Last 
 3. Three-leg series and time-trial ghost played through in the browser (Harvest Club Cup is done, start to finish)
 4. Sound judged by ear or by offline render: engine loops, start sequence, mix
 5. Firefox and Safari check (Firefox is not installed on this machine; Safari is)
-6. Marshals who run to a stopped car; the hazy bushes on the horizon are still plain blobs
+6. The hazy bushes on the horizon are plain blobs; running marshals are not part of the replay
 8. Heat shimmer over hot asphalt
 
 ## Blocked
@@ -29,7 +29,6 @@ None.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-1. Step 0: AGENTS.md, LOOP.md, tooling and boundary lint rules.
 2. Core: kernel, surfaces, powertrains, vehicle physics, car data, track builder, race rules, stage, cameras.
 3. Real race rules: timed races, staggered qualifying, start tone, jump starts, marshals, class racing; slice contracts.
 4. All remaining slices in, integrated: car models, garage, five tracks, AI, championship, trial, tutorial, audio, effects,
@@ -45,6 +44,7 @@ None.
    jump was tried and dropped: it broke the garden for nitro.
 9. Balance: tried less nitro lag and more torque for a wider margin, neither helped, kept the tuning.
 10. Trees with small leaves, lit round with a sunny and a shaded side; faces, sunglasses and beards for the people.
+11. Marshals react, run to a car that needs help, kneel to set it down and jog back to their post.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

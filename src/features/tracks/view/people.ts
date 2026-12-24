@@ -2,7 +2,7 @@ import type { Rng } from '@/shared';
 import type { Builder, Shapes } from './kit';
 
 /** Grown-ups at their real height, about 1.75 m, next to cars of 40 cm. */
-export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer';
+export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer' | 'run';
 
 export interface Look {
   readonly shirt: string;
@@ -43,6 +43,8 @@ export const figure = (
   look: Look,
   pose: Pose,
   scale = 1,
+  /** Where in the running cycle, 0 to 1. */
+  phase = 0,
 ): void => {
   b.frame(x, y, z, yaw);
   const k = scale;
@@ -56,7 +58,10 @@ export const figure = (
   // Where the hips and chest are depends on the pose; the rest hangs off them.
   const hipY = pose === 'kneel' ? 0.52 : pose === 'sit' ? 0.55 : 0.93;
   const chestY = hipY + 0.47;
-  const lean = pose === 'kneel' ? 0.14 : pose === 'sit' ? -0.04 : 0;
+  const lean = pose === 'run' ? 0.1 : pose === 'kneel' ? 0.14 : pose === 'sit' ? -0.04 : 0;
+
+  /** How far this leg is through its swing; the arm on the same side goes the other way. */
+  const cycle = (side: number): number => (phase + (side > 0 ? 0 : 0.5)) * Math.PI * 2;
 
   for (const side of [1, -1]) {
     let knee: number[] = [side * 0.11, 0.5, 0.01];
@@ -67,11 +72,17 @@ export const figure = (
     } else if (pose === 'kneel') {
       knee = side > 0 ? [0.13, 0.52, 0.38] : [-0.12, 0.08, 0.12];
       ankle = side > 0 ? [0.13, 0.09, 0.36] : [-0.13, 0.08, -0.3];
+    } else if (pose === 'run') {
+      const thigh = 0.15 + 0.75 * Math.sin(cycle(side));
+      // The leg folds while it comes forward and is nearly straight when it pushes.
+      const shin = thigh - 0.25 - 1.25 * Math.max(0, Math.cos(cycle(side)));
+      knee = [side * 0.1, hipY - 0.43 * Math.cos(thigh), 0.43 * Math.sin(thigh)];
+      ankle = [side * 0.1, (knee[1] ?? 0) - 0.4 * Math.cos(shin), (knee[2] ?? 0) + 0.4 * Math.sin(shin)];
     }
     link(s.taper, look.pants, [side * 0.095, hipY, 0], knee, 0.085);
     link(s.taper, look.pants, knee, ankle, 0.066);
     const flat = pose === 'kneel' && side < 0;
-    part(s.box, shoe, ankle[0] ?? 0, flat ? 0.06 : 0.045, (ankle[2] ?? 0) + (flat ? -0.08 : 0.05), 0.11, 0.09, 0.26);
+    part(s.box, shoe, ankle[0] ?? 0, pose === 'run' ? Math.max(0.045, (ankle[1] ?? 0) - 0.04) : flat ? 0.06 : 0.045, (ankle[2] ?? 0) + (flat ? -0.08 : 0.05), 0.11, 0.09, 0.26);
   }
   part(s.ball, look.pants, 0, hipY + 0.02, 0, 0.165, 0.11, 0.12);
   const shirt = look.vest ?? look.shirt;
@@ -112,6 +123,10 @@ export const figure = (
     } else if (pose === 'cheer' && side > 0) {
       elbow = [0.36, chestY + 0.16, 0];
       hand = [0.33, chestY + 0.45, 0.04];
+    } else if (pose === 'run') {
+      const swing = -0.8 * Math.sin(cycle(side));
+      elbow = [side * 0.27, chestY - 0.27 * Math.cos(swing), lean + 0.27 * Math.sin(swing)];
+      hand = [side * 0.21, (elbow[1] ?? 0) + 0.06 + 0.1 * swing, (elbow[2] ?? 0) + 0.23];
     } else if (pose === 'kneel') {
       elbow = [side * 0.24, chestY - 0.24, lean + 0.14];
       hand = [side * 0.1, chestY - 0.3, lean + 0.38];

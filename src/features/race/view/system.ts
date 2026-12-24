@@ -13,7 +13,7 @@ import { CarModelsService, createWorldLayer } from './world';
 export const registerRace = (ctx: SliceContext): void => {
   const factories = createRegistry<SessionLayerFactory>();
   const shared: { models: CarModel[]; poses: Pose[] } = { models: [], poses: [] };
-  factories.add(createWorldLayer(shared));
+  factories.add(createWorldLayer(shared, ctx.bus));
   ctx.services.provide(SessionLayers, factories);
   ctx.services.provide(CarModelsService, shared);
 
