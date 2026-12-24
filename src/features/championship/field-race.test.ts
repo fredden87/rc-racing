@@ -70,6 +70,9 @@ describe('strategy', () => {
     }
     if (REPORT) console.log('stops', stops, 'lowest tank', lowest, 'laps', s.competitors.map((c) => c.lap));
     expect(stops[0]).toBeGreaterThanOrEqual(1);
+    // The nitro car takes on what it needs to the flag, not a full tank.
+    expect(stops[0]).toBeLessThanOrEqual(2);
+    expect(s.competitors[0]?.car.powertrain.state.energy).toBeLessThan(0.3);
     expect(Math.min(...lowest)).toBeGreaterThan(0);
   });
 

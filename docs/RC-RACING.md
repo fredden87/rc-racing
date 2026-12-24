@@ -46,7 +46,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   behind the wall, never in the lane [R 5.2.2]. Mechanics stand below their driver's number on the stand [E2 3.5.1].
   1/8 tanks hold 125 cc [E2 5.2]; drivers report 7 to 10 minutes per tank, stop with a margin, and lose about 5 to
   6 s [F]. Jumps stay away from pit entry and exit [R 5.3.5].
-- Game: numbered boxes beside the straight, lane speed limiter, fuel by the second.
+- Game: numbered boxes beside the straight, lane speed limiter, fuel by the second. The throttle ends a fuel stop early, so late in
+  a race a splash is enough; the AI drivers take what they need to the flag and no more. A pack is always swapped whole.
   **House rule:** driven hard on clay a tank lasts about 8 minutes, as in reality, but an electric pack only about 6 to 7.
   A 10-minute race therefore needs one stop from nearly everybody, and in 7 to 8 minutes nitro can save the stop electric
   has to make. Lawn and sand take less, and so do gentle hands: the setup screen says what to expect, a test keeps it true.

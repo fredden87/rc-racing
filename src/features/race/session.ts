@@ -425,7 +425,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     for (const r of racers) {
       track1(r, dt);
       if (r.resetting > 0 || r.finished) continue;
-      const event = r.stop.step(dt, r.s, r.offset, line.half, r.car.speed, r.car.powertrain);
+      const event = r.stop.step(dt, r.s, r.offset, line.half, r.car.speed, r.car.input.throttle, r.car.powertrain);
       if (event) {
         if (event === 'done') r.car.held = false;
         bus.emit(PitService, { session, index: r.index, state: event });

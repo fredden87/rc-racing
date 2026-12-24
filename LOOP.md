@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 60 · Status: baseline playable, independent review approved · Last push: iteration 59
+Iteration: 61 · Status: baseline playable, independent review approved · Last push: iteration 59
 
 ## Backlog (in priority order)
-1. Lantern Endurance: ten minutes with one stop. Does the pit stop hold a decision (when, how much), and does the race have a story after half way?
-2. The setup screen could say that the evening falls in a race at dusk
+1. The setup screen could say that the evening falls in a race at dusk
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -42,9 +41,6 @@ Iteration: 60 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-51. Watched 60 moments of a replay on every track. The marshal post camera could stare at a trouser leg or a number board for seconds: it looks
-    past either side of the marshal now, and films from trackside when no post sees the car. Something is still in the way in 3% of the
-    moments, briefly. A ray through the whole scene would find the rest but takes 8 ms, too much for a slower laptop.
 52. Played a first race from the menu to the result sheet as a clumsy newcomer. After two honest laps it said "You did not finish", with no
     warning that the race would close. The clock now counts down to the close once the winner is home, the sheet says "You finished 6th",
     and a classified place is paid (33 credits instead of 12 here); bonuses still need the flag. The ranking itself was right.
@@ -71,6 +67,9 @@ Iteration: 60 · Status: baseline playable, independent review approved · Last 
 60. Health: 60 fps, longest frame 16.8 ms, heap 27 to 35 MB over many sessions, no dead code, a line about the fields added to the rules document.
     Played Lantern Endurance: the hard field is fair (within 5%; only the wrong tyres on the salt pan put the player out of it), but "long mains
     into the night" had a sun nailed to the sky. The evening falls with the race clock now: long shadows, first stars after 9 minutes.
+61. A fuel stop always filled the tank to the brim, also with two laps to go. A fresh pull on the throttle ends it early now, the HUD tells how
+    many laps the fuel is good for, and the AI drivers take what they need plus a margin. In nine-minute hard races nitro and electric
+    finished 1 to 5 s apart on three tracks: a late 2 s splash against a 6.4 s pack swap. The balance over a lap and a race is unchanged.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

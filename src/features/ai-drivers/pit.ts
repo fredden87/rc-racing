@@ -18,11 +18,14 @@ export interface PitPlanner {
   readonly busy: boolean;
   /** Metres to the own box while heading there, otherwise Infinity. */
   readonly toBox: number;
-  /** Called while the car is serviced or in a marshal's hands. */
-  held(now: AiSituation): void;
+  /** Called while the car is serviced or in a marshal's hands. True once there is enough on board to reach the flag. */
+  held(now: AiSituation): boolean;
   /** Counts consumption, decides about a stop and, on one, takes over the plan. */
   update(dt: number, now: AiSituation, travelled: number, plan: Plan): void;
 }
+
+/** What a careful driver wants left in the tank at the flag, besides more than half a lap in case the race runs one longer. */
+const MARGIN = 0.05;
 
 export const createPitPlanner = (track: Track, car: VehicleBody, box: number, rivals: readonly Rival[]): PitPlanner => {
   const lane = track.pit;
@@ -98,6 +101,7 @@ export const createPitPlanner = (track: Track, car: VehicleBody, box: number, ri
         mode = 'race';
         toBox = Infinity;
       }
+      return served && rate > 0 && car.powertrain.state.energy > MARGIN + rate * (now.remaining * 1.05 + length * 0.6);
     },
     update: (dt, now, travelled, plan) => {
       if (served) {

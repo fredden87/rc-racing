@@ -6,6 +6,8 @@ const REFUEL_SECONDS = 4.6;
 const SWAP_SECONDS = 6.4;
 const CREW_SECONDS = 1.2;
 const BOX_REACH = 0.55;
+/** The crew takes this long to open the tank, and as long to close it again. */
+const CAP_SECONDS = CREW_SECONDS / 2;
 
 export interface PitStatus {
   /** Between the lane's entry and exit, beside the track. */
@@ -22,8 +24,11 @@ export interface PitStatus {
 
 export interface PitStop {
   readonly status: PitStatus;
-  /** One step. `offset` and `s` locate the car on the track. Returns 'start' or 'done' when that happens. */
-  step(dt: number, s: number, offset: number, half: number, speed: number, powertrain: Powertrain): 'start' | 'done' | null;
+  /**
+   * One step. `offset` and `s` locate the car on the track. Returns 'start' or 'done' when that happens. A fresh pull
+   * on the `throttle` calls a fuel stop off early, with what is in the tank by then.
+   */
+  step(dt: number, s: number, offset: number, half: number, speed: number, throttle: number, powertrain: Powertrain): 'start' | 'done' | null;
 }
 
 /** Fuel goes in by the second, a pack is swapped in one go. */
@@ -37,9 +42,11 @@ export const createPitStop = (lane: PitLane, box: number, length: number): PitSt
   let left = 0;
   let total = 0;
   let served = false;
+  let rested = false;
+  let short = false;
   return {
     status,
-    step: (dt, s, offset, half, speed, powertrain) => {
+    step: (dt, s, offset, half, speed, throttle, powertrain) => {
       const middle = lane.laneOffset(s);
       status.inLane = middle !== 0 && offset * lane.side > half && Math.abs(offset - middle) < 1.3;
       if (!status.inLane) {
@@ -53,10 +60,17 @@ export const createPitStop = (lane: PitLane, box: number, length: number): PitSt
       if (status.servicing) {
         left -= dt;
         status.progress = Math.min(1, 1 - left / total);
-        if (powertrain.state.type === 'nitro' && left < total - CREW_SECONDS * 0.5) powertrain.addEnergy(dt / REFUEL_SECONDS);
+        if (throttle < 0.1) rested = true;
+        if (powertrain.state.type === 'nitro' && left < total - CAP_SECONDS && left > CAP_SECONDS) {
+          powertrain.addEnergy(dt / REFUEL_SECONDS);
+          if (rested && throttle > 0.5) {
+            short = true;
+            left = CAP_SECONDS;
+          }
+        }
         powertrain.cool(9 * dt);
         if (left > 0) return null;
-        powertrain.addEnergy(1);
+        if (!short) powertrain.addEnergy(1);
         if (powertrain.state.type === 'electric') powertrain.cool(25);
         status.servicing = false;
         status.stops++;
@@ -66,6 +80,7 @@ export const createPitStop = (lane: PitLane, box: number, length: number): PitSt
       if (!served && speed < 0.45 && Math.abs(status.toBox) < BOX_REACH) {
         total = left = serviceSeconds(powertrain);
         status.servicing = true;
+        rested = short = false;
         status.progress = 0;
         return 'start';
       }

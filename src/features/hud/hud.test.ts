@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTrack, TRACKS } from '@/features/tracks';
 import { trackPlan } from './index';
-import { createEnergyBook, createGapBook, formatClock, needsStop } from './timing';
+import { createEnergyBook, createGapBook, formatClock, needsStop, fillState } from './timing';
 
 describe('hud timing', () => {
   it('measures gaps at the same gate and counts laps down', () => {
@@ -44,6 +44,12 @@ describe('hud timing', () => {
     expect(needsStop(0.15, 1.5, 6)).toBe(true);
     expect(needsStop(0.15, 1.5, 1)).toBe(false);
     expect(needsStop(0.1, null, null)).toBe(true);
+  });
+
+  it('tells how far the fuel goes while the tank is filled', () => {
+    expect(fillState(3.7, 8.2)).toEqual({ text: 'Fuel for 3 of 9 laps', enough: false });
+    expect(fillState(9, 8.2).enough).toBe(true);
+    expect(fillState(9.4, null).text).toBe('Fuel for 9 laps. Throttle to go');
   });
 
   it('formats a race clock', () => {

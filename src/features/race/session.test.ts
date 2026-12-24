@@ -129,6 +129,32 @@ describe('race session', () => {
     expect(me.car.powertrain.state.energy).toBeGreaterThan(0.98);
   });
 
+  it('ends a fuel stop on a fresh pull of the throttle, with what is in the tank by then', () => {
+    const stop = (power: 'nitro' | 'electric', throttle: (t: number) => number): { energy: number; seconds: number } => {
+      const s = createSession(config([entry('player', 0, power)], 20), createEventBus(), () => undefined);
+      run(s, 6, () => s.phase === 'racing');
+      const me = s.player;
+      const box = s.track.pit.boxes[0];
+      if (!me || !box) throw new Error('no pit box');
+      me.car.powertrain.state.energy = 0.2;
+      me.car.place(box.x, box.z, box.yaw);
+      let seconds = 0;
+      for (; seconds < 12 && me.pit.stops === 0; seconds += FIXED_DT) {
+        me.car.input.throttle = throttle(seconds);
+        s.step(FIXED_DT);
+      }
+      return { energy: me.car.powertrain.state.energy, seconds };
+    };
+    const full = stop('nitro', () => 0);
+    const splash = stop('nitro', (t) => (t > 2 ? 1 : 0));
+    expect(full.energy).toBeGreaterThan(0.98);
+    expect(splash.energy).toBeGreaterThan(0.35);
+    expect(splash.energy).toBeLessThan(0.6);
+    expect(splash.seconds).toBeLessThan(full.seconds - 1.5);
+    // A pack goes in whole.
+    expect(stop('electric', (t) => (t > 2 ? 1 : 0)).energy).toBeGreaterThan(0.98);
+  });
+
   it('runs a full field of AI cars to the finish, the same way every time', () => {
     const play = (): string => {
       const bus = createEventBus();
