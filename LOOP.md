@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 71 · Status: baseline playable, independent review approved · Last push: iteration 71
+Iteration: 72 · Status: baseline playable, independent review approved · Last push: iteration 71
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,8 +41,6 @@ Iteration: 71 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-62. In a long race the running order hid who was in the pits and who had yet to stop. It says "Pit" instead of the gap and counts the stops, so a
-    lead can be read for what it is worth. The setup screen tells that the light goes in a race at dusk.
 63. In a class race a rival could be painted exactly like the player, and nobody could be told apart. Each of the five regulars has colours of
     their own on every car now, shown on the running order and on the map as well.
 64. Measured how rivals treat a driver who slows for no reason: a hard hit from behind at most once in two minutes, so nothing to fix. What was
@@ -62,7 +60,9 @@ Iteration: 71 · Status: baseline playable, independent review approved · Last 
 70. Health: 60 fps from the chase camera and the drivers' stand, longest frame 16.8 ms, no errors in the soak, no dead code. Memory per frame
     is what it was; the note about it named only part of the total.
 71. The replay could only be watched. Dragging the picture takes the camera in hand now, wheel or two fingers go in and out, also while
-    paused, and the picture can be saved without the bars. With a gamepad there is no free camera yet.
+    paused, and the picture can be saved without the bars.
+72. With a gamepad a replay could be opened and left, nothing else. It plays, pauses, jumps, changes speed, turns the free camera and saves the
+    picture from the pad now, and says which button does what.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

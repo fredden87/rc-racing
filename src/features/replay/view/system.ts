@@ -1,5 +1,5 @@
 import { CameraRigService } from '@/features/camera';
-import { ActionPressed } from '@/features/input';
+import { ActionPressed, activePad, PlayerInputService } from '@/features/input';
 import type { Session } from '@/features/race';
 import { CarContact, CarModelsService, CarReset, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
 import type { Vehicle } from '@/features/vehicle-dynamics';
@@ -15,6 +15,7 @@ import type { Cut, Shot } from '../shots';
 import { planShots, rateAt, shotAt } from '../shots';
 import type { CameraChoice, ReplayDeck } from '../types';
 import { ReplayContact, ReplayService } from '../types';
+import { createReplayPad } from '../pad';
 import { createReplayBar } from '../ui/bar';
 import { createReplayCamera } from './cameras';
 
@@ -353,8 +354,12 @@ export const registerReplay = (ctx: SliceContext): void => {
       }
       deck.enter();
       const leave = (): void => ctx.nav.go(back);
-      const bar = createReplayBar(root, deck, leave, (kind) => ctx.bus.emit(UiSound, kind));
-      onFrame = bar.refresh;
+      const bar = createReplayBar(root, deck, leave, (kind) => ctx.bus.emit(UiSound, kind), () => ctx.services.get(PlayerInputService).device === 'pad');
+      const pad = createReplayPad(deck, bar.press);
+      onFrame = () => {
+        pad(activePad(), frameDt);
+        bar.refresh();
+      };
       exit = leave;
       return () => {
         onFrame = null;

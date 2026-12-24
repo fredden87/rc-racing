@@ -1,7 +1,8 @@
 import { addStyles, clamp, el, formatTime } from '@/shared';
+import type { BarButton } from '../pad';
 import type { CameraChoice, ReplayDeck } from '../types';
+import { SEEK } from '../types';
 
-const SEEK = 5;
 const NAMES: Readonly<Record<CameraChoice, string>> = {
   auto: 'Auto',
   stand: "Drivers' stand",
@@ -51,10 +52,12 @@ const clock = (seconds: number): string => formatTime(seconds, 1);
 
 export interface ReplayBar {
   refresh(): void;
+  /** Presses a button of the bar, for the gamepad. */
+  press(button: BarButton): void;
   dispose(): void;
 }
 
-export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () => void, sound: (kind: 'accept' | 'back') => void): ReplayBar => {
+export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () => void, sound: (kind: 'accept' | 'back') => void, onPad: () => boolean): ReplayBar => {
   addStyles('replay', CSS);
   let dragging = false;
   const driver = el('span', { class: 'replay-driver' });
@@ -93,7 +96,8 @@ export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () =>
     saved = setTimeout(() => (save.textContent = 'Save picture'), 1500);
   });
   let saved: ReturnType<typeof setTimeout> | undefined;
-  const hint = el('span', { class: 'replay-hint', text: 'Drag to look round' });
+  const hint = el('span', { class: 'replay-hint' });
+  const buttons: Readonly<Record<BarButton, HTMLButtonElement>> = { play, speed, save, exit: back };
 
   // The picture itself: drag to turn the camera, wheel or two fingers to go in and out.
   const view = el('div', { class: 'replay-view' });
@@ -145,7 +149,7 @@ export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () =>
     set(speed, `${deck.speed}x`);
     set(camera, `Camera: ${NAMES[deck.camera]}`);
     set(now, clock(deck.time));
-    hint.hidden = deck.camera === 'free';
+    set(hint, onPad() ? 'Right stick: look. A: play. RB: speed. Y: save' : deck.camera === 'free' ? '' : 'Drag to look round');
     slow.classList.toggle('on', deck.slow && deck.playing);
     if (!dragging) scrub.value = String(deck.time);
   };
@@ -167,6 +171,7 @@ export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () =>
 
   return {
     refresh,
+    press: (which) => buttons[which].click(),
     dispose: () => {
       clearTimeout(saved);
       window.removeEventListener('keydown', keys, true);

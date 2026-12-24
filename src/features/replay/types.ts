@@ -21,6 +21,9 @@ export const ReplayService = defineService<Replay>('replay');
 /** A recorded hit, played again as the playback passes it. */
 export const ReplayContact = defineEvent<{ index: number; kind: ContactKind; speed: number; point: Readonly<Vec3> }>('replay.contact');
 
+/** Seconds a press of left or right jumps. */
+export const SEEK = 5;
+
 export type CameraChoice = 'auto' | 'stand' | 'trackside' | 'post' | 'flyby' | 'orbit' | 'free';
 
 /** What the replay screen reads and controls. */
