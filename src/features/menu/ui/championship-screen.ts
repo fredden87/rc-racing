@@ -9,7 +9,7 @@ import { redraw } from './env';
 
 const trackName = (id: string): string => TRACKS.find((t) => t.id === id)?.name ?? id;
 
-export const limitText = (limit: RaceLimit): string => {
+const limitText = (limit: RaceLimit): string => {
   if (limit.kind === 'laps') return `${limit.laps} laps`;
   if (limit.kind === 'open') return 'Open';
   const seconds = limit.seconds % 60;
@@ -17,7 +17,7 @@ export const limitText = (limit: RaceLimit): string => {
 };
 
 /** What the next session of a running championship is called. */
-export const sessionName = (state: ChampionshipState): string => {
+const sessionName = (state: ChampionshipState): string => {
   const round = `Round ${state.round + 1}`;
   if (state.stage === 'qualifying') return `${round}: qualifying heat`;
   return state.def.scoring === 'legs' ? `${round}: A main, leg ${state.leg + 1} of 3` : `${round}: main`;

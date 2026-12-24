@@ -41,5 +41,4 @@ export interface RaceControl {
 export const RaceControlService = defineService<RaceControl>('race.control');
 export const SessionLayers = defineService<Registry<SessionLayerFactory>>('race.layers');
 export const SessionStarted = defineEvent<{ session: Session }>('race.started');
-export const SessionStopped = defineEvent<{ session: Session }>('race.stopped');
 export const PauseChanged = defineEvent<{ paused: boolean }>('race.paused');

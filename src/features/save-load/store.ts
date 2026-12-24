@@ -11,9 +11,9 @@ export interface StorageLike {
 export const SAVE_KEY = 'tenths.save';
 /** Where unreadable or newer save text is kept before anything overwrites it. */
 export const BACKUP_KEY = 'tenths.save.backup';
-export const BACKUP_KEYS: readonly string[] = [BACKUP_KEY, `${BACKUP_KEY}-2`, `${BACKUP_KEY}-3`];
+const BACKUP_KEYS: readonly string[] = [BACKUP_KEY, `${BACKUP_KEY}-2`, `${BACKUP_KEY}-3`];
 export const SAVE_FORMAT = 'tenths-save';
-export const SAVE_VERSION = 1;
+const SAVE_VERSION = 1;
 
 const NOT_A_SAVE = 'This is not a Tenths save file.';
 const TOO_NEW = 'This save comes from a newer version of Tenths.';

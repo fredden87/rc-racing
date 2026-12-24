@@ -5,7 +5,7 @@ const AMBIENT = 24;
 const RAD_TO_RPM = 60 / (2 * Math.PI);
 
 /** Open-circuit volts per cell: a small bump when full, a long plateau, then the cliff. */
-export const cellVoltage = (charge: number): number =>
+const cellVoltage = (charge: number): number =>
   3.55 + 0.3 * clamp01(charge) + 0.32 * smoothstep(0.75, 1, charge) - 0.55 * (1 - smoothstep(0, 0.14, charge));
 
 /** Brushless motor on a LiPo pack: a DC machine with sag, current limit, heat and drag brake. */

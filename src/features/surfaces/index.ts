@@ -73,7 +73,7 @@ export const TIRES: readonly Tire[] = [
   },
 ];
 
-export const tireById = (id: TireId): Tire => {
+const tireById = (id: TireId): Tire => {
   const t = TIRES.find((x) => x.id === id);
   if (!t) throw new Error(`unknown tire ${id}`);
   return t;

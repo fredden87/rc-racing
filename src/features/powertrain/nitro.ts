@@ -6,7 +6,7 @@ const RAD_TO_RPM = 60 / (2 * Math.PI);
 const CRANK_TIME = 1.2;
 
 /** Two-stroke torque as a fraction of the peak: lazy below the pipe, then it comes alive. */
-export const torqueCurve = (spec: NitroSpec, rpm: number): number => {
+const torqueCurve = (spec: NitroSpec, rpm: number): number => {
   const onPipe = smoothstep(spec.peakRpm * 0.42, spec.peakRpm * 0.92, rpm);
   const over = smoothstep(spec.peakRpm * 1.12, spec.maxRpm, rpm);
   return (0.6 + 0.4 * onPipe) * (1 - 0.8 * over);

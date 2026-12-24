@@ -15,7 +15,7 @@ const BYTES = 10;
 /** Stored units: 2 mm across the ground, 1 mm up. */
 const FLAT = 0.002;
 const UP = 0.001;
-export const MAX_GHOST_CHARS = Math.ceil((1 + MAX_SAMPLES * BYTES) / 3) * 4;
+const MAX_GHOST_CHARS = Math.ceil((1 + MAX_SAMPLES * BYTES) / 3) * 4;
 
 const int16 = (v: number): number => clamp(Math.round(v), -32767, 32767);
 
