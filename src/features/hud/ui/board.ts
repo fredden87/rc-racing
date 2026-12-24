@@ -8,6 +8,7 @@ import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from
 import type { Obstacle } from '../hazard';
 import { hazardAhead } from '../hazard';
 import { keyLabel } from '../keys';
+import { startNote } from '../start';
 import { createEnergyBook, createGapBook, formatClock, fillState, needsStop } from '../timing';
 import { createMiniMap } from './map';
 import { createTouchControls } from './touch';
@@ -388,7 +389,8 @@ export const createBoard = (
     stuck = session.phase === 'racing' && !me.car.held && input.throttle > 0.5 && me.car.speed < 0.3 ? stuck + dt : 0;
     const empty = needsStop(power.energy, energy.lapsLeft(power.energy), lapsToGo());
     pitCalled = !me.finished && !me.pit.servicing && (me.pit.inLane ? !served : empty);
-    if (me.resetting > 0) message = `Marshal on the way: ${me.resetting.toFixed(1)} s`;
+    if (session.phase === 'countdown') message = solo ? '' : startNote(config, input.throttle, me.penalty);
+    else if (me.resetting > 0) message = `Marshal on the way: ${me.resetting.toFixed(1)} s`;
     else if (me.pit.servicing) {
       const fill = nitro ? fillState(energy.lapsLeft(power.energy), lapsToGo()) : { text: 'In your box: new pack going in', enough: false };
       message = fill.text;
