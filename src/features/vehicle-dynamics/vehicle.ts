@@ -41,6 +41,9 @@ export interface VehicleBody extends Vehicle {
   velocityAt(offset: Readonly<Vec3>, out: Vec3): Vec3;
 }
 
+/** Nylon and polycarbonate slide easily over dirt and carpet. */
+const HULL_FRICTION = 0.25;
+
 export const createVehicle = (
   params: VehicleParams,
   powertrain: Powertrain,
@@ -175,37 +178,60 @@ export const createVehicle = (
     wheels[1].steer = steerAngle - k;
   };
 
-  const collideHull = (): void => {
-    for (const hp of hullPoints) {
-      rotate(r, rotation, hp);
-      const x = position.x + r.x;
-      const z = position.z + r.z;
-      const depth = ground.heightAt(x, z) - (position.y + r.y);
-      if (depth <= 0) continue;
-      ground.sample(x, z, hit);
-      const n = hit.normal;
+  /** Pushes one hull point out of the ground. `share` is its part when its mirror image touches too. */
+  const pushHull = (hp: Vec3, depth: number, vn: number, share: number): void => {
+    rotate(r, rotation, hp);
+    const x = position.x + r.x;
+    const z = position.z + r.z;
+    ground.sample(x, z, hit);
+    const n = hit.normal;
+    if (vn < 0) {
+      const jn = (-(vn < -0.6 ? 1.22 : 1) * share * vn) / inverseMassAt(r, n);
+      set3(f, n.x * jn, n.y * jn, n.z * jn);
+      applyImpulse(r, f);
       velocityAt(r, v);
-      const vn = dot(v, n);
-      if (vn < 0) {
-        const jn = (-(vn < -0.6 ? 1.22 : 1) * vn) / inverseMassAt(r, n);
-        copy3(f, n);
-        set3(f, n.x * jn, n.y * jn, n.z * jn);
+      addScaled(v, n, -dot(v, n));
+      const vt = Math.hypot(v.x, v.y, v.z);
+      if (vt > 1e-4) {
+        set3(tmp, v.x / vt, v.y / vt, v.z / vt);
+        const jt = Math.min((share * vt) / inverseMassAt(r, tmp), HULL_FRICTION * jn);
+        set3(f, -tmp.x * jt, -tmp.y * jt, -tmp.z * jt);
         applyImpulse(r, f);
-        velocityAt(r, v);
-        addScaled(v, n, -dot(v, n));
-        const vt = Math.hypot(v.x, v.y, v.z);
-        if (vt > 1e-4) {
-          set3(tmp, v.x / vt, v.y / vt, v.z / vt);
-          const jt = Math.min(vt / inverseMassAt(r, tmp), 0.3 * jn);
-          set3(f, -tmp.x * jt, -tmp.y * jt, -tmp.z * jt);
-          applyImpulse(r, f);
-        }
-        if (vn < -0.8 && self.onContact) {
-          set3(tmp, x, hit.height, z);
-          self.onContact('ground', -vn, tmp);
-        }
       }
-      addScaled(position, n, Math.min(depth * n.y, 0.05) * 0.3);
+      if (vn < -0.8 && self.onContact) {
+        set3(tmp, x, hit.height, z);
+        self.onContact('ground', -vn, tmp);
+      }
+    }
+    addScaled(position, n, Math.min(depth * n.y, 0.05) * 0.3 * share);
+  };
+
+  const depthAt = (hp: Vec3): number => {
+    rotate(r, rotation, hp);
+    return ground.heightAt(position.x + r.x, position.z + r.z) - (position.y + r.y);
+  };
+  const closingAt = (hp: Vec3): number => {
+    rotate(r, rotation, hp);
+    ground.sample(position.x + r.x, position.z + r.z, hit);
+    velocityAt(r, v);
+    return dot(v, hit.normal);
+  };
+
+  // Left and right corners are judged on the same velocity: one after the other, a straight nose
+  // landing would load the first corner alone and spin the car.
+  const collideHull = (): void => {
+    const pairs = hullPoints.length / 2;
+    for (let i = 0; i < pairs; i++) {
+      const a = hullPoints[i] as Vec3;
+      const b = hullPoints[i + pairs] as Vec3;
+      const da = depthAt(a);
+      const db = depthAt(b);
+      if (da <= 0 && db <= 0) continue;
+      const share = da > 0 && db > 0 ? 0.6 : 1;
+      const va = da > 0 ? closingAt(a) : 0;
+      const vb = db > 0 ? closingAt(b) : 0;
+      if (da > 0) pushHull(a, da, va, share);
+      if (db > 0) pushHull(b, db, vb, share);
     }
   };
 
@@ -316,8 +342,11 @@ export const createVehicle = (
     // Traction control eases the trigger when driven tyres spin up.
     if (assists.stability > 0 && throttle > 0) {
       let worst = 0;
-      for (const w of wheels) if (w.grounded && (!w.front || p.drive.front > 0)) worst = Math.max(worst, w.slip);
-      throttle *= 1 - assists.stability * 0.6 * clamp01((worst - 1.1) * 0.6);
+      // Only wheelspin counts: a car sliding sideways through a corner keeps its power.
+      const pace = Math.max(SLIP_FLOOR, Math.abs(forwardSpeed));
+      for (const w of wheels)
+        if (w.grounded && (!w.front || p.drive.front > 0)) worst = Math.max(worst, (w.omega * w.radius - forwardSpeed) / pace / PEAK_LONG);
+      throttle *= 1 - Math.min(0.92, assists.stability * 1.3) * clamp01((worst - 0.9) * 0.9);
     }
 
     const awd = p.drive.front > 0;
@@ -433,7 +462,7 @@ export const createVehicle = (
         const grip = surfaceAt(wheels[2].surface).grip * GRAVITY;
         const want = clamp((forwardSpeed * Math.tan(steerAngle)) / p.wheelbase, -grip / speed, grip / speed);
         const yawRate = dot(angularVelocity, up);
-        addScaled(torque, up, clamp((want - yawRate) * 6, -40, 40) * iy * assists.stability);
+        addScaled(torque, up, clamp((want - yawRate) * 9, -40, 40) * iy * assists.stability);
       }
     }
 
