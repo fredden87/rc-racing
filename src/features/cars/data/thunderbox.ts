@@ -32,7 +32,7 @@ export const thunderbox: CarSpec = {
     gripRear: 1.03,
   },
   electric: { spec: electric({ name: 'Slab 3S', gearRatio: 14.8, cells: 3, kv: 2420, maxCurrent: 84, resistance: 0.034, capacity: 4500, rotorInertia: 6e-6 }), mass: 0.72 },
-  nitro: { spec: nitro({ name: 'Kettle .25', ratios: [20.0, 13.2], peakTorque: 0.228, crankInertia: 1.1e-5, tankMass: 0.16 }), mass: 0.95 },
+  nitro: { spec: nitro({ name: 'Kettle .25', ratios: [20.0, 13.2], peakTorque: 0.239, crankInertia: 7e-6, tankMass: 0.16 }), mass: 0.87 },
   liveries: [
     { id: 'outhouse', name: 'Outhouse', base: '#6a3fa0', accent: '#b7e04b', trim: '#17131f', pattern: 'bolt', price: 0 },
     { id: 'brick', name: 'Brickyard', base: '#b5392c', accent: '#f0c9a0', trim: '#241513', pattern: 'checker', price: 700 },

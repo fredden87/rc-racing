@@ -32,7 +32,7 @@ export const brackish: CarSpec = {
     gripRear: 1.06,
   },
   electric: { spec: electric({ name: 'Gridlock 4-pole', gearRatio: 10.2, kv: 3330, maxCurrent: 76, resistance: 0.026, capacity: 4950, rotorInertia: 5e-6 }), mass: 0.6 },
-  nitro: { spec: nitro({ name: 'Kettle .21', ratios: [14.4, 9.6], peakTorque: 0.212, crankInertia: 1e-5, tankMass: 0.14 }), mass: 0.82 },
+  nitro: { spec: nitro({ name: 'Kettle .21', ratios: [14.4, 9.6], peakTorque: 0.223, crankInertia: 6.3e-6, tankMass: 0.14 }), mass: 0.75 },
   liveries: [
     { id: 'estuary', name: 'Estuary', base: '#1f5b4d', accent: '#e8d7a5', trim: '#10201c', pattern: 'scallop', price: 0 },
     { id: 'rust', name: 'Rust Belt', base: '#a8431f', accent: '#e9e1d2', trim: '#2a1a14', pattern: 'blocks', price: 600 },
