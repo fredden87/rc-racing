@@ -2,19 +2,22 @@ import * as THREE from 'three';
 import type { LinePoint, Projection, Track } from '@/features/tracks';
 import { postBoard } from '@/features/tracks';
 import type { Vec3 } from '@/shared';
-import { clamp, damp, wrap } from '@/shared';
+import { clamp, damp, smoothstep, wrap } from '@/shared';
 import type { CarSample } from '../recorder';
 import type { ShotKind } from '../shots';
 import { inSight } from '../sight';
 
 /** Half the height of the picture at the car, and the lens limits in degrees, per kind of shot. */
 const LENS: Readonly<Record<ShotKind, { half: number; min: number; max: number; follow: number; lead: number }>> = {
-  stand: { half: 1.1, min: 6, max: 34, follow: 9, lead: 0.1 },
+  stand: { half: 0.6, min: 2.2, max: 34, follow: 9, lead: 0.1 },
   trackside: { half: 0.42, min: 14, max: 52, follow: 16, lead: 0.03 },
   post: { half: 0.7, min: 11, max: 46, follow: 11, lead: 0.08 },
   flyby: { half: 0.62, min: 14, max: 58, follow: 18, lead: 0.02 },
   orbit: { half: 0.36, min: 30, max: 48, follow: 30, lead: 0 },
 };
+/** From the stand the picture opens wide, to tell where on the track it is, and closes in on the car. */
+const WIDE = 0.9;
+const CLOSING = 2.2;
 /** Beyond this a car is a speck even through the lens, and the camera moves on. */
 const REACH: Readonly<Record<ShotKind, number>> = { stand: Infinity, trackside: 8, post: 13, flyby: 9, orbit: Infinity };
 const ORBIT_RADIUS = 0.95;
@@ -199,7 +202,8 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
       leaving = !fresh && (dt > 0 ? flat > away : leaving);
       away = flat;
       const distance = Math.max(0.3, camera.position.distanceTo(aim));
-      const fov = clamp((2 * Math.atan(lens.half / distance) * 180) / Math.PI, lens.min, lens.max);
+      const half = kind === 'stand' ? lens.half + WIDE * (1 - smoothstep(0.3, CLOSING, elapsed)) : lens.half;
+      const fov = clamp((2 * Math.atan(half / distance) * 180) / Math.PI, lens.min, lens.max);
       const next = fresh ? fov : camera.fov + (fov - camera.fov) * damp(3.5, dt);
       if (Math.abs(camera.fov - next) > 0.01) {
         camera.fov = next;
