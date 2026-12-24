@@ -112,7 +112,7 @@ export const createDemo = (ctx: SliceContext): Demo => {
         difficulty: 'medium',
         seed,
         assists: { steering: 0.5, stability: 0.5 },
-        entries: createField(track, null, 5, seed, true),
+        entries: createField(track, null, 5, seed, { openClass: true, lots: true }),
       });
     } finally {
       starting = false;

@@ -112,7 +112,7 @@ export const planEvent = (
     limit: raceLimit(track, choices.length),
     start: 'grid',
     difficulty: choices.difficulty,
-    entries: createField(track, me, choices.opponents, seed, choices.openClass),
+    entries: createField(track, me, choices.opponents, seed, { openClass: choices.openClass, lots: true }),
   };
   if (!choices.heat) return { first: main, main: null };
   return { first: { ...main, limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };
