@@ -15,6 +15,7 @@ export const MENU_CSS = `
 .ride-name { grid-column: 2 / span 2; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .ride-name b { font-size: 24px; }
 .ride-name small { color: var(--muted); letter-spacing: 0.08em; }
+.ride .tag { justify-self: start; }
 .ride-credits { justify-self: end; }
 .ride-credits b { font-size: 22px; font-variant-numeric: tabular-nums; }
 .ride-credits small { margin-left: 5px; color: var(--muted); }
@@ -161,9 +162,13 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .ride { padding: 5px 0; }
   .ride-number { font-size: 26px; min-width: 42px; }
   .ride-name b { font-size: 19px; }
-  .btn.menu-entry { min-height: 36px; padding-block: 2px; }
+  .btn.menu-entry { min-height: 42px; padding-block: 2px; }
   .menu-entry-name { font-size: 20px; }
   .menu-entry-note { display: none; }
+  /* Two abreast below the first, so that every entry is on the screen. */
+  .menu-side { top: 0; right: auto; width: 380px; max-height: none; border-top: 0; border-right: 3px solid var(--signal); }
+  .menu-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+  .menu-entry:first-child { grid-column: 1 / -1; }
   .page-head, .page-foot { padding-block: 5px; }
   .page-body { padding-block: 8px; }
   .plan svg { height: 170px; }

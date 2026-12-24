@@ -128,7 +128,8 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
     ),
   ];
 
-  const running = (state: ChampionshipState): Node[] => {
+  /** The page of a running series, and the bar below it that is always in reach. */
+  const running = (state: ChampionshipState): { body: Node[]; foot: HTMLElement } => {
     const { def } = state;
     const over = state.round >= def.rounds.length;
     const place = state.standings.findIndex((s) => s.isPlayer) + 1;
@@ -158,41 +159,7 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
     } else next = kit.button(sessionName(state), () => flow.startChampionship(), { class: 'btn-primary', key: 'next' });
     next.dataset['main'] = '';
 
-    const abandon =
-      !over &&
-      (confirming
-        ? el(
-            'span',
-            { class: 'confirm' },
-            el('span', { text: 'Lose all points?' }),
-            kit.button(
-              'Yes, abandon',
-              () => {
-                confirming = false;
-                series.abandon();
-                refresh();
-              },
-              { class: 'btn-danger', key: 'abandon-yes' },
-            ),
-            kit.button(
-              'Keep racing',
-              () => {
-                confirming = false;
-                refresh();
-              },
-              { key: 'abandon-no', sound: 'back' },
-            ),
-          )
-        : kit.button(
-            'Abandon series',
-            () => {
-              confirming = true;
-              refresh();
-            },
-            { class: 'btn-quiet', key: 'abandon' },
-          ));
-
-    return [
+    const body = [
       el('h3', { class: 'series-title', text: over ? `${def.name}: you finished ${ordinal(place)}` : `${def.name}: ${sessionName(state)}` }),
       state.grid.length > 0 && el('p', { class: 'series-facts', text: `Grid for the main: ${state.grid.join(', ')}` }),
       el(
@@ -209,13 +176,40 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
         ),
         rounds,
       ),
-      !over && el('p', { class: 'series-facts', text: `You drive the ${carById(ride.carId).name}, ${ride.power}. ${prizes(def)}.` }),
-      el('div', { class: 'actions' }, next, !over && kit.button('Garage', () => flow.leaveTo('garage'), { key: 'garage' }), abandon),
     ].filter((n) => n !== false);
+    const ask = (on: boolean): void => {
+      confirming = on;
+      refresh();
+    };
+    const foot = (note: string, ...buttons: (HTMLElement | false)[]): HTMLElement =>
+      el('footer', { class: 'page-foot' }, el('span', { class: 'foot-note', text: note }), ...buttons);
+    if (confirming) {
+      const abandon = (): void => {
+        confirming = false;
+        series.abandon();
+        refresh();
+      };
+      const keep = kit.button('Keep racing', () => ask(false), { key: 'abandon-no', sound: 'back' });
+      keep.dataset['main'] = '';
+      return {
+        body,
+        foot: foot('Abandon the series? All points are lost.', kit.button('Yes, abandon', abandon, { class: 'btn-danger', key: 'abandon-yes' }), keep),
+      };
+    }
+    return {
+      body,
+      foot: foot(
+        over ? '' : `You drive the ${carById(ride.carId).name}, ${ride.power}. ${prizes(def)}.`,
+        !over && kit.button('Abandon series', () => ask(true), { class: 'btn-quiet', key: 'abandon' }),
+        !over && kit.button('Garage', () => flow.leaveTo('garage'), { key: 'garage' }),
+        next,
+      ),
+    };
   };
 
   const render = (): Node[] => {
     const state = series.active;
+    const { body, foot } = state ? running(state) : { body: choose(), foot: null };
     return [
       el(
         'div',
@@ -226,7 +220,8 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
           kit.button('Back', back, { class: 'btn-quiet', key: 'back', sound: 'back' }),
           el('h2', { text: 'Championship' }),
         ),
-        el('div', { class: 'page-body', attrs: { 'data-scroll': '' } }, ...(state ? running(state) : choose())),
+        el('div', { class: 'page-body', attrs: { 'data-scroll': '' } }, ...body),
+        foot,
       ),
     ];
   };

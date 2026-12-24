@@ -96,3 +96,18 @@ test('opens every screen without an error', async ({ page }) => {
   await expect(page.getByRole('button', { name: /skip step/i })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('keeps every way on within reach on a phone on its side', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  const problems = await open(page);
+  for (const name of [/quick race/i, /^championship/i, /how to drive/i, /^settings/i])
+    await expect(page.getByRole('button', { name }).first()).toBeInViewport({ ratio: 1 });
+  await press(page, /^championship/i);
+  await press(page, /start series/i);
+  await expect(page.getByRole('button', { name: /^round 1/i })).toBeInViewport({ ratio: 1 });
+  // Giving up a series asks first, and staying is one press away.
+  await press(page, /abandon series/i);
+  await press(page, /keep racing/i);
+  await expect(page.getByRole('button', { name: /^round 1/i })).toBeInViewport({ ratio: 1 });
+  expect(problems).toEqual([]);
+});
