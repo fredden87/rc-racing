@@ -115,8 +115,10 @@ export const createLesson = (): Lesson => {
         READ,
       );
     } else if (f.throttle < 0.4) {
-      armed = false;
       clock = -1;
+      // A dab that did not move the car, or a key still held from the step before, is no launch.
+      if (f.speed < 1) return;
+      armed = false;
       note = 'Stop again, then one full pull and hold it.';
     }
   };

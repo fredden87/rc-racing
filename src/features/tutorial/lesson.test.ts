@@ -45,6 +45,18 @@ describe('lesson', () => {
     expect(lesson.done).toBe(true);
   });
 
+  it('does not scold for a dab that never moved the car', () => {
+    const lesson = to('nitro-launch');
+    feed(lesson, {});
+    feed(lesson, { throttle: 1 });
+    feed(lesson, { throttle: 0 });
+    expect(lesson.note).toBe('');
+    // A launch given up halfway is another matter.
+    feed(lesson, { throttle: 1, speed: 3 });
+    feed(lesson, { throttle: 0, speed: 3 });
+    expect(lesson.note).toContain('Stop again');
+  });
+
   it('times both launches', () => {
     const lesson = to('electric-launch');
     feed(lesson, {});
