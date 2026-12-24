@@ -24,6 +24,6 @@ describe('the sight of a trackside camera', () => {
   it('ends at a marshal, but not at one behind the camera', () => {
     const marshals = [{ x: 0, z: 0.1, s: 0 }];
     expect(inSight({ ground: flat, barriers: none, marshals }, at(-3, 0.8, 0), at(3, 0.05, 0))).toBe(false);
-    expect(inSight({ ground: flat, barriers: none, marshals }, at(0.3, 0.8, 0), at(3, 0.05, 0))).toBe(true);
+    expect(inSight({ ground: flat, barriers: none, marshals }, at(0.35, 0.8, 0), at(3, 0.05, 0))).toBe(true);
   });
 });

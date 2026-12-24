@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 50 · Status: baseline playable, independent review approved · Last push: iteration 50
+Iteration: 51 · Status: baseline playable, independent review approved · Last push: iteration 50
 
 ## Backlog (in priority order)
-1. Watch full replays with the new camera placement on every track; poles and spectators can still stand in the way
-2. Play whole races as a newcomer, not only pictures: what confuses or bores between start and result sheet?
+1. Play whole races as a newcomer, not only pictures: what confuses or bores between start and result sheet?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -40,9 +39,6 @@ Iteration: 50 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-41. Raced the easy field with the clumsy keyboard driver of the beginner test: last in 40 of 40 races, mostly 25 to 60% behind, as all five
-    newcomers lapped within 4% of each other. Now they are spread out: the best as quick as before, the weakest a third slower round
-    a lap. The clumsy driver is still last (it never learns), but near the next car on clay and asphalt; whoever improves gains places. Form still decides who is who, so a club cup is no procession either.
 42. Let the clumsy driver loose with every device. The stick is best everywhere; a thumb on glass called the marshal 0.9 times in 100 s, with
     the stick's response curve and ramped pedals 0.1, and it gets 12% further. D-pad and pad buttons ramp like keys now, an idle or
     phantom gamepad no longer changes how keys feel, and lesson and HUD name the buttons of the device used last.
@@ -64,6 +60,9 @@ Iteration: 50 · Status: baseline playable, independent review approved · Last 
     grit and a few stones now, and the tyre marks show on it. Looks only, grip and bumps are untouched.
 50. Health: 60 fps, longest frame 16.8 ms, 10% busy, 185 to 192 kB of garbage per frame, no errors in a soak of all tracks and a cup.
     Eight sessions in a row of three kinds leave the heap at 27 to 35 MB after a collection. A noise field nobody read any more is gone.
+51. Watched 60 moments of a replay on every track. The marshal post camera could stare at a trouser leg or a number board for seconds: it looks
+    past either side of the marshal now, and films from trackside when no post sees the car. Something is still in the way in 3% of the
+    moments, briefly. A ray through the whole scene would find the rest but takes 8 ms, too much for a slower laptop.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
