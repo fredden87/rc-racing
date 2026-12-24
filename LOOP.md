@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 79 · Status: baseline playable, independent review approved · Last push: iteration 77
+Iteration: 80 · Status: baseline playable, independent review approved · Last push: iteration 80
 
 ## Backlog (in priority order)
-1. The garden has nearly the layout of Foxhole. Lay it out anew with a character of its own (as Cordage Quay and Lanternfield in
-   iterations 78 and 79; see the recipe in AGENTS.md).
+(empty: play critically and add what is weak)
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -24,6 +23,8 @@ Iteration: 79 · Status: baseline playable, independent review approved · Last 
   Two-minute races hang on the launch and the first lap; amps, kV, clutch and gearing hardly move them. Nitro against
   electric over a lap / short / long race: Foxhole -0.4/-0.3/-3.6%, hall -0.6/+0.5/-0.1%, garden +3.6/+3.9/+4.7%,
   salt pan +0.4/+0.8/+0.3%, Lanternfield -0.8/0.0/-4.3% (minus: nitro quicker). Sprints on Foxhole remain close.
+- Balance after the new layouts (iterations 78 to 80, long race): Foxhole -3.5%, hall +1.5%, garden -0.2%, salt pan +0.5%, Lanternfield -1.9%,
+  Cordage Quay -5.3%. Less one-sided than before; no change to cars or motors.
 - Fuel (iteration 27): `burn` 0.0076 gives nitro 8 min on hard clay, 9 to 10 on medium. From 0.0078 on it starts to lose its
   long-race edge on Foxhole (3.5% there), because it has to stop as well.
 - Tyres (iteration 32, tuning): slick 1.10 on asphalt (was 1.04) and 0.88 on clay (was 0.82), pin 0.84 on asphalt (was 0.86). Pins
@@ -42,8 +43,6 @@ Iteration: 79 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-70. Health: 60 fps from the chase camera and the drivers' stand, longest frame 16.8 ms, no errors in the soak, no dead code. Memory per frame
-    is what it was; the note about it named only part of the total.
 71. The replay could only be watched. Dragging the picture takes the camera in hand now, wheel or two fingers go in and out, also while
     paused, and the picture can be saved without the bars.
 72. With a gamepad a replay could be opened and left, nothing else. It plays, pauses, jumps, changes speed, turns the free camera and saves the
@@ -68,6 +67,8 @@ Iteration: 79 · Status: baseline playable, independent review approved · Last 
 79. Lanternfield is laid out anew as well: two long clay runs slanting across the field, the tabletop on one, the double on the other. Newcomers
     first flew off five times a race: a lapse in a hairpin went up the high banking and over the low curb. With 0.2 m of banking it is one at most.
     Nitro and electric are within 2% there (4.4% before). The clubhouse stands outside the track, no longer in the view from the stand.
+80. Health, and the last of the three look-alikes: the garden goes once round the lawn over two ramps and home on the paved path between the
+    beds. Its lead for electric went from 4.4% to nothing. 60 fps on the new layouts too, longest frame 16.8 ms; no errors in the soak (races, a whole championship), no leak, no dead code.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

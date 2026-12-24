@@ -36,12 +36,13 @@ describe('jump plans', () => {
 });
 
 describe('lining up', () => {
-  const plansOf = (id: string) => planJumps(buildTrack(trackById(id)), STYLES.hard.overshoot);
-
   it('happens for doubles and for flights along a straight, not where the track bends below them', () => {
     expect(planJumps(track, STYLES.hard.overshoot).map((j) => j.square)).toEqual([true, true, false]);
-    // The big jump of the garden lands in a corner: the line has to carry on over it.
-    expect(plansOf('backyard').some((j) => j.square && j.min === 0)).toBe(false);
+    // The same ramp in the garden: over the long lawn, and moved to where it lands in a corner and the line has to carry on over it.
+    const garden = trackById('backyard');
+    const rampAt = (at: number) => planJumps(buildTrack({ ...garden, features: [{ kind: 'tabletop', at, up: 1.2, flat: 1.6, down: 1.5, height: 0.24 }] }), STYLES.hard.overshoot).map((j) => j.square);
+    expect(rampAt(11.9)).toEqual([true]);
+    expect(rampAt(9)).toEqual([false]);
   });
 });
 

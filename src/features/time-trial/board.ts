@@ -29,7 +29,7 @@ const RECORD_CARS: Readonly<Record<string, Readonly<Record<PowerType, string>>>>
 const TIMES: Readonly<Record<string, Readonly<Record<PowerType, readonly [number, number, number]>>>> = {
   foxhole: { electric: [26.2, 22.6, 19.9], nitro: [27.8, 22.5, 19.9] },
   boxwood: { electric: [18.4, 15.5, 14], nitro: [18.8, 15.5, 14] },
-  backyard: { electric: [24.6, 21.1, 18.7], nitro: [24.9, 21.2, 19.3] },
+  backyard: { electric: [24.3, 21.8, 19.1], nitro: [25, 21.7, 19] },
   saltpan: { electric: [24.1, 20.3, 17.8], nitro: [24.3, 20.4, 17.8] },
   lanternfield: { electric: [21.6, 18.3, 15.7], nitro: [21.7, 18.2, 15.7] },
   quayside: { electric: [22.2, 18.5, 15.2], nitro: [22.4, 18.4, 15.1] },
