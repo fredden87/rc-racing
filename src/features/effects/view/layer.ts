@@ -1,5 +1,6 @@
 /** Dust, grit, smoke, sparks, tyre marks and dirt on the bodies of one session. */
 import * as THREE from 'three';
+import { PlayerInputService } from '@/features/input';
 import type { Session, SessionLayer } from '@/features/race';
 import { CarContact, CarModelsService } from '@/features/race';
 import { ReplayContact, ReplayService } from '@/features/replay';
@@ -27,6 +28,7 @@ import {
 } from '../emission';
 import { createMarks } from '../marks';
 import { createEmission, createParticles } from '../particles';
+import { createRumble } from '../rumble';
 import type { Light } from './meshes';
 import { createMarkMesh, createParticleMesh } from './meshes';
 
@@ -261,9 +263,34 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
   };
 
   const offContact = ctx.bus.on(CarContact, (e) => {
-    if (e.session === session && replay.active !== true) impact(e.index, e.kind, e.speed, e.point);
+    if (e.session !== session || replay.active === true) return;
+    impact(e.index, e.kind, e.speed, e.point);
+    if (e.index === session.player?.index) rumble.knock(e.kind, e.speed);
   });
   const offReplay = ctx.bus.on(ReplayContact, (e) => impact(e.index, e.kind, e.speed, e.point));
+
+  const hands = ctx.services.get(PlayerInputService);
+  const rumble = createRumble();
+  const feel = { speed: 0, bumps: 0, slide: 0 };
+  /** What the player's car does, felt through the gamepad. */
+  const shakeHands = (dt: number): void => {
+    const me = session.player;
+    if (dt <= 0 || !me || me.finished || me.car.held || replay.active === true) {
+      rumble.clear();
+      hands.rumble(0, 0);
+      return;
+    }
+    feel.speed = me.car.speed;
+    feel.bumps = 0;
+    feel.slide = 0;
+    for (const w of me.car.wheels) {
+      if (!w.grounded) continue;
+      feel.bumps += surfaceAt(w.surface).bumps / 4;
+      feel.slide = Math.max(feel.slide, w.slideSpeed);
+    }
+    rumble.step(dt, feel);
+    hands.rumble(rumble.strong, rumble.weak);
+  };
 
   const forget = (): void => {
     puffs.clear();
@@ -326,11 +353,13 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
         chips.update(step);
         sparks.update(step);
       }
+      shakeHands(replaying ? 0 : dt);
       relight();
       for (const m of meshes) m.sync();
       markMesh.sync();
     },
     dispose: () => {
+      hands.rumble(0, 0);
       offContact();
       offReplay();
       for (const m of meshes) m.dispose();

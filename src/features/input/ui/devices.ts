@@ -6,7 +6,7 @@ import { createMixer } from '../mix';
 import { createRamp } from '../ramp';
 import type { Action, Control, Device, PlayerInput } from '../types';
 import { ActionPressed } from '../types';
-import { activePad, touched } from './pad';
+import { activePad, shake, touched } from './pad';
 
 const ACTIONS: readonly Action[] = ['reset', 'camera', 'pause'];
 
@@ -25,6 +25,8 @@ export const createPlayerInput = (ctx: SliceContext): PlayerInput => {
 
   ctx.settings.add({ id: 'input.steerSpeed', kind: 'slider', group: 'Controls', label: 'Key and D-pad steering speed', min: 0.4, max: 1.6, step: 0.1, initial: 1 });
   ctx.settings.add({ id: 'input.deadzone', kind: 'slider', group: 'Controls', label: 'Stick deadzone', min: 0, max: 0.3, step: 0.01, initial: 0.08 });
+
+  ctx.settings.add({ id: 'input.rumble', kind: 'slider', group: 'Controls', label: 'Gamepad rumble', min: 0, max: 1, step: 0.05, initial: 0.7 });
 
   const press = (a: Action): void => ctx.bus.emit(ActionPressed, a);
   const typing = (e: KeyboardEvent): boolean => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
@@ -125,5 +127,9 @@ export const createPlayerInput = (ctx: SliceContext): PlayerInput => {
       touch = v;
     },
     press,
+    rumble: (strong, weak) => {
+      if (device === 'pad') shake(strong * ctx.settings.number('input.rumble'), weak * ctx.settings.number('input.rumble'));
+      else shake(0, 0);
+    },
   };
 };
