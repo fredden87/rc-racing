@@ -1,10 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 46 · Status: baseline playable, independent review approved · Last push: iteration 44
+Iteration: 47 · Status: baseline playable, independent review approved · Last push: iteration 47
 
 ## Backlog (in priority order)
-1. Critical look at the garage and the first menu with fresh eyes: does the game sell itself in ten seconds?
-2. A new ghost in mid-session costs one 50 ms frame while its car is built
+1. A new ghost in mid-session costs one 50 ms frame while its car is built
+2. Play a race on every track as a critical newcomer and list what confuses, bores or looks unfinished
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -40,9 +40,6 @@ Iteration: 46 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-37. A better driver starting last stayed third or worse behind slower cars. Drivers now push for the seconds a pass takes (`push`
-    per difficulty), never into jumps or rollers, and line up for every jump over a straight, not only doubles. Mean place in
-    medium fields 2.1 instead of 3.6; marshal calls in 50 hard races 7. Lining up over a jump in a bend is a disaster: tried, 122 calls.
 38. Dusk laid an orange filter over everything. Only the sun is warm now, haze and shade take the blue of the evening sky, so grass,
     clay and edging keep their own colours on all tracks.
 39. Played the medium season, the endurance series and the Triple A from start to finish. A jump start paid off: three seconds' lead
@@ -66,6 +63,9 @@ Iteration: 46 · Status: baseline playable, independent review approved · Last 
     is split and shares `race.testkit.ts`: the suite takes 27 s instead of 50, with the same 540 tests.
 46. The ghost in a time trial is now the next mark on the lap board (or your best, or none). The AI drives that lap while the track loads,
     out of sight and in about 0.1 s, so nothing is stored; it is stretched by up to 3% to take exactly the time on the board.
+47. The race behind the menu was specks from one fixed spot. It is shown like a broadcast now, with the cameras of the replay: a car on the
+    grid, then jumps and the closest fight, clear of the menu panel. With reduced motion it stays one calm view from the stand. Cameras, in
+    replays too, now look for a spot that sees the car past hills, edging and marshals, and cut when it is hidden (0 to 6% of the time).
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
