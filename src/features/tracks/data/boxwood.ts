@@ -69,5 +69,6 @@ export const boxwood: TrackDef = {
   stand: { x: -0.4, z: -8.8, height: 2.3 },
   times: ['noon', 'night'],
   laps: { short: 5, normal: 10, long: 22 },
+  draw: 0.96,
   seed: 23,
 };

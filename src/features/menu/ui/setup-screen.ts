@@ -7,7 +7,7 @@ import { TimeTrialService } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
 import { TRACKS } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
-import { expectedStops, HEAT_SECONDS, planEvent, raceLimit } from '../event';
+import { expectedStops, HEAT_SECONDS, planEvent, raceLimit, runtime } from '../event';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { drawPlan } from './plan';
@@ -90,9 +90,9 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       value: size,
       label: `${track.laps[size]} laps`,
     }));
-    const stops = expectedStops(ride, track, limit);
-    const tank = ride.power === 'nitro' ? 'fuel' : 'a fresh pack';
-    const pitHint = stops === 0 ? `No pit stop expected.` : `Expect ${stops === 1 ? 'a pit stop' : `${stops} pit stops`} for ${tank}.`;
+    const stops = expectedStops(ride, track, limit, choices.difficulty);
+    const lasts = `${ride.power === 'nitro' ? 'A tank' : 'A pack'} lasts about ${Math.round(runtime(ride, track, choices.difficulty) / 60)} min`;
+    const pitHint = stops === 0 ? `No pit stop expected.` : `${lasts}: expect ${stops === 1 ? 'a pit stop' : `${stops} pit stops`}.`;
     const steering = ctx.settings.number('driving.steering');
     const assistLevel = steering === ctx.settings.number('driving.stability') ? steering : null;
 

@@ -53,5 +53,6 @@ export const foxhole: TrackDef = {
   stand: { x: -2, z: -16.4, height: 2.3 },
   times: ['morning', 'noon', 'dusk'],
   laps: { short: 5, normal: 10, long: 22 },
+  draw: 1,
   seed: 11,
 };

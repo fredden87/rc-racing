@@ -141,18 +141,33 @@ export const betterField = (raced: Difficulty, results: readonly ResultRow[]): D
   return FIELDS[at - 1] ?? null;
 };
 
-/** Stops a driver should plan for, from the car's tank or pack and a typical throttle hand. */
-export const expectedStops = (ride: Ride, track: TrackDef, limit: RaceLimit): number => {
-  if (limit.kind === 'open') return 0;
+/** How hard each field drives, as a share of what the medium one takes out of a tank or pack. */
+const EFFORT: Readonly<Record<Difficulty, { readonly nitro: number; readonly electric: number }>> = {
+  easy: { nitro: 0.82, electric: 0.68 },
+  medium: { nitro: 1, electric: 1 },
+  hard: { nitro: 1.17, electric: 1.29 },
+};
+
+/** Seconds a full tank or pack lasts here at the pace of a field. Measured with the AI, see the test. */
+export const runtime = (ride: Ride, track: TrackDef, pace: Difficulty): number => {
   const spec = powertrainSpec(carById(ride.carId), ride.power, ride.setup);
-  const runtime = spec.type === 'nitro' ? 1 / (spec.burn * 0.55) : spec.capacity / (spec.maxCurrent * 0.3);
+  const effort = EFFORT[pace][ride.power];
+  // An engine drinks for turning over too, so the ground matters less to it.
+  if (spec.type === 'nitro') return 4.48 / (spec.burn * effort * track.draw ** 0.35);
+  // A third cell stretches less than its share: the trucks that carry it are heavy.
+  return (5.2 * spec.capacity * spec.cells ** 0.6) / (spec.maxCurrent * effort * track.draw);
+};
+
+/** Stops to plan for in a race at the pace of a field. */
+export const expectedStops = (ride: Ride, track: TrackDef, limit: RaceLimit, pace: Difficulty): number => {
+  if (limit.kind === 'open') return 0;
   const lap =
     track.nodes.reduce((sum, a, i) => {
       const b = track.nodes[(i + 1) % track.nodes.length] ?? a;
       return sum + Math.hypot(b.x - a.x, b.z - a.z);
     }, 0) / PACE;
   const duration = limit.kind === 'time' ? limit.seconds + lap / 2 : limit.laps * lap;
-  return Math.max(0, Math.ceil(duration / (runtime * 0.95)) - 1);
+  return Math.max(0, Math.ceil(duration / (runtime(ride, track, pace) * 0.95)) - 1);
 };
 
 /** The time column of a result sheet: the winner's time, then how far behind everyone else is. */

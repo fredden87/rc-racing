@@ -50,6 +50,8 @@ export interface TrackDef {
   readonly stand: { readonly x: number; readonly z: number; readonly height: number };
   readonly times: readonly TimeOfDay[];
   readonly laps: { readonly short: number; readonly normal: number; readonly long: number };
+  /** What a battery is asked for here, next to Foxhole's clay: slippery ground takes less power. */
+  readonly draw: number;
   readonly seed: number;
 }
 

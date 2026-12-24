@@ -96,7 +96,8 @@ Hard constraints:
 - New slice: create `src/features/<name>/index.ts` exporting a `Slice`, add it to `src/app/slices.ts`.
 - New car: add a `CarSpec` in `src/features/cars/data/` and list it in the catalog. The driving tests
   run over the whole catalog, so they cover it automatically.
-- New track: add a `TrackDef` in `src/features/tracks/data/` and list it in the catalog. Track
+- New track: add a `TrackDef` in `src/features/tracks/data/` and list it in the catalog. Set `draw` from the
+  report of `DRIVE_REPORT=1 npx vitest run src/features/menu --disable-console-intercept`. Track
   validity and AI race tests run over the whole catalog.
 
 ## Direction and quality bar

@@ -63,5 +63,6 @@ export const backyard: TrackDef = {
   stand: { x: -0.5, z: -8.8, height: 2.2 },
   times: ['morning', 'noon', 'dusk'],
   laps: { short: 5, normal: 9, long: 20 },
+  draw: 0.63,
   seed: 37,
 };
