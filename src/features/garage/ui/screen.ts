@@ -1,9 +1,10 @@
 import type { SliceContext } from '@/shared';
-import { addStyles, clamp, el } from '@/shared';
+import { addStyles, clamp, el, UiSound } from '@/shared';
 import { StageService } from '@/shared/render';
 import { CameraRigService } from '@/features/camera';
 import type { CarLook, CarModel, CarSetup, CarSpec } from '@/features/cars';
 import { carById, CARS, createCarModel, defaultSetup, setupGrip, vehicleParams } from '@/features/cars';
+import { createMenuInput } from '@/features/input';
 import type { PowerType } from '@/features/powertrain';
 import type { PartId } from '@/features/progression';
 import { PARTS, ProgressionService } from '@/features/progression';
@@ -68,6 +69,7 @@ const effect = (key: Slider, value: number, now: CarStats, kit: CarStats): strin
 
 export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): void => {
   let frame: ((dt: number) => void) | null = null;
+  const keys = createMenuInput((kind) => ctx.bus.emit(UiSound, kind));
   ctx.systems.add({ id: 'garage', order: 50, update: (dt) => frame?.(dt) });
 
   ctx.screens.add({
@@ -477,14 +479,12 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
         if (focused) root.querySelector<HTMLElement>(`[data-k="${focused}"]`)?.focus({ preventScroll: true });
       };
 
-      const onKey = (e: KeyboardEvent): void => {
-        if (e.code === 'Escape') ctx.nav.go('menu');
-      };
-      window.addEventListener('keydown', onKey);
       const offs = [store.onChange(() => update()), progression.onChange(() => update()), stage.onQuality(() => refreshModel())];
 
       const tanHalf = Math.tan((15 * Math.PI) / 180);
       frame = (dt) => {
+        keys.poll(dt);
+        if (closed) return;
         clock += dt;
         resting = Math.max(0, resting - dt);
         if (dragging === null && resting === 0) yaw += dt * 0.32;
@@ -511,7 +511,7 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
         if (closed) return;
         closed = true;
         frame = null;
-        window.removeEventListener('keydown', onKey);
+        keys.attach(null, null);
         for (const off of offs) off();
         model?.dispose();
         model = null;
@@ -524,6 +524,7 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
       };
 
       update();
+      keys.attach(root, () => ctx.nav.go('menu'));
       frame(0);
       stage.cut();
       root.querySelector<HTMLElement>('[data-k="next"]')?.focus({ preventScroll: true });

@@ -94,6 +94,7 @@ Hard constraints:
 
 ## Recipes
 - New slice: create `src/features/<name>/index.ts` exporting a `Slice`, add it to `src/app/slices.ts`.
+- New screen: give it `createMenuInput` from the input slice (`attach` on mount and on leaving, `poll` every frame), or a gamepad cannot use it.
 - New car: add a `CarSpec` in `src/features/cars/data/` and list it in the catalog. The driving tests
   run over the whole catalog, so they cover it automatically.
 - New track: add a `TrackDef` in `src/features/tracks/data/` and list it in the catalog. Set `draw` from the

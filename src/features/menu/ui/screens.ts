@@ -1,5 +1,6 @@
 import type { SliceContext } from '@/shared';
 import { addStyles } from '@/shared';
+import { createMenuInput } from '@/features/input';
 import { RaceControlService } from '@/features/race';
 import type { Choices } from '../event';
 import { DEFAULT_CHOICES, parseChoices } from '../event';
@@ -7,7 +8,6 @@ import { championshipScreen } from './championship-screen';
 import { createDemo } from './demo';
 import type { Env, ScreenBuilder, ScreenView } from './env';
 import { createFlow } from './flow';
-import { createMenuInput } from './focus';
 import { createKit } from './kit';
 import { mainScreen } from './main-screen';
 import { raceScreen } from './race-screen';
@@ -44,7 +44,7 @@ export const registerMenu = (ctx: SliceContext): void => {
   const race = ctx.services.get(RaceControlService);
   const demo = createDemo(ctx);
   const kit = createKit(ctx);
-  const input = createMenuInput(kit);
+  const input = createMenuInput(kit.sound);
   const flow = createFlow(ctx, demo);
   const env: Env = {
     ctx,
