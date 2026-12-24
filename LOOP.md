@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 84 · Status: baseline playable, independent review approved · Last push: iteration 83
+Iteration: 85 · Status: baseline playable, independent review approved · Last push: iteration 83
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -43,8 +43,6 @@ Iteration: 84 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-75. Health: 60 fps on three tracks, longest frame 16.8 ms, no leak, no errors in the soak, no dead code. Saving a replay picture works in Safari's
-    engine and two fingers zoom. The near leg of the timing gantry stood right before the drivers' stand: it hangs from one mast across the track.
 76. Rivals crash since iteration 74, and nobody told the player. Race control names the car and the marshal who is on the way, the running
     order says "Off", and a car standing still round the next corner is called out about two seconds before it is reached.
 77. User request: some love for the minimap. It is larger and drawn like a plan, at true width with edging and jumps. Rivals carry their place, the
@@ -70,6 +68,9 @@ Iteration: 84 · Status: baseline playable, independent review approved · Last 
 84. First run on Linux (WSL). Firefox is unblocked: with a display it passes every smoke test. Without WebGL 2 the player got an empty page;
     a notice says what is wrong now, also when the graphics card drops out in mid-race. `npm run check` takes 27 s instead of 92: Vitest's module
     wrapper made races 3 times slower than in the game, so each test file is bundled first, and the long ones are split. No test left out.
+85. Seen for the first time without Apple's condensed fonts: "Nitro" and the gear were printed over each other and phones cut off track names.
+    The gear stands in the dial now, names wrap, and Windows, Android and Linux get their own condensed face (`shared/font.ts`). `scripts/text-audit.mjs`
+    checks every screen in five sizes with plain Arial. The minimap no longer draws a whole lap for a car that stands behind the line.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

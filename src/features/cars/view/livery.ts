@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { clamp, lerp } from '@/shared';
+import { clamp, FONT, lerp } from '@/shared';
 import { canvasTexture } from '@/shared/render';
 import type { PowerType } from '@/features/powertrain';
 import type { LiveryPattern } from '../types';
@@ -18,7 +18,6 @@ export interface PaintJob {
   readonly power: PowerType;
 }
 
-const FONT = "'Avenir Next Condensed', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif";
 const DARK = '#14171a';
 const DECAL_WHITE = '#f4f1e8';
 

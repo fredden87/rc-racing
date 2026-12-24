@@ -1,4 +1,4 @@
-import { wrap } from '@/shared';
+import { clamp01 } from '@/shared';
 import { paintOf } from '@/features/cars';
 import type { Session } from '@/features/race';
 import { trackPlan } from '../plan';
@@ -90,12 +90,12 @@ export const createMiniMap = (session: Session): MiniMap => {
         if (off !== d.off) d.node.classList.toggle('is-off', (d.off = off));
       }
       if (own) {
-        const { car, lapTime, s } = own.c;
+        const { car, lap: laps, lapTime, progress } = own.c;
         const heading = (Math.atan2(Math.sin(car.yaw) * plan.flip, -Math.cos(car.yaw) * plan.flip) * 180) / Math.PI;
         const next = `translate(${(car.position.x * plan.flip).toFixed(2)} ${(car.position.z * plan.flip).toFixed(2)}) rotate(${heading.toFixed(0)})`;
         if (next !== at) own.node.setAttribute('transform', (at = next));
-        // The part of this lap that is done.
-        const done = lapTime === null ? 0 : wrap(s - track.startS, length) / length;
+        // The part of this lap that counts: nothing yet behind the line, and no more past a missed gate.
+        const done = lapTime === null ? 0 : clamp01(progress / length - laps);
         if (Math.abs(done - driven) > 0.002) {
           driven = done;
           lap.setAttribute('stroke-dasharray', `${done.toFixed(3)} 2`);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createRng } from '@/shared';
+import { createRng, FONT } from '@/shared';
 import type { Stage } from '@/shared/render';
 import { canvasTexture, castInstanced, disposeTree } from '@/shared/render';
 
@@ -10,7 +10,6 @@ export interface Workshop {
   dispose(): void;
 }
 
-const FONT = "'Avenir Next Condensed', 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif";
 const TABLE = -0.022;
 
 const standard = (color: string, roughness = 0.7, metalness = 0): THREE.MeshStandardMaterial =>

@@ -8,7 +8,7 @@
   --good: #7fd18a;
   --bad: #ff5a4f;
   --panel: rgb(20 24 27 / 0.88);
-  --font: 'Avenir Next Condensed', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif;
+  /* --font comes from shared/font.ts. */
   color-scheme: dark;
 }
 

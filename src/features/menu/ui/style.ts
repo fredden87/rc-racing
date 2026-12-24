@@ -84,7 +84,7 @@ export const MENU_CSS = `
 .series { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 660px); gap: 8px 28px; align-items: start; padding: 16px 0 18px; border-bottom: 1px solid var(--line); }
 .series-rounds { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 4px 0 0; padding: 0; }
 .series-rounds li { min-width: 0; }
-.series-rounds b, .series-rounds span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.35; }
+.series-rounds b, .series-rounds span { display: block; font-size: 13px; line-height: 1.25; }
 .series-rounds b { margin-top: 5px; }
 .series-rounds span { color: var(--muted); }
 /* Small plans show the shape of the lap and leave the rest out. */
@@ -197,6 +197,7 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 @media (max-width: 700px) {
   .menu-side { top: auto; right: 0; width: 100%; max-height: 74%; border-right: 0; border-top: 3px solid var(--signal); padding-top: 14px; gap: 10px; }
   .wordmark h1 { font-size: 54px; }
+  .tag { white-space: normal; letter-spacing: 0.06em; text-align: center; }
   .setup-body { display: block; }
   .track-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
   .btn.track-item { flex: 0 0 170px; }
@@ -204,7 +205,7 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .plan svg { height: 220px; }
   .records { display: block; }
   .series { display: block; }
-  .series-rounds { margin-top: 14px; gap: 6px; }
+  .series-rounds { margin-top: 14px; gap: 10px 6px; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
   .series-rounds .plan svg { height: 58px; padding: 3px; }
   .settings-body { flex-direction: column; }
   .tabs { flex-direction: row; width: auto; overflow-x: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FONT } from '@/shared';
 import { canvasTexture } from '@/shared/render';
 import type { Builder } from './kit';
 
@@ -62,10 +63,10 @@ export const createAtlas = (venue: string): THREE.CanvasTexture =>
       g.fillRect(x, y + 104, 512, 12);
       g.fillRect(x + 14, y + 16, 10, 76);
       g.fillStyle = b.ink;
-      g.font = "bold 62px 'Arial Narrow', 'Roboto Condensed', sans-serif";
+      g.font = `bold 62px ${FONT}`;
       g.fillText(b.id === 'venue' ? venue.toUpperCase() : b.text, x + 268, y + 58, 450);
     });
-    g.font = "bold 96px 'Arial Narrow', 'Roboto Condensed', sans-serif";
+    g.font = `bold 96px ${FONT}`;
     for (let n = 1; n <= 8; n++) {
       const x = (n - 1) * 128;
       g.fillStyle = '#f3eee2';

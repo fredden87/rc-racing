@@ -1,4 +1,4 @@
-import { createEventBus, createRegistry, createServices, createSettings, SaveRequested } from '@/shared';
+import { createEventBus, createRegistry, createServices, createSettings, FONT, SaveRequested } from '@/shared';
 import type { FrameSystem, SaveSection, Screen, SliceContext } from '@/shared';
 import { createStage, StageService } from '@/shared/render';
 import { createNavigator } from './navigator';
@@ -50,5 +50,6 @@ const boot = (): void => {
   if (import.meta.env.DEV) Object.assign(window, { tenths: { ctx, stage } });
 };
 
+document.documentElement.style.setProperty('--font', FONT);
 if (canDraw()) boot();
 else tellNoGraphics();

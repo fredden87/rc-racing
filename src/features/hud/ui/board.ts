@@ -113,7 +113,7 @@ export const createBoard = (
   const rev = dial.querySelector('.rev') as SVGPathElement;
   const speed = text('');
   const gear = text('hud-gear');
-  dial.append(el('div', { class: 'hud-speed' }, speed.node, el('span', { text: 'km/h' })), el('span', { class: 'hud-label hud-power', text: nitro ? 'Nitro' : 'Electric' }), gear.node);
+  dial.append(el('div', { class: 'hud-speed' }, speed.node, el('span', { text: 'km/h' })), nitro ? gear.node : el('span', { class: 'hud-label hud-power', text: 'Electric' }));
   const energyValue = text('');
   const energyRow = el('div', { class: 'hud-row' }, el('span', { class: 'hud-label', text: nitro ? 'Fuel' : 'Battery' }), energyValue.node);
   const energyFill = el('i');

@@ -127,7 +127,10 @@ test('gets a gamepad into the garage and the lessons, and out again', async ({ p
   const tap = async (button: number): Promise<void> => {
     for (const value of [1, 0]) {
       await page.evaluate(([i, v]) => ((window as unknown as { pad: { buttons: { value: number }[] } }).pad.buttons[i] = { value: v }), [button, value] as const);
-      await page.waitForTimeout(80);
+      // The game reads the pad once a frame, however long a frame takes on a busy machine.
+      await page.evaluate(async () => {
+        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+      });
     }
   };
   const [A, B, START, DOWN] = [0, 1, 9, 13];
