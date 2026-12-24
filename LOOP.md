@@ -1,11 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 32 · Status: baseline playable, independent review approved · Last push: iteration 32
+Iteration: 33 · Status: baseline playable, independent review approved · Last push: iteration 32
 
 ## Backlog (in priority order)
-1. The shock kit (500 credits) hardly pays: stiffness and ride height move an AI lap by about 0.3%, gearing by 0.5 to 1%.
-   Check with a driver that uses the setup, then make a good setup worth having
-2. Critical play as an experienced player: a new car, hard opponents
+1. Critical play as an experienced player: a new car, hard opponents
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -30,13 +28,12 @@ Iteration: 32 · Status: baseline playable, independent review approved · Last 
 - Tyres (iteration 32, tuning): slick 1.10 on asphalt (was 1.04) and 0.88 on clay (was 0.82), pin 0.84 on asphalt (was 0.86). Pins
   are quickest on clay and carpet, blocks in the loose, slicks on Lanternfield; the wrong set costs 1 to 8%, slicks in the
   loose far more. `bestTire(track)` reads it from the surfaces of the track.
+- Setup (iteration 33): springs and ride height have an ideal per surface, by its bumps (`setupGrip`); the kit setup is neutral,
+  so handling ranges and balance stay as they are. Rivals always run the kit setup.
 - Default assists stop wheelspin properly (a full-throttle Skitter used to spin by itself). Off is still the raw car.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-23. The first cup played from the menu to the final standings. Keyboard drivers of five skills showed the easy field is in reach
-    (the better ones lap in 22 to 30 s, the field in 18 to 28 s) but a jump over the pipe cost about 9 s of pushing against it
-    from outside. Marshals now fetch such a car unasked, and driving along outside the edging no longer counts as on the track.
 24. A car on its roof is turned over by a marshal without a call, as at a real race. Traced why
     beginners roll: five times in 100 minutes, the traced ones on Foxhole's rollers taken flat out. That is fair.
 25. Marshals close up: they kneel beside the car instead of in it, reach down to it, run with their feet on the ground and wear
@@ -62,6 +59,9 @@ Iteration: 32 · Status: baseline playable, independent review approved · Last 
     up to 6% quicker. Each set now has its track, and the setup screen and the cup's round list name the quickest one.
     Hard rivals drifted off on rollers where the line bends, as a skimming car cannot steer: they slow down for those now.
     Marshal calls in 50 hard races of six went from 22 to 8, laps are up to 1% slower.
+33. Springs and ride height had no trade-off: low was always a little better and stiffness did nothing. Carpet now wants stiff and
+    low, loose ground soft and high, clay about the kit. In laps driven to the limit the right chassis brings 1.5 to 2.7% in the
+    hall and on the salt pan, the wrong one costs 3 to 5%. The garage shows the grip per ground, the setup screen what suits.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
