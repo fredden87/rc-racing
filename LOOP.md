@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 73 · Status: baseline playable, independent review approved · Last push: iteration 71
+Iteration: 74 · Status: baseline playable, independent review approved · Last push: iteration 74
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,9 +41,6 @@ Iteration: 73 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-64. Measured how rivals treat a driver who slows for no reason: a hard hit from behind at most once in two minutes, so nothing to fix. What was
-    missing is a home for slicks and the touring car: Cordage Quay, a flat 159 m asphalt circuit in a container yard with a ship, cranes and a
-    quay shed, and the Tarmac Trophy, a medium series on smooth ground. Nitro is 2.6% quicker there over a lap, 3.8% over a long race.
 65. Health: 60 fps on the new track too, longest frame 16.8 ms, heap 28 to 38 MB over sessions, no errors in the soak, 10 of 300 replay moments
     blocked, no dead code. AGENTS.md got a recipe for venues and the pitfall that cost time on the quay.
 66. The lap boards pay a player to come back, but showed one track and one power at a time, and the cups sat between the series. A Records page on
@@ -63,6 +60,9 @@ Iteration: 73 · Status: baseline playable, independent review approved · Last 
     picture from the pad now, and says which button does what.
 73. Bug: the garage and the lessons did not know the gamepad, so a player without a keyboard at hand could enter the garage and never leave.
     The menus' key and pad navigation lives in the input slice now and every screen uses it; an end-to-end test plays with a pad alone.
+74. Measured three-minute races on all tracks: easy and medium fields strung out, the lead hardly ever changed and no rival ever needed a
+    marshal. Drivers in a field have lapses now (`lapse` in the tuning): straight on at a turn-in for up to a second, some tenths to 5 s lost, up to
+    four marshal calls a race. Pace over a race moves by under 2%; balance and lap boards are as they were, as a driver alone takes care.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
