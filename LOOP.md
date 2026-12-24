@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 47 · Status: baseline playable, independent review approved · Last push: iteration 47
+Iteration: 48 · Status: baseline playable, independent review approved · Last push: iteration 47
 
 ## Backlog (in priority order)
-1. A new ghost in mid-session costs one 50 ms frame while its car is built
-2. Play a race on every track as a critical newcomer and list what confuses, bores or looks unfinished
+1. Play a race on every track as a critical newcomer and list what confuses, bores or looks unfinished
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -40,8 +39,6 @@ Iteration: 47 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-38. Dusk laid an orange filter over everything. Only the sun is warm now, haze and shade take the blue of the evening sky, so grass,
-    clay and edging keep their own colours on all tracks.
 39. Played the medium season, the endurance series and the Triple A from start to finish. A jump start paid off: three seconds' lead
     could win a whole lap, for 10 s nobody ranks by, and set a fastest lap no car can drive. The 10 s now also come off the time
     left, and a jumped lap is never a fastest lap. Result sheets give lapped cars their time and gaps instead of "+1 lap" for all.
@@ -66,6 +63,8 @@ Iteration: 47 · Status: baseline playable, independent review approved · Last 
 47. The race behind the menu was specks from one fixed spot. It is shown like a broadcast now, with the cameras of the replay: a car on the
     grid, then jumps and the closest fight, clear of the menu panel. With reduced motion it stays one calm view from the stand. Cameras, in
     replays too, now look for a spot that sees the car past hills, edging and marshals, and cut when it is hidden (0 to 6% of the time).
+48. Beating a mark in a time trial dropped a frame or two while the next ghost's car was built. All ghost cars a session can need are built
+    while it loads now and get a new lap to drive instead: every frame around the line is 17 ms.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

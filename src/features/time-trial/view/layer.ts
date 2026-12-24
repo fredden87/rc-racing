@@ -3,7 +3,7 @@ import { clamp, FIXED_DT, quat, smoothstep, vec3 } from '@/shared';
 import { carById } from '@/features/cars';
 import { SessionLayers } from '@/features/race';
 import type { Pose } from '@/features/vehicle-dynamics';
-import { marksOf, nextMark } from '../board';
+import { type Mark, marksOf, nextMark } from '../board';
 import { decodeGhost, encodeGhost } from '../codec';
 import { createGhost, type Ghost } from '../ghost';
 import type { Pacer } from '../pacer';
@@ -11,7 +11,7 @@ import { createPacer } from '../pacer';
 import { createLapRecorder } from '../recorder';
 import { createRecordStore } from '../records';
 import { TimeTrialService, TrialRecordSet } from '../types';
-import { createGhostCar, type GhostCar } from './model';
+import { createGhostCar, type GhostCar, type GhostLook } from './model';
 
 /** Physics steps of the pacer's car at a time: while loading, and per frame while the player drives. */
 const LOADING = 4800;
@@ -46,17 +46,31 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
       const power = me.entry.power;
       let ghost: Ghost | null = null;
       let shell: GhostCar | null = null;
-      // The model is rebuilt between frames, not inside a physics step.
+      // Ghosts change between frames, not inside a physics step.
       let stale = true;
       const marks = marksOf(trackId, power);
       /** Drives the lap of the next mark. */
       let pacer: Pacer | null = null;
       let paced = '';
+      /** Every ghost car of this session: building one takes several frames, so that happens while loading. */
+      const garage = new Map<string, GhostCar>();
+      const shellOf = (look: GhostLook): GhostCar => {
+        const key = `${look.carId} ${look.livery} ${look.number}`;
+        let car = garage.get(key);
+        if (!car) {
+          car = createGhostCar(look, power, track, stage.quality);
+          stage.scene.add(car.group);
+          garage.set(key, car);
+        }
+        return car;
+      };
+      const lookOf = (mark: Mark): GhostLook => ({ carId: mark.carId, livery: carById(mark.carId).liveries[0]?.id ?? '', number: mark.number });
+      const own: GhostLook = { carId: me.entry.carId, livery: me.entry.look.livery, number: me.entry.look.number };
       const pose: Pose = { position: vec3(), rotation: quat() };
 
       const rebuild = (): void => {
         stale = false;
-        shell?.dispose();
+        shell?.hide();
         shell = null;
         ghost = null;
         chasing = null;
@@ -71,14 +85,13 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
           }
           if (!pacer?.done) return;
           ghost = pacer.ghost;
-          if (ghost) shell = createGhostCar(ghost, { carId: mark.carId, livery: carById(mark.carId).liveries[0]?.id ?? '', number: mark.number }, power, track, stage.quality);
+          if (ghost) shell = shellOf(lookOf(mark));
         } else if (record) {
           const { poses, count } = decodeGhost(record.ghost);
           ghost = createGhost(poses, count, record.time, track);
-          shell = createGhostCar(ghost, record, power, track, stage.quality);
+          shell = shellOf(record);
         }
         chasing = ghost?.time ?? null;
-        if (shell) stage.scene.add(shell.group);
       };
       const offSettings = ctx.settings.onChange((id) => {
         if (id === 'trial.ghost') stale = true;
@@ -98,6 +111,12 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
       rebuild();
       while (pacer && !(pacer as Pacer).done) (pacer as Pacer).work(LOADING);
       rebuild();
+      // One good lap can beat several marks at once, or make the player's own car the next ghost.
+      if (ctx.settings.choice('trial.ghost') !== 'off') {
+        const best = store.get(trackId, power)?.time ?? null;
+        if (ctx.settings.choice('trial.ghost') === 'mark') for (const m of marks) if (best === null || best >= m.time) shellOf(lookOf(m));
+        shellOf(own);
+      }
 
       return {
         afterStep: recorder.afterStep,
@@ -125,11 +144,12 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
           const camera = stage.camera.position;
           const near = smoothstep(0.4, 1.5, Math.hypot(p.x - camera.x, p.y - camera.y, p.z - camera.z));
           const over = 0.3 + 0.7 * smoothstep(0.1, 0.8, Math.hypot(p.x - me.car.position.x, p.z - me.car.position.z));
-          shell.show(at, dt, near * over * (1 - smoothstep(ghost.time, ghost.time + 1, t)));
+          shell.show(ghost, at, dt, near * over * (1 - smoothstep(ghost.time, ghost.time + 1, t)));
         },
         dispose: () => {
           offSettings();
-          shell?.dispose();
+          for (const car of garage.values()) car.dispose();
+          garage.clear();
           shell = null;
           delta = null;
           chasing = null;

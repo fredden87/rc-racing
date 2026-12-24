@@ -13,17 +13,20 @@ const PALE = new THREE.Color('#cfe4f2');
 
 export interface GhostCar {
   readonly group: THREE.Group;
-  /** Shows the ghost `t` seconds into its lap, at `fade` 0..1 of its usual strength. */
-  show(t: number, dt: number, fade: number): void;
+  /** Shows the car `t` seconds into the lap of a ghost, at `fade` 0..1 of its usual strength. */
+  show(ghost: Ghost, t: number, dt: number, fade: number): void;
   hide(): void;
   dispose(): void;
 }
 
-/** The recorded car as a pale, see-through shell that casts no shadow. */
-export const createGhostCar = (ghost: Ghost, record: Pick<StoredRecord, 'carId' | 'livery' | 'number'>, power: PowerType, track: Track, quality: Quality): GhostCar => {
-  const spec = carById(record.carId);
+/** What a ghost car looks like. */
+export type GhostLook = Pick<StoredRecord, 'carId' | 'livery' | 'number'>;
+
+/** A recorded car as a pale, see-through shell that casts no shadow. */
+export const createGhostCar = (look: GhostLook, power: PowerType, track: Track, quality: Quality): GhostCar => {
+  const spec = carById(look.carId);
   const setup = defaultSetup(spec);
-  const model = createCarModel(spec, power, { livery: record.livery, custom: null, number: record.number }, setup, quality);
+  const model = createCarModel(spec, power, { livery: look.livery, custom: null, number: look.number }, setup, quality);
   // A car that is never stepped: it only tells the model how its wheels stand and turn.
   const car = buildCar(spec, power, setup, track.ground, track.barriers);
   const pose: Pose = { position: vec3(), rotation: quat() };
@@ -57,12 +60,11 @@ export const createGhostCar = (ghost: Ghost, record: Pick<StoredRecord, 'carId' 
   });
   model.group.visible = false;
 
-  ghost.pose(0, pose);
-  car.place(pose.position.x, pose.position.z, 0);
+  car.place(track.def.stand.x, track.def.stand.z, 0);
 
   return {
     group: model.group,
-    show: (t, dt, fade) => {
+    show: (ghost, t, dt, fade) => {
       ghost.pose(t, pose);
       ghost.pose(t + 0.1, next);
       const vx = (next.position.x - pose.position.x) * 10;
