@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { noise2 } from '@/shared';
 import { freeSpot, linePoint, projection } from './kit';
 import { chair, figure, randomLook } from './people';
@@ -141,15 +142,12 @@ export const treeLine = (
     const z = cz + Math.sin(a) * r;
     if (!allowed(x, z)) continue;
     const h = rng.range(2, 5);
-    sets.shell.frame(x, height(x, z), z);
     const green = rng.pick(greens);
-    // One crown and a few smaller ones leaning on it break up the outline.
-    sets.shell.part(shapes.rock, green, 0, h * 0.42, 0, h * rng.range(0.45, 0.6), h * 0.55, h * rng.range(0.45, 0.6), rng.range(0, 3), rng.range(0, 3));
-    for (let k = 0; k < 4; k++) {
-      const t = rng.range(0, Math.PI * 2);
-      const size = h * rng.range(0.2, 0.36);
-      sets.shell.part(shapes.rock, k % 2 ? green : rng.pick(greens), Math.cos(t) * h * 0.42, h * rng.range(0.35, 0.85), Math.sin(t) * h * 0.42, size, size * 0.85, size, rng.range(0, 3), rng.range(0, 3));
-    }
+    // Shaded leaves inside, lit ones around them: no outline a stone could have.
+    const wide = h * rng.range(0.42, 0.56);
+    const y = height(x, z) + h * 0.42;
+    canopy.crown(x, y, z, wide * 0.6, h * 0.36, wide * 0.6, 16, green, 2.4);
+    canopy.crown(x, y, z, wide, h * 0.5, wide, 34, `#${new THREE.Color(green).multiplyScalar(2.1).getHexString()}`, 1.6);
   }
 };
 
