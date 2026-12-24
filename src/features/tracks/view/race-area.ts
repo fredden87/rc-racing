@@ -67,19 +67,21 @@ export const startArea = (k: Kit): void => {
     stencil(sets.stencils, stencilRect(i + 1), nx, nz, fx, fz, 0.17, 0.19, h);
   });
 
-  // The gantry spans the track and, where there is one, the pit lane.
+  // The gantry hangs over the track from one mast on the far side: a second leg would stand right before the drivers' eyes.
   const reach = widthAt(k, track.startS);
-  const pitReach = reach + EDGE_GAP + (inPitRun(k, track.startS) ? PIT_WIDTH + 0.45 : 0.4);
-  const a = site.beside(track.startS, pitSide * pitReach);
+  const a = site.beside(track.startS, pitSide * reach);
   const b = site.beside(track.startS, -pitSide * (reach + 0.5));
+  const anchor = site.beside(track.startS, -pitSide * (reach + 1.5));
   // Higher than the eyes on the drivers' stand, so it can never come between them and a car.
   const eyes = site.height(track.def.stand.x, track.def.stand.z) + track.def.stand.height + 1.15;
   const deck = Math.max(a.y + 2.6, b.y + 2.6, eyes + 0.15);
   sets.metal.frame();
-  for (const p of [a, b]) {
-    sets.metal.link(shapes.rod, '#aeb3ba', p.x, p.y, p.z, p.x, deck + 0.34, p.z, 0.05);
-    sets.metal.part(shapes.box, '#3a3d44', p.x, p.y + 0.03, p.z, 0.3, 0.06, 0.3);
-  }
+  sets.metal.link(shapes.rod, '#aeb3ba', b.x, b.y, b.z, b.x, deck + 0.9, b.z, 0.034);
+  // Stays: from the top of the mast to the arm, and down behind it to a weight on the ground.
+  sets.metal.link(shapes.rod, '#c5cad0', b.x, deck + 0.88, b.z, (a.x + b.x) / 2, deck + 0.32, (a.z + b.z) / 2, 0.012);
+  sets.metal.link(shapes.rod, '#c5cad0', b.x, deck + 0.88, b.z, anchor.x, anchor.y + 0.1, anchor.z, 0.012);
+  sets.metal.part(shapes.box, '#3a3d44', b.x, b.y + 0.03, b.z, 0.4, 0.06, 0.4);
+  sets.metal.part(shapes.box, '#3a3d44', anchor.x, anchor.y + 0.08, anchor.z, 0.34, 0.16, 0.34);
   for (const rise of [0, 0.32]) sets.metal.link(shapes.rod, '#aeb3ba', a.x, deck + rise, a.z, b.x, deck + rise, b.z, 0.028);
   const braces = 9;
   for (let i = 0; i < braces; i++) {

@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 74 · Status: baseline playable, independent review approved · Last push: iteration 74
+Iteration: 75 · Status: baseline playable, independent review approved · Last push: iteration 74
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,8 +41,6 @@ Iteration: 74 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-65. Health: 60 fps on the new track too, longest frame 16.8 ms, heap 28 to 38 MB over sessions, no errors in the soak, 10 of 300 replay moments
-    blocked, no dead code. AGENTS.md got a recipe for venues and the pitfall that cost time on the quay.
 66. The lap boards pay a player to come back, but showed one track and one power at a time, and the cups sat between the series. A Records page on
     the front page has all twelve boards with the marks beaten and the next one to go for, and a shelf of cups. A lap leads to its time trial.
     Checked the replay cameras on Cordage Quay as well: 3% of the moments blocked, as elsewhere.
@@ -63,6 +61,8 @@ Iteration: 74 · Status: baseline playable, independent review approved · Last 
 74. Measured three-minute races on all tracks: easy and medium fields strung out, the lead hardly ever changed and no rival ever needed a
     marshal. Drivers in a field have lapses now (`lapse` in the tuning): straight on at a turn-in for up to a second, some tenths to 5 s lost, up to
     four marshal calls a race. Pace over a race moves by under 2%; balance and lap boards are as they were, as a driver alone takes care.
+75. Health: 60 fps on three tracks, longest frame 16.8 ms, no leak, no errors in the soak, no dead code. Saving a replay picture works in Safari's
+    engine and two fingers zoom. The near leg of the timing gantry stood right before the drivers' stand: it hangs from one mast across the track.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
