@@ -1,0 +1,190 @@
+import { el, ordinal } from '@/shared';
+import { carById } from '@/features/cars';
+import type { ChampionshipDef, ChampionshipState } from '@/features/championship';
+import { ChampionshipService } from '@/features/championship';
+import type { RaceLimit } from '@/features/race';
+import { TRACKS } from '@/features/tracks';
+import type { ScreenBuilder } from './env';
+import { redraw } from './env';
+
+const trackName = (id: string): string => TRACKS.find((t) => t.id === id)?.name ?? id;
+
+export const limitText = (limit: RaceLimit): string => {
+  if (limit.kind === 'laps') return `${limit.laps} laps`;
+  if (limit.kind === 'open') return 'Open';
+  const seconds = limit.seconds % 60;
+  return seconds === 0 ? `${limit.seconds / 60} min` : `${Math.floor(limit.seconds / 60)}:${String(seconds).padStart(2, '0')}`;
+};
+
+/** What the next session of a running championship is called. */
+export const sessionName = (state: ChampionshipState): string => {
+  const round = `Round ${state.round + 1}`;
+  if (state.stage === 'qualifying') return `${round}: qualifying heat`;
+  return state.def.scoring === 'legs' ? `${round}: A main, leg ${state.leg + 1} of 3` : `${round}: main`;
+};
+
+export const standingsTable = (state: ChampionshipState): HTMLElement =>
+  el(
+    'table',
+    { class: 'sheet' },
+    el(
+      'thead',
+      {},
+      el(
+        'tr',
+        {},
+        el('th', { text: 'Pos' }),
+        el('th', { class: 'grow', text: 'Driver' }),
+        el('th', { text: 'Wins' }),
+        el('th', { text: state.def.scoring === 'legs' ? 'Points (low wins)' : 'Points' }),
+      ),
+    ),
+    el(
+      'tbody',
+      {},
+      ...state.standings.map((s, i) =>
+        el(
+          'tr',
+          { class: s.isPlayer ? 'is-me' : '' },
+          el('td', { text: String(i + 1) }),
+          el('td', { class: 'grow', text: s.name }),
+          el('td', { text: String(s.wins) }),
+          el('td', { text: String(s.points) }),
+        ),
+      ),
+    ),
+  );
+
+export const championshipScreen: ScreenBuilder = (env, root) => {
+  const { ctx, kit, flow } = env;
+  const series = ctx.services.get(ChampionshipService);
+  const back = (): void => ctx.nav.go('menu');
+  let confirming = false;
+  const refresh = (): void => redraw(env, root, render);
+
+  const prizes = (def: ChampionshipDef): string => `Prizes ${def.prizes.join(' / ')} credits`;
+
+  const choose = (): Node[] => [
+    el(
+      'div',
+      { class: 'series-list' },
+      ...series.defs.map((def, i) => {
+        const start = kit.button(
+          'Start series',
+          () => {
+            series.begin(def.id);
+            refresh();
+          },
+          { class: 'btn-primary', key: `series:${def.id}` },
+        );
+        if (i === 0) start.dataset['main'] = '';
+        return el(
+          'article',
+          { class: 'series' },
+          el('h3', { text: def.name }),
+          el('p', { text: def.blurb }),
+          el('p', {
+            class: 'series-facts',
+            text: `${def.rounds.length} rounds / ${def.difficulty} / ${def.scoring === 'legs' ? 'three A main legs, best two count' : 'points'}`,
+          }),
+          el('p', { class: 'series-facts', text: def.rounds.map((r) => trackName(r.trackId)).join(' / ') }),
+          el('p', { class: 'series-facts', text: prizes(def) }),
+          start,
+        );
+      }),
+    ),
+  ];
+
+  const running = (state: ChampionshipState): Node[] => {
+    const { def } = state;
+    const over = state.round >= def.rounds.length;
+    const place = state.standings.findIndex((s) => s.isPlayer) + 1;
+    const rounds = el(
+      'ol',
+      { class: 'rounds' },
+      ...def.rounds.map((r, i) =>
+        el(
+          'li',
+          { class: i < state.round ? 'is-done' : i === state.round ? 'is-next' : '' },
+          el('b', { text: trackName(r.trackId) }),
+          el('span', { text: `heat ${limitText(r.qualifying)}, main ${limitText(r.limit)}, ${r.time}` }),
+        ),
+      ),
+    );
+    const ride = flow.ride();
+    let next: HTMLElement;
+    if (over) {
+      next = kit.button(
+        'Close the series',
+        () => {
+          series.abandon();
+          refresh();
+        },
+        { class: 'btn-primary', key: 'next' },
+      );
+    } else next = kit.button(sessionName(state), () => flow.startChampionship(), { class: 'btn-primary', key: 'next' });
+    next.dataset['main'] = '';
+
+    const abandon =
+      !over &&
+      (confirming
+        ? el(
+            'span',
+            { class: 'confirm' },
+            el('span', { text: 'Lose all points?' }),
+            kit.button(
+              'Yes, abandon',
+              () => {
+                confirming = false;
+                series.abandon();
+                refresh();
+              },
+              { class: 'btn-danger', key: 'abandon-yes' },
+            ),
+            kit.button(
+              'Keep racing',
+              () => {
+                confirming = false;
+                refresh();
+              },
+              { key: 'abandon-no', sound: 'back' },
+            ),
+          )
+        : kit.button(
+            'Abandon series',
+            () => {
+              confirming = true;
+              refresh();
+            },
+            { class: 'btn-quiet', key: 'abandon' },
+          ));
+
+    return [
+      el('h3', { class: 'series-title', text: over ? `${def.name}: you finished ${ordinal(place)}` : `${def.name}: ${sessionName(state)}` }),
+      state.grid.length > 0 && el('p', { class: 'series-facts', text: `Grid for the main: ${state.grid.join(', ')}` }),
+      el('div', { class: 'columns' }, standingsTable(state), rounds),
+      !over && el('p', { class: 'series-facts', text: `You drive the ${carById(ride.carId).name}, ${ride.power}. ${prizes(def)}.` }),
+      el('div', { class: 'actions' }, next, !over && kit.button('Garage', () => flow.leaveTo('garage'), { key: 'garage' }), abandon),
+    ].filter((n) => n !== false);
+  };
+
+  const render = (): Node[] => {
+    const state = series.active;
+    return [
+      el(
+        'div',
+        { class: 'page' },
+        el(
+          'header',
+          { class: 'page-head' },
+          kit.button('Back', back, { class: 'btn-quiet', key: 'back', sound: 'back' }),
+          el('h2', { text: 'Championship' }),
+        ),
+        el('div', { class: 'page-body', attrs: { 'data-scroll': '' } }, ...(state ? running(state) : choose())),
+      ),
+    ];
+  };
+
+  refresh();
+  return { back };
+};

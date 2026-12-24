@@ -1,0 +1,67 @@
+import { el } from '@/shared';
+import { carById } from '@/features/cars';
+import { GarageService } from '@/features/garage';
+import { ProgressionService } from '@/features/progression';
+import type { ScreenBuilder } from './env';
+import { redraw } from './env';
+
+export const mainScreen: ScreenBuilder = (env, root) => {
+  const { ctx, kit, flow } = env;
+  const garage = ctx.services.get(GarageService);
+  const progression = ctx.services.get(ProgressionService);
+
+  const entry = (label: string, note: string, go: () => void, main = false): HTMLElement => {
+    const button = kit.button(
+      [el('span', { class: 'menu-entry-name', text: label }), el('span', { class: 'menu-entry-note', text: note })],
+      go,
+      { class: 'menu-entry', key: label },
+    );
+    if (main) button.dataset['main'] = '';
+    return button;
+  };
+
+  const render = (): Node[] => {
+    const ride = flow.ride();
+    const car = carById(ride.carId);
+    return [
+      el(
+        'aside',
+        { class: 'menu-side', attrs: { 'data-scroll': '' } },
+        el(
+          'header',
+          { class: 'wordmark' },
+          el('h1', { text: 'Tenths' }),
+          el('p', {}, el('b', { text: '1/10' }), ' radio controlled racing'),
+        ),
+        el(
+          'div',
+          { class: 'ride' },
+          el('span', { class: 'ride-number', text: String(ride.look.number) }),
+          el('span', { class: 'ride-name' }, el('b', { text: car.name }), el('small', { text: car.className })),
+          el('span', { class: `tag tag-${ride.power}`, text: ride.power === 'nitro' ? 'Nitro' : 'Electric' }),
+          el('span', { class: 'ride-credits' }, el('b', { text: progression.credits.toLocaleString('en-US') }), el('small', { text: 'credits' })),
+        ),
+        el(
+          'nav',
+          { class: 'menu-list', attrs: { 'aria-label': 'Main menu' } },
+          entry('Quick race', 'Five rivals, your rules', () => ctx.nav.go('setup', { mode: 'quick' }), true),
+          entry('Time trial', 'Beat the ghost', () => ctx.nav.go('setup', { mode: 'trial' })),
+          entry('Championship', 'Heats, mains, prizes', () => ctx.nav.go('championship')),
+          entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
+          entry('Garage', 'Cars, paint, setup', () => flow.leaveTo('garage')),
+          entry('How to drive', 'Short guided laps', () => flow.leaveTo('tutorial')),
+          entry('Settings', 'Controls, sound, save', () => ctx.nav.go('settings')),
+        ),
+      ),
+    ];
+  };
+
+  redraw(env, root, render);
+  const offs = [garage.onChange(() => redraw(env, root, render)), progression.onChange(() => redraw(env, root, render))];
+  return {
+    back: null,
+    dispose: () => {
+      for (const off of offs) off();
+    },
+  };
+};

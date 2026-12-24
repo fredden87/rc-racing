@@ -1,38 +1,103 @@
 import type { SliceContext } from '@/shared';
-import { el } from '@/shared';
-import { CARS, defaultSetup } from '@/features/cars';
+import { addStyles } from '@/shared';
 import { RaceControlService } from '@/features/race';
-import type { PowerType } from '@/features/powertrain';
-import { TRACKS } from '@/features/tracks';
+import type { Choices } from '../event';
+import { DEFAULT_CHOICES, parseChoices } from '../event';
+import { championshipScreen } from './championship-screen';
+import { createDemo } from './demo';
+import type { Env, ScreenBuilder, ScreenView } from './env';
+import { createFlow } from './flow';
+import { createMenuInput } from './focus';
+import { createKit } from './kit';
+import { mainScreen } from './main-screen';
+import { raceScreen } from './race-screen';
+import { resultsScreen } from './results-screen';
+import { settingsScreen } from './settings-screen';
+import { setupScreen } from './setup-screen';
+import { MENU_CSS } from './style';
 
-const NAMES = ['Juno Park', 'Teo Marsh', 'Ines Calder', 'Bo Lindqvist', 'Priya Dass'];
+/** Screens the background race plays behind. */
+const BACKDROP: readonly string[] = ['menu', 'setup', 'championship', 'settings'];
 
 export const registerMenu = (ctx: SliceContext): void => {
-  const race = ctx.services.get(RaceControlService);
-  const startQuick = (power: PowerType): void => {
-    const spec = CARS[0];
-    const track = TRACKS[0];
-    if (!spec || !track) return;
-    race.start({
-      mode: 'quick', trackId: track.id, time: 'morning', limit: { kind: 'time', seconds: 60 }, start: 'grid', difficulty: 'medium', seed: 7,
-      assists: { steering: 0.5, stability: 0.5 },
-      entries: [...NAMES.map((name, i) => {
-        const c = CARS[i % CARS.length] ?? spec;
-        return { name, driver: 'ai' as const, carId: c.id, power: i % 2 ? 'nitro' as const : 'electric' as const, setup: defaultSetup(c),
-          look: { livery: c.liveries[0]?.id ?? '', custom: null, number: 10 + i }, skill: i / 5 };
-      }), { name: 'You', driver: 'player', carId: spec.id, power, setup: defaultSetup(spec), look: { livery: 'tangerine', custom: null, number: 7 }, skill: 0 }],
-    });
-    ctx.nav.go('race');
-  };
-  ctx.screens.add({
+  addStyles('menu', MENU_CSS);
+  for (const [id, label, hint] of [
+    ['driving.steering', 'Steering assist', 'Limits lock at speed and catches slides'],
+    ['driving.stability', 'Stability control', 'Traction control, spin damping, levelling in the air'],
+  ] as const)
+    ctx.settings.add({ id, kind: 'slider', group: 'Driving', label, hint, min: 0, max: 1, step: 0.05, initial: 0.5 });
+
+  let choices: Choices = DEFAULT_CHOICES;
+  ctx.saves.add({
     id: 'menu',
-    mount: (root) => {
-      root.append(
-        el('button', { text: 'Race electric', onclick: () => startQuick('electric') }),
-        el('button', { text: 'Race nitro', onclick: () => startQuick('nitro') }),
-      );
-      return () => undefined;
+    version: 1,
+    dump: () => choices,
+    load: (data) => {
+      choices = parseChoices(data);
+    },
+    reset: () => {
+      choices = DEFAULT_CHOICES;
     },
   });
-  ctx.screens.add({ id: 'race', mount: () => () => undefined });
+
+  const race = ctx.services.get(RaceControlService);
+  const demo = createDemo(ctx);
+  const kit = createKit(ctx);
+  const input = createMenuInput(kit);
+  const flow = createFlow(ctx, demo);
+  const env: Env = {
+    ctx,
+    kit,
+    input,
+    flow,
+    choices: () => choices,
+    choose: (change) => {
+      choices = { ...choices, ...change };
+      ctx.requestSave();
+    },
+  };
+
+  let view: ScreenView | null = null;
+  const add = (id: string, build: ScreenBuilder): void =>
+    ctx.screens.add({
+      id,
+      mount: (root, params) => {
+        // The root is known before the screen fills itself, so that it can place the focus.
+        input.attach(root, null);
+        const mounted = build(env, root, params);
+        view = mounted;
+        input.attach(root, mounted.back);
+        // Back on the front page after a race: a new one for the backdrop, once the page has painted.
+        if (id === 'menu')
+          setTimeout(() => {
+            if (ctx.nav.current === 'menu') demo.start();
+          }, 60);
+        return () => {
+          mounted.dispose?.();
+          if (view === mounted) view = null;
+        };
+      },
+    });
+  add('menu', mainScreen);
+  add('setup', setupScreen);
+  add('championship', championshipScreen);
+  add('settings', settingsScreen);
+  add('race', raceScreen);
+  add('results', resultsScreen);
+
+  ctx.systems.add({
+    id: 'menu',
+    // After the race system, so the flow sees what this frame's steps did.
+    order: 20,
+    update: (dt) => {
+      const screen = ctx.nav.current;
+      // Screens of other slices get the stage to themselves.
+      const { session } = race;
+      if (session && demo.owns(session) && !BACKDROP.includes(screen)) demo.stop();
+      flow.tick(dt);
+      demo.tick();
+      view?.tick?.(dt);
+      input.poll(dt);
+    },
+  });
 };
