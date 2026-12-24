@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { fbm2, lerp, noise2, smoothstep } from '@/shared';
-import type { Pool } from './detail';
 import { bannerRect, sign } from './atlas';
 import type { Canopy } from './foliage';
 import type { Horizon } from './ground';
@@ -8,22 +7,12 @@ import { freeSpot } from './kit';
 import type { Site } from './kit';
 import { chair, figure, randomLook } from './people';
 import { BRIGHT, crate, flag, hayBale, pitTable, sponsor, tyreStack } from './props';
+import { harbour, QUAY } from './harbour';
+import { openWater, outside } from './outskirts';
+import type { Terrain, VenueLife } from './outskirts';
 import type { Kit } from './props';
 import { crowd, dressing, facingTrack, hedge, paddock, spots, treeLine, venueRect } from './surroundings';
 import type { Rect } from './surroundings';
-
-/** What the ground has to know about the venue before it is built. */
-export interface Terrain {
-  readonly pools: readonly Pool[];
-  /** Colour and strength of the baked lamp light. */
-  readonly lamp: THREE.Color;
-  readonly horizon: Horizon;
-}
-
-export interface VenueLife {
-  update(time: number): void;
-  dispose(): void;
-}
 
 const hills: Horizon = (x, z, beyond) => {
   const rise = smoothstep(7, 22, beyond) * 0.8 + smoothstep(28, 80, beyond) * 5.5;
@@ -83,6 +72,7 @@ export const venueTerrain = (site: Site): Terrain => {
       },
     };
   }
+  if (venue === 'harbour') return { pools: [], lamp: new THREE.Color(0), horizon: (_x, z) => (z > site.bounds.z1 + QUAY - 5 ? -4 : 0) };
   return { pools: [], lamp: new THREE.Color(0), horizon: hills };
 };
 
@@ -115,13 +105,6 @@ const clayPark = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
   treeLine(kit, canopy, rect, 40, '#8aa35a', (x, z) => outside(site, terrain, x, z), () => true);
   hedge(kit, canopy, rect.x0 - 1.4, rect.z1 + 1.4, rect.x1 + 1.4, rect.z1 + 1.4, 1.25);
   return still;
-};
-
-/** Height of the ground at any point, on the grid or out on the skirt. */
-const outside = (site: Site, terrain: Terrain, x: number, z: number): number => {
-  const { bounds } = site;
-  const beyond = Math.hypot(Math.max(bounds.x0 - x, 0, x - bounds.x1), Math.max(bounds.z0 - z, 0, z - bounds.z1));
-  return lerp(site.height(x, z), terrain.horizon(x, z, beyond), smoothstep(0, 4, beyond));
 };
 
 const postAndRail = (kit: Kit, rect: Rect, color: string): void => {
@@ -369,43 +352,13 @@ const garden = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
   return still;
 };
 
-/** Tileable ripples for the sea. */
-const waves = (): THREE.DataTexture => {
-  const size = 128;
-  const data = new Uint8Array(size * size * 4);
-  const h = (x: number, y: number): number => noise2((x / size) * 8, (y / size) * 8, 401, 8) + 0.5 * noise2((x / size) * 19, (y / size) * 19, 403, 19);
-  for (let y = 0; y < size; y++)
-    for (let x = 0; x < size; x++) {
-      const nx = (h(x - 1, y) - h(x + 1, y)) * 2.2;
-      const ny = (h(x, y - 1) - h(x, y + 1)) * 2.2;
-      const l = Math.hypot(nx, ny, 1);
-      data.set([Math.round((nx / l) * 127 + 128), Math.round((ny / l) * 127 + 128), Math.round((1 / l) * 127 + 128), 255], (y * size + x) * 4);
-    }
-  const t = new THREE.DataTexture(data, size, size);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.needsUpdate = true;
-  return t;
-};
-
 const beach = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object3D): VenueLife => {
   const { site, sets, shapes, rng } = kit;
   const sea = shore(site);
   const rect = venueRect(kit, 5.5);
   const ground = (x: number, z: number): number => outside(site, terrain, x, z);
   const taken: [number, number, number][] = [];
-  const normalMap = waves();
-  normalMap.repeat.set(90, 45);
-  const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(320, 160),
-    new THREE.MeshStandardMaterial({ color: '#1f5566', roughness: 0.14, metalness: 0.1, normalMap, normalScale: new THREE.Vector2(0.55, 0.55) }),
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(0, -0.5, sea - 4 + 80);
-  water.receiveShadow = true;
-  root.add(water);
+  const water = openWater(root, sea - 4, -0.5);
   // Foam where the sea runs up the sand.
   for (let x = -70; x < 70; x += 1.1) {
     const z = sea - 2.45 + noise2(x * 0.3, 0, 411) * 0.5;
@@ -475,9 +428,7 @@ const beach = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object3D)
   for (const [x, z] of spots(kit, rect, 6, 0.55, taken)) tyreStack(kit, x, site.height(x, z), z, rng.int(2, 3), rng.pick(BRIGHT));
   treeLine(kit, canopy, rect, 12, '#7d8c52', ground, (_x, z) => z < sea - 8);
   return {
-    update: (time) => {
-      normalMap.offset.set(time * 0.006, -time * 0.017);
-    },
+    update: water,
     dispose: () => undefined,
   };
 };
@@ -618,6 +569,7 @@ export const dressVenue = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THR
   if (venue === 'hall') return hall(kit, kit.site.time === 'night');
   if (venue === 'backyard') return garden(kit, canopy, terrain);
   if (venue === 'beach') return beach(kit, canopy, terrain, root);
+  if (venue === 'harbour') return harbour(kit, root);
   if (venue === 'floodlit') return floodlit(kit, canopy, terrain, root);
   return clayPark(kit, canopy, terrain);
 };
