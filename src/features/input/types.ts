@@ -5,6 +5,9 @@ export type Action = 'reset' | 'pause' | 'camera';
 /** Everything that can be bound to a key. */
 export type Control = Action | 'left' | 'right' | 'throttle' | 'brake' | 'lookBack';
 
+/** What the player is holding. */
+export type Device = 'keys' | 'pad' | 'touch';
+
 export interface PlayerInput {
   /** -1 left .. +1 right, ramped for keys, direct for sticks. */
   readonly steer: number;
@@ -22,6 +25,8 @@ export interface PlayerInput {
   setTouch(value: { steer: number; throttle: number; brake: number } | null): void;
   press(action: Action): void;
   readonly gamepadName: string | null;
+  /** The device used last, in the menus too, for wording hints. */
+  readonly device: Device;
 }
 
 export const PlayerInputService = defineService<PlayerInput>('input.player');

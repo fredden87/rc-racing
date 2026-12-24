@@ -1,9 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 41 · Status: baseline playable, independent review approved · Last push: iteration 41
+Iteration: 42 · Status: baseline playable, independent review approved · Last push: iteration 41
 
 ## Backlog (in priority order)
-1. Critical play on a gamepad and on touch: does the newcomer get as far there as with keys? Boxwood and the salt pan are the hardest for one.
+1. Gamepad rumble for landings, knocks and rough ground, with a setting (nothing but sound tells the hands now)
 2. Physics and AI allocate about 80 kB per frame in boxed numbers (`screenshots/alloc.mjs`); no hitches seen so far
 
 ## Blocked
@@ -38,10 +38,6 @@ Iteration: 41 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-32. Measured every tyre and setup slider on every track. The slick set was the best nowhere, and rivals ran it where pins were
-    up to 6% quicker. Each set now has its track, and the setup screen and the cup's round list name the quickest one.
-    Hard rivals drifted off on rollers where the line bends, as a skimming car cannot steer: they slow down for those now.
-    Marshal calls in 50 hard races of six went from 22 to 8, laps are up to 1% slower.
 33. Springs and ride height had no trade-off: low was always a little better and stiffness did nothing. Carpet now wants stiff and
     low, loose ground soft and high, clay about the kit. In laps driven to the limit the right chassis brings 1.5 to 2.7% in the
     hall and on the salt pan, the wrong one costs 3 to 5%. The garage shows the grip per ground, the setup screen what suits.
@@ -66,6 +62,9 @@ Iteration: 41 · Status: baseline playable, independent review approved · Last 
 41. Raced the easy field with the clumsy keyboard driver of the beginner test: last in 40 of 40 races, mostly 25 to 60% behind, as all five
     newcomers lapped within 4% of each other. Now they are spread out: the best as quick as before, the weakest a third slower round
     a lap. The clumsy driver is still last (it never learns), but near the next car on clay and asphalt; whoever improves gains places. Form still decides who is who, so a club cup is no procession either.
+42. Let the clumsy driver loose with every device. The stick is best everywhere; a thumb on glass called the marshal 0.9 times in 100 s, with
+    the stick's response curve and ramped pedals 0.1, and it gets 12% further. D-pad and pad buttons ramp like keys now, an idle or
+    phantom gamepad no longer changes how keys feel, and lesson and HUD name the buttons of the device used last.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

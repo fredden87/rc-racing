@@ -2,7 +2,7 @@ import type { Slice } from '@/shared';
 import { PlayerInputService } from './types';
 import { createPlayerInput } from './ui/devices';
 
-export type { Action, Control, PlayerInput } from './types';
+export type { Action, Control, Device, PlayerInput } from './types';
 export { ActionPressed, PlayerInputService } from './types';
 
 export const inputSlice: Slice = {
@@ -11,3 +11,4 @@ export const inputSlice: Slice = {
     ctx.services.provide(PlayerInputService, createPlayerInput(ctx));
   },
 };
+export { activePad } from './ui/pad';

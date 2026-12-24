@@ -1,3 +1,4 @@
+import { activePad } from '@/features/input';
 import type { Kit } from './kit';
 
 /** Arrow keys, Escape and the gamepad on menu screens. Tab and Enter are the browser's own. */
@@ -112,7 +113,7 @@ export const createMenuInput = (kit: Kit): MenuInput => {
         armed = false;
         return;
       }
-      const pad = navigator.getGamepads?.().find((p) => p?.connected);
+      const pad = activePad();
       if (!pad) return;
       const stick = pad.axes[1] ?? 0;
       const down = BUTTONS.find(

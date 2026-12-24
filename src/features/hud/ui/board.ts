@@ -334,7 +334,7 @@ export const createBoard = (
   /** The one thing the driver should know right now, most urgent first. */
   const warn = (dt: number): void => {
     const power = me.car.powertrain.state;
-    const marshal = touching ? 'tap Marshal' : `press ${keyLabel(input.bindings.reset[0] ?? 'KeyR')}`;
+    const marshal = touching ? 'tap Marshal' : input.device === 'pad' ? 'press Y' : `press ${keyLabel(input.bindings.reset[0] ?? 'KeyR')}`;
     let message = '';
     let urgent = false;
     let filled: number | null = null;

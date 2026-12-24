@@ -89,6 +89,7 @@ describe('prompts', () => {
 
   it('speak of triggers on a gamepad and of pads on touch', () => {
     expect(wordsFor('pad', bindings).throttle).toContain('trigger');
-    expect(wordsFor('touch', bindings).reset).toContain('Marshal');
+    // As the buttons on the screen are labelled.
+    expect(wordsFor('touch', bindings)).toMatchObject({ throttle: 'the Gas pad', brake: 'the Brake pad', reset: 'the Marshal button' });
   });
 });

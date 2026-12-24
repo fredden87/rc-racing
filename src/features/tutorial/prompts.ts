@@ -1,8 +1,6 @@
 /** What the lesson says, worded for whatever the player is holding. No DOM here. */
-import type { Control } from '@/features/input';
+import type { Control, Device } from '@/features/input';
 import type { StepId } from './lesson';
-
-export type Device = 'keys' | 'pad' | 'touch';
 
 const NAMED: Readonly<Record<string, string>> = {
   ArrowUp: 'Up arrow',
@@ -30,7 +28,7 @@ export const wordsFor = (device: Device, bindings: Readonly<Record<Control, read
   if (device === 'pad')
     return { throttle: 'the right trigger', brake: 'the left trigger', steer: 'the left stick', reset: 'the Y button' };
   if (device === 'touch')
-    return { throttle: 'the throttle pad', brake: 'the brake pad', steer: 'the steering pad', reset: 'the Marshal button' };
+    return { throttle: 'the Gas pad', brake: 'the Brake pad', steer: 'the steering pad', reset: 'the Marshal button' };
   const key = (c: Control): string => keyName(bindings[c][0] ?? '');
   return { throttle: key('throttle'), brake: key('brake'), steer: `${key('left')} and ${key('right')}`, reset: key('reset') };
 };
@@ -43,7 +41,7 @@ export interface Prompt {
 export const promptFor = (step: StepId, w: Words): Prompt => {
   switch (step) {
     case 'steer':
-      return { title: 'Trigger and wheel', text: `Pull the trigger with ${w.throttle}. Steer a left and a right with ${w.steer}.` };
+      return { title: 'Trigger and wheel', text: `Drive off with ${w.throttle}. Steer a left and a right with ${w.steer}.` };
     case 'brake':
       return { title: 'Braking', text: `Build up speed on a straight with ${w.throttle}, then brake with ${w.brake} until you have all but stopped.` };
     case 'air':

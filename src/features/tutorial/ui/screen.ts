@@ -6,7 +6,7 @@ import type { PowerType } from '@/features/powertrain';
 import { RaceControlService } from '@/features/race';
 import type { Session, SessionConfig } from '@/features/race';
 import { createLesson, STEPS, type Facts, type Lesson } from '../lesson';
-import { promptFor, SUMMARY, wordsFor, type Device } from '../prompts';
+import { promptFor, SUMMARY, wordsFor } from '../prompts';
 
 const TRACK = 'foxhole';
 const CAR = 'skitter';
@@ -68,7 +68,6 @@ export const registerTutorial = (ctx: SliceContext): void => {
       let lesson: Lesson = createLesson();
       let current: Session | null = null;
       let section = '';
-      let device: Device = window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
       let shown = '';
 
       const count = el('span');
@@ -101,6 +100,7 @@ export const registerTutorial = (ctx: SliceContext): void => {
       const render = (): void => {
         const { step, index, done } = lesson;
         const paused = race.paused;
+        const { device } = input;
         const words = wordsFor(device, input.bindings);
         const prompt = promptFor(step.id, words);
         const state = [step.id, paused, device, words.throttle, words.brake, words.steer, words.reset].join('|');
@@ -162,7 +162,6 @@ export const registerTutorial = (ctx: SliceContext): void => {
             current = race.start(session(lesson.step.power));
           }
           if (!current || race.session !== current) return;
-          if (padInUse()) device = 'pad';
           const f = race.paused ? null : facts(current, dt);
           if (f) lesson.update(f);
           render();
@@ -172,20 +171,6 @@ export const registerTutorial = (ctx: SliceContext): void => {
         },
       };
 
-      const padInUse = (): boolean => {
-        for (const pad of navigator.getGamepads?.() ?? [])
-          if (pad && (Math.abs(pad.axes[0] ?? 0) > 0.5 || pad.buttons.some((b) => b.value > 0.5))) return true;
-        return false;
-      };
-
-      const key = (): void => {
-        device = 'keys';
-      };
-      const touch = (e: PointerEvent): void => {
-        if (e.pointerType === 'touch') device = 'touch';
-      };
-      window.addEventListener('keydown', key);
-      window.addEventListener('pointerdown', touch);
       const off = ctx.bus.on(ActionPressed, (action) => {
         if (action === 'pause') race.setPaused(!race.paused);
         else if (action === 'reset' && !race.paused && current?.player) current.requestReset(current.player.index);
@@ -194,8 +179,6 @@ export const registerTutorial = (ctx: SliceContext): void => {
       return () => {
         active = null;
         off();
-        window.removeEventListener('keydown', key);
-        window.removeEventListener('pointerdown', touch);
         if (current && race.session === current) race.stop();
       };
     },

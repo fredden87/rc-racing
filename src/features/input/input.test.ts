@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createStepper, FIXED_DT } from '@/shared';
 import { CONTROLS, DEFAULT_BINDINGS, parseBindings, rebind } from './bindings';
+import type { Hands } from './mix';
+import { createMixer } from './mix';
 import { createRamp } from './ramp';
 
 describe('key bindings', () => {
@@ -37,7 +39,7 @@ describe('key ramp', () => {
       const ramp = createRamp();
       const seen: number[] = [];
       const advance = createStepper((dt) => {
-        ramp.step(dt, { steer: 1, throttle: 1, brake: 0, analog: false }, 1);
+        ramp.step(dt, { steer: 1, throttle: 1, brake: 0, directSteer: false, directPedals: false }, 1);
         seen.push(ramp.steer, ramp.throttle);
       });
       for (let i = 0; i < fps / 4; i++) advance(1 / fps);
@@ -48,10 +50,51 @@ describe('key ramp', () => {
 
   it('answers within a tenth of a second and follows a stick at once', () => {
     const ramp = createRamp();
-    for (let i = 0; i < 0.1 / FIXED_DT; i++) ramp.step(FIXED_DT, { steer: 1, throttle: 1, brake: 0, analog: false }, 1);
+    for (let i = 0; i < 0.1 / FIXED_DT; i++) ramp.step(FIXED_DT, { steer: 1, throttle: 1, brake: 0, directSteer: false, directPedals: false }, 1);
     expect(ramp.steer).toBeGreaterThan(0.6);
     expect(ramp.throttle).toBeGreaterThan(0.75);
-    ramp.step(FIXED_DT, { steer: -0.3, throttle: 0.2, brake: 2, analog: true }, 1);
+    ramp.step(FIXED_DT, { steer: -0.3, throttle: 0.2, brake: 2, directSteer: true, directPedals: true }, 1);
     expect([ramp.steer, ramp.throttle, ramp.brake]).toEqual([-0.3, 0.2, 1]);
+  });
+});
+
+describe('several devices', () => {
+  const none: Hands = { steer: 0, throttle: 0, brake: 0 };
+  const hands = (over: Partial<Hands>): Hands => ({ ...none, ...over });
+
+  it('ramps keys, d-pad and buttons but follows a stick, triggers and a thumb', () => {
+    const mixer = createMixer();
+    const seen = (keys: Hands, pad: { stick: Hands; digital: Hands } | null, touch: Hands | null): boolean[] => {
+      mixer.read(keys, pad, touch, 0.08);
+      return [mixer.target.directSteer, mixer.target.directPedals];
+    };
+    const drive = { steer: 1, throttle: 1 };
+    expect(seen(hands(drive), null, null)).toEqual([false, false]);
+    expect(seen(none, { stick: hands(drive), digital: none }, null)).toEqual([true, true]);
+    expect(seen(none, { stick: none, digital: hands(drive) }, null)).toEqual([false, false]);
+    expect(seen(none, null, hands(drive))).toEqual([true, false]);
+  });
+
+  it('lets keys ramp back to the middle while a gamepad lies idle', () => {
+    const mixer = createMixer();
+    const ramp = createRamp();
+    const idle = { stick: hands({ steer: 0.03 }), digital: none };
+    mixer.read(hands({ steer: 1 }), idle, null, 0.08);
+    for (let i = 0; i < 60; i++) ramp.step(FIXED_DT, mixer.target, 1);
+    mixer.read(none, idle, null, 0.08);
+    ramp.step(FIXED_DT, mixer.target, 1);
+    expect(ramp.steer).toBeGreaterThan(0.9);
+  });
+
+  it('is fine near the middle and still reaches full lock, on glass as on a stick', () => {
+    const mixer = createMixer();
+    const steer = (x: number): number => {
+      mixer.read(none, null, hands({ steer: x }), 0.08);
+      return mixer.target.steer;
+    };
+    expect(steer(0.2)).toBeLessThan(0.12);
+    expect(steer(-1)).toBe(-1);
+    mixer.read(none, { stick: hands({ steer: 0.05 }), digital: none }, null, 0.08);
+    expect(mixer.target.steer).toBe(0);
   });
 });
