@@ -1,20 +1,10 @@
 import type { Slice } from '@/shared';
-import { defineService } from '@/shared';
+import { registerSaveLoad } from './ui/browser';
 
-export interface SaveFile {
-  /** False when the browser refuses storage: the game runs, nothing is kept. */
-  readonly persistent: boolean;
-  exportJson(): string;
-  /** Applies an exported file. Returns an error message for the player, or null. */
-  importJson(text: string): string | null;
-  /** Back to a fresh game. */
-  wipe(): void;
-}
-export const SaveService = defineService<SaveFile>('save');
+export type { SaveFile } from './types';
+export { SaveService } from './types';
+export type { SaveStore, SaveStoreOptions, StorageLike } from './store';
+export { BACKUP_KEY, BACKUP_KEYS, createSaveStore, SAVE_FORMAT, SAVE_KEY, SAVE_VERSION } from './store';
 
-export const saveLoadSlice: Slice = {
-  id: 'save-load',
-  register: (ctx) => {
-    ctx.services.provide(SaveService, { persistent: false, exportJson: () => '{}', importJson: () => 'Not available', wipe: () => undefined });
-  },
-};
+/** Registered last: by then every slice has added its save sections and settings. */
+export const saveLoadSlice: Slice = { id: 'save-load', register: registerSaveLoad };
