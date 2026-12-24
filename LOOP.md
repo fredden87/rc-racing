@@ -1,10 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 23 · Status: baseline playable, independent review approved · Last push: iteration 23
+Iteration: 24 · Status: baseline playable, independent review approved · Last push: iteration 23
 
 ## Backlog (in priority order)
-1. Cars leave the track where a jump is followed by a bend (Lanternfield at 71 and 104 m, Foxhole at 93 m): fair, or too easy?
-2. A car on its roof waits for a call. Say so louder, or fetch it unasked in the easy class?
+1. Marshals seen from the player's car: the kneeling boot stands in the car, boots are boxes, a running marshal floats
+2. Cars leave the track where a jump is followed by a bend (Lanternfield at 71 and 104 m, Foxhole at 93 m): fair, or too easy?
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -28,8 +28,6 @@ Iteration: 23 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-14. Time trial with ghost and a round of the three-leg series played in the browser: both work. Between the legs the standings
-    were all zeros; now the round so far is shown, leg by leg, with the best two counted.
 15. Health: hidden things are drawn once while a session loads, so 3 of 4 shaders no longer compile in mid-race. Dead code
     removed and slice APIs cut to what other slices use. 60.0 fps at 1080p with six cars at night, main thread about 80% idle.
 16. All six cars judged close up in both powers after one lap and after a full race. Dirt now shows from the first laps and is
@@ -52,6 +50,8 @@ Iteration: 23 · Status: baseline playable, independent review approved · Last 
 23. The first cup played from the menu to the final standings. Keyboard drivers of five skills showed the easy field is in reach
     (the better ones lap in 22 to 30 s, the field in 18 to 28 s) but a jump over the pipe cost about 9 s of pushing against it
     from outside. Marshals now fetch such a car unasked, and driving along outside the edging no longer counts as on the track.
+24. A car on its roof is turned over by a marshal without a call, as at a real race. Traced why
+    beginners roll: five times in 100 minutes, the traced ones on Foxhole's rollers taken flat out. That is fair.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
