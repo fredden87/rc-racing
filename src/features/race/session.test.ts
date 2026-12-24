@@ -276,6 +276,23 @@ describe('race session', () => {
     expect(Math.abs(me?.offset ?? 9)).toBeLessThan(0.2);
   });
 
+  it('leaves a car alone while the pit crew works on it', () => {
+    const { s, bus } = started();
+    const me = s.player;
+    const box = s.track.pit.boxes[me?.index ?? 0];
+    if (!me || !box) throw new Error('no box');
+    // Two gates on, then back in the box: that is a missed gate, but the car is in good hands until the service is over.
+    carry(s, bus, (s.track.center.length / s.track.checkpoints.length) * 1.3 + 2, 6);
+    me.car.place(box.x, box.z, box.yaw);
+    run(s, 1);
+    expect(me.missedGate).toBe(true);
+    expect(me.pit.servicing).toBe(true);
+    let served = false;
+    run(s, 12, () => (served = me.pit.stops > 0));
+    expect(served).toBe(true);
+    expect(me.resets).toBe(0);
+  });
+
   it('sends a marshal unasked to turn over a car on its roof', () => {
     const { s, bus } = started();
     carry(s, bus, 8, 6);
