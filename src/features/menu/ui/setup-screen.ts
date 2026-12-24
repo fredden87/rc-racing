@@ -71,14 +71,14 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const board = (): Node => {
       const record = trials.record(track.id, ride.power);
       const marks = marksOf(track.id, ride.power);
-      const lines = marks.map((m) => ({ name: m.name, time: m.time, me: false, note: record && record.time < m.time ? 'Beaten' : `${m.prize} credits` }));
-      if (record) lines.push({ name: `You, ${carById(record.carId).name}`, time: record.time, me: true, note: '' });
+      const lines = marks.map((m) => ({ name: m.name, car: carById(m.carId).name, time: m.time, me: false, note: record && record.time < m.time ? 'Beaten' : `${m.prize} credits` }));
+      if (record) lines.push({ name: 'You', car: carById(record.carId).name, time: record.time, me: true, note: '' });
       lines.sort((a, b) => a.time - b.time);
       return el(
         'table',
         { class: 'sheet lap-board' },
         el('caption', { text: `Lap board, ${ride.power}` }),
-        el('tbody', {}, ...lines.map((l) => el('tr', { class: l.me ? 'is-me' : '' }, el('td', { class: 'grow', text: l.name }), el('td', { text: l.note }), el('td', { text: formatTime(l.time) })))),
+        el('tbody', {}, ...lines.map((l) => el('tr', { class: l.me ? 'is-me' : '' }, el('td', { class: 'grow' }, l.name, el('small', { text: l.car })), el('td', { text: l.note }), el('td', { text: formatTime(l.time) })))),
       );
     };
     const tireName = (id: string): string => TIRES.find((t) => t.id === id)?.name ?? id;
@@ -125,6 +125,15 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       'section',
       { class: 'setup-options' },
       mode === 'trial' && board(),
+      mode === 'trial' &&
+        kit.field(
+          'Ghost',
+          kit.segmented('ghost', [{ value: 'mark', label: 'Next mark' }, { value: 'best', label: 'Your best' }, { value: 'off', label: 'None' }], ctx.settings.choice('trial.ghost'), (v) => {
+            ctx.settings.set('trial.ghost', v);
+            redraw(env, root, render);
+          }),
+          'The next mark is driven by a club member in the car named on the board.',
+        ),
       kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time'))),
       mode === 'quick' &&
         kit.field(

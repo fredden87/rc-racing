@@ -1,5 +1,5 @@
 import type { PowerType } from '@/features/powertrain';
-import { localAt } from '@/features/race';
+import { DRIVERS, localAt } from '@/features/race';
 
 /** A time on the club's lap board, and what the club pays whoever gets under it first time. */
 export interface Mark {
@@ -7,7 +7,19 @@ export interface Mark {
   readonly name: string;
   readonly time: number;
   readonly prize: number;
+  /** What it was driven in, and the number on that car. */
+  readonly carId: string;
+  readonly number: number;
 }
+
+/** The car the track record was set in: quick there, though not always the quickest money can buy. */
+const RECORD_CARS: Readonly<Record<string, Readonly<Record<PowerType, string>>>> = {
+  foxhole: { electric: 'quadrel', nitro: 'quadrel' },
+  boxwood: { electric: 'quadrel', nitro: 'quadrel' },
+  backyard: { electric: 'haulaway', nitro: 'haulaway' },
+  saltpan: { electric: 'brackish', nitro: 'brackish' },
+  lanternfield: { electric: 'quadrel', nitro: 'quadrel' },
+};
 
 /**
  * Newcomers' and regulars' times are what they lap in a kit Skitter. The track record takes a better car than that, or
@@ -27,9 +39,9 @@ export const marksOf = (trackId: string, power: PowerType): Mark[] => {
   if (!times) return [];
   const local = localAt(trackId);
   return [
-    { id: 'newcomer', name: 'Newcomers', time: times[0], prize: 100 },
-    { id: 'regular', name: 'Club regulars', time: times[1], prize: 250 },
-    { id: 'record', name: local ? `Track record, ${local}` : 'Track record', time: times[2], prize: 600 },
+    { id: 'newcomer', name: 'Newcomers', time: times[0], prize: 100, carId: 'skitter', number: 52 },
+    { id: 'regular', name: 'Club regulars', time: times[1], prize: 250, carId: 'skitter', number: 36 },
+    { id: 'record', name: local ? `Track record, ${local}` : 'Track record', time: times[2], prize: 600, carId: RECORD_CARS[trackId]?.[power] ?? 'skitter', number: DRIVERS.find((d) => d.name === local)?.number ?? 1 },
   ];
 };
 
