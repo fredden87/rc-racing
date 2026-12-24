@@ -1,7 +1,7 @@
 import type { Barrier } from '@/shared';
 import { clamp, createBarrierField, createHeightGrid, fbm2, lerp, noise2, smoothstep, wrap } from '@/shared';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
-import type { CenterLine, GridSlot, JumpInfo, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef } from './types';
+import type { CenterLine, GridSlot, JumpInfo, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef, TrackFeature } from './types';
 
 const STEP = 0.1;
 const CELL = 0.0625;
@@ -17,6 +17,54 @@ const at = (a: ArrayLike<number>, i: number): number => a[((i % a.length) + a.le
 const catmull = (a: number, b: number, c: number, d: number, t: number): number => {
   const t2 = t * t;
   return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t2 * t);
+};
+
+/** Slope through a node that never overshoots its neighbours. */
+const slopeAt = (before: number, after: number): number => (before * after > 0 ? (2 * before * after) / (before + after) : 0);
+
+/** Height from node b to node c: a steady climb through several nodes stays steady instead of stepping. */
+const climb = (a: number, b: number, c: number, d: number, t: number): number => {
+  const m0 = slopeAt(b - a, c - b);
+  const m1 = slopeAt(c - b, d - c);
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * b + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * c + (t3 - t2) * m1;
+};
+
+/**
+ * The level of the land the track is laid on. Every part of the line pulls the ground around it to its
+ * own height, so sections at different heights get a slope between them, and far out it falls to zero.
+ */
+const landscape = (line: Line, x0: number, z0: number, width: number, depth: number): ((x: number, z: number) => number) => {
+  if (line.y.every((v) => Math.abs(v) < 1e-6)) return () => 0;
+  const cell = 0.4;
+  const cols = Math.ceil(width / cell) + 2;
+  const rows = Math.ceil(depth / cell) + 2;
+  const field = new Float32Array(cols * rows);
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      const x = x0 + c * cell;
+      const z = z0 + r * cell;
+      let weight = 0;
+      let sum = 0;
+      let near = Infinity;
+      for (let i = 0; i < line.n; i += 5) {
+        const d = (x - (line.x[i] ?? 0)) ** 2 + (z - (line.z[i] ?? 0)) ** 2 + 0.04;
+        const w = 1 / (d * d * d);
+        weight += w;
+        sum += w * (line.y[i] ?? 0);
+        if (d < near) near = d;
+      }
+      field[r * cols + c] = (sum / weight) * (1 - smoothstep(3.5, 6.8, Math.sqrt(near)));
+    }
+  return (x, z) => {
+    const gx = clamp((x - x0) / cell, 0, cols - 1.001);
+    const gz = clamp((z - z0) / cell, 0, rows - 1.001);
+    const c = Math.floor(gx);
+    const r = Math.floor(gz);
+    const q = r * cols + c;
+    return lerp(lerp(field[q] ?? 0, field[q + 1] ?? 0, gx - c), lerp(field[q + cols] ?? 0, field[q + cols + 1] ?? 0, gx - c), gz - r);
+  };
 };
 
 interface Line {
@@ -71,7 +119,7 @@ const layLine = (def: TrackDef): Line => {
     const k = Math.min(Math.floor(u), count - 1);
     const f = u - k;
     const e = f * f * (3 - 2 * f);
-    line.y[i] = lerp(node(k).y ?? 0, node(k + 1).y ?? 0, e);
+    line.y[i] = climb(node(k - 1).y ?? 0, node(k).y ?? 0, node(k + 1).y ?? 0, node(k + 2).y ?? 0, f);
     line.half[i] = lerp(node(k).width ?? def.width, node(k + 1).width ?? def.width, e) / 2;
     line.surface[i] = surfaceIndex(node(k).surface ?? def.surface);
   }
@@ -98,6 +146,17 @@ const layLine = (def: TrackDef): Line => {
       return lerp(fine[i]?.s ?? 0, fine[i + 1]?.s ?? length, w - i);
     },
   };
+};
+
+/** Where each jump and set of rollers begins along the lap and how far it runs, in metres. */
+export const featureSpans = (def: TrackDef): { readonly kind: TrackFeature['kind']; readonly from: number; readonly length: number }[] => {
+  const line = layLine(def);
+  return def.features.flatMap((f) => {
+    if (f.kind === 'berm') return [];
+    const length =
+      f.kind === 'tabletop' ? f.up + f.flat + f.down : f.kind === 'double' ? f.up + f.gap + f.down : f.kind === 'kicker' ? f.up + 0.25 : f.count * f.spacing;
+    return [{ kind: f.kind, from: line.nodeS(f.at), length }];
+  });
 };
 
 /** Raises the profile for jumps and rollers, and returns the jumps for the AI. */
@@ -302,7 +361,7 @@ export const buildTrack = (def: TrackDef): Track => {
   const grid = createHeightGrid(x0, z0, CELL, cols, rows);
 
   // Nearest centre-line sample for every cell close to the track, relative to its half width.
-  const reach = 3.6;
+  const reach = 4.6;
   const owner = new Int32Array(cols * rows).fill(-1);
   const nearest = new Float32Array(cols * rows).fill(reach * reach);
   const span = Math.ceil(reach / CELL);
@@ -325,6 +384,7 @@ export const buildTrack = (def: TrackDef): Track => {
   }
   const outside = surfaceIndex(def.outside);
   const terrain = (x: number, z: number): number => fbm2(x / def.terrain.scale, z / def.terrain.scale, def.seed, 3) * def.terrain.height;
+  const land = landscape(line, x0, z0, (cols - 1) * CELL, (rows - 1) * CELL);
   const cover = new Float32Array(cols * rows).fill(9);
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++) {
@@ -332,7 +392,8 @@ export const buildTrack = (def: TrackDef): Track => {
       const x = x0 + c * CELL;
       const z = z0 + r * CELL;
       const o = owner[q] ?? -1;
-      let h = terrain(x, z);
+      const level = land(x, z);
+      let h = level + terrain(x, z);
       let surf = outside;
       if (o >= 0) {
         const tx = line.tx[o] ?? 0;
@@ -347,13 +408,16 @@ export const buildTrack = (def: TrackDef): Track => {
         const s = wrap((o + along) * line.step, line.length);
         const extra = Math.sign(offset) === def.pit.side ? pitShare(s) * PIT_WIDTH : 0;
         const dist = Math.abs(offset);
-        const base = lerp(at(line.y, i), at(line.y, i + 1), f);
+        const away = Math.sqrt(nearest[q] ?? 0);
+        // Towards the edges the track's own level gives way to the lie of the land, which has no seam
+        // where the nearest part of the line jumps from one side of a climbing hairpin to the other.
+        const base = lerp(lerp(at(line.y, i), at(line.y, i + 1), f), level, smoothstep(half * 0.2, half * 0.9, away));
         const raised = lerp(at(lift, i), at(lift, i + 1), f);
         const b = lerp(at(berm, i), at(berm, i + 1), f);
         const bank = b !== 0 && Math.sign(b) === Math.sign(offset) ? Math.abs(b) * smoothstep(half * 0.15, half * 1.05, dist) ** 1.4 : 0;
         // Mounds end at the edging; the ground blends out over the next 1.4 m.
         const shoulder = 1 - smoothstep(half + 0.05, half + 0.6, dist);
-        const blend = smoothstep(half + extra + 0.25, half + extra + 1.7, Math.sqrt(nearest[q] ?? 0));
+        const blend = smoothstep(half + extra + 0.25, half + extra + 1.7, away);
         h = lerp(base + raised * shoulder + bank * (1 - smoothstep(half + 0.2, half + 0.9, dist)), h, blend);
         cover[q] = dist / half;
         if (dist < half + EDGE_GAP + extra) surf = dist < half + EDGE_GAP ? (line.surface[o] ?? outside) : surfaceIndex(def.surface);
@@ -459,7 +523,7 @@ export const buildTrack = (def: TrackDef): Track => {
     center,
     racing: makeRacingLine(line),
     jumps: jumps.sort((a, b) => a.takeoff - b.takeoff),
-    checkpoints: Array.from({ length: gates }, (_, i) => wrap(startS + (i * line.length) / gates, line.length)),
+    checkpoints: Array.from({ length: gates }, (_, i) => (i === 0 ? startS : wrap(startS + (i * line.length) / gates, line.length))),
     startS,
     grid: gridSlots,
     pit,
