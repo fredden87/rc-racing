@@ -124,6 +124,13 @@ export const MENU_CSS = `
 .pips { display: flex; gap: 4px; justify-content: flex-end; }
 .pips i { width: 18px; height: 8px; border: 1px solid currentColor; transform: skewX(-18deg); }
 .pips .is-on { background: currentColor; }
+.badges { grid-column: 1 / -1; margin-top: 18px; }
+.badge-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+.btn.badge { display: flex; align-items: center; gap: 12px; padding: 7px 10px; text-align: left; text-transform: none; letter-spacing: 0; }
+.badge b { display: block; font-size: 17px; font-weight: 800; line-height: 1.15; }
+.badge small { display: block; font-size: 12px; line-height: 1.25; opacity: 0.8; }
+.badge-pin { flex: none; display: grid; place-items: center; width: 42px; height: 42px; box-sizing: border-box; border: 2px dashed var(--line); border-radius: 50%; color: var(--muted); font-size: 15px; font-weight: 800; }
+.badge.is-won .badge-pin { border: 3px solid #d9a531; background: var(--signal); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .cup { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .cup-shelf { flex: none; width: 40px; height: 44px; }
 .cup-shelf:empty { border: 1px dashed var(--line); border-radius: 2px; }

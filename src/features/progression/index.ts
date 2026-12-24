@@ -3,11 +3,14 @@ import { ChampionshipFinished } from '@/features/championship';
 import { SessionFinished } from '@/features/race';
 import { marksOf, newlyBeaten, TrialRecordSet } from '@/features/time-trial';
 import { markAwards, prizeAward, raceAwards, trialAward } from './awards';
+import { badgeLine, badgesFor } from './badges';
 import { CreditsEarned, ProgressionService } from './types';
 import { createWallet } from './wallet';
 
 export type { LineItem, PartId, Progression } from './types';
 export { CreditsEarned, ProgressionService } from './types';
+export type { Badge, BadgeId } from './badges';
+export { BADGES } from './badges';
 export { nextGoal } from './goal';
 export { PARTS } from './parts';
 
@@ -26,15 +29,9 @@ export const progressionSlice: Slice = {
       const me = session.player;
       if (!me || (mode !== 'quick' && mode !== 'championship')) return;
       const finishedMain = session.config.start === 'grid' && results.some((r) => r.isPlayer && r.time !== null);
-      wallet.pay(
-        raceAwards({
-          config: session.config,
-          results,
-          resets: me.resets,
-          newTrack: finishedMain && results.length > 1 && wallet.visit(session.track.def.id),
-          trackName: session.track.def.name,
-        }),
-      );
+      const newTrack = finishedMain && results.length > 1 && wallet.visit(session.track.def.id);
+      const badges = wallet.honour(badgesFor({ config: session.config, results, power: me.entry.power, resets: me.resets, tracks: wallet.visited }));
+      wallet.pay([...raceAwards({ config: session.config, results, resets: me.resets, newTrack, trackName: session.track.def.name }), ...badges.map(badgeLine)]);
     });
     ctx.bus.on(ChampionshipFinished, ({ def, place, prize }) => {
       const line = prizeAward(def.name, place, prize);
