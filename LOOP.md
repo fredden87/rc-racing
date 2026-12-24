@@ -45,9 +45,6 @@ Iteration: 88 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-79. Lanternfield is laid out anew as well: two long clay runs slanting across the field, the tabletop on one, the double on the other. Newcomers
-    first flew off five times a race: a lapse in a hairpin went up the high banking and over the low curb. With 0.2 m of banking it is one at most.
-    Nitro and electric are within 2% there (4.4% before). The clubhouse stands outside the track, no longer in the view from the stand.
 80. Health, and the last of the three look-alikes: the garden goes once round the lawn over two ramps and home on the paved path between the
     beds. Its lead for electric went from 4.4% to nothing. 60 fps on the new layouts too, longest frame 16.8 ms; no errors in the soak (races, a whole championship), no leak, no dead code.
 81. The championship page was the plainest in the game: text on the left, nothing on the right. Every round shows the plan of its track now, before
@@ -69,6 +66,9 @@ Iteration: 88 · Status: baseline playable, independent review approved · Last 
     already up; pausing again breaks it off. A car at rest goes on at once. `RaceControl.resume` and `togglePause` are the way in.
 88. In Safari's engine on Linux medium quality was black: 504 triangles of plain paint lay on a single point of the livery, its texture filter
     returned NaN there and bloom spread that over the picture. Macs were never affected. Every such triangle has an area now, and a test keeps it so.
+89. The clumsy keyboard driver only ever drove the Skitter. In the other five cars the garden cost 3 to 5 marshal calls a race, the salt pan 2 to 5:
+    ramps stood right behind a bend, so cars took off sideways. They stand further down a straighter run now and are lower in the garden: 1.9
+    and 0.5 calls. Every car is tested on every track, with the ramp of the real keys. A limit on lock at speed was tried and brought nothing. `scripts/drive.mjs` is new.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

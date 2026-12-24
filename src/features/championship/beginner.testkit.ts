@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { clamp, createEventBus, FIXED_DT } from '@/shared';
-import { carById, defaultSetup } from '@/features/cars';
+import { createEventBus, FIXED_DT } from '@/shared';
+import { CARS, carById, defaultSetup } from '@/features/cars';
+import { createRamp } from '@/features/input';
 import type { PowerType } from '@/features/powertrain';
 import { createSession } from '@/features/race';
 import type { LinePoint } from '@/features/tracks';
 import { buildTrack, TRACKS } from '@/features/tracks';
 
-// Somebody's first race: the starting car, default help and nothing but on/off keys. This driver looks
+// Somebody's first race in each car: default help and nothing but on/off keys. This driver looks
 // a little ahead, decides twenty times a second, acts 0.2 s late and has no idea about jumps. The AI
 // steers far too smoothly to notice when the cars get too hard for people.
 
@@ -21,11 +22,12 @@ interface Keys {
   brake: number;
 }
 
-const firstRace = (trackId: string, power: PowerType, seconds: number, nerve: number): { laps: number; marshals: number; onRoof: number } => {
+const firstRace = (trackId: string, power: PowerType, seconds: number, nerve: number, carId: string): { laps: number; marshals: number; onRoof: number } => {
   const def = TRACKS.find((t) => t.id === trackId);
   if (!def) throw new Error(`unknown track ${trackId}`);
   const track = buildTrack(def);
-  const spec = carById('skitter');
+  const spec = carById(carId);
+  const ramp = createRamp();
   const keys: Keys = { steer: 0, throttle: 0, brake: 0 };
   const session = createSession(
     {
@@ -43,10 +45,11 @@ const firstRace = (trackId: string, power: PowerType, seconds: number, nerve: nu
     },
     createEventBus(),
     ({ input }) => {
-      // Keys ramp the wheel like a thumb does.
-      input.steer += clamp(keys.steer - input.steer, -7 * FIXED_DT, 7 * FIXED_DT);
-      input.throttle = keys.throttle;
-      input.brake = keys.brake;
+      // The same thumbs on the wheel as in the game.
+      ramp.step(FIXED_DT, { ...keys, directSteer: false, directPedals: false }, 1);
+      input.steer = ramp.steer;
+      input.throttle = ramp.throttle;
+      input.brake = ramp.brake;
     },
     track,
   );
@@ -90,20 +93,42 @@ const firstRace = (trackId: string, power: PowerType, seconds: number, nerve: nu
   return { laps: me.lapTimes.length, marshals: me.resets, onRoof };
 };
 
-/** Split by power type, as files run side by side. */
+const mean = (runs: readonly { marshals: number }[]): number => runs.reduce((sum, r) => sum + r.marshals, 0) / runs.length;
+
+/** The starting car, everywhere. Split by power type, as files run side by side. */
 export const beginnerTests = (power: PowerType): void => {
   describe(`a beginner with a keyboard, ${power}`, () => {
-  it.each(TRACKS.map((t) => t.id))('gets round %s on four wheels', (id) => {
-    const runs = NERVES.map((nerve) => firstRace(id, power, 150, nerve));
-    for (const r of runs) {
-      if (REPORT) console.log('beginner', id.padEnd(13), power.padEnd(9), JSON.stringify(r));
-      expect(r.laps).toBeGreaterThanOrEqual(2);
-      // Before the help in the air was fixed this was 22 to 33 s on the tracks with jumps.
-      expect(r.onRoof).toBeLessThan(8);
-      expect(r.marshals).toBeLessThanOrEqual(6);
-    }
-    // One call in 40 s is the most a first race can bear.
-    expect(runs.reduce((sum, r) => sum + r.marshals, 0) / runs.length).toBeLessThanOrEqual(3.75);
+    it.each(TRACKS.map((t) => t.id))('gets round %s on four wheels', (id) => {
+      const runs = NERVES.map((nerve) => firstRace(id, power, 150, nerve, 'skitter'));
+      for (const r of runs) {
+        if (REPORT) console.log('beginner', id.padEnd(13), power.padEnd(9), JSON.stringify(r));
+        expect(r.laps).toBeGreaterThanOrEqual(2);
+        // Before the help in the air was fixed this was 22 to 33 s on the tracks with jumps.
+        expect(r.onRoof).toBeLessThan(8);
+        expect(r.marshals).toBeLessThanOrEqual(6);
+      }
+      // One call in 40 s is the most a first race can bear.
+      expect(mean(runs)).toBeLessThanOrEqual(3.75);
+    });
   });
-});
+};
+
+/** The other cars, once the credits are there: quicker and taller, so a call or two more is fair. */
+export const newCarTests = (power: PowerType, trackIds: readonly string[]): void => {
+  describe(`a beginner in a new car, ${power}`, () => {
+    const cars = CARS.filter((c) => c.id !== 'skitter');
+    it.each(trackIds)('can drive every car on %s', (id) => {
+      const calls = cars.map((c) => {
+        const runs = NERVES.map((nerve) => firstRace(id, power, 150, nerve, c.id));
+        if (REPORT) console.log('new car', id.padEnd(13), power.padEnd(9), c.id.padEnd(11), 'calls', mean(runs), 'laps', Math.min(...runs.map((r) => r.laps)), 'roof', Math.max(...runs.map((r) => r.onRoof)).toFixed(1));
+        for (const r of runs) {
+          expect(r.laps, c.id).toBeGreaterThanOrEqual(2);
+          expect(r.onRoof, c.id).toBeLessThan(8);
+        }
+        expect(mean(runs), c.id).toBeLessThanOrEqual(5);
+        return { marshals: mean(runs) };
+      });
+      expect(mean(calls)).toBeLessThanOrEqual(2.5);
+    });
+  });
 };
