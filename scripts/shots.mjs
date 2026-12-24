@@ -1,3 +1,4 @@
+/* global window, document */
 // Drives the dev server in Chrome and saves screenshots to screenshots/.
 // node scripts/shots.mjs <name> [--url http://localhost:5199] [--size 1600x900] [--do "<js run in the page>"]
 //   [--keys "KeyW:2,KeyW+KeyA:0.6"] [--every 0.5] [--wait 1]
@@ -16,6 +17,26 @@ page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 await page.goto(opt('url', 'http://localhost:5199'));
 await page.waitForTimeout(800);
+// --race "track:time:camera:power" starts a quick race the way a player would.
+const race = opt('race', '');
+if (race) {
+  const [track, time, camera, power] = race.split(':');
+  await page.evaluate(
+    async ([track, time, camera, power]) => {
+      const { ctx } = window.tenths;
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const press = (text) => [...document.querySelectorAll('button')].find((b) => b.textContent.toUpperCase().startsWith(text.toUpperCase()))?.click();
+      if (camera) ctx.settings.set('camera.mode', camera);
+      ctx.nav.go('setup', { mode: 'quick' });
+      await wait(200);
+      for (const t of [track, time, power, 'start race'].filter(Boolean)) {
+        press(t);
+        await wait(150);
+      }
+    },
+    [track, time, camera, power],
+  );
+}
 const code = opt('do', '');
 if (code) {
   const r = await page.evaluate(code);
