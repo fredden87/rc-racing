@@ -68,6 +68,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
   strips are at most 20 m [E2 3.1]. Indoor carpet is needle felt with taped joints [E3 1.2.1].
 - Drivers stand together on a raised stand with a railing, about 0.75 m each [R 5.2.4], and steer from there.
   That is why the "Drivers' stand" camera exists: it is the real view of the sport.
+  **House rule:** an arrow marks your car in that view. Real drivers know their own paint; on a screen six cars that size look alike.
 - Timing: a loop under the track at the start line reads a transponder in each car [M]. White or yellow start line, 5 cm wide,
   with marked grid boxes [E3 1.1.13].
 - Game: `tracks` tests enforce width, length, stand distance and grid position. All layouts run clockwise seen from above

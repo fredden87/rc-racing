@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 67 · Status: baseline playable, independent review approved · Last push: iteration 65
+Iteration: 68 · Status: baseline playable, independent review approved · Last push: iteration 68
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,8 +41,6 @@ Iteration: 67 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-58. The end of a series was a table with a line above it, and nothing remained of a win. It ends with a cup for the first three, the prize
-    and the next series to try, and the list of series shows the best place in each. Older saves load and start without honours.
 59. Measured the lap times of all fields on all tracks. The slowest medium driver was 13% quicker than the winner of the easy field, and all five
     lapped within 4%: who won the club cup came last in the season after it, with nobody to race. Medium is a ladder now. A season
     driven through by the AI in the player's car had 4 winners or pole sitters in five rounds and paid for the next car.
@@ -66,6 +64,8 @@ Iteration: 67 · Status: baseline playable, independent review approved · Last 
     Checked the replay cameras on Cordage Quay as well: 3% of the moments blocked, as elsewhere.
 67. Drove all six tracks again: nothing broken, so on to the replays. From the drivers' stand a car filled a tenth of half the picture, a speck on
     dark ground. That camera opens wide to show where on the track it is and closes in to twice the size, like a camera operator would.
+68. Drove from the drivers' stand, the real view of the sport, and lost the car in every pack: six small cars that look alike, now and
+    then behind a marshal. An arrow marks it there, through whatever stands in front, and far corners are zoomed in as closely as near ones.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

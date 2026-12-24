@@ -101,7 +101,7 @@ export const registerCamera = (ctx: SliceContext): void => {
             // The operator's eyes lead the car a little and never quite keep up.
             aim.lerp(want.addScaledVector(new THREE.Vector3(car.velocity.x, 0, car.velocity.z), 0.12), damp(9, dt));
             eye.set(stand.x, standY, stand.z);
-            fov = clamp((2 * Math.atan(1.9 / eye.distanceTo(aim)) * 180) / Math.PI, 9, 42);
+            fov = clamp((2 * Math.atan(1.9 / eye.distanceTo(aim)) * 180) / Math.PI, 5, 42);
           } else {
             const k = CHASE[mode];
             const moving = Math.hypot(car.velocity.x, car.velocity.z);
