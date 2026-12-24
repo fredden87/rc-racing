@@ -155,4 +155,6 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 - An instanced and a plain mesh must never share a material, nor three's own depth material: three then works out the shader anew
   at every switch, every frame. Cast shadows from instanced meshes with `castInstanced`.
 - Ribs and edges thinner than a pixel sparkle in the sun from across the track. Far relief is flat quads in two tones, not boxes.
+- A black picture with bloom on, and none without, means one NaN pixel somewhere. Never put a whole triangle on one texture coordinate:
+  some drivers cannot filter it.
 - three stays below 0.188 until `postprocessing` supports it; TypeScript below 6.1 for typescript-eslint.

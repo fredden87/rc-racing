@@ -33,7 +33,12 @@ export const SWATCH = { base: 0, accent: 1, trim: 2, dark: 3 } as const;
 /** Texture coordinates of a point given as fractions across and down a region. */
 export const regionUv = (r: Region, a: number, b: number): [number, number] => [r.x + a * r.w, 1 - (r.y + b * r.h)];
 
-export const swatchUv = (index: number): [number, number] => regionUv(REGIONS.swatch, (index + 0.5) / 4, 0.5);
+/**
+ * A spot in the middle of a plain colour. Every vertex gets a slightly different one: a triangle on a single point of the
+ * texture has nothing to filter over, and some drivers return NaN for it, which bloom then spreads over the whole picture.
+ */
+export const swatchUv = (index: number, vertex: number): [number, number] =>
+  regionUv(REGIONS.swatch, (index + 0.4 + 0.2 * ((vertex * 0.618034) % 1)) / 4, 0.4 + 0.2 * ((vertex * 0.754878) % 1));
 
 /** `side` +1 is the car's left (+x), -1 its right. Text reads forwards on both. */
 export const sideUv = (b: Bounds, side: number, z: number, y: number): [number, number] =>

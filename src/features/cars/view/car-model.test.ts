@@ -58,6 +58,23 @@ const allFinite = (group: THREE.Group): boolean => {
   return ok;
 };
 
+/** Triangles of the paint that lie on a single point or line of the livery. */
+const flatPaint = (group: THREE.Group): number => {
+  let flat = 0;
+  group.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !(o.material instanceof THREE.MeshPhysicalMaterial) || !o.material.map) return;
+    const g = o.geometry as THREE.BufferGeometry;
+    const uv = g.getAttribute('uv');
+    const at = (i: number): number => g.index?.getX(i) ?? i;
+    const count = g.index ? g.index.count : uv.count;
+    for (let i = 0; i < count; i += 3) {
+      const [a, b, c] = [at(i), at(i + 1), at(i + 2)] as const;
+      if (uv.getX(a) === uv.getX(b) && uv.getX(b) === uv.getX(c) && uv.getY(a) === uv.getY(b) && uv.getY(b) === uv.getY(c)) flat++;
+    }
+  });
+  return flat;
+};
+
 /** Where wheel `i` is drawn: the tyres are the first instanced mesh of the close-up version. */
 const wheelCentre = (group: THREE.Group, i: number): THREE.Vector3 => {
   const lod = group.children[0] as THREE.LOD;
@@ -78,6 +95,12 @@ describe.each(cases)('$name model', ({ spec, power }) => {
       expect(allFinite(car.group)).toBe(true);
       car.dispose();
     }
+  });
+
+  it('has no triangle on a single point of the livery, which some drivers cannot filter', () => {
+    const car = model(spec, power, 'high');
+    expect(flatPaint(car.group)).toBe(0);
+    car.dispose();
   });
 
   it('keeps plain and instanced meshes on separate materials, so no shader is worked out again in mid-race', () => {
