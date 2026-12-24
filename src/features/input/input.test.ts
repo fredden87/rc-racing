@@ -97,4 +97,16 @@ describe('several devices', () => {
     mixer.read(none, { stick: hands({ steer: 0.05 }), digital: none }, null, 0.08);
     expect(mixer.target.steer).toBe(0);
   });
+
+  it('ignores a trigger that does not come all the way back, and still gives full throttle', () => {
+    const mixer = createMixer();
+    const pull = (throttle: number, brake = 0): number[] => {
+      mixer.read(none, { stick: hands({ throttle, brake }), digital: none }, null, 0.08);
+      return [mixer.target.throttle, mixer.target.brake];
+    };
+    // Two hundredths of throttle used to roll the car off its slot before the tone: a jump start.
+    expect(pull(0.02, 0.05)).toEqual([0, 0]);
+    expect(pull(1, 1)).toEqual([1, 1]);
+    expect(pull(0.3)[0]).toBeGreaterThan(0.15);
+  });
 });
