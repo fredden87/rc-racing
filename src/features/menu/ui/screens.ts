@@ -14,7 +14,7 @@ export const registerMenu = (ctx: SliceContext): void => {
     const track = TRACKS[0];
     if (!spec || !track) return;
     race.start({
-      mode: 'quick', trackId: track.id, time: 'morning', laps: 3, difficulty: 'medium', seed: 7,
+      mode: 'quick', trackId: track.id, time: 'morning', limit: { kind: 'time', seconds: 60 }, start: 'grid', difficulty: 'medium', seed: 7,
       assists: { steering: 0.5, stability: 0.5 },
       entries: [...NAMES.map((name, i) => {
         const c = CARS[i % CARS.length] ?? spec;

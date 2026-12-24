@@ -4,7 +4,7 @@ import { createEventBus, FIXED_DT, wrap } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import type { LinePoint } from '@/features/tracks';
 import type { EntryConfig, Session, SessionConfig } from './index';
-import { createSession, LapCompleted, PitService, SessionFinished } from './index';
+import { createSession, gridFromResults, LapCompleted, PenaltyGiven, PitService, SessionFinished } from './index';
 
 const entry = (driver: 'player' | 'ai', i = 0, power: 'electric' | 'nitro' = 'electric'): EntryConfig => ({
   name: `Driver ${i}`,
@@ -19,7 +19,8 @@ const config = (entries: EntryConfig[], laps: number): SessionConfig => ({
   mode: 'quick',
   trackId: 'foxhole',
   time: 'noon',
-  laps,
+  limit: { kind: 'laps', laps },
+  start: 'grid',
   difficulty: 'medium',
   seed: 5,
   assists: { steering: 0.5, stability: 0.5 },
@@ -144,5 +145,44 @@ describe('race session', () => {
       return out;
     };
     expect(play()).toBe(play());
+  });
+
+  it('ends a timed race with the lap in progress, laps before time', () => {
+    const field = [0, 1, 2].map((i) => entry('ai', i));
+    const s = createSession({ ...config(field, 0), limit: { kind: 'time', seconds: 45 } }, createEventBus(), null);
+    run(s, 140, () => s.phase === 'finished');
+    const rows = s.results();
+    expect(s.phase).toBe('finished');
+    for (const r of rows) expect(r.time ?? 0).toBeGreaterThanOrEqual(45);
+    for (let i = 1; i < rows.length; i++) expect(rows[i - 1]?.laps).toBeGreaterThanOrEqual(rows[i]?.laps ?? 0);
+  });
+
+  it('gives every car its own clock in a staggered start and builds the grid from the result', () => {
+    const field = [0, 1, 2].map((i) => entry('ai', i));
+    const c: SessionConfig = { ...config(field, 0), limit: { kind: 'time', seconds: 30 }, start: 'staggered' };
+    const s = createSession(c, createEventBus(), null);
+    run(s, 9, () => s.time > 2);
+    expect(s.competitors.map((x) => x.car.held)).toEqual([false, false, true]);
+    run(s, 120, () => s.phase === 'finished');
+    expect(s.time).toBeGreaterThan(s.competitors[2]?.finishTime ?? Infinity);
+    const grid = gridFromResults(field, s.results());
+    expect(grid[0]?.name).toBe(s.results()[0]?.name);
+    expect(grid).toHaveLength(3);
+  });
+
+  it('adds ten seconds for moving before the tone', () => {
+    const jump = (early: boolean): number => {
+      const bus = createEventBus();
+      let given = 0;
+      bus.on(PenaltyGiven, (e) => (given += e.seconds));
+      const s: Session = createSession(config([entry('player')], 3), bus, (car) => {
+        car.input.throttle = early || s.phase === 'racing' ? 1 : 0;
+      });
+      run(s, 5);
+      expect(s.player?.penalty).toBe(given);
+      return given;
+    };
+    expect(jump(true)).toBe(10);
+    expect(jump(false)).toBe(0);
   });
 });

@@ -1,0 +1,84 @@
+# How real RC racing works, and what Tenths does with it
+
+Reference for anyone changing tracks, race rules, AI, HUD, audio or props. "Real" lines come from the
+rulebooks listed at the end. "Game" lines are binding for this project. Deliberate deviations are
+marked **House rule** with the reason. Things we could not source are marked *convention*.
+
+## Race day
+- Real: practice, qualifying heats, then finals ("mains"). The top 10 go to the A final, the next
+  to the B final, and so on [E3 9.4.9]. Electric A finals run three legs, best two count; 1 point for a win,
+  2 for second, lowest total wins [E3 10.3-10.5].
+- Real: races are timed, not lap-counted: 5 minutes plus the lap you are on, that last lap taking at most
+  40 s, for 1/10 off-road heats and finals [E3 9.4.1]. Nitro 1/8 sub-finals run 15 to 20 minutes, the final
+  45 to 60 [E2 2.5]. Results are laps first, then time.
+- Game: the default race is timed, "time plus last lap". A lap-count race is also offered (required by
+  PROMPT.md; club fun races do it). A race day can be a qualifying heat followed by a main; the heat sets the grid.
+
+## Starts
+- Real, qualifying: staggered. Cars are called off the line one by one, 1 to 3 s apart, and each has its
+  own clock, so you race the clock and not the car ahead [R 8.9.4, E3 9.2.2].
+- Real, mains: all cars on a marked two-row grid, a spoken countdown and a tone [E3 1.1.11, 1.4; R 8.9.1-3].
+  Row spacing 0.9 to 1.4 m (ROAR) or 2 to 3 m (EFRA). Best qualifier in front.
+- Real: moving before the tone costs 10 s [E3 9.2.4].
+- Game: same. The start is a tone, not a set of traffic lights. Jump start: 10 s added to the result.
+
+## Marshals, not magic resets
+- Real: drivers of another heat stand at numbered posts spread evenly round the track, in vests, and
+  turn cars over [E3 1.1.8, 5.5; R 8.6]. A car goes back where it left the track, without getting in the way;
+  running cars have right of way [R 8.6.3-4]. They never repair cars [R 8.6.2].
+- Game: "reset" is a marshal. It takes as long as the nearest marshal needs to get there, and the car is set
+  down where it last had valid progress. Say "marshal" in the UI. Marshals are visible at `track.marshals`.
+
+## Penalties
+- Real: cutting a marked corner 10 s, short-coursing one lap, nothing if the car goes back to where it left
+  [R 8.15.6]. Driving against the race direction one lap [R 8.15.9]. Unsafe re-entry 10 s [R 8.15.7]. Deliberate
+  bumping or blocking can mean disqualification [R 8.14.4.7].
+- Game: missed gates stop your progress until you return or a marshal carries you back, so a cut never pays
+  and needs no penalty. AI drivers never ram on purpose and let faster cars that lap them by (*convention*).
+
+## Pit stops
+- Real: a pit lane is required for fuel racing [R 5.2.1]; short electric heats are run on one pack. It is separated from the track by a barrier, with a second
+  barrier to the work area, and its entry and exit are shaped to prevent speed [R 5.2.1, E2 3.5.1]. Work is done
+  behind the wall, never in the lane [R 5.2.2]. Mechanics stand below their driver's number on the stand [E2 3.5.1].
+  1/8 tanks hold 125 cc [E2 5.2]; drivers report 7 to 10 minutes per tank, stop with a margin, and lose about 5 to
+  6 s [F]. Jumps stay away from pit entry and exit [R 5.3.5].
+- Game: numbered boxes beside the straight, lane speed limiter, fuel by the second.
+  **House rule:** consumption is about twice as fast as real, so a 5-minute race already has fuel strategy.
+  **House rule:** electric cars swap packs in long races (PROMPT.md); real electric heats fit on one pack.
+
+## Tracks
+- Lane width: 1/10 off-road at least 2.44 m (8 ft) in ROAR, 3 m in EFRA; 1/8 and monster trucks 3 m (ROAR) to 4 m (EFRA).
+  Carpet 2.44 m; 3 m from the start line to the first turn [R 5.3.2; E3 1.2.3, 1.3.1; E2 3].
+- Length: at most 250 m for 1/10 off-road [E3 1.3.4]; 1/8 at least 300 m and 36 s a lap [E2 3]. The farthest corner is
+  at most 50 m from the drivers' stand [E3 1.1.6].
+- Clockwise is recommended [R 5.3.4]. The grid stands on the longest straight, with room to settle before turn 1 [R 8.9.2].
+- Edges, 1/10 off-road: 3.5-inch (9 cm) boards outside, 3-inch (7.6 cm) pipe inside; on-road uses wood [R 5.1.5]. Neighbouring lanes are separated so
+  nobody crosses into oncoming traffic [R 5.1.11].
+- Inside corners: low tapered dots about 15 cm inside the marking, at most 5 cm high, that cars can ride over [R 5.1.12].
+  Nothing that launches cars at the end of a fast straight [R 5.1.13].
+- Jumps suit the scale of the car and never throw cars at marshals or spectators [E2 3.2]. Clay may be kept damp [R 5.3.4];
+  crews repair it between rounds, not during a race [E2 3.4]. At least half of a 1/8 track is natural soil, artificial
+  strips are at most 20 m [E2 3.1]. Indoor carpet is needle felt with taped joints [E3 1.2.1].
+- Drivers stand together on a raised stand with a railing, about 0.75 m each [R 5.2.4], and steer from there.
+  That is why the "Drivers' stand" camera exists: it is the real view of the sport.
+- Timing: a loop under the track at the start line reads a transponder in each car [M]. White or yellow start line, 5 cm wide,
+  with marked grid boxes [E3 1.1.13].
+- Game: `tracks` tests enforce width, length, stand distance and grid position. All layouts run clockwise seen from above
+  unless a venue has a reason not to.
+
+## Classes and sound of the event
+- Real: 2WD buggy, 4WD buggy, trucks and touring cars race in separate classes [E3 6; R 1-2].
+- Game: opponents drive the player's class by default ("Class race"); "Open class" mixes them.
+  **House rule:** nitro and electric race together, because that choice is the heart of the game.
+- Real: race control calls the time and the order every 2 minutes, then finishers [E3 1.4].
+- Game: race control messages: time calls, order, last lap, finishers. Radios off, no coaching voice.
+- LiPo at most 4.2 V per cell when full [E2: 16.80 V for four cells]. Two cells in the 1/10 classes.
+
+## Sources
+- [R] ROAR rules, rev. 20.1: https://www.roarracing.com/downloads/2013_ROAR_Rule_Book.pdf (the file name is old)
+- [E3] EFRA Handbook 2026, Appendix 3, 1/10 and 1/12 electric: https://www.efra.ws/wp-content/uploads/2026/06/EFRA%20Handbook%202026%20App3%20v4.pdf
+- [E2] EFRA Handbook 2026, Appendix 2, 1/8 off-road: https://www.efra.ws/wp-content/uploads/2026/03/EFRA%20Handbook%202026%20Appendix%202.pdf
+- [M] MYLAPS RC timing: https://mylaps.com/motorsports/timing/rc-drone-system/
+- [F] Driver reports, not rules: https://www.rctech.net/forum/nitro-off-road/298297-10-minutes-engines-list.html,
+  https://www.rcuniverse.com/forum/rc-1-8th-scale-buggies/3206011-re-fueling-print.html
+- IFMAR's own PDFs could not be opened (certificate error on their server), so nothing here is quoted from them.

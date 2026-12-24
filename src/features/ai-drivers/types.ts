@@ -31,7 +31,7 @@ export interface AiSituation {
   offset: number;
   /** Metres still to race, Infinity in practice. */
   remaining: number;
-  /** Being serviced or waiting on the grid. */
+  /** Being serviced, waiting on the grid or in the hands of a marshal. */
   held: boolean;
   pitServed: boolean;
 }

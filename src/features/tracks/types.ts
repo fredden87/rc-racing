@@ -125,6 +125,8 @@ export interface Track {
   readonly startS: number;
   readonly grid: readonly GridSlot[];
   readonly pit: PitLane;
+  /** Posts of the turn marshals, spread evenly round the lap just outside the edging. */
+  readonly marshals: readonly { readonly x: number; readonly z: number; readonly s: number }[];
   /** Lateral position in the plan: |offset| / half width at a point, for wear and prop placement. */
   coverageAt(x: number, z: number): number;
 }

@@ -78,7 +78,8 @@ Hard constraints:
 - Import another slice only as `@/features/<slice>` (its index.ts), the kernel only as `@/shared`.
 - Dependencies point one way:
   surfaces -> powertrain -> vehicle-dynamics -> cars; surfaces -> tracks; then pit-stop,
-  ai-drivers -> race -> camera, hud, effects, audio, time-trial, progression, garage, tutorial.
+  ai-drivers, input -> race -> camera, audio, effects, progression, time-trial, championship, replay ->
+  garage, hud, tutorial, menu -> save-load.
 - Slice anatomy: `index.ts` (public API), data and simulation files at the slice root, `view/` for
   Three.js, `ui/` for DOM, `*.test.ts` next to the code. Small slices skip what they do not need.
 - Only view/ and ui/ may use Three.js, the DOM or unseeded randomness. ESLint enforces this, deep
@@ -106,6 +107,18 @@ Hard constraints:
 - Nitro: lag, powerband, higher top speed, heavier. Electric: instant torque, lighter, lower top
   speed. Neither may win everywhere; the balance test enforces it.
 - No placeholders, TODOs or dead buttons. Cut content before feel, core systems or visuals.
+
+## Real RC racing
+The sport is the brief. Read docs/RC-RACING.md (sourced from the ROAR and EFRA rulebooks) before touching
+tracks, race rules, AI, HUD, audio or props, and record every deviation there as a house rule. In short:
+- Races run on time plus the last lap; results are laps first, then time. Lap races and open classes are options.
+- Qualifying is staggered against your own clock; mains start from a marked two-row grid on a tone. A jump
+  start costs 10 s.
+- There is no magic reset: a marshal runs over and puts the car back where it left the track.
+- Fuel cars pit in numbered boxes behind a barrier. Nobody is serviced on the track.
+- Tracks: clockwise, 2.44 to 4 m wide, at most 250 m long, all within 50 m of the drivers' stand, pipe or board edges,
+  low dots inside corners, scale-sized jumps, none near pit entry or exit or at the end of a fast straight.
+- People are part of the picture: drivers on the stand with transmitters, marshals in vests, mechanics at the pit wall.
 
 ## Simulation rules
 - Fixed step of 1/240 s (`FIXED_DT`), render interpolation on top. Never read wall time in the sim.

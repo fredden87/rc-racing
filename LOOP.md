@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 2 · Status: core built, slices being filled in parallel · Last push: none yet
+Iteration: 3 · Status: core built, slices being filled in parallel · Last push: none yet
 
 ## Backlog (in priority order)
 1. Roadmap 1: tooling, thin slice: one attractive track section, one detailed buggy, fun to drive
@@ -22,7 +22,10 @@ None.
 - True model scale in metres; 240 Hz fixed step.
 - Started with /implement-parallel-native: core built first, then slices built in parallel by
   delegated workers and integrated, then an independent review.
+- User request: make racing real. Researched ROAR and EFRA rules into docs/RC-RACING.md; race rules, tracks,
+  AI and UI follow it, deviations are listed there as house rules.
 
 ## Last 10 iterations
 1. Step 0: AGENTS.md, LOOP.md, tooling and boundary lint rules.
 2. Core: kernel, surfaces, powertrains, vehicle physics, car data, track builder, race rules, stage, cameras.
+3. Real race rules: timed races, staggered qualifying, start tone, jump starts, marshals, class racing; slice contracts.

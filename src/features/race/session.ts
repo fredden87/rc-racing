@@ -9,12 +9,18 @@ import type { LinePoint, Projection, Track } from '@/features/tracks';
 import { buildTrack, trackById } from '@/features/tracks';
 import { collideVehicles } from '@/features/vehicle-dynamics';
 import type { Competitor, ResultRow, Session, SessionConfig, SessionPhase } from './types';
-import { CarContact, CarFinished, CarReset, CountdownTick, GatePassed, LapCompleted, PitService, SessionFinished } from './types';
+import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
 
 const COUNTDOWN = 3.8;
-export const RESET_SECONDS = 1.4;
-/** How long the rest may keep racing once the player is home. */
-const WAIT_FOR_FIELD = 25;
+/** A marshal reacts, runs to the car, and sets it down. */
+const MARSHAL_REACTION = 0.7;
+const MARSHAL_SPEED = 5.5;
+/** Real finals give the last lap at most this long once the time is up. */
+const LAST_LAP_LIMIT = 40;
+/** Lap races have no such rule: cars a lap down get longer before they are classified as they are. */
+const LAP_RACE_WAIT = 75;
+const STAGGER = 1.5;
+const JUMP_START_PENALTY = 10;
 
 /** The driver behind the player's car: reads the devices and writes the car's input each step. */
 export type PlayerControl = (car: Competitor['car']) => void;
@@ -28,6 +34,10 @@ type Racer = { -readonly [K in keyof Competitor]: Competitor[K] } & {
   missedFor: number;
   /** Signed distance to the next gate on the previous step. */
   gateGap: number;
+  /** Seconds after the tone at which the driver may, or an AI driver does, go. */
+  readonly go: number;
+  readonly slotX: number;
+  readonly slotZ: number;
 };
 
 export const createSession = (config: SessionConfig, bus: EventBus, control: PlayerControl | null, prebuilt?: Track): Session => {
@@ -37,7 +47,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   const gates = checkpoints.length;
   const spacing = length / gates;
   const rng = createRng(config.seed);
-  const endless = config.laps === 0;
+  const { limit } = config;
+  const endless = limit.kind === 'open';
+  const staggered = config.start === 'staggered';
   const solo = config.mode === 'practice' || config.mode === 'trial' || config.mode === 'tutorial';
   const p: Projection = { s: 0, offset: 0, distance: 0 };
   const line: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
@@ -45,8 +57,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   let phase: SessionPhase = 'grid';
   let countdown = solo ? 0.6 : COUNTDOWN;
   let time = 0;
-  let playerDone = 0;
-  let finishers = 0;
+  let waited = 0;
   let final: ResultRow[] | null = null;
 
   const signed = (a: number): number => a - length * Math.round(a / length);
@@ -81,6 +92,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       place: index + 1,
       finished: false,
       finishTime: null,
+      clock: null,
+      penalty: 0,
+      lastLapCalled: false,
       wrongWay: false,
       missedGate: false,
       offTrack: false,
@@ -103,6 +117,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       against: 0,
       missedFor: 0,
       gateGap: signed(track.startS - p.s),
+      go: staggered ? index * STAGGER : isPlayer ? 0 : rng.range(0.1, 0.32) - entry.skill * 0.06,
+      slotX: slot.x,
+      slotZ: slot.z,
     };
   });
   rivals.push(...racers);
@@ -122,6 +139,10 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     get time() {
       return time;
     },
+    remaining: (index) => {
+      const r = racers[index];
+      return limit.kind === 'time' && r ? Math.max(0, limit.seconds - (r.clock ?? 0)) : null;
+    },
     step: (dt) => step(dt),
     requestReset: (index) => {
       const r = racers[index];
@@ -134,9 +155,18 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     r.car.onContact = (kind, speed, point) => bus.emit(CarContact, { session, index: r.index, kind, speed, point });
 
   const beginReset = (r: Racer): void => {
-    r.resetting = RESET_SECONDS;
+    let post = 0;
+    let near = Infinity;
+    track.marshals.forEach((m, i) => {
+      const d = Math.hypot(m.x - r.car.position.x, m.z - r.car.position.z);
+      if (d < near) {
+        near = d;
+        post = i;
+      }
+    });
+    r.resetting = MARSHAL_REACTION + Math.min(near, 10) / MARSHAL_SPEED;
     r.resets++;
-    bus.emit(CarReset, { session, index: r.index });
+    bus.emit(CarReset, { session, index: r.index, post, seconds: r.resetting });
   };
 
   /** Sets the car down on the line where it last had valid progress, clear of other cars. */
@@ -169,10 +199,12 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     bus.emit(GatePassed, { session, index: r.index, gate });
     if (gate !== 0) return;
     if (r.lapTime === null) {
-      // First crossing after the start: the clock already runs in a race.
-      r.lapTime = solo ? 0 : time;
+      // First crossing. On a grid start the clock has run since the tone; staggered cars start theirs here.
+      if (staggered || solo) r.clock = 0;
+      r.lapTime = r.clock ?? 0;
       return;
     }
+    if (r.finished) return;
     r.lap++;
     const t = r.lapTime;
     r.lapTimes.push(t);
@@ -181,10 +213,13 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     if (best) r.bestLap = t;
     r.lapTime = 0;
     bus.emit(LapCompleted, { session, index: r.index, lap: r.lap, time: t, best });
-    if (!endless && r.lap >= config.laps && !r.finished) {
+    const clock = r.clock ?? time;
+    const done = limit.kind === 'laps' ? r.lap >= limit.laps : limit.kind === 'time' && clock >= limit.seconds;
+    if (done) {
       r.finished = true;
-      r.finishTime = time;
-      r.place = ++finishers;
+      r.finishTime = clock;
+      r.progress = r.lap * length;
+      rank();
       bus.emit(CarFinished, { session, index: r.index, place: r.place });
     }
   };
@@ -211,7 +246,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     const previous = (r.gate + gates - 1) % gates;
     const started = r.lapTime !== null;
     const base = !started ? 0 : r.lap * length + previous * spacing;
-    r.progress = !started ? Math.min(0, -r.gateGap) : base + (r.missedGate ? 0 : Math.max(0, spacing - r.gateGap));
+    if (!r.finished) r.progress = !started ? Math.min(0, -r.gateGap) : base + (r.missedGate ? 0 : Math.max(0, spacing - r.gateGap));
 
     const v = car.velocity.x * line.tx + car.velocity.z * line.tz;
     r.against = v < -0.8 && !r.pit.inLane ? r.against + dt : v > 0.3 ? 0 : r.against;
@@ -220,11 +255,16 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     if (r.missedFor > 5 && r.resetting === 0) beginReset(r);
   };
 
+  /** Laps first, then time. Staggered cars started at different moments, so those still running compare by pace. */
+  const compare = (a: Racer, b: Racer): number => {
+    if (a.finished && b.finished)
+      return b.lap - a.lap || (a.finishTime ?? 0) + a.penalty - (b.finishTime ?? 0) - b.penalty;
+    if (staggered) return b.progress / Math.max(1, b.clock ?? 1) - a.progress / Math.max(1, a.clock ?? 1);
+    if (limit.kind === 'laps' && a.finished !== b.finished) return a.finished ? -1 : 1;
+    return b.progress - a.progress;
+  };
   const rank = (): void => {
-    order.sort((a, b) => {
-      if (a.finished || b.finished) return (a.finished ? a.place : 99) - (b.finished ? b.place : 99);
-      return b.progress - a.progress;
-    });
+    order.sort(compare);
     for (let i = 0; i < order.length; i++) (order[i] as Racer).place = i + 1;
   };
 
@@ -236,11 +276,22 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         name: r.entry.name,
         isPlayer: r.entry.driver === 'player',
         place: r.place,
-        time: r.finishTime,
+        time: r.finishTime === null ? null : r.finishTime + r.penalty,
         laps: r.lap,
         bestLap: r.bestLap,
         stops: r.pit.stops,
+        penalty: r.penalty,
       }));
+
+  /** What an AI driver plans its stops with. In a timed race it extrapolates from its own pace. */
+  const metresLeft = (r: Racer): number => {
+    if (limit.kind === 'open') return Infinity;
+    if (limit.kind === 'laps') return Math.max(0, limit.laps * length - r.progress);
+    const clock = r.clock ?? 0;
+    const pace = r.progress > length ? r.progress / Math.max(1, clock) : 6.5;
+    const total = Math.ceil((r.progress + Math.max(0, limit.seconds - clock) * pace) / length) * length;
+    return Math.max(0, total - r.progress);
+  };
 
   const step = (dt: number): void => {
     if (phase === 'grid') phase = 'countdown';
@@ -249,9 +300,18 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       countdown = Math.max(0, countdown - dt);
       const now = Math.ceil(countdown);
       if (now !== before && now <= 3 && !solo) bus.emit(CountdownTick, { session, seconds: now });
+      // The driver's own car is live once the count begins: patience is part of the start.
+      const me = session.player as Racer | null;
+      if (!solo && !staggered && me && now <= 3) {
+        me.car.held = false;
+        if (me.penalty === 0 && Math.hypot(me.car.position.x - me.slotX, me.car.position.z - me.slotZ) > 0.15) {
+          me.penalty = JUMP_START_PENALTY;
+          bus.emit(PenaltyGiven, { session, index: me.index, seconds: JUMP_START_PENALTY, reason: 'jump-start' });
+        }
+      }
       if (countdown === 0) {
         phase = 'racing';
-        for (const r of racers) r.car.held = false;
+        bus.emit(StartTone, { session });
       }
     }
     const live = phase === 'racing' || phase === 'finished';
@@ -259,13 +319,25 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
 
     for (const r of racers) {
       const { car, now } = r;
-      if (live && r.lapTime !== null && !r.finished) r.lapTime += dt;
+      if (live && !r.finished) {
+        if (car.held && !r.pit.servicing && time >= r.go) {
+          car.held = false;
+          if (staggered) bus.emit(CarReleased, { session, index: r.index });
+        }
+        if (!staggered && !solo) r.clock = time;
+        else if (r.clock !== null) r.clock += dt;
+        if (r.lapTime !== null) r.lapTime += dt;
+        if (!r.lastLapCalled)
+          r.lastLapCalled =
+            limit.kind === 'laps' ? r.lapTime !== null && r.lap === limit.laps - 1 : limit.kind === 'time' && r.clock !== null && r.clock >= limit.seconds;
+      }
       const asAi = r.entry.driver === 'ai' || r.finished;
       if (asAi) {
         now.s = r.s;
         now.offset = r.offset;
-        now.remaining = endless ? Infinity : Math.max(0, config.laps * length - r.progress);
-        now.held = car.held;
+        now.remaining = metresLeft(r);
+        // In the marshal's hands counts as held, so the driver starts afresh once it is set down.
+        now.held = car.held || r.resetting > 0;
         now.pitServed = r.pit.stops > 0;
         r.ai.update(dt, now);
         if (r.finished) car.input.throttle = Math.min(car.input.throttle, 0.4);
@@ -300,9 +372,10 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     }
     rank();
     if (phase === 'racing' && !endless) {
+      if (racers.some((r) => r.finished)) waited += dt;
+      const home = racers.every((r) => r.finished);
       const player = session.player;
-      if (player ? player.finished : racers.every((r) => r.finished)) playerDone += dt;
-      if (playerDone > 0 && (racers.every((r) => r.finished) || playerDone > WAIT_FOR_FIELD)) {
+      if (home || (waited > (limit.kind === 'time' ? LAST_LAP_LIMIT : LAP_RACE_WAIT) && (!player || player.finished))) {
         phase = 'finished';
         final = classify();
         bus.emit(SessionFinished, { session, results: final });

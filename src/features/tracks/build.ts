@@ -424,7 +424,7 @@ export const buildTrack = (def: TrackDef): Track => {
     center.at(s, p);
     return { x: p.x + p.tz * off, z: p.z - p.tx * off, yaw: Math.atan2(p.tx, p.tz) };
   };
-  const gridSlots = Array.from({ length: 6 }, (_, i) => slot(startS - 0.7 - i * 0.62, (i % 2 === 0 ? 1 : -1) * 0.48));
+  const gridSlots = Array.from({ length: 6 }, (_, i) => slot(startS - 0.6 - i * 0.95, (i % 2 === 0 ? 1 : -1) * 0.55));
   const laneOffset = (s: number): number => def.pit.side * (halfAt(wrap(s, line.length)) + EDGE_GAP + PIT_WIDTH * 0.52) * pitShare(s);
   const boxLength = pitLength - 2 * PIT_TAPER - 2;
   const pit: PitLane = {
@@ -437,6 +437,20 @@ export const buildTrack = (def: TrackDef): Track => {
       return { ...slot(s, laneOffset(s)), s };
     }),
   };
+  // One marshal for about every 25 m, on whichever side has room, never in the pit lane or on another section.
+  const posts = Math.max(5, Math.round(line.length / 25));
+  const marshals = Array.from({ length: posts }, (_, i) => {
+    const s = wrap(startS + ((i + 0.5) * line.length) / posts, line.length);
+    for (const shift of [0, 1.5, -1.5, 3, -3, 4.5, -4.5])
+      for (const side of [-def.pit.side, def.pit.side]) {
+        const at2 = wrap(s + shift, line.length);
+        const spot = slot(at2, side * (halfAt(at2) + 0.75 + (side === def.pit.side ? pitShare(at2) * PIT_WIDTH : 0)));
+        center.project(spot.x, spot.z, probe);
+        if (probe.distance > halfAt(probe.s) + 0.55) return { x: spot.x, z: spot.z, s: at2 };
+      }
+    const spot = slot(s, -def.pit.side * (halfAt(s) + 0.75));
+    return { x: spot.x, z: spot.z, s };
+  });
   const gates = Math.max(8, Math.round(line.length / 9));
   return {
     def,
@@ -449,6 +463,7 @@ export const buildTrack = (def: TrackDef): Track => {
     startS,
     grid: gridSlots,
     pit,
+    marshals,
     coverageAt: (x, z) => {
       const c = clamp(Math.round((x - x0) / CELL), 0, cols - 1);
       const r = clamp(Math.round((z - z0) / CELL), 0, rows - 1);

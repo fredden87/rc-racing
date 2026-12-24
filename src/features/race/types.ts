@@ -9,6 +9,19 @@ import { defineEvent } from '@/shared';
 
 export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial';
 
+/** Real RC races run on time: when it is up, everyone finishes the lap they are on. */
+export type RaceLimit =
+  | { readonly kind: 'time'; readonly seconds: number }
+  | { readonly kind: 'laps'; readonly laps: number }
+  /** No end: time trial, practice, tutorial. */
+  | { readonly kind: 'open' };
+
+/**
+ * 'grid': all cars leave on the tone. 'staggered': cars are called off one by one and each races
+ * its own clock, as in qualifying.
+ */
+export type StartKind = 'grid' | 'staggered';
+
 export interface EntryConfig {
   readonly name: string;
   readonly driver: 'player' | 'ai';
@@ -24,8 +37,8 @@ export interface SessionConfig {
   readonly mode: RaceMode;
   readonly trackId: string;
   readonly time: TimeOfDay;
-  /** 0 = no lap limit (time trial, practice, tutorial). */
-  readonly laps: number;
+  readonly limit: RaceLimit;
+  readonly start: StartKind;
   readonly difficulty: Difficulty;
   readonly seed: number;
   readonly assists: Readonly<Assists>;
@@ -54,12 +67,19 @@ export interface Competitor {
   /** 1 = leading. */
   place: number;
   finished: boolean;
+  /** Own race clock at the finish, penalties not included. */
   finishTime: number | null;
+  /** Own race clock: from the tone, or from first crossing the line after a staggered start. */
+  clock: number | null;
+  /** Seconds added to the result. */
+  penalty: number;
+  /** On the last lap of the race. */
+  lastLapCalled: boolean;
   wrongWay: boolean;
   /** Drove past a gate without passing it: laps stop counting until it returns there. */
   missedGate: boolean;
   offTrack: boolean;
-  /** Seconds until the car is put back, 0 when not resetting. */
+  /** Seconds until the marshal has put the car back, 0 when it needs no help. */
   resetting: number;
   resets: number;
   readonly pit: PitStatus;
@@ -72,11 +92,12 @@ export interface ResultRow {
   readonly name: string;
   readonly isPlayer: boolean;
   readonly place: number;
-  /** Null when it did not complete the distance. */
+  /** Including penalties. Null when it did not finish. */
   readonly time: number | null;
   readonly laps: number;
   readonly bestLap: number | null;
   readonly stops: number;
+  readonly penalty: number;
 }
 
 export interface Session {
@@ -90,8 +111,10 @@ export interface Session {
   readonly countdown: number;
   /** Race clock in seconds since the start signal. */
   readonly time: number;
+  /** Seconds left in a timed race for this car, null without a time limit. */
+  remaining(index: number): number | null;
   step(dt: number): void;
-  /** Puts a car back on the track after a short wait. */
+  /** Calls a marshal, who puts the car back where it left the track. */
   requestReset(index: number): void;
   /** Current order, or the final one once finished. */
   results(): ResultRow[];
@@ -102,7 +125,12 @@ export const CountdownTick = defineEvent<{ session: Session; seconds: number }>(
 export const LapCompleted = defineEvent<{ session: Session; index: number; lap: number; time: number; best: boolean }>('race.lap');
 export const GatePassed = defineEvent<{ session: Session; index: number; gate: number }>('race.gate');
 export const CarContact = defineEvent<{ session: Session; index: number; kind: ContactKind; speed: number; point: Readonly<Vec3> }>('race.contact');
-export const CarReset = defineEvent<{ session: Session; index: number }>('race.reset');
+export const StartTone = defineEvent<{ session: Session }>('race.tone');
+/** A staggered start calls this car. */
+export const CarReleased = defineEvent<{ session: Session; index: number }>('race.released');
+export const PenaltyGiven = defineEvent<{ session: Session; index: number; seconds: number; reason: 'jump-start' }>('race.penalty');
+/** A marshal is on the way to this car. `post` indexes track.marshals. */
+export const CarReset = defineEvent<{ session: Session; index: number; post: number; seconds: number }>('race.reset');
 export const PitService = defineEvent<{ session: Session; index: number; state: 'start' | 'done' }>('race.pit');
 export const CarFinished = defineEvent<{ session: Session; index: number; place: number }>('race.carFinished');
 export const SessionFinished = defineEvent<{ session: Session; results: readonly ResultRow[] }>('race.finished');
