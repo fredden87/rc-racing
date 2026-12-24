@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createRng } from '@/shared';
 import type { Stage } from '@/shared/render';
-import { canvasTexture, disposeTree } from '@/shared/render';
+import { canvasTexture, castInstanced, disposeTree } from '@/shared/render';
 
 /** A pit table at a club meeting, lit for a product shot. Owns the stage's look while it lives. */
 export interface Workshop {
@@ -181,7 +181,7 @@ const spareTyre = (rubber: THREE.Material, rim: THREE.Material): THREE.Group => 
   hex.rotateX(Math.PI / 2);
   g.add(mesh(hex, rubber));
   const pin = new THREE.BoxGeometry(0.004, 0.004, 0.0035);
-  const pins = new THREE.InstancedMesh(pin, rubber, 96);
+  const pins = new THREE.InstancedMesh(pin, rubber.clone(), 96);
   const m = new THREE.Matrix4();
   for (let i = 0; i < 96; i++) {
     const a = ((i % 32) / 32) * Math.PI * 2 + (i >= 32 && i < 64 ? 0.1 : 0);
@@ -189,7 +189,7 @@ const spareTyre = (rubber: THREE.Material, rim: THREE.Material): THREE.Group => 
     const lift = row === 0 ? 0.0445 : 0.0428;
     pins.setMatrixAt(i, m.makeRotationZ(a).setPosition(Math.cos(a) * lift, Math.sin(a) * lift, row * 0.0065));
   }
-  pins.castShadow = true;
+  castInstanced(pins);
   g.add(pins);
   return g;
 };

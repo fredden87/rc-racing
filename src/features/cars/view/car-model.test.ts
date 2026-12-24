@@ -80,6 +80,20 @@ describe.each(cases)('$name model', ({ spec, power }) => {
     }
   });
 
+  it('keeps plain and instanced meshes on separate materials, so no shader is worked out again in mid-race', () => {
+    const car = model(spec, power, 'low');
+    const plain = new Set<unknown>();
+    const instanced = new Set<unknown>();
+    car.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      (o instanceof THREE.InstancedMesh ? instanced : plain).add(o.material);
+      if (o instanceof THREE.InstancedMesh && o.castShadow) expect(o.customDepthMaterial).toBeDefined();
+    });
+    expect(instanced.size).toBeGreaterThan(0);
+    expect([...instanced].filter((m) => plain.has(m))).toEqual([]);
+    car.dispose();
+  });
+
   it('stands on its wheels and reports an exhaust only with an engine', () => {
     const car = model(spec, power, 'low');
     car.idle(0.1, 0);

@@ -79,11 +79,23 @@ export const withDirt = <M extends THREE.MeshStandardMaterial>(material: M, dirt
   return material;
 };
 
+export interface LinkageMaterials {
+  readonly rubber: THREE.Material;
+  readonly plastic: THREE.Material;
+  readonly metal: THREE.Material;
+}
+
+const plastic = (dirt: DirtUniforms): THREE.MeshStandardMaterial =>
+  withDirt(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 }), dirt, 0.05);
+const metal = (dirt: DirtUniforms): THREE.MeshStandardMaterial =>
+  withDirt(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.85 }), dirt, 0);
+
 export interface CarMaterials {
   readonly paint: THREE.MeshPhysicalMaterial;
   readonly plastic: THREE.MeshStandardMaterial;
   readonly metal: THREE.MeshStandardMaterial;
-  readonly rubber: THREE.MeshStandardMaterial;
+  /** The wheels and links are instanced, and instanced meshes need materials of their own (see castInstanced). */
+  readonly linkage: LinkageMaterials;
   /** For spinning parts, which move in their own space and so take no dust. */
   readonly bare: THREE.MeshStandardMaterial;
 }
@@ -102,9 +114,13 @@ export const createCarMaterials = (livery: THREE.Texture, dirt: DirtUniforms): C
     dirt,
     0,
   ),
-  plastic: withDirt(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 }), dirt, 0.05),
-  metal: withDirt(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.85 }), dirt, 0),
-  rubber: withDirt(new THREE.MeshStandardMaterial({ color: '#1d1e21', vertexColors: true, roughness: 0.88, metalness: 0 }), dirt, 0.35),
+  plastic: plastic(dirt),
+  metal: metal(dirt),
+  linkage: {
+    rubber: withDirt(new THREE.MeshStandardMaterial({ color: '#1d1e21', vertexColors: true, roughness: 0.88, metalness: 0 }), dirt, 0.35),
+    plastic: plastic(dirt),
+    metal: metal(dirt),
+  },
   bare: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.85 }),
 });
 

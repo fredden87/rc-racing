@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp } from '@/shared';
 import type { Quality } from '@/shared/render';
-import { disposeTree } from '@/shared/render';
+import { castInstanced, disposeTree } from '@/shared/render';
 import type { PowerType } from '@/features/powertrain';
 import type { Pose, Vehicle } from '@/features/vehicle-dynamics';
 import type { CarLook, CarSetup, CarSpec } from '../types';
@@ -184,7 +184,7 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   const linkage = createLinkage(
     d,
     anchors,
-    materials,
+    materials.linkage,
     { tire: setup.tire, anodised: colors.accent, spring: d.power === 'nitro' ? '#c8281e' : '#1f6fd0' },
     quality !== 'low',
   );
@@ -219,7 +219,7 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   // Same wheels, same places.
   farWheels.instanceMatrix = linkage.tyres.instanceMatrix;
   farWheels.boundingSphere = linkage.tyres.boundingSphere;
-  farWheels.castShadow = true;
+  castInstanced(farWheels);
   far.add(shadowed(new THREE.Mesh(farBody.build(), materials.paint)), shadowed(new THREE.Mesh(farParts.build(), materials.plastic)), farWheels);
   far.visible = false;
 
