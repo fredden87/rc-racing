@@ -101,6 +101,7 @@ Hard constraints:
   report of `DRIVE_REPORT=1 npx vitest run src/features/menu --disable-console-intercept`. Add its lap board times in
   `time-trial/board.ts` (the report of `trial-marks.test.ts` measures them). Track
   validity and AI race tests run over the whole catalog.
+  Changing a layout: the same, and raise `RECORDS_VERSION` with the track in `RELAID` (`time-trial/records.ts`), as old laps no longer count.
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`), called from `dressVenue` in `venues.ts`; the type checker
   points at the tables that need an entry. `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand.
 

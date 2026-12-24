@@ -9,7 +9,7 @@ import { createGhost, type Ghost } from '../ghost';
 import type { Pacer } from '../pacer';
 import { createPacer } from '../pacer';
 import { createLapRecorder } from '../recorder';
-import { createRecordStore } from '../records';
+import { createRecordStore, migrateRecords, RECORDS_VERSION } from '../records';
 import { TimeTrialService, TrialRecordSet } from '../types';
 import { createGhostCar, type GhostCar, type GhostLook } from './model';
 
@@ -33,7 +33,7 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
       return delta;
     },
   });
-  ctx.saves.add({ id: 'time-trial', version: 1, dump: store.dump, load: store.load, reset: store.reset });
+  ctx.saves.add({ id: 'time-trial', version: RECORDS_VERSION, migrate: migrateRecords, dump: store.dump, load: store.load, reset: store.reset });
 
   ctx.services.get(SessionLayers).add({
     id: 'time-trial',

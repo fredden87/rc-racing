@@ -36,15 +36,21 @@ export const facingTrack = (kit: Kit, x: number, z: number): number => {
   return Math.atan2(at.x - x, at.z - z);
 };
 
-/** Random free spots inside a rectangle that keep their distance from each other. */
-export const spots = (kit: Kit, rect: Rect, count: number, radius: number, taken: [number, number, number][]): [number, number][] => {
+/**
+ * Random free spots inside a rectangle that keep their distance from each other.
+ * `outside` keeps them out of the infield, where only marshals stand.
+ */
+export const spots = (kit: Kit, rect: Rect, count: number, radius: number, taken: [number, number, number][], outside = false): [number, number][] => {
   const out: [number, number][] = [];
   const { rng, site } = kit;
+  const at = projection();
   for (let tries = 0; tries < count * 80 && out.length < count; tries++) {
     const x = rng.range(rect.x0 + radius, rect.x1 - radius);
     const z = rng.range(rect.z0 + radius, rect.z1 - radius);
     if (taken.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + radius)) continue;
     if (!freeSpot(site, x, z, radius)) continue;
+    // Laps run clockwise, so the infield is always on the right.
+    if (outside && site.track.center.project(x, z, at).offset < 0) continue;
     taken.push([x, z, radius]);
     out.push([x, z]);
   }
@@ -54,7 +60,7 @@ export const spots = (kit: Kit, rect: Rect, count: number, radius: number, taken
 /** Onlookers in twos and threes, standing well back from the edging and watching the racing. */
 export const crowd = (kit: Kit, rect: Rect, groups: number, taken: [number, number, number][]): void => {
   const { site, sets, shapes, rng } = kit;
-  for (const [x, z] of spots(kit, rect, groups, 1.3, taken)) {
+  for (const [x, z] of spots(kit, rect, groups, 1.3, taken, true)) {
     const yaw = facingTrack(kit, x, z);
     const size = rng.int(1, 3);
     for (let i = 0; i < size; i++) {
@@ -70,7 +76,7 @@ export const crowd = (kit: Kit, rect: Rect, groups: number, taken: [number, numb
 /** Pit shelters with a table, chairs and somebody working under them. */
 export const paddock = (kit: Kit, rect: Rect, count: number, taken: [number, number, number][]): void => {
   const { site, sets, shapes, rng } = kit;
-  spots(kit, rect, count, 2.3, taken).forEach(([x, z], i) => {
+  spots(kit, rect, count, 2.3, taken, true).forEach(([x, z], i) => {
     const y = site.height(x, z);
     const yaw = Math.round(facingTrack(kit, x, z) / (Math.PI / 2)) * (Math.PI / 2);
     tent(kit, x, y, z, yaw, BRIGHT[i % BRIGHT.length] ?? '#f26a1b', sponsor(i + 1));

@@ -10,7 +10,7 @@ import { decodeGhost, encodeGhost, SAMPLE_HZ, STRIDE, writeSample } from './code
 import { createGhost } from './ghost';
 import { createPacer } from './pacer';
 import { createLapRecorder } from './recorder';
-import { createRecordStore } from './records';
+import { createRecordStore, migrateRecords } from './records';
 
 const at = (x: number, y: number, z: number, yaw: number, roll = 0): Pose => {
   const q = [Math.sin(roll / 2) * Math.sin(yaw / 2), Math.sin(yaw / 2) * Math.cos(roll / 2), Math.sin(roll / 2) * Math.cos(yaw / 2), Math.cos(yaw / 2) * Math.cos(roll / 2)];
@@ -50,6 +50,15 @@ describe('ghost encoding', () => {
 
 describe('records', () => {
   const record = (time: number) => ({ time, carId: 'quadrel', livery: 'signal', number: 7, ghost: encodeGhost(lap(Math.floor(time * SAMPLE_HZ) + 2), Math.floor(time * SAMPLE_HZ) + 2) });
+
+  it('forgets laps of a track that was laid anew and keeps the others', () => {
+    const store = createRecordStore();
+    store.offer('quayside', 'nitro', record(18.5));
+    store.offer('foxhole', 'nitro', record(20));
+    store.load(migrateRecords(JSON.parse(JSON.stringify(store.dump())), 1));
+    expect(store.get('quayside', 'nitro')).toBeNull();
+    expect(store.get('foxhole', 'nitro')?.time).toBe(20);
+  });
 
   it('keeps only the best lap per track and power type', () => {
     const store = createRecordStore();
