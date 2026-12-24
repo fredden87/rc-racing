@@ -6,13 +6,9 @@ import { prizeAward, raceAwards, trialAward } from './awards';
 import { CreditsEarned, ProgressionService } from './types';
 import { createWallet } from './wallet';
 
-export type { LineItem, Part, PartId, Progression } from './types';
+export type { LineItem, PartId, Progression } from './types';
 export { CreditsEarned, ProgressionService } from './types';
 export { PARTS } from './parts';
-export type { RaceOutcome } from './awards';
-export { prizeAward, raceAwards, trialAward } from './awards';
-export type { Wallet, WalletHooks } from './wallet';
-export { createWallet, STARTING_CREDITS } from './wallet';
 
 export const progressionSlice: Slice = {
   id: 'progression',

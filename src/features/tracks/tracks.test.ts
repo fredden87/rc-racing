@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { wrap } from '@/shared';
 import { surfaceIndex } from '@/features/surfaces';
-import { buildTrack, featureSpans, TRACKS, trackById } from './index';
+import { featureSpans } from './build';
+import { buildTrack, TRACKS, trackById } from './index';
 import type { LinePoint, Projection, Track } from './index';
 
 const linePoint = (): LinePoint => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 });

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SaveSection } from '@/shared';
 import { createSettings } from '@/shared';
-import type { StorageLike } from './index';
-import { BACKUP_KEY, createSaveStore, SAVE_FORMAT, SAVE_KEY } from './index';
+import type { StorageLike } from './store';
+import { BACKUP_KEY, createSaveStore, SAVE_FORMAT, SAVE_KEY } from './store';
 
 const memory = (initial: Record<string, string> = {}): StorageLike & { readonly data: Map<string, string> } => {
   const data = new Map(Object.entries(initial));

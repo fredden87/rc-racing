@@ -109,11 +109,6 @@ export const crossPlate = (m: Mesher, color: THREE.ColorRepresentation, outline:
   m.add(extrude(outline, thickness), color, at(0, 0, z - thickness / 2));
 };
 
-/** An upright plate along the car: outline in [z, y], centred on `x`. */
-export const sidePlate = (m: Mesher, color: THREE.ColorRepresentation, outline: readonly (readonly [number, number])[], x: number, thickness: number): void => {
-  m.add(extrude(outline, thickness), color, at(x + thickness / 2, 0, 0, 0, -Math.PI / 2));
-};
-
 /** A tapered stud without its underside: the building block of treads. Base at y = 0. */
 export const stud = (width: number, height: number, depth: number, taper: number): THREE.BufferGeometry => {
   const w = width / 2;

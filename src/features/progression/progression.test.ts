@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { carById, defaultSetup } from '@/features/cars';
 import type { ResultRow } from '@/features/race';
-import { createWallet, PARTS, prizeAward, raceAwards, STARTING_CREDITS, trialAward } from './index';
+import { prizeAward, raceAwards, trialAward } from './awards';
+import { PARTS } from './index';
+import { createWallet, STARTING_CREDITS } from './wallet';
 import type { LineItem } from './index';
 
 const wallet = () => {
