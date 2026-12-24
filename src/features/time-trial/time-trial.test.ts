@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import { createEventBus, FIXED_DT, quat, vec3 } from '@/shared';
+import { carById, defaultSetup } from '@/features/cars';
+import { createSession } from '@/features/race';
+import type { SessionConfig } from '@/features/race';
+import type { Pose } from '@/features/vehicle-dynamics';
+import { decodeGhost, encodeGhost, SAMPLE_HZ, STRIDE, writeSample } from './codec';
+import { createGhost } from './ghost';
+import { createLapRecorder } from './recorder';
+import { createRecordStore } from './records';
+
+const at = (x: number, y: number, z: number, yaw: number, roll = 0): Pose => {
+  const q = [Math.sin(roll / 2) * Math.sin(yaw / 2), Math.sin(yaw / 2) * Math.cos(roll / 2), Math.sin(roll / 2) * Math.cos(yaw / 2), Math.cos(yaw / 2) * Math.cos(roll / 2)];
+  return { position: vec3(x, y, z), rotation: { x: q[0] ?? 0, y: q[1] ?? 0, z: q[2] ?? 0, w: q[3] ?? 1 } };
+};
+
+const lap = (samples: number): Float32Array => {
+  const poses = new Float32Array(samples * STRIDE);
+  for (let i = 0; i < samples; i++) writeSample(poses, i, at(i * 0.1 - 20, 0.05 + i * 0.001, 30 - i * 0.07, i * 0.09, i * 0.031));
+  return poses;
+};
+
+describe('ghost encoding', () => {
+  it('comes back within a few millimetres and a fraction of a degree', () => {
+    const poses = lap(300);
+    const back = decodeGhost(encodeGhost(poses, 300));
+    expect(back.count).toBe(300);
+    for (let i = 0; i < 300; i++) {
+      const o = i * STRIDE;
+      for (let k = 0; k < 3; k++) expect(Math.abs((back.poses[o + k] ?? 0) - (poses[o + k] ?? 0))).toBeLessThan(0.0012);
+      let dot = 0;
+      for (let k = 3; k < 7; k++) dot += (back.poses[o + k] ?? 0) * (poses[o + k] ?? 0);
+      expect(Math.abs(dot)).toBeGreaterThan(0.99999);
+    }
+  });
+
+  it('is compact', () => {
+    expect(encodeGhost(lap(600), 600).length).toBeLessThan(600 * 14);
+  });
+
+  it('rejects what it did not write', () => {
+    expect(() => decodeGhost('not base64 at all!')).toThrow();
+    expect(() => decodeGhost(btoa('hello'))).toThrow();
+    expect(() => decodeGhost('A'.repeat(100000))).toThrow();
+  });
+});
+
+describe('records', () => {
+  const record = (time: number) => ({ time, carId: 'quadrel', livery: 'signal', number: 7, ghost: encodeGhost(lap(Math.floor(time * SAMPLE_HZ) + 2), Math.floor(time * SAMPLE_HZ) + 2) });
+
+  it('keeps only the best lap per track and power type', () => {
+    const store = createRecordStore();
+    expect(store.offer('foxhole', 'electric', record(20))).toBe(true);
+    expect(store.offer('foxhole', 'electric', record(21))).toBe(false);
+    expect(store.offer('foxhole', 'electric', record(19))).toBe(true);
+    expect(store.offer('foxhole', 'nitro', record(22))).toBe(true);
+    expect(store.get('foxhole', 'electric')?.time).toBe(19);
+    expect(store.get('boxwood', 'electric')).toBeNull();
+  });
+
+  it('round trips through the save file and refuses tampering', () => {
+    const store = createRecordStore();
+    store.offer('foxhole', 'nitro', record(18.5));
+    const text = JSON.stringify(store.dump());
+    const back = createRecordStore();
+    back.load(JSON.parse(text));
+    expect(back.get('foxhole', 'nitro')).toEqual(store.get('foxhole', 'nitro'));
+    for (const [from, to] of [
+      ['18.5', '-1'],
+      ['18.5', '9'],
+      ['quadrel', 'tank'],
+      ['foxhole|nitro', 'foxhole|steam'],
+    ] as const) expect(() => back.load(JSON.parse(text.replace(from, to)))).toThrow();
+    expect(back.get('foxhole', 'nitro')?.time).toBe(18.5);
+  });
+});
+
+describe('recording a session', () => {
+  const config: SessionConfig = {
+    mode: 'trial',
+    trackId: 'foxhole',
+    time: 'noon',
+    limit: { kind: 'open' },
+    start: 'grid',
+    difficulty: 'medium',
+    seed: 1,
+    assists: { steering: 0.5, stability: 0.5 },
+    entries: [{ name: 'You', driver: 'player', carId: 'quadrel', power: 'electric', setup: defaultSetup(carById('quadrel')), look: { livery: 'signal', custom: null, number: 7 }, skill: 0 }],
+  };
+
+  it('delivers a complete lap that plays back where the car was', () => {
+    // The car is carried along the centre line at 8 m/s, which needs no driving.
+    const session = createSession(config, createEventBus(), () => undefined);
+    const me = session.player;
+    if (!me) throw new Error('no player');
+    const { center, ground } = session.track;
+    const p = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
+    const laps: { time: number; poses: Float32Array; count: number }[] = [];
+    const recorder = createLapRecorder(session, (time, poses, count) => laps.push({ time, poses: poses.slice(0, count * STRIDE), count }));
+    // Wait out the countdown on the grid, so that the line is seen being crossed.
+    while (session.phase !== 'racing') session.step(FIXED_DT);
+    let s = me.s;
+    for (let i = 0; i < 60 / FIXED_DT && laps.length === 0; i++) {
+      s += 8 * FIXED_DT;
+      center.at(s, p);
+      me.car.position.x = p.x;
+      me.car.position.z = p.z;
+      me.car.position.y = ground.heightAt(p.x, p.z) + me.car.params.cgHeight;
+      me.car.velocity.x = p.tx * 8;
+      me.car.velocity.z = p.tz * 8;
+      session.step(FIXED_DT);
+      recorder.afterStep();
+    }
+    const done = laps[0];
+    if (!done) throw new Error('no lap');
+    expect(done.time).toBeCloseTo(center.length / 8, 0);
+    expect(Math.abs(done.count - done.time * SAMPLE_HZ)).toBeLessThan(4);
+
+    const ghost = createGhost(done.poses, done.count, done.time, session.track);
+    const pose: Pose = { position: vec3(), rotation: quat() };
+    for (const share of [0.1, 0.4, 0.8]) {
+      const metres = center.length * share;
+      expect(ghost.timeAt(metres)).toBeCloseTo(metres / 8, 0);
+      center.at(session.track.startS + metres, p);
+      ghost.pose(ghost.timeAt(metres), pose);
+      expect(Math.hypot(pose.position.x - p.x, pose.position.z - p.z)).toBeLessThan(0.5);
+    }
+  });
+});
