@@ -53,6 +53,7 @@ const finish = (config: SessionConfig, order: readonly string[], fastest = order
       bestLap: name === fastest ? 18 : 19 + i,
       stops: 0,
       penalty: 0,
+      lapLog: [],
     };
   });
 

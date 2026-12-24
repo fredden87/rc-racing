@@ -26,6 +26,7 @@ const row = (index: number, over: Partial<ResultRow> = {}): ResultRow => ({
   bestLap: 20,
   stops: 0,
   penalty: 0,
+  lapLog: [],
   ...over,
 });
 

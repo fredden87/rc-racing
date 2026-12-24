@@ -46,6 +46,12 @@ export interface SessionConfig {
   readonly entries: readonly EntryConfig[];
 }
 
+/** A completed lap, and whether a pit stop or a marshal took part of it. */
+export interface LapLog {
+  readonly time: number;
+  readonly note: 'clean' | 'stop' | 'marshal';
+}
+
 /** One car in a session with everything the rules know about it. Updated in place. */
 export interface Competitor {
   readonly index: number;
@@ -62,6 +68,7 @@ export interface Competitor {
   lastLap: number | null;
   bestLap: number | null;
   readonly lapTimes: number[];
+  readonly lapNotes: LapLog['note'][];
   /** Metres raced through valid gates. Orders the field. */
   progress: number;
   /** 1 = leading. */
@@ -98,6 +105,7 @@ export interface ResultRow {
   readonly bestLap: number | null;
   readonly stops: number;
   readonly penalty: number;
+  readonly lapLog: readonly LapLog[];
 }
 
 export interface Session {

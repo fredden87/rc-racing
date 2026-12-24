@@ -1,8 +1,9 @@
 import { el, formatTime, ordinal } from '@/shared';
 import { nextGoal, ProgressionService } from '@/features/progression';
-import type { ResultRow } from '@/features/race';
+import type { LapLog, ResultRow } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import { betterField, gapText, outpaced } from '../event';
+import { isSlow, readLaps } from '../laps';
 import { legsTable, standingsTable } from './championship-screen';
 import type { ScreenBuilder } from './env';
 import type { ResultSheet } from './flow';
@@ -25,6 +26,8 @@ const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
     ['Laps', ''],
     ['Time / gap', ''],
     ['Best lap', ''],
+    ['Average', 'optional'],
+    ['Consistency', 'optional'],
     ['Stops', 'optional'],
     ['Penalty', 'optional'],
   ];
@@ -37,6 +40,7 @@ const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
       {},
       ...rows.map((row) => {
         const entry = sheet.config.entries[row.index];
+        const { average, consistency } = readLaps(row.lapLog);
         return el(
           'tr',
           { class: row.isPlayer ? 'is-me' : '' },
@@ -46,11 +50,41 @@ const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
           el('td', { text: String(row.laps) }),
           el('td', { text: gapText(row, rows) }),
           el('td', { class: row.bestLap === fastest ? 'is-fastest' : '', text: formatTime(row.bestLap) }),
+          el('td', { class: 'optional', text: average === null ? '-' : formatTime(average) }),
+          el('td', { class: 'optional', text: consistency === null ? '-' : `${consistency.toFixed(1)}%` }),
           el('td', { class: 'optional', text: String(row.stops) }),
           el('td', { class: 'optional', text: row.penalty > 0 ? `+${row.penalty} s` : '-' }),
         );
       }),
     ),
+  );
+};
+
+const REASON: Readonly<Record<LapLog['note'], string>> = { clean: '', stop: ', with the pit stop', marshal: ', waiting for a marshal' };
+const NOTE: Readonly<Record<LapLog['note'], string>> = { clean: '', stop: 'Pit', marshal: 'Marshal' };
+
+/** Every lap of the player, as on the sheet a club prints after a race. */
+const lapSheet = (row: ResultRow): HTMLElement | null => {
+  if (row.lapLog.length === 0) return null;
+  const { average, consistency, worst } = readLaps(row.lapLog);
+  return el(
+    'section',
+    {},
+    el('h3', { text: 'Your laps' }),
+    el(
+      'ol',
+      { class: 'laps' },
+      ...row.lapLog.map((l, i) =>
+        el(
+          'li',
+          { class: l.time === row.bestLap ? 'is-best' : i > 0 && isSlow(l.time, average) ? 'is-slow' : '' },
+          el('small', { text: `${i + 1} ${NOTE[l.note]}` }),
+          el('b', { text: formatTime(l.time, 2) }),
+        ),
+      ),
+    ),
+    average !== null &&
+      el('p', { class: 'field-note', text: `Average ${formatTime(average)}${consistency === null ? '' : `, consistency ${consistency.toFixed(1)}%`}. ${worst ? `Lap ${worst.lap} cost ${worst.loss.toFixed(1)} s${REASON[worst.note]}.` : 'No lap thrown away.'}` }),
   );
 };
 
@@ -155,6 +189,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
           'div',
           { class: 'columns' },
           pay,
+          me && lapSheet(me),
           series &&
             series.before.stage === 'main' &&
             (series.after.legs.length > 0

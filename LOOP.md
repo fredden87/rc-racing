@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 68 · Status: baseline playable, independent review approved · Last push: iteration 68
+Iteration: 69 · Status: baseline playable, independent review approved · Last push: iteration 68
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -41,9 +41,6 @@ Iteration: 68 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-59. Measured the lap times of all fields on all tracks. The slowest medium driver was 13% quicker than the winner of the easy field, and all five
-    lapped within 4%: who won the club cup came last in the season after it, with nobody to race. Medium is a ladder now. A season
-    driven through by the AI in the player's car had 4 winners or pole sitters in five rounds and paid for the next car.
 60. Health: 60 fps, longest frame 16.8 ms, heap 27 to 35 MB over many sessions, no dead code, a line about the fields added to the rules document.
     Played Lantern Endurance: the hard field is fair (within 5%; only the wrong tyres on the salt pan put the player out of it), but "long mains
     into the night" had a sun nailed to the sky. The evening falls with the race clock now: long shadows, first stars after 9 minutes.
@@ -66,6 +63,8 @@ Iteration: 68 · Status: baseline playable, independent review approved · Last 
     dark ground. That camera opens wide to show where on the track it is and closes in to twice the size, like a camera operator would.
 68. Drove from the drivers' stand, the real view of the sport, and lost the car in every pack: six small cars that look alike, now and
     then behind a marshal. An arrow marks it there, through whatever stands in front, and far corners are zoomed in as closely as near ones.
+69. After a race the player knew the place, not where the time went. The result sheet is a real timing sheet now: average and consistency
+    of everybody, all of the player's laps with stops and marshals noted, and the lap that cost the most.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
