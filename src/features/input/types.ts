@@ -24,6 +24,8 @@ export interface PlayerInput {
   /** On-screen controls write here; null hands control back to keys and gamepad. */
   setTouch(value: { steer: number; throttle: number; brake: number } | null): void;
   press(action: Action): void;
+  /** Shakes the gamepad for a moment if it is the device in use, strengths 0..1. Call again to go on, 0 and 0 to stop. */
+  rumble(strong: number, weak: number): void;
   readonly gamepadName: string | null;
   /** The device used last, in the menus too, for wording hints. */
   readonly device: Device;

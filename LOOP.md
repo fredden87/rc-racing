@@ -1,9 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 42 · Status: baseline playable, independent review approved · Last push: iteration 41
+Iteration: 43 · Status: baseline playable, independent review approved · Last push: iteration 41
 
 ## Backlog (in priority order)
-1. Gamepad rumble for landings, knocks and rough ground, with a setting (nothing but sound tells the hands now)
+1. Critical play of time trial and garage as an owner of several cars: is there a reason to come back?
 2. Physics and AI allocate about 80 kB per frame in boxed numbers (`screenshots/alloc.mjs`); no hitches seen so far
 
 ## Blocked
@@ -38,9 +38,6 @@ Iteration: 42 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-33. Springs and ride height had no trade-off: low was always a little better and stiffness did nothing. Carpet now wants stiff and
-    low, loose ground soft and high, clay about the kit. In laps driven to the limit the right chassis brings 1.5 to 2.7% in the
-    hall and on the salt pan, the wrong one costs 3 to 5%. The garage shows the grip per ground, the setup screen what suits.
 34. Raced the whole fleet on every track. The touring car was the quickest on gravel and the dearest car slow everywhere. Now
     the truggy leads on the salt pan and the short course truck in the garden, the Needle only where it is smooth.
 35. Health: 60 fps at 1080p with six cars as before, no unused code. The beginner test hung on a hair, and sixteen drives a side showed why:
@@ -65,6 +62,8 @@ Iteration: 42 · Status: baseline playable, independent review approved · Last 
 42. Let the clumsy driver loose with every device. The stick is best everywhere; a thumb on glass called the marshal 0.9 times in 100 s, with
     the stick's response curve and ramped pedals 0.1, and it gets 12% further. D-pad and pad buttons ramp like keys now, an idle or
     phantom gamepad no longer changes how keys feel, and lesson and HUD name the buttons of the device used last.
+43. Gamepad rumble: landings and knocks on the heavy motor, rough ground and sliding tyres faintly on the light one, only while the pad is
+    in use, with a slider under Controls. Tested with a stand-in pad; nobody has felt it on a real one yet.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

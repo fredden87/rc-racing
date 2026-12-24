@@ -3,6 +3,7 @@ import { createRng } from '@/shared';
 import { dirtAfter, due, DUST, GRAIN, markStrength, smokeRate, SPRAY, throwing } from './emission';
 import { createMarks } from './marks';
 import { createEmission, createParticles } from './particles';
+import { createRumble } from './rumble';
 
 describe('particles', () => {
   it('live, move and die, and stand still when time does', () => {
@@ -89,5 +90,38 @@ describe('tyre marks', () => {
     expect(marks.written).toBe(2);
     for (let i = 1; i <= 8; i++) marks.add(0, 0, 3.1 + i * 0.1, 0.02, tint, 0.5);
     expect(marks.written).toBeGreaterThan(marks.capacity);
+  });
+});
+
+describe('rumble', () => {
+  const smooth = { speed: 10, bumps: 0, slide: 0 };
+  const after = (kind: 'landing' | 'wall', speed: number): number => {
+    const r = createRumble();
+    r.knock(kind, speed);
+    r.step(1 / 60, smooth);
+    return r.strong;
+  };
+
+  it('hits harder for a harder knock and is silent for the suspension at work', () => {
+    expect(after('landing', 0.5)).toBe(0);
+    expect(after('landing', 1.5)).toBeGreaterThan(0.2);
+    expect(after('landing', 3)).toBeGreaterThan(after('landing', 1.5));
+    expect(after('wall', 20)).toBe(1);
+  });
+
+  it('fades within a third of a second and then stops for good', () => {
+    const r = createRumble();
+    r.knock('wall', 9);
+    for (let i = 0; i < 30; i++) r.step(1 / 60, smooth);
+    expect([r.strong, r.weak]).toEqual([0, 0]);
+  });
+
+  it('lets rough ground and sliding tyres be felt, only faintly and never standing still', () => {
+    const r = createRumble();
+    r.step(1 / 60, { speed: 8, bumps: 0.007, slide: 3 });
+    expect(r.weak).toBeGreaterThan(0.1);
+    expect(r.weak).toBeLessThan(0.4);
+    r.step(1 / 60, { speed: 0, bumps: 0.007, slide: 0 });
+    expect(r.weak).toBe(0);
   });
 });
