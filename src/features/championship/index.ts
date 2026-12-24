@@ -1,54 +1,103 @@
-import type { Slice } from '@/shared';
-import { defineService } from '@/shared';
-import type { Difficulty } from '@/features/ai-drivers';
-import type { EntryConfig, ResultRow, SessionConfig } from '@/features/race';
-import type { TimeOfDay } from '@/features/tracks';
+import type { Slice, SliceContext } from '@/shared';
+import { createField } from '@/features/race';
+import type { SessionConfig } from '@/features/race';
+import { trackById } from '@/features/tracks';
+import { defOf, isOver, parseSeason, ranking, recordSession, startSeason, stateOf, PLAYER, type Season } from './season';
+import { CHAMPIONSHIPS } from './series';
+import type { ChampionshipState, Championships } from './types';
+import { ChampionshipFinished, ChampionshipService } from './types';
 
-export interface ChampionshipDef {
-  readonly id: string;
-  readonly name: string;
-  readonly blurb: string;
-  readonly difficulty: Difficulty;
-  readonly rounds: readonly { readonly trackId: string; readonly laps: number; readonly time: TimeOfDay }[];
-  /** Credits for first, second and third overall. */
-  readonly prizes: readonly [number, number, number];
-}
-export interface Standing {
-  readonly name: string;
-  readonly isPlayer: boolean;
-  readonly points: number;
-  readonly wins: number;
-}
-export interface ChampionshipState {
-  readonly def: ChampionshipDef;
-  /** Index of the round to race next. Equals rounds.length when it is over. */
-  readonly round: number;
-  readonly standings: readonly Standing[];
-}
-export interface Championships {
-  readonly defs: readonly ChampionshipDef[];
-  readonly active: ChampionshipState | null;
-  begin(id: string): void;
-  /** Configuration of the next round with the player in the given car. The same rivals race every round. */
-  nextRace(player: EntryConfig, assists: SessionConfig['assists']): SessionConfig;
-  /** Adds the points of a finished round. */
-  record(results: readonly ResultRow[]): void;
-  abandon(): void;
-}
-export const ChampionshipService = defineService<Championships>('championship');
+export type { ChampionshipDef, ChampionshipRound, ChampionshipState, Championships, Scoring, Stage, Standing } from './types';
+export { ChampionshipFinished, ChampionshipService } from './types';
+
+const createChampionships = (ctx: SliceContext): Championships => {
+  let season: Season | null = null;
+  let started = 0;
+  let view: ChampionshipState | null = null;
+  const changed = (): void => {
+    view = null;
+    ctx.requestSave();
+  };
+
+  ctx.saves.add({
+    id: 'championship',
+    version: 1,
+    dump: () => ({ started, season }),
+    load: (data) => {
+      if (typeof data !== 'object' || data === null) throw new Error('invalid championship save');
+      const o = data as Record<string, unknown>;
+      const n = o['started'];
+      if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > 1e6) throw new Error('invalid championship save: started');
+      const loaded = o['season'] === null ? null : parseSeason(o['season']);
+      started = n;
+      season = loaded;
+      view = null;
+    },
+    reset: () => {
+      started = 0;
+      season = null;
+      view = null;
+    },
+  });
+
+  return {
+    defs: CHAMPIONSHIPS,
+    get active() {
+      if (season && !view) view = stateOf(season);
+      return season ? view : null;
+    },
+    begin: (id) => {
+      const index = CHAMPIONSHIPS.findIndex((d) => d.id === id);
+      const def = CHAMPIONSHIPS[index];
+      if (!def) throw new Error(`unknown championship ${id}`);
+      started++;
+      season = startSeason(def, 1009 + started * 97 + index * 13);
+      changed();
+    },
+    nextRace: (player, assists): SessionConfig => {
+      if (!season || isOver(season)) throw new Error('no championship is running');
+      const def = defOf(season);
+      const round = def.rounds[season.round];
+      if (!round) throw new Error('no championship round left');
+      const track = trackById(round.trackId);
+      const me = { ...player, driver: 'player' as const };
+      // The same seed all season: the same rivals in the same colours, round after round.
+      const field = createField(track, me, PLAYER, season.seed);
+      if (season.playerName !== me.name) {
+        season.playerName = me.name.slice(0, 40);
+        changed();
+      }
+      const main = season.stage === 'main';
+      const grid = main ? season.grid.map((d) => field[d]).filter((e) => e !== undefined) : field;
+      return {
+        mode: 'championship',
+        trackId: round.trackId,
+        time: track.times.includes(round.time) ? round.time : (track.times[0] ?? round.time),
+        limit: main ? round.limit : round.qualifying,
+        start: main ? 'grid' : 'staggered',
+        difficulty: def.difficulty,
+        seed: season.seed + season.round * 10 + (main ? 1 + season.legs.length : 0),
+        assists: { ...assists },
+        entries: grid,
+      };
+    },
+    record: (results) => {
+      if (!season || !recordSession(season, results)) return;
+      changed();
+      if (isOver(season)) {
+        const def = defOf(season);
+        const place = ranking(season).indexOf(PLAYER) + 1;
+        ctx.bus.emit(ChampionshipFinished, { def, place, prize: def.prizes[place - 1] ?? 0 });
+      }
+    },
+    abandon: () => {
+      season = null;
+      changed();
+    },
+  };
+};
 
 export const championshipSlice: Slice = {
   id: 'championship',
-  register: (ctx) => {
-    ctx.services.provide(ChampionshipService, {
-      defs: [],
-      active: null,
-      begin: () => undefined,
-      nextRace: () => {
-        throw new Error('no championship is running');
-      },
-      record: () => undefined,
-      abandon: () => undefined,
-    });
-  },
+  register: (ctx) => ctx.services.provide(ChampionshipService, createChampionships(ctx)),
 };
