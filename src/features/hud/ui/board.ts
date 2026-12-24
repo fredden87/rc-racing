@@ -2,6 +2,7 @@ import type { SliceContext } from '@/shared';
 import { clamp01, el, formatTime, ordinal } from '@/shared';
 import { PlayerInputService } from '@/features/input';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
+import { paintOf } from '@/features/cars';
 import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, RaceControlService, StartTone } from '@/features/race';
 import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
 import { keyLabel } from '../keys';
@@ -57,9 +58,10 @@ export const createBoard = (
   const rows = (solo ? [] : competitors).map(() => {
     const place = text('');
     const name = text('');
+    const paint = el('i', { class: 'hud-paint' });
     const stops = text('hud-stops');
     const gap = text('');
-    return { node: el('li', {}, place.node, name.node, stops.node, gap.node), place, name, stops, gap };
+    return { node: el('li', {}, place.node, paint, name.node, stops.node, gap.node), paint, place, name, stops, gap };
   });
   const order = el('ol', { class: 'hud-order hud-box' }, ...rows.map((r) => r.node));
   order.hidden = solo;
@@ -315,6 +317,7 @@ export const createBoard = (
       const car = sorted[i] as Competitor;
       row.node.classList.toggle('is-me', car === me);
       row.place.set(String(car.place));
+      row.paint.style.background = paintOf(car.spec, car.entry.look).base;
       row.name.set(surname(car.entry.name));
       // Who has stopped and who has yet to: without it the order of a long race says little.
       const { stops, inLane } = car.pit;

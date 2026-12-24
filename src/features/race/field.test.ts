@@ -19,6 +19,12 @@ describe('the club regulars', () => {
     }
   });
 
+  it('are known by their colours, on any track and in any car', () => {
+    const paints = (seed: number): (string | undefined)[] => createField(track, null, 5, seed, { openClass: true }).map((e) => e.look.custom?.base);
+    expect(new Set(paints(1)).size).toBe(DRIVERS.length);
+    expect(paints(2)).toEqual(paints(1));
+  });
+
   it('keep their form from the heat to the main', () => {
     const skills = (): number[] => createField(track, null, 5, 7).map((e) => e.skill);
     expect(skills()).toEqual(skills());
