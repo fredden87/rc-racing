@@ -28,6 +28,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
   running cars have right of way [R 8.6.3-4]. They never repair cars [R 8.6.2].
 - Game: "reset" is a marshal. It takes as long as the nearest marshal needs to get there, and the car is set
   down where it last had valid progress. Say "marshal" in the UI. Marshals are visible at `track.marshals`.
+  A car that lands over the edging is fetched unasked after 1.5 s, as a real marshal would; one on its roof has to be called.
 
 ## Penalties
 - Real: cutting a marked corner 10 s, short-coursing one lap, nothing if the car goes back to where it left

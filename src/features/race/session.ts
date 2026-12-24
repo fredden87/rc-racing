@@ -6,7 +6,7 @@ import { buildCar, carById } from '@/features/cars';
 import type { PitStop } from '@/features/pit-stop';
 import { createPitStop, PIT_SPEED } from '@/features/pit-stop';
 import type { LinePoint, Projection, Track } from '@/features/tracks';
-import { buildTrack, trackById } from '@/features/tracks';
+import { buildTrack, EDGE_GAP, trackById } from '@/features/tracks';
 import { collideVehicles } from '@/features/vehicle-dynamics';
 import type { Competitor, ResultRow, Session, SessionConfig, SessionPhase } from './types';
 import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
@@ -26,6 +26,8 @@ const SOLO_COUNTDOWN = { electric: 0.6, nitro: 1.6 };
 const REJOIN = 4;
 /** A marshal never sets a car down closer than this in front of the next gate. */
 const RUN_UP = 0.8;
+/** Nobody waits for a call when a car has landed over the edging: it cannot get back by itself. */
+const OVER_EDGE = 1.5;
 const JUMP_START_PENALTY = 10;
 
 /** The driver behind the player's car: reads the devices and writes the car's input each step. */
@@ -38,6 +40,8 @@ type Racer = { -readonly [K in keyof Competitor]: Competitor[K] } & {
   readonly now: AiSituation;
   against: number;
   missedFor: number;
+  /** Seconds beyond the edging, on the ground. */
+  outFor: number;
   /** Signed distance to the next gate on the previous step. */
   gateGap: number;
   /** Rolled past the next gate beside the track: it counts once the car has rejoined. */
@@ -124,6 +128,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       now: { s: p.s, offset: p.offset, remaining: Infinity, held: true, pitServed: false },
       against: 0,
       missedFor: 0,
+      outFor: 0,
       gateGap: signed(track.startS - p.s),
       wide: false,
       go: staggered ? index * STAGGER : isPlayer ? 0 : rng.range(0.1, 0.32) - entry.skill * 0.06,
@@ -202,6 +207,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     r.wide = false;
     r.missedGate = false;
     r.missedFor = 0;
+    r.outFor = 0;
     r.against = 0;
     r.wrongWay = false;
   };
@@ -246,7 +252,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     r.s = p.s;
     r.offset = p.offset;
     center.at(p.s, line);
-    const width = line.half + (r.pit.inLane ? 2.2 : 0.35);
+    // A car whose middle is over the edging is on the wrong side of it.
+    const width = line.half + (r.pit.inLane ? 2.2 : EDGE_GAP + 0.05);
     r.offTrack = Math.abs(p.offset) > width;
 
     const gap = signed((checkpoints[r.gate] ?? 0) - p.s);
@@ -273,7 +280,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     r.against = v < -0.8 && !r.pit.inLane ? r.against + dt : v > 0.3 ? 0 : r.against;
     r.wrongWay = r.against > 0.9;
     r.missedFor = r.missedGate ? r.missedFor + dt : 0;
-    if (r.missedFor > 5 && r.resetting === 0) beginReset(r);
+    if (!r.offTrack) r.outFor = 0;
+    else if (car.airTime === 0) r.outFor += dt;
+    if ((r.missedFor > 5 || r.outFor > OVER_EDGE) && r.resetting === 0) beginReset(r);
   };
 
   /** Laps first, then time. Staggered cars started at different moments, so those still running compare by pace. */

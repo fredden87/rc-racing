@@ -253,6 +253,29 @@ describe('race session', () => {
     expect(Math.abs((gone?.progress ?? 0) - left)).toBeLessThan(2.5);
   });
 
+  it('sends a marshal unasked to a car that landed over the edging, not to one leaning on it', () => {
+    const parked = (side: number): Session => {
+      const { s, bus } = started();
+      carry(s, bus, 8, 6);
+      const p: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
+      s.track.center.at(s.player?.s ?? 0, p);
+      // Away from the pit lane; the edging stands 0.1 m outside the track.
+      const off = -(p.half + side);
+      s.player?.car.place(p.x + p.tz * off, p.z - p.tx * off, Math.atan2(p.tx, p.tz));
+      run(s, 2.5);
+      return s;
+    };
+    const inside = parked(-0.1);
+    expect(inside.player?.offTrack).toBe(false);
+    expect(inside.player?.resets).toBe(0);
+    const over = parked(0.3);
+    const me = over.player;
+    expect(me?.resets).toBe(1);
+    run(over, 4, () => me?.resetting === 0);
+    expect(me?.offTrack).toBe(false);
+    expect(Math.abs(me?.offset ?? 9)).toBeLessThan(0.2);
+  });
+
   it('cranks a nitro engine on the grid and has it idling before the tone', () => {
     const s = createSession(config([entry('player', 0, 'nitro')], 3), createEventBus(), () => undefined);
     const engine = s.player?.car.powertrain.state;
