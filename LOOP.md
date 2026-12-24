@@ -1,15 +1,14 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 12 · Status: baseline playable, independent review approved · Last push: iteration 11
+Iteration: 13 · Status: baseline playable, independent review approved · Last push: iteration 11
 
 ## Backlog (in priority order)
 1. Balance margin in 2-minute races is thin: nitro wins only Foxhole, by 0.3%. Less lag (0.052 s) and 7% more torque were
    tried in iteration 9 and did not widen it, so the tuning stays: electric for sprints, nitro for distance and speed
 2. Critical play of all six cars in both power types: garage, race, LOD switch, dirt, lettering
 3. Three-leg series and time-trial ghost played through in the browser (Harvest Club Cup is done, start to finish)
-4. Sound judged by ear or by offline render: engine loops, start sequence, mix
-5. Running marshals are not part of the replay
-6. Heat shimmer over hot asphalt
+4. Running marshals are not part of the replay
+5. Heat shimmer over hot asphalt
 
 ## Blocked
 - Firefox: Playwright's Firefox 162 stops with "Could not find profile folder" on this macOS, with and without Playwright and
@@ -29,7 +28,6 @@ Iteration: 12 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-3. Real race rules: timed races, staggered qualifying, start tone, jump starts, marshals, class racing; slice contracts.
 4. All remaining slices in, integrated: car models, garage, five tracks, AI, championship, trial, tutorial, audio, effects,
    replay, menus, HUD, saves. Fixed nose landings that spun the car, AI flips, wall scraping and power slides. Balance test.
 5. First full browser review: dial, stars, trees, gravel and night light fixed. Playwright smoke test on the built file.
@@ -46,6 +44,9 @@ Iteration: 12 · Status: baseline playable, independent review approved · Last 
 11. Marshals react, run to a car that needs help, kneel to set it down and jog back to their post.
 12. Safari's engine checked: 60 fps at 1080p with six cars, smoke tests pass there (`npm run e2e:webkit`). Leaves instead of
     solid balls inside trees and on the horizon.
+13. Sound recorded from running races and judged by spectrogram and level per bus, not by ear. Tyres and gravel were 16 dB
+    under a nitro engine and are now 10 dB under it (4 dB under an electric motor). The electric whine no longer jumps a
+    fifth when the driver lifts, and has the roughness of a real rotor.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
