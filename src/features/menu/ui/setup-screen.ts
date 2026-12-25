@@ -8,7 +8,8 @@ import { marksOf, TimeTrialService, tryOut } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
 import { ownTracks, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
-import { opponentRange, HEAT_SECONDS, planEvent, raceLimit, weatherFor } from '../event';
+import { formatFor, opponentRange, HEAT_SECONDS, planEvent, raceLimit, weatherFor } from '../event';
+import { MOVE_UP, RUNGS } from '../ladder';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { drawPlan } from './plan';
@@ -55,6 +56,10 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const ride = flow.ride();
     const car = carById(ride.carId);
     const limit = raceLimit(track, choices.length);
+    const format = formatFor(choices);
+    const ladder = mode === 'quick' && format === 'ladder';
+    /** The field raced first. */
+    const difficulty = ladder ? RUNGS[0].difficulty : choices.difficulty;
     const plan = drawPlan(track);
     const pick = <K extends keyof typeof choices>(key: K) => (value: (typeof choices)[K]): void => {
       news = '';
@@ -139,11 +144,11 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         news || (mine ? (own.includes(track) ? 'Your best lap as a small file. To open it a friend needs the layout too: save that at the drawing board.' : 'Your best lap as a small file to send. Theirs becomes a ghost here.') : 'Drive a lap to have one to send. Theirs becomes a ghost here.'),
       );
     };
-    const tune = bestTune(ride, track, mode === 'quick' ? limit : { kind: 'open' }, choices.difficulty, weather);
+    const tune = bestTune(ride, track, mode === 'quick' ? limit : { kind: 'open' }, difficulty, weather);
     const mine = ride.power === 'nitro' ? ride.setup.needle : ride.setup.timing;
     const suited = bestTire(track, weather);
     const fitted = flow.ride().setup.tire;
-    const local = mode === 'quick' ? localAt(track.id) : null;
+    const local = mode === 'quick' && !ladder ? localAt(track.id) : null;
     const preview = el(
       'section',
       { class: 'setup-preview' },
@@ -177,8 +182,8 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       value: size,
       label: `${track.laps[size]} laps`,
     }));
-    const stops = expectedStops(ride, track, limit, choices.difficulty, weather);
-    const lasts = `${ride.power === 'nitro' ? 'A tank' : 'A pack'} lasts about ${Math.round(runtime(ride, track, choices.difficulty, weather) / 60)} min`;
+    const stops = expectedStops(ride, track, limit, difficulty, weather);
+    const lasts = `${ride.power === 'nitro' ? 'A tank' : 'A pack'} lasts about ${Math.round(runtime(ride, track, difficulty, weather) / 60)} min`;
     const pitHint = stops === 0 ? `No pit stop expected.` : `${lasts}: expect ${stops === 1 ? 'a pit stop' : `${stops} pit stops`}.`;
     const steering = ctx.settings.number('driving.steering');
     const assistLevel = steering === ctx.settings.number('driving.stability') ? steering : null;
@@ -218,11 +223,21 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         ),
       mode === 'quick' &&
         kit.field(
-          'Qualifying heat',
-          kit.segmented('heat', [{ value: false, label: 'No' }, { value: true, label: 'Yes' }], choices.heat, pick('heat')),
-          choices.heat ? `${HEAT_SECONDS / 60} minute staggered heat sets the grid for the main.` : 'Straight to the grid, you start at the back.',
+          'Format',
+          kit.segmented(
+            'format',
+            [{ value: 'main' as const, label: 'One main' }, { value: 'heat' as const, label: 'Heat first' }, ...(choices.guest === 'none' ? [{ value: 'ladder' as const, label: 'C, B, A main' }] : [])],
+            format,
+            pick('format'),
+          ),
+          ladder
+            ? `Start in the C main. The first ${MOVE_UP === 2 ? 'two' : MOVE_UP} of each main move up to the back of the next: newcomers, club members, then the finalists in the A main.`
+            : format === 'heat'
+              ? `${HEAT_SECONDS / 60} minute staggered heat sets the grid for the main.`
+              : 'Straight to the grid, you start at the back.',
         ),
       mode === 'quick' &&
+        !ladder &&
         kit.field(
           'Opponents',
           kit.segmented(
@@ -233,6 +248,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           ),
         ),
       mode === 'quick' &&
+        !ladder &&
         kit.field(
           'Difficulty',
           kit.segmented<Difficulty>(
@@ -293,7 +309,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     );
 
     const start = kit.button(
-      mode === 'quick' ? (choices.heat ? 'Start the heat' : 'Start race') : mode === 'trial' ? 'Start time trial' : 'Go practise',
+      mode === 'quick' ? (ladder ? 'Start the C main' : format === 'heat' ? 'Start the heat' : 'Start race') : mode === 'trial' ? 'Start time trial' : 'Go practise',
       // The track shown, even when the saved pick no longer exists.
       () => flow.startEvent(planEvent(mode, { ...env.choices(), trackId: track.id }, flow.ride(), flow.assists(), Math.floor(Math.random() * 1e9) + 1)),
       { class: 'btn-primary', key: 'start' },

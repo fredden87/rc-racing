@@ -35,7 +35,7 @@ describe('club night', () => {
       const { first, main } = planEvent('quick', { ...DEFAULT_CHOICES, ...night }, lentRide(night, 9), { steering: 0.5, stability: 0.5 }, night.seed);
       expect(first.trackId).toBe(night.trackId);
       expect(first.weather).toBe(night.weather);
-      expect(main !== null).toBe(night.heat);
+      expect(main !== null).toBe(night.format === 'heat');
       expect(first.entries.find((e) => e.driver === 'player')).toMatchObject({ carId: night.carId, power: night.power, look: { number: 9 } });
     }
   });

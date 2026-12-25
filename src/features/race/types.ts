@@ -40,6 +40,8 @@ export interface EntryConfig {
 
 export interface SessionConfig {
   readonly mode: RaceMode;
+  /** What this race is called, when it has a name of its own. */
+  readonly title?: string;
   readonly trackId: string;
   readonly time: TimeOfDay;
   /** Dry unless it says otherwise. */

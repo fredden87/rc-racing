@@ -8,6 +8,14 @@ import type { TrackDef } from '@/features/tracks';
 import { tunedFor } from './forecast';
 import type { EntryConfig, RaceLimit, ResultRow } from './types';
 
+interface Driver {
+  readonly name: string;
+  readonly number: number;
+  readonly skill: number;
+  readonly home: string | null;
+  readonly paint: { readonly base: string; readonly accent: string; readonly trim: string };
+}
+
 /** The regulars of every club race: how good they are anywhere, the track they grew up on and the colours they paint every car in. */
 export const DRIVERS = [
   { name: 'Juno Park', number: 14, skill: 0.62, home: 'foxhole', paint: { base: '#f0bf1a', accent: '#1d2a44', trim: '#f7f3ea' } },
@@ -15,7 +23,27 @@ export const DRIVERS = [
   { name: 'Ines Calder', number: 88, skill: 0.58, home: 'saltpan', paint: { base: '#efebe2', accent: '#c4283a', trim: '#22262c' } },
   { name: 'Bo Lindqvist', number: 41, skill: 0.56, home: 'backyard', paint: { base: '#37a04e', accent: '#f3e2b0', trim: '#14301c' } },
   { name: 'Priya Dass', number: 27, skill: 0.54, home: 'lanternfield', paint: { base: '#c23a8f', accent: '#bfe9ea', trim: '#2a1430' } },
-] as const;
+] as const satisfies readonly Driver[];
+
+/** Who else turns up at a big meeting, to race in the lower mains. */
+const NEWCOMERS: readonly Driver[] = [
+  { name: 'Mika Aalto', number: 52, skill: 0.62, home: null, paint: { base: '#e8652b', accent: '#1b2733', trim: '#f4efe4' } },
+  { name: 'Rosa Trevino', number: 19, skill: 0.6, home: null, paint: { base: '#6a4bc4', accent: '#f2c84b', trim: '#1c1636' } },
+  { name: 'Owen Pike', number: 73, skill: 0.58, home: null, paint: { base: '#2f3b46', accent: '#8fd14f', trim: '#e9e6dd' } },
+  { name: 'Hana Sorel', number: 35, skill: 0.56, home: null, paint: { base: '#48b8c4', accent: '#f7f3ea', trim: '#12343a' } },
+  { name: 'Gus Okoro', number: 66, skill: 0.54, home: null, paint: { base: '#d8c39a', accent: '#8a2f2a', trim: '#2b2018' } },
+];
+const MEMBERS: readonly Driver[] = [
+  { name: 'Lena Voss', number: 22, skill: 0.62, home: null, paint: { base: '#b8262f', accent: '#f3eee2', trim: '#1a1d22' } },
+  { name: 'Sam Achterberg', number: 57, skill: 0.6, home: null, paint: { base: '#1f8a80', accent: '#f0a52b', trim: '#0f2b2b' } },
+  { name: 'Nadia Quill', number: 9, skill: 0.58, home: null, paint: { base: '#f2f0ea', accent: '#2b5fc2', trim: '#20262e' } },
+  { name: 'Felix Brandt', number: 31, skill: 0.56, home: null, paint: { base: '#9cc43a', accent: '#23313d', trim: '#f4f1e6' } },
+  { name: 'Cora Ives', number: 80, skill: 0.54, home: null, paint: { base: '#e58aa5', accent: '#3a2140', trim: '#f8f0ee' } },
+];
+
+/** Whose names are on the entry list. */
+export type Roster = 'newcomers' | 'members' | 'regulars';
+const ROSTERS: Readonly<Record<Roster, readonly Driver[]>> = { newcomers: NEWCOMERS, members: MEMBERS, regulars: DRIVERS };
 
 /** What knowing every bump of a track is worth, and how far a good or a bad day goes. */
 const HOME = 0.14;
@@ -25,11 +53,11 @@ const FORM = 0.22;
 export const localAt = (trackId: string): string | null => DRIVERS.find((d) => d.home === trackId)?.name ?? null;
 
 /** One form per driver, event and track: the same in the heat and the main, another at the next round. */
-const formOf = (track: TrackDef, seed: number): number[] => {
+const formOf = (drivers: readonly Driver[], track: TrackDef, seed: number): number[] => {
   let mixed = seed;
   for (let i = 0; i < track.id.length; i++) mixed = (Math.imul(mixed, 31) + track.id.charCodeAt(i)) >>> 0;
   const rng = createRng(mixed);
-  return DRIVERS.map((d) => clamp01(d.skill + (d.home === track.id ? HOME : 0) + rng.range(-FORM, FORM)));
+  return drivers.map((d) => clamp01(d.skill + (d.home === track.id ? HOME : 0) + rng.range(-FORM, FORM)));
 };
 
 /** Whether a car can race here at all: a touring car only runs on smooth ground. */
@@ -37,16 +65,18 @@ export const suits = (spec: CarSpec, track: TrackDef): boolean =>
   spec.style === 'touring' ? track.surface === 'asphalt' || track.surface === 'carpet' : true;
 
 /** Who races and who stands where when no heat decides it: drawn from a hat, as a club does. */
-const drawLots = (seed: number): number[] => {
+const drawLots = (drivers: readonly Driver[], seed: number): number[] => {
   const rng = createRng(seed ^ 0x5bd1e995);
-  const lots = DRIVERS.map(() => rng.next());
-  return DRIVERS.map((_, i) => i).sort((a, b) => (lots[a] ?? 0) - (lots[b] ?? 0));
+  const lots = drivers.map(() => rng.next());
+  return drivers.map((_, i) => i).sort((a, b) => (lots[a] ?? 0) - (lots[b] ?? 0));
 };
 
 interface FieldOptions {
+  /** Where the rivals come from: the regulars unless it says otherwise. */
+  readonly roster?: Roster;
   /** Cars of every class instead of the player's own. */
   readonly openClass?: boolean;
-  /** Draw the rivals and their order; otherwise they come in the order of DRIVERS. */
+  /** Draw the rivals and their order; otherwise they come in the order of their list. */
   readonly lots?: boolean;
   /** The race they set their motors up for, and how far this field goes with that. Without it they race the kit. */
   readonly tuned?: { readonly limit: RaceLimit; readonly difficulty: Difficulty };
@@ -63,15 +93,16 @@ export const createField = (
   player: EntryConfig | null,
   opponents: number,
   seed: number,
-  { openClass = false, lots = false, weather = 'dry', tuned }: FieldOptions = {},
+  { openClass = false, lots = false, weather = 'dry', tuned, roster = 'regulars' }: FieldOptions = {},
 ): EntryConfig[] => {
+  const drivers = ROSTERS[roster];
   const rng = createRng(seed);
   const pool = CARS.filter((c) => suits(c, track));
   const mine = player ? carById(player.carId) : null;
-  const form = formOf(track, seed);
-  const order = lots ? drawLots(seed) : DRIVERS.map((_, i) => i);
+  const form = formOf(drivers, track, seed);
+  const order = lots ? drawLots(drivers, seed) : drivers.map((_, i) => i);
   const field = order.slice(0, opponents).map((who, i): EntryConfig => {
-    const d = DRIVERS[who] as (typeof DRIVERS)[number];
+    const d = drivers[who] as Driver;
     const spec = mine && !openClass ? mine : rng.pick(pool);
     const power = (i + seed) % 2 === 0 ? 'electric' : 'nitro';
     const setup = { ...defaultSetup(spec), tire: bestTire(track, weather) };

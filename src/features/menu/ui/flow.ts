@@ -14,14 +14,17 @@ import { RaceControlService, SessionFinished, SessionStarted } from '@/features/
 import type { ClubBook, ClubNight } from '../club-night';
 import type { EventPlan, Ride } from '../event';
 import { mainAfter, playerEntry } from '../event';
+import { moveUp, RUNGS } from '../ladder';
 import type { Demo } from './demo';
 
 export interface ResultSheet {
   readonly config: SessionConfig;
   readonly rows: readonly ResultRow[];
   readonly trackName: string;
-  /** After a quick race heat: the main still to run. */
+  /** The main still to run: after a quick race heat, or after a lower main the player moves up from. */
   readonly main: SessionConfig | null;
+  /** This was one of the lower mains or the A main of a meeting. */
+  readonly ladder: boolean;
   /** Credits paid for this session, filled as they come in. */
   readonly earned: readonly LineItem[];
   /** The club night it belongs to. */
@@ -60,6 +63,8 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook): Flow 
   let pending: number | null = null;
   let earned: LineItem[] = [];
   let main: SessionConfig | null = null;
+  /** How many mains of the ladder the player has moved up. */
+  let rung = 0;
   let plan: EventPlan | null = null;
   /** The session last seen on the race screen, ours to stop when the player wanders off. */
   let driven: Session | null = null;
@@ -113,15 +118,20 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook): Flow 
         if (after.round >= after.def.rounds.length) ctx.services.get(PodiumService).celebrate(after.def.name, after.standings);
       }
     }
+    const ladder = mode === 'quick' ? plan?.ladder : undefined;
+    const above = ladder?.[rung];
+    const next = above ? moveUp(session.config, rows, above) : session.config.start === 'staggered' && mode === 'quick' && main ? mainAfter(session.config, rows, main) : null;
     results = {
       config: session.config,
       rows,
       trackName: session.track.def.name,
-      main: session.config.start === 'staggered' && mode === 'quick' ? main : null,
+      main: next,
+      ladder: ladder !== undefined,
       earned,
       club: plan?.club ?? null,
       championship,
     };
+    if (above && next) ctx.services.get(ProgressionService).award(RUNGS[rung]?.prize ?? 0, `Up into the ${above.title}`);
     const me = rows.find((r) => r.isPlayer);
     if (plan?.club && mode === 'quick' && session.config.start === 'grid' && me && me.laps > 0) {
       const { day, name } = plan.club;
@@ -135,6 +145,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook): Flow 
   const startEvent = (next: EventPlan): void => {
     plan = next;
     main = next.main;
+    rung = 0;
     start(next.first);
   };
 
@@ -159,16 +170,16 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook): Flow 
     startEvent,
     startMain: () => {
       if (!results?.main) return;
-      const config = mainAfter(results.config, results.rows, results.main);
+      if (results.ladder) rung++;
       main = null;
-      start(config);
+      start(results.main);
     },
     startChampionship,
     again: (difficulty = plan?.first.difficulty) => {
       if (!plan || !difficulty) return;
       // Same event and field, a fresh roll of the drivers' luck.
       const seed = plan.first.seed + 1;
-      startEvent({ ...plan, first: { ...plan.first, seed, difficulty }, main: plan.main && { ...plan.main, seed, difficulty } });
+      startEvent({ ...plan, first: { ...plan.first, seed, difficulty }, main: plan.main && { ...plan.main, seed, difficulty }, ...(plan.ladder && { ladder: plan.ladder.map((m) => ({ ...m, seed })) }) });
     },
     restart: () => {
       results = null;

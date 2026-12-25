@@ -10,12 +10,18 @@ import type { TireId, Weather } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
 import { trackById, weathersOf } from '@/features/tracks';
 import type { ClubNight } from './club-night';
+import type { Rung } from './ladder';
+import { MOVE_UP, RUNGS } from './ladder';
 
 export type EventMode = 'quick' | 'trial' | 'practice';
 
 const LENGTHS = ['2m', '5m', '10m', 'short', 'normal', 'long'] as const;
 /** Minutes plus the last lap, or one of the track's lap counts. */
 export type Length = (typeof LENGTHS)[number];
+
+const FORMATS = ['main', 'heat', 'ladder'] as const;
+/** One race, a staggered qualifying heat before it, or the lower mains first with the way up to be raced for. */
+export type Format = (typeof FORMATS)[number];
 
 /** What a second person at the same screen drives, if there is one. */
 export type Guest = 'none' | PowerType;
@@ -32,8 +38,7 @@ export interface Choices {
   /** The model the second person drives, null for the same as the player's. */
   readonly guestCar: string | null;
   readonly difficulty: Difficulty;
-  /** A staggered qualifying heat before the main. */
-  readonly heat: boolean;
+  readonly format: Format;
   readonly openClass: boolean;
 }
 
@@ -46,7 +51,7 @@ export const DEFAULT_CHOICES: Choices = {
   guest: 'none',
   guestCar: null,
   difficulty: 'easy',
-  heat: false,
+  format: 'main',
   openClass: false,
 };
 
@@ -69,10 +74,14 @@ export const parseChoices = (data: unknown): Choices => {
     guest: oneOf(d['guest'], ['none', 'electric', 'nitro'], DEFAULT_CHOICES.guest),
     guestCar: CARS.some((c) => c.id === d['guestCar']) ? (d['guestCar'] as string) : DEFAULT_CHOICES.guestCar,
     difficulty: oneOf(d['difficulty'], ['easy', 'medium', 'hard'], DEFAULT_CHOICES.difficulty),
-    heat: d['heat'] === true,
+    // Saves from before there were lower mains only knew a heat or none.
+    format: d['heat'] === true ? 'heat' : oneOf(d['format'], FORMATS, DEFAULT_CHOICES.format),
     openClass: d['openClass'] === true,
   };
 };
+
+/** The format chosen, as far as it goes: only one of two friends could move up, so they race one main. */
+export const formatFor = (choices: Pick<Choices, 'format' | 'guest'>): Format => (choices.format === 'ladder' && choices.guest !== 'none' ? 'main' : choices.format);
 
 /** The weather chosen, as far as this track and this kind of event can have it: the lap board counts dry laps only. */
 export const weatherFor = (mode: EventMode, track: TrackDef, wanted: Weather): Weather => (mode !== 'trial' && weathersOf(track).includes(wanted) ? wanted : 'dry');
@@ -138,6 +147,8 @@ export interface EventPlan {
   readonly first: SessionConfig;
   /** The main waiting for the heat's grid, when `first` is a heat. */
   readonly main: SessionConfig | null;
+  /** The mains above `first`, from the bottom up, each open to those who move up. */
+  readonly ladder?: readonly SessionConfig[];
   /** The club night this is, for its purse. */
   readonly club?: ClubNight;
 }
@@ -164,6 +175,17 @@ export const planEvent = (
     const entries = mode === 'practice' && choices.guest !== 'none' ? twoOf(choices, choices.guest, ride, bestTire(track, weather)) : [playerEntry(ride)];
     return { first: { ...base, limit: { kind: 'open' }, start: 'grid', difficulty: 'medium', entries }, main: null };
   }
+  const format = formatFor(choices);
+  if (format === 'ladder') {
+    const limit = raceLimit(track, choices.length);
+    // The first main is full. The others keep two places at the back for those who come up.
+    const mains = RUNGS.map(({ name, roster, difficulty }: Rung, i): SessionConfig => {
+      const field = { openClass: choices.openClass, lots: true, weather, roster, tuned: { limit, difficulty } };
+      return { ...base, title: name, limit, start: 'grid', difficulty, entries: createField(track, playerEntry(ride), GRID - 1 - (i > 0 ? MOVE_UP - 1 : 0), seed, field) };
+    });
+    const [first, ...ladder] = mains;
+    if (first) return { first, main: null, ladder };
+  }
   const main: SessionConfig = {
     ...base,
     limit: raceLimit(track, choices.length),
@@ -171,7 +193,7 @@ export const planEvent = (
     difficulty: choices.difficulty,
     entries: fieldFor(track, choices, ride, seed, weather),
   };
-  if (!choices.heat) return { first: main, main: null };
+  if (format === 'main') return { first: main, main: null };
   return { first: { ...main, limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };
 };
 
