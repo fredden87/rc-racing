@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { LinePoint, Projection, Track } from '@/features/tracks';
-import { postBoard } from '@/features/tracks';
+import { postBoard, standEyes } from '@/features/tracks';
 import type { Vec3 } from '@/shared';
 import { clamp, damp, smoothstep, wrap } from '@/shared';
 import type { CarSample } from '../recorder';
@@ -145,8 +145,8 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
       // Outside of the corner: positive curvature turns left, so the outside is on the right.
       const out = Math.abs(point.curvature) > 0.08 ? -Math.sign(point.curvature) : side % 2 === 0 ? 1 : -1;
       if (kind === 'stand') {
-        const stand = track.def.stand;
-        eye.set(stand.x, ground(stand.x, stand.z) + stand.height + 1.15, stand.z);
+        const stand = standEyes(track);
+        eye.set(stand.x, stand.y, stand.z);
         label = "Drivers' stand";
       } else if (kind === 'post') {
         // The nearest post that sees the car, looking past either side of the marshal if need be.

@@ -2,6 +2,7 @@ import { bannerRect, plateRect, sign, stencil, stencilRect } from './atlas';
 import type { Builder, Spot } from './kit';
 import { freeSpot, linePoint, projection } from './kit';
 import { EDGE_GAP, PIT_WIDTH } from '../clearance';
+import { IN_SIGHT, standEyes } from '../sight';
 import { postBoard } from '../posts';
 import { chair, figure, randomLook } from './people';
 import { bannerStand, pitTable, trackCone } from './props';
@@ -73,7 +74,7 @@ export const startArea = (k: Kit): void => {
   const b = site.beside(track.startS, -pitSide * (reach + 0.5));
   const anchor = site.beside(track.startS, -pitSide * (reach + 1.5));
   // Higher than the eyes on the drivers' stand, so it can never come between them and a car.
-  const eyes = site.height(track.def.stand.x, track.def.stand.z) + track.def.stand.height + 1.15;
+  const eyes = standEyes(track).y;
   const deck = Math.max(a.y + 2.6, b.y + 2.6, eyes + 0.15);
   sets.metal.frame();
   sets.metal.link(shapes.rod, '#aeb3ba', b.x, b.y, b.z, b.x, deck + 0.9, b.z, 0.034);
@@ -94,14 +95,16 @@ export const startArea = (k: Kit): void => {
   for (const dir of [1, -1]) sign(sets.signs, bannerRect('tenths'), mid.x + mid.tx * 0.04 * dir, deck + 0.16, mid.z + mid.tz * 0.04 * dir, mid.tx * dir, mid.tz * dir, 1.5, 0.34);
 
   // Race control: table, laptop, two speakers and the timekeeper, beside the line.
-  let placed: { spot: Spot; side: number } | null = null;
+  let placed: { spot: Spot; side: number; hidden: number } | null = null;
   for (const shift of [0.9, -1.4, 2.2, -2.8, 3.6, -4.2, 5]) {
     for (const side of [-pitSide, pitSide]) {
-      if (placed) break;
       const s = track.startS + shift;
       const offset = widthAt(k, s) + 1.15 + (side === pitSide && inPitRun(k, s) ? PIT_WIDTH + 0.5 : 0);
       const spot = site.beside(s, side * offset);
-      if (freeSpot(site, spot.x, spot.z, 0.75)) placed = { spot, side };
+      if (!freeSpot(site, spot.x, spot.z, 0.75)) continue;
+      // The first place that is out of the drivers' sight, or else the one that hides least from them.
+      const hidden = Math.max(IN_SIGHT, site.hides(spot.x, spot.z, 1, 1.65));
+      if (!placed || hidden < placed.hidden) placed = { spot, side, hidden };
     }
   }
   if (placed) {

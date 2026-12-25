@@ -1,3 +1,5 @@
+import { IN_SIGHT } from './sight';
+import type { Hides } from './sight';
 import type { Barrier, Ground, Rng } from '@/shared';
 import type { Clearance } from './clearance';
 import type { CenterLine, Rect, TrackDef, VenueStyle } from './types';
@@ -68,14 +70,15 @@ interface Around {
   /** The ground a car can get to. */
   readonly reach: Rect;
   readonly clearance: Clearance;
+  readonly hides: Hides;
   readonly marshals: readonly { readonly x: number; readonly z: number }[];
   readonly boxes: readonly { readonly x: number; readonly z: number }[];
   readonly startS: number;
   readonly ground: Ground;
 }
 
-/** The free, level spot nearest to the finish that has a view of the track: outside the lap, away from the pit tables. */
-const podiumSpot = ({ def, center, reach, clearance, marshals, boxes, startS, ground }: Around, others: readonly Furniture[]): Furniture | null => {
+/** The free, level spot nearest to the finish that has a view of the track and leaves the drivers theirs: outside the lap, away from the pit tables. */
+const podiumSpot = ({ def, center, reach, clearance, hides, marshals, boxes, startS, ground }: Around, others: readonly Furniture[]): Furniture | null => {
   const probe = { s: 0, offset: 0, distance: 0 };
   const point = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
   center.at(startS, point);
@@ -83,10 +86,11 @@ const podiumSpot = ({ def, center, reach, clearance, marshals, boxes, startS, gr
   const room = PODIUM_ROOM;
   let best: Furniture | null = null;
   let least = Infinity;
+  let hidden = Infinity;
   for (let x = reach.x0 + room + 0.1; x < reach.x1 - room - 0.1; x += 0.4)
     for (let z = reach.z0 + room + 0.1; z < reach.z1 - room - 0.1; z += 0.4) {
       const far = Math.hypot(x - fx, z - fz);
-      if (far >= least || clearance(x, z) <= room + 0.1) continue;
+      if ((far >= least && hidden <= IN_SIGHT) || clearance(x, z) <= room + 0.1) continue;
       if (Math.hypot(x - def.stand.x, z - def.stand.z) <= 4.4 + room) continue;
       if (marshals.some((m) => Math.hypot(x - m.x, z - m.z) < 0.5 + room) || boxes.some((b) => Math.hypot(x - b.x, z - b.z) < 3.4 + room)) continue;
       center.project(x, z, probe);
@@ -98,6 +102,10 @@ const podiumSpot = ({ def, center, reach, clearance, marshals, boxes, startS, gr
       if (others.some((f) => Math.hypot(x - f.x, z - f.z) < f.room + room || Math.hypot(vx - f.x, vz - f.z) < f.room + 1)) continue;
       const level = ground.heightAt(x, z);
       if ([-1, 1].some((i) => [-1, 1].some((j) => Math.abs(ground.heightAt(x + i, z + j) - level) > 0.12))) continue;
+      // Its wall is as high as a van: it goes where it hides nothing, or else where it hides the least.
+      const cover = Math.max(IN_SIGHT, hides(x, z, PODIUM.wide / 2, PODIUM.wall));
+      if (cover > hidden || (cover === hidden && far >= least)) continue;
+      hidden = cover;
       least = far;
       best = { kind: 'podium', x, z, yaw, room, size: 1 };
     }

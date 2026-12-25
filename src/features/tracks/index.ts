@@ -24,4 +24,5 @@ export { podiumOf } from './furniture';
 export type { Winner } from './view/winners';
 export type { TrackView } from './view/track-view';
 export { createTrackView } from './view/track-view';
+export { standEyes } from './sight';
 export { postBoard } from './posts';

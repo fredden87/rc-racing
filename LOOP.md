@@ -1,9 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 129 · Status: baseline playable, independent review approved · Last push: iteration 129
+Iteration: 130 · Status: baseline playable, independent review approved · Last push: iteration 129
 
 ## Backlog (in priority order)
-(empty: play critically and add what is weak)
+- At noon the winners stand in the shadow of their own podium wall, darker than at night.
+(otherwise empty: play critically and add what is weak)
 
 ## Blocked
 (nothing)
@@ -45,8 +46,6 @@ Iteration: 129 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-120. Health. Looked for dead code: none, only types that are exported without need. The hand on the drawing board got a file of its own (`ui/hand.ts`). The soak races
-    every fifth time on a layout drawn that moment; twelve races are steady at 55 to 71 MB with the same number of geometries and textures.
 121. The start line of an own layout goes where the player drags it (`TrackDesign.start`), to the nearest straight with room for the grid, and stays there when the
     track changes elsewhere. New layouts come in four kinds (folds, a long S, a bay, angles), also mirrored, in 40 ms on average. A field races all of them: one
     marshal call in 105 laps.
@@ -69,6 +68,9 @@ Iteration: 129 · Status: baseline playable, independent review approved · Last
     green, most at the rim of a crown (`swaying` in `tracks/view/foliage.ts`). Compared at three grounds, morning and dusk.
 129. Plywood, carpet and turf end in a clean line. They had the ragged border of loose ground, as if boards had been poured (`cut` in `tracks/view/ground.ts`).
     865 tests, all three browsers 10/10.
+130. Health: twelve races leak nothing, no dead code, no vulnerable packages, frame time as before. Then the view from the drivers' stand: a seated onlooker, the race
+    control table, marshals (up to 3 m of track) and the wall of the podium could hide the car. `tracks/sight.ts` counts the metres of track a thing hides, and
+    whatever is tall now stands elsewhere. Marshal posts moved by a few metres at most, balance and AI tests as before. 893 tests, Chrome 10/10.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

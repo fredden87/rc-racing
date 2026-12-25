@@ -7,6 +7,7 @@ import { ActionPressed, PlayerInputService } from '@/features/input';
 import type { Hands } from '@/features/input';
 import type { Competitor } from '@/features/race';
 import { CarContact, CarModelsService, SessionLayers } from '@/features/race';
+import { standEyes } from '@/features/tracks';
 import { gazeInto, lensFor } from '../gaze';
 import { stayInside, tallWalls } from '../walls';
 
@@ -65,8 +66,7 @@ export const registerCamera = (ctx: SliceContext): void => {
     create: (session) => {
       const cars = ctx.services.get(CarModelsService);
       const input = ctx.services.get(PlayerInputService);
-      const stand = session.track.def.stand;
-      const standY = session.track.ground.heightAt(stand.x, stand.z) + stand.height + 1.15;
+      const stand = standEyes(session.track);
       const { player, guest } = session;
       const walls = tallWalls(session.track.barriers.all, session.track.ground);
 
@@ -108,7 +108,7 @@ export const registerCamera = (ctx: SliceContext): void => {
               if (fresh) aim.set(p.x, p.y, p.z);
               // The operator's eyes lead the car a little and never quite keep up.
               aim.lerp(want.set(p.x + car.velocity.x * 0.12, p.y, p.z + car.velocity.z * 0.12), damp(9, dt));
-              eye.set(stand.x, standY, stand.z);
+              eye.set(stand.x, stand.y, stand.z);
               fov = clamp((2 * Math.atan(1.9 / eye.distanceTo(aim)) * 180) / Math.PI, 5, 42);
             } else {
               const k = CHASE[mode];

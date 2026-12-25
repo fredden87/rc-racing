@@ -161,6 +161,7 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 - Vitest's `fsModuleCache` stays off: it goes by the test file alone and then tests the code of an earlier day. If a number does not move
   when the game does, suspect the harness first.
 - `camera/walls.ts` takes a barrier over 1 m tall for an endless wall: only the fence of the ground may be one.
+- Nothing tall may hide the track from the drivers' stand: give `spots` in `surroundings.ts` the height, or ask `site.hides` (`tracks/sight.ts`).
 - What a car can hit belongs to the track, not to the scenery: `track.venue` (fence), `track.furniture` (bales, crates, pots) and `track.edging` are
   drawn from the same lists the physics uses. `barriers.all` holds them all together.
 - An instanced and a plain mesh must never share a material, nor three's own depth material: three then works out the shader anew

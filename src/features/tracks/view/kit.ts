@@ -4,6 +4,8 @@ import { clamp, createRng } from '@/shared';
 import type { Quality } from '@/shared/render';
 import { canvasTexture } from '@/shared/render';
 import { createClearance } from '../clearance';
+import { createSight } from '../sight';
+import type { Hides } from '../sight';
 import type { LinePoint, Projection, TimeOfDay, Track } from '../types';
 
 export const linePoint = (): LinePoint => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 });
@@ -31,6 +33,8 @@ export interface Site {
   height(x: number, z: number): number;
   /** Metres of free ground between a point and the edging or pit lane. Negative on the track. */
   clearance(x: number, z: number): number;
+  /** Metres of track that something hides from the drivers' stand. */
+  readonly hides: Hides;
   /** The point `offset` metres left of the centre line at distance `s`. */
   beside(s: number, offset: number): Spot;
   /** Extent of the height grid. */
@@ -91,6 +95,7 @@ export const createSite = (track: Track, time: TimeOfDay, quality: Quality): Sit
     step,
     height,
     clearance: createClearance(track.center, track.pit),
+    hides: createSight(track),
     beside,
     bounds: { x0: g.originX, z0: g.originZ, x1: g.originX + (g.cols - 1) * g.cell, z1: g.originZ + (g.rows - 1) * g.cell },
     core: { x0, z0, x1, z1 },

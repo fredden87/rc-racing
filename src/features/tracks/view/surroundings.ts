@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { noise2 } from '@/shared';
+import { IN_SIGHT } from '../sight';
 import type { Rect } from '../types';
 import { HEDGE_DEEP } from '../venue';
 import { freeSpot, linePoint, projection } from './kit';
@@ -20,9 +21,10 @@ export const facingTrack = (kit: Kit, x: number, z: number): number => {
 
 /**
  * Random free spots inside a rectangle that keep their distance from each other.
- * `outside` keeps them out of the infield, where only marshals stand.
+ * `outside` keeps them out of the infield, where only marshals stand. What is `tall` metres high never stands between
+ * the drivers and the track.
  */
-export const spots = (kit: Kit, rect: Rect, count: number, radius: number, taken: [number, number, number][], outside = false): [number, number][] => {
+export const spots = (kit: Kit, rect: Rect, count: number, radius: number, taken: [number, number, number][], tall = 0, outside = false): [number, number][] => {
   const out: [number, number][] = [];
   const { rng, site } = kit;
   const at = projection();
@@ -31,6 +33,7 @@ export const spots = (kit: Kit, rect: Rect, count: number, radius: number, taken
     const z = rng.range(rect.z0 + radius, rect.z1 - radius);
     if (taken.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + radius)) continue;
     if (!freeSpot(site, x, z, radius)) continue;
+    if (tall > 0 && site.hides(x, z, radius, tall) > IN_SIGHT) continue;
     // Laps run clockwise, so the infield is always on the right.
     if (outside && site.track.center.project(x, z, at).offset < 0) continue;
     taken.push([x, z, radius]);
@@ -42,7 +45,7 @@ export const spots = (kit: Kit, rect: Rect, count: number, radius: number, taken
 /** Onlookers in twos and threes, standing well back from the edging and watching the racing. */
 export const crowd = (kit: Kit, rect: Rect, groups: number, taken: [number, number, number][]): void => {
   const { site, spectators, rng } = kit;
-  for (const [x, z] of spots(kit, rect, groups, 1.3, taken, true)) {
+  for (const [x, z] of spots(kit, rect, groups, 1.3, taken, 1.75, true)) {
     const yaw = facingTrack(kit, x, z);
     const size = rng.int(1, 3);
     for (let i = 0; i < size; i++) {
