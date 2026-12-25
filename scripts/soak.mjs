@@ -1,5 +1,5 @@
 /* global window, document, gc */
-// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, wins every other one, marshals after every fourth jumps in the yard after every other fourth, and drives a drag pass and a go on the boulders after the others, and a stage of a rally after every series.
+// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver or as a knockout, wins every other one, marshals after every fourth jumps in the yard after every other fourth, and drives a drag pass and a go on the boulders after the others, and a stage of a rally after every series.
 // node scripts/soak.mjs [--url http://localhost:5199] [--races 20]
 // Prints memory after each and fails on an error, a lost car or anything that keeps growing.
 import { chromium } from '@playwright/test';
@@ -40,7 +40,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     const kinds = weathersOf(trackById(trackId));
     const turn = ['dry', 'shower', 'wet', 'dry', 'drying'][i % 5];
     const weather = kinds.includes(turn) ? turn : kinds.at(-1);
-    const choices = { ...DEFAULT_CHOICES, trackId, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', weather };
+    const choices = { ...DEFAULT_CHOICES, trackId, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', format: i % 3 === 2 ? 'knockout' : 'main', weather };
     // Every fourth race ends a series, for the ceremony with the paper cannons.
     const last = i % 4 === 0;
     const race = planEvent('quick', choices, ride, { steering: 0.5, stability: 0.5 }, i).first;
