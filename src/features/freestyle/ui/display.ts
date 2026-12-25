@@ -11,12 +11,21 @@ const CSS = `
 .jam-score > b { display: block; font-size: 34px; font-weight: 800; line-height: 1.05; }
 .jam-next { display: flex; justify-content: space-between; gap: 14px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 700; }
 .jam-next span:first-child { color: var(--muted); }
-.jam-call { position: absolute; top: clamp(76px, 10.8vh, 130px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 5px 20px 7px; width: max-content; max-width: 92vw; background: var(--panel); border-radius: 2px; text-align: center; }
-.jam-call b { font-size: clamp(20px, 4.4vh, 36px); font-weight: 800; letter-spacing: 0.03em; line-height: 1.1; }
+/* Beside the clock: under it come the calls for a marshal, and straight ahead sit the judges. */
+.jam-call { position: absolute; top: var(--edge-t); left: calc(50% + 67px); display: flex; flex-direction: column; align-items: flex-start; padding: 3px 16px 5px 13px; width: max-content; max-width: calc(50vw - 80px); background: var(--panel); border-radius: 2px; }
+.jam-call b { white-space: nowrap; font-size: clamp(20px, 4vh, 28px); font-weight: 800; letter-spacing: 0.03em; line-height: 1.1; }
 .jam-call b i { margin-left: 0.5em; font-style: normal; color: var(--good); }
-.jam-call small { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
+.jam-call small { font-size: 13px; line-height: 1.3; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
 .jam-call.is-crash b { color: var(--bad); }
-@media (max-width: 560px) { .jam-call { top: 132px; } }
+@media (max-height: 480px) { .jam-call { left: calc(50% + 56px); padding: 4px 12px 5px; } .jam-call small { font-size: 12px; } }
+/* Upright phones: the score ends where the clock begins, and the call hangs below both. */
+@media (max-width: 560px) {
+  .jam-score { width: calc(50vw - 62px); min-width: 0; padding: 4px 8px 6px 7px; }
+  .jam-label { letter-spacing: 0.02em; }
+  .jam-next { gap: 6px; font-size: 13px; }
+  .jam-next span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jam-call { top: 132px; left: 50%; transform: translateX(-50%); align-items: center; max-width: 92vw; text-align: center; }
+}
 `;
 
 export interface JamDisplay {
@@ -26,7 +35,7 @@ export interface JamDisplay {
 
 /** What made a jump worth more or less than the trick alone. */
 const why = (n: JumpNote): string => {
-  if (n.kind === 'crashed') return `${n.name} ${n.wide ? 'beside the track' : 'not landed'}. Nothing for it, and your row starts again.`;
+  if (n.kind === 'crashed') return `${n.name} ${n.wide ? 'beside the track' : 'not landed'}${n.run > 1 ? `  /  row of ${n.run} over` : ''}`;
   return [
     `${n.air.toFixed(1)} s in the air`,
     n.clean ? 'clean' : 'rough landing',
