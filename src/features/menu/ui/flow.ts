@@ -108,7 +108,10 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook): Flow 
       series.record(rows);
       const after = series.active;
       // Unchanged means a save was loaded in mid-race: that season has not run this session.
-      if (before && after && after !== before) championship = { before, after };
+      if (before && after && after !== before) {
+        championship = { before, after };
+        if (after.round >= after.def.rounds.length) ctx.services.get(PodiumService).celebrate(after.def.name, after.standings);
+      }
     }
     results = {
       config: session.config,

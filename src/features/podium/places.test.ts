@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionConfig } from '@/features/race';
-import { earnsCeremony, faceOf, podiumRows } from './places';
+import { earnsCeremony, faceOf, podiumRows, seriesHonours } from './places';
 
 const race: Pick<SessionConfig, 'start' | 'limit'> = { start: 'grid', limit: { kind: 'laps', laps: 5 } };
 /** Cars by their index, in the order they finished. */
@@ -27,6 +27,18 @@ describe('the podium', () => {
     // Last is last, also in a field of two.
     expect(earnsCeremony(race, finish(1, 0), [0])).toBe(false);
     expect(earnsCeremony(race, finish(0, 1, 2), [])).toBe(false);
+  });
+
+  it('belongs to the first three of the series after its last race', () => {
+    const entries = [{ name: 'You', driver: 'player' }, { name: 'Ann', driver: 'ai' }, { name: 'Bo', driver: 'ai' }, { name: 'Cy', driver: 'ai' }] as const;
+    const standing = (name: string, points: number): { name: string; isPlayer: boolean; points: number } => ({ name, points, isPlayer: name === 'You' });
+    expect(seriesHonours([standing('Cy', 28), standing('You', 25), standing('Ann', 20), standing('Bo', 9)], entries)).toEqual([
+      { index: 3, name: 'Cy', isPlayer: false, note: '28 points' },
+      { index: 0, name: 'You', isPlayer: true, note: '25 points' },
+      { index: 1, name: 'Ann', isPlayer: false, note: '20 points' },
+    ]);
+    // Fourth overall: whoever has won the last race stands there for that.
+    expect(seriesHonours([standing('Cy', 28), standing('Bo', 25), standing('Ann', 20), standing('You', 9)], entries)).toEqual([]);
   });
 
   it('knows people by their names', () => {
