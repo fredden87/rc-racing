@@ -361,6 +361,10 @@ export const createBoard = (
       message = nitro ? 'Low fuel: pit now' : 'Low battery: pit now';
       urgent = true;
     } else if (power.temperature >= power.warnTemperature) message = nitro ? 'Engine overheating: lift off' : 'Motor overheating: ease off';
+    else {
+      const lapper = session.lappedBy(me.index);
+      if (lapper) message = `${shortName(lapper)} is lapping you: leave room`;
+    }
     alert.hidden = message === '';
     alertText.set(message);
     alert.classList.toggle('is-urgent', urgent);

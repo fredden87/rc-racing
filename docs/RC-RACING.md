@@ -58,6 +58,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
   bumping or blocking can mean disqualification [R 8.14.4.7].
 - Game: missed gates stop your progress until you return or a marshal carries you back, so a cut never pays
   and needs no penalty. AI drivers never ram on purpose and let faster cars that lap them by (*convention*).
+  Race control tells the player too when a car is about to lap them, on the board and by voice. Holding it up costs nothing but manners.
 
 ## Pit stops
 - Real: a pit lane is required for fuel racing [R 5.2.1]; short electric heats are run on one pack. It is separated from the track by a barrier, with a second
