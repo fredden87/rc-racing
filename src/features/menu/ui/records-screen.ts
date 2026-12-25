@@ -32,7 +32,7 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
     const marks = marksOf(track.id, power.id);
     const got = beaten(marks, record?.time ?? null);
     const next = nextMark(marks, record?.time ?? null);
-    const goal = next ? `Next ${formatTime(next.time)}, ${next.prize} credits` : marks.length > 0 ? 'Track record is yours' : '';
+    const goal = next ? `Next ${formatTime(next.time)}${next.prize > 0 ? `, ${next.prize} credits` : ''}` : marks.length > 0 ? TRACKS.includes(track) ? 'Track record is yours' : 'Quicker than the club' : '';
     return kit.button(
       [
         el('span', { class: 'record-power', text: power.name }),

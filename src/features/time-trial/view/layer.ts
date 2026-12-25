@@ -7,15 +7,15 @@ import { type Mark, marksOf, nextMark } from '../board';
 import { decodeGhost, encodeGhost } from '../codec';
 import { createGhost, type Ghost } from '../ghost';
 import type { Pacer } from '../pacer';
-import { createPacer } from '../pacer';
+import { AT_ONCE, createPacer } from '../pacer';
+import { tryOut } from '../own-marks';
 import { openLap, packLap } from '../challenge';
 import { createLapRecorder } from '../recorder';
 import { createRecordStore, migrateRecords, RECORDS_VERSION } from '../records';
 import { TimeTrialService, TrialRecordSet } from '../types';
 import { createGhostCar, type GhostCar, type GhostLook } from './model';
 
-/** Physics steps of the pacer's car at a time: while loading, and per frame while the player drives. */
-const LOADING = 4800;
+/** Physics steps of the pacer's car per frame while the player drives. */
 const DRIVING = 160;
 
 export const registerTimeTrial = (ctx: SliceContext): void => {
@@ -62,6 +62,7 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
       let shell: GhostCar | null = null;
       // Ghosts change between frames, not inside a physics step.
       let stale = true;
+      tryOut(track, power);
       const marks = marksOf(trackId, power);
       /** Drives the lap of the next mark. */
       let pacer: Pacer | null = null;
@@ -125,7 +126,7 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
       delta = null;
       // While everything else loads there is time to drive the first one at once.
       rebuild();
-      while (pacer && !(pacer as Pacer).done) (pacer as Pacer).work(LOADING);
+      while (pacer && !(pacer as Pacer).done) (pacer as Pacer).work(AT_ONCE);
       rebuild();
       // One good lap can beat several marks at once, or make the player's own car the next ghost.
       if (ctx.settings.choice('trial.ghost') !== 'off') {

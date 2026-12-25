@@ -21,9 +21,13 @@ export interface Pacer {
   readonly done: boolean;
   /** The driver's best lap once done. Null if none was completed. */
   readonly ghost: Ghost | null;
+  /** The best lap as it was driven, before it is fitted to the time of the mark. */
+  readonly best: number | null;
   /** Drives on for this many physics steps. */
   work(steps: number): void;
 }
+/** Physics steps at a time for a caller who waits for the lap. */
+export const AT_ONCE = 4800;
 
 /** The same lap driven a little slower or quicker, so that it takes exactly `time`. */
 const retimed = (ghost: Ghost, time: number): Ghost => {
@@ -35,7 +39,7 @@ const retimed = (ghost: Ghost, time: number): Ghost => {
  * Drives the lap behind a mark of the lap board, out of sight and as quickly as the computer can: the same driver, car
  * and physics as in a race, so nothing has to be stored and the ghost shows a line that really works.
  */
-export const createPacer = (track: Track, power: PowerType, mark: Mark): Pacer => {
+export const createPacer = (track: Track, power: PowerType, mark: Omit<Mark, 'prize'>): Pacer => {
   const spec = carById(mark.carId);
   const session = createSession(
     {
@@ -73,6 +77,9 @@ export const createPacer = (track: Track, power: PowerType, mark: Mark): Pacer =
   return {
     get done() {
       return done;
+    },
+    get best() {
+      return best?.time ?? null;
     },
     get ghost() {
       return ghost;

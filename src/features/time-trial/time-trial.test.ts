@@ -10,6 +10,7 @@ import { openLap, packLap } from './challenge';
 import { decodeGhost, encodeGhost, SAMPLE_HZ, STRIDE, writeSample } from './codec';
 import { createGhost } from './ghost';
 import { createPacer } from './pacer';
+import { tryOut } from './own-marks';
 import { createLapRecorder } from './recorder';
 import { createRecordStore, migrateRecords, RECORDS_VERSION } from './records';
 
@@ -242,5 +243,29 @@ describe('lap board', () => {
       expect(half / mark.time).toBeLessThan(0.65);
       expect(ghost?.timeAt(track.center.length)).toBeCloseTo(mark.time, 3);
     }
+  });
+
+  it('goes round a layout of your own to put times on its board, once for each shape', () => {
+    const drawn = drawLayout('own-4', 'Home', 'boxwood', 9);
+    const { def } = survey(drawn);
+    expect(marksOf('own-4', 'nitro')).toEqual([]);
+    setOwnTracks([def]);
+    const track = buildTrack(def);
+    tryOut(track, 'nitro');
+    const marks = marksOf('own-4', 'nitro');
+    expect(marks.length).toBeGreaterThanOrEqual(2);
+    marks.forEach((m, i) => {
+      expect(m.time).toBeLessThan(marks[i - 1]?.time ?? 60);
+      expect(track.center.length / m.time).toBeGreaterThan(3);
+      expect(m.prize).toBe(0);
+    });
+    // Another shape is another track, and nobody has been round it.
+    setOwnTracks([survey({ ...drawn, obstacles: [] }).def]);
+    expect(marksOf('own-4', 'nitro')).toEqual([]);
+    // The club's own boards are not driven anew.
+    const board = marksOf('foxhole', 'nitro');
+    tryOut(buildTrack(trackById('foxhole')), 'nitro');
+    expect(marksOf('foxhole', 'nitro')).toEqual(board);
+    setOwnTracks([]);
   });
 });
