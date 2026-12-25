@@ -10,8 +10,18 @@ import type { TrackDef } from './types';
 
 export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline];
 
+let own: readonly TrackDef[] = [];
+/** The player's own layouts. They can be raced like the others, but have no part in series, lap boards and club nights. */
+export const ownTracks = (): readonly TrackDef[] => own;
+export const setOwnTracks = (tracks: readonly TrackDef[]): void => {
+  own = tracks;
+};
+
+/** A track of the catalog or of the player's own, null for one that is gone. */
+export const findTrack = (id: string): TrackDef | null => TRACKS.find((t) => t.id === id) ?? own.find((t) => t.id === id) ?? null;
+
 export const trackById = (id: string): TrackDef => {
-  const t = TRACKS.find((x) => x.id === id);
+  const t = findTrack(id);
   if (!t) throw new Error(`unknown track ${id}`);
   return t;
 };

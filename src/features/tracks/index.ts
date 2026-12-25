@@ -14,9 +14,11 @@ export type {
   TrackNode,
   VenueStyle,
 } from './types';
-export { TRACKS, trackById, weathersOf } from './catalog';
+export { findTrack, ownTracks, setOwnTracks, TRACKS, trackById, weathersOf } from './catalog';
 export { buildTrack } from './build';
 export { EDGE_GAP } from './clearance';
+export type { DesignFault, DesignPoint, ObstacleKind, Survey, TrackDesign } from './design';
+export { DESIGN_LIMITS, drawLayout, survey } from './design';
 export { podiumOf } from './furniture';
 export type { Winner } from './view/winners';
 export type { TrackView } from './view/track-view';
