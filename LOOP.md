@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 144 · Status: baseline playable, independent review approved · Last push: iteration 142
+Iteration: 145 · Status: baseline playable, independent review approved · Last push: iteration 145
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 144 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-135. Health: twelve races leak nothing, no dead code, no vulnerable packages. Driving the Needle showed "TEN UB" on its tail: the club's name ran over the lamps, white
-    on white. Tail, hood and wing lettering takes dark ink on light paint now (`isLight` in `shared/colour.ts`, used by the map too) and stays between the lamps.
-    Compared on all 18 liveries. 903 tests, all three browsers 10/10.
 136. A lap chart on the result sheet of every main: a line per car in its colours from the grid to its place at the end of each lap, dots for pit stops, and a line that
     names the lap that won or cost the player the most places (`lapChart` in `menu/laps.ts`, `menu/ui/lap-chart.ts`). Looked at with a real seven minute race in three sizes.
 137. Grass looked like wrinkled velvet from the chase camera: folds of noise. It is laid blade by blade now, some 33 000 short ones to a tile, leaning together in patches,
@@ -60,6 +57,7 @@ Iteration: 144 · Status: baseline playable, independent review approved · Last
 142. The replay can follow any car (button, up and down, d-pad), with an edit of its own for that car (`only` in `replay/shots.ts`). Up to twelve passes, hits and big jumps are marked on the time bar, can be clicked, and "Next moment" (M, LB) goes from one to the next. Tried in the browser at 1280, 1024 and 600 px, where the time bar has a row to itself. After 141 Firefox showed a promise of the sound device breaking when a page is left; fixed. Paused here at the user's request; next: 143.
 143. Tyres left no visible track on snow (5% darker, sand 20%). Snow and deep snow take grey-blue ruts now, and a test asks every loose ground to show where a tyre has rolled. Looked at at noon and dusk over two laps.
 144. A new format, the handicap: the slowest car leaves on the tone, the quickest last, each held until its number is called (`race/handicap.ts`, `headStarts` in the session). Every rival is timed alone on an empty track (0.3 to 0.5 s of computing), the player by their latest race there (`menu/pace.ts`, saved). Over six medium races the field is spread over 185 instead of 695 m after two minutes, and four drivers lead instead of three. Timing them all at once did not work: quick cars got stuck behind slow ones. Both ends of the grid looked at in the browser.
+145. Health. The text audit now opens the result sheet and a replay too, and says so when a screen does not come up; it takes 46 s. It showed the replay bar over a third of a phone held sideways: slimmer there now. The soak needs 98 s instead of 200, as its first ten races only have to fill the caches; heap level at 73 to 79 MB, nothing leaks. No dead exports, npm audit 0; three and TypeScript stay where they are (see pitfalls).
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
