@@ -64,6 +64,12 @@ export const HUD_CSS = `
 .hud-map .track { stroke: #3c474e; }
 .hud-map .jump { fill: #7c8886; }
 .hud-map .lap { stroke: var(--signal); stroke-width: 0.6; opacity: 0.85; }
+.hud-map .has-gains .lap, .hud-map .gains path { display: none; }
+.hud-map .has-gains .gains path[class^='is-'] { display: block; fill: none; stroke-width: 1.5; }
+.hud-map .gains .is-even { stroke: var(--muted); }
+.hud-map .gains .is-faster { stroke: var(--good); }
+/* Wider as well as red, for eyes that do not tell the two colours apart. */
+.hud-map .has-gains .gains .is-slower { stroke: var(--bad); stroke-width: 2.4; }
 .hud-map .pit { stroke: var(--muted); stroke-width: 0.55; stroke-dasharray: 1.3 0.6; }
 .hud-map .pit.is-called { stroke: var(--signal); stroke-width: 1.1; stroke-dasharray: none; animation: hud-blink 0.9s steps(2, jump-none) infinite; }
 .hud-map .line { stroke: var(--paper); stroke-width: 0.6; }

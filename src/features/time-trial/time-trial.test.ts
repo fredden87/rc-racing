@@ -10,6 +10,7 @@ import { openLap, packLap } from './challenge';
 import { decodeGhost, encodeGhost, SAMPLE_HZ, STRIDE, writeSample } from './codec';
 import { createGhost } from './ghost';
 import { createPacer } from './pacer';
+import { createSplits, PARTS } from './splits';
 import { tryOut } from './own-marks';
 import { createLapRecorder } from './recorder';
 import { createRecordStore, migrateRecords, RECORDS_VERSION } from './records';
@@ -267,5 +268,38 @@ describe('lap board', () => {
     tryOut(buildTrack(trackById('foxhole')), 'nitro');
     expect(marksOf('foxhole', 'nitro')).toEqual(board);
     setOwnTracks([]);
+  });
+
+  it('tells in which part of the lap time is won or lost, and keeps that until the part is driven again', () => {
+    const splits = createSplits();
+    const drive = (gap: (at: number) => number | null, from = 0, to = 1): void => {
+      for (let at = from; at < to; at += 0.004) splits.follow(at, gap(at));
+    };
+    // Before the first start there is nothing to tell.
+    drive(() => 3);
+    expect(splits.parts.every((p) => p === null)).toBe(true);
+    splits.start();
+    // Even to a quarter of the lap, then a second lost on the way to the half, and half of it won back at the end.
+    const gap = (at: number): number => (at < 0.25 ? 0 : at < 0.5 ? (at - 0.25) * 4 : at < 0.75 ? 1 : 1 - (at - 0.75) * 2);
+    drive(gap);
+    splits.finish(0.5);
+    const sum = (a: number, b: number): number => splits.parts.slice(a * PARTS, b * PARTS).reduce<number>((t, p) => t + (p ?? NaN), 0);
+    expect(sum(0, 0.25)).toBeCloseTo(0, 1);
+    expect(sum(0.25, 0.5)).toBeCloseTo(1, 1);
+    expect(sum(0.5, 0.75)).toBeCloseTo(0, 1);
+    expect(sum(0, 1)).toBeCloseTo(0.5);
+    // The next lap is told part by part. Put back by a marshal, a car loses the time where it was.
+    splits.start();
+    drive((at) => at, 0, 0.3);
+    drive((at) => at + 5, 0.27, 0.5);
+    expect(splits.parts.filter((p) => p !== null && p > 4)).toHaveLength(1);
+    expect(sum(0.75, 1)).toBeCloseTo(-0.5, 1);
+    // A missed gate leaves a hole, not a wrong number.
+    splits.start();
+    drive((at) => (at > 0.1 && at < 0.2 ? null : 0), 0, 0.4);
+    expect(splits.parts.slice(0, 9).filter((p) => p === null).length).toBeGreaterThan(0);
+    expect(splits.parts[7]).toBe(0);
+    splits.clear();
+    expect(splits.parts.every((p) => p === null)).toBe(true);
   });
 });

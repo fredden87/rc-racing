@@ -399,7 +399,7 @@ export const createBoard = (
       }
       if (visible) {
         place();
-        map.update(pitCalled);
+        map.update(pitCalled, trial ? trials.splits : null);
       }
       since += dt;
       orderSince += dt;
