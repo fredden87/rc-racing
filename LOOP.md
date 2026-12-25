@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 99 · Status: baseline playable, independent review approved · Last push: iteration 99
+Iteration: 100 · Status: baseline playable, independent review approved · Last push: iteration 99
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,10 +45,6 @@ Iteration: 99 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-90. Health. **The tests of iterations 85 to 89 partly ran on old code**: since the bundling of 84 Vitest kept each bundle in a cache that only looked at
-    the test file itself. The cache is off and everything ran afresh. All that had slipped through came from 89: the lap boards of the garden and salt pan, the
-    garden's battery forecast, and newcomers on their roofs at Lanternfield, now that they steer with the real keys. Its rollers and jumps are lower (1.6 to
-    0.6 calls), boards and forecast are measured again, balance stays within 5.3%. No leak over 12 races, no dead code but one type.
 91. New: races and practice "after rain" on the five outdoor tracks. `Weather` sits in the surfaces slice as a second grip table: slicks float, clay wants
     blocks, asphalt wants pins, wet sand is quicker than dry. Laps are 4 to 12% longer, nitro and electric within 1%. The ground darkens and shines, puddles
     stand off the line, tyres throw water and hiss, the sky is pale. Rivals change tyres and the setup screen names the set. Trials stay dry.
@@ -77,6 +73,8 @@ Iteration: 99 · Status: baseline playable, independent review approved · Last 
 99. Bales, tyre stacks, crates, flower pots and rocks were pictures that cars drove through. The track places them now (`furniture.ts`, seeded, clear of the
     marshals' posts), the physics gets their outlines and the scenery draws the same list. Banners, chairs, tables, tents and people stay
     air: they are light or step aside. The lap boards still hold.
+100. Health. No leak over 12 races, one export nobody used removed, every other unused name is a type in an API. A track loads in 1.1 to 1.6 s on the laptop, half of
+    it the driver building 48 shaders; asking for them all at once first (`renderer.compile`) gained nothing and made it swing up to 2.2 s, so not kept.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

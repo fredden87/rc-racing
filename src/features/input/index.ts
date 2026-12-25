@@ -12,7 +12,6 @@ export const inputSlice: Slice = {
   },
 };
 export type { MenuInput } from './ui/focus';
-export { GUEST_KEYS } from './bindings';
 export { createRamp } from './ramp';
 export { createMenuInput } from './ui/focus';
 export { activePad } from './ui/pad';
