@@ -4,6 +4,7 @@ import type { Session } from '@/features/race';
 import {
   CarContact,
   CarFinished,
+  KnockedOut,
   CarReleased,
   CarReset,
   CountdownTick,
@@ -130,6 +131,7 @@ export const registerAudio = (ctx: SliceContext): void => {
   });
   ctx.bus.on(CrawlJudged, (e) => play(e.fault.points > 1 ? sfx.buzzer : sfx.countdownBeep));
   ctx.bus.on(PenaltyGiven, () => play(sfx.buzzer));
+  ctx.bus.on(KnockedOut, () => play(sfx.buzzer));
   ctx.bus.on(GatePassed, (e) => {
     // Each gate among the boulders is worth a beep.
     if (e.gate === 0 || e.session.crawl) play((d) => sfx.loopBeep(d, mine(e), trackside?.place(e.index).pan ?? 0));
@@ -208,6 +210,7 @@ export const registerAudio = (ctx: SliceContext): void => {
       const offs = caller && [
         ctx.bus.on(LapCompleted, (e) => here(e) && caller.lap(e.index, e.time, e.best)),
         ctx.bus.on(CarFinished, (e) => here(e) && caller.finished(e.index, e.place)),
+        ctx.bus.on(KnockedOut, (e) => here(e) && caller.out(e.index, e.place, e.left)),
         ctx.bus.on(PenaltyGiven, (e) => here(e) && caller.jumpStart(e.index, e.seconds)),
         ctx.bus.on(CarReset, (e) => here(e) && caller.marshal(e.index)),
         ctx.bus.on(HelpWanted, (e) => here(e) && caller.help(e.index)),

@@ -4,7 +4,7 @@ import { CameraRigService } from '@/features/camera';
 import { PlayerInputService } from '@/features/input';
 import type { View } from '@/shared/render';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
-import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone } from '@/features/race';
+import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, KnockedOut, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone } from '@/features/race';
 import { snows } from '@/features/tracks';
 import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
 import { createAdvisor } from '../advisor';
@@ -155,7 +155,8 @@ export const createBoard = (
     }),
     ctx.bus.on(StartTone, (e) => {
       if (e.session !== session) return;
-      if (heat) announce('Heat is running. Your clock starts at the line.', 4);
+      if (config.knockout) announce(competitors.length > 2 ? 'Last one out. Everybody is safe on lap 1: after that the last car over the line goes, every lap.' : 'Two laps. The first over the line wins.', 5);
+  if (heat) announce('Heat is running. Your clock starts at the line.', 4);
       else if (session.startsIn(me.index) <= 0) say('Go', 'is-count is-go', 1, 4);
     }),
     ctx.bus.on(CarReleased, (e) => {
@@ -193,6 +194,13 @@ export const createBoard = (
       if (!car) return;
       if (car === me) say(heat ? 'Heat complete' : `Finished ${ordinal(e.place)}`, 'is-good', 5, 5);
       else announce(`Car ${number(car)} finished${heat ? '' : `, ${ordinal(e.place)}`}`, 2.5);
+    }),
+    ctx.bus.on(KnockedOut, (e) => {
+      const car = e.session === session ? competitors[e.index] : undefined;
+      if (!car) return;
+      if (car === me) say(`Out, ${ordinal(e.place)}`, 'is-bad', 5, 5);
+      // The last to go hears who has won instead.
+      else if (e.left > 1) announce(`Car ${number(car)} is out, ${e.left} left`, 3.5);
     }),
     ctx.bus.on(PitService, (e) => {
       if (!mine(e)) return;
@@ -261,7 +269,7 @@ export const createBoard = (
     const left = session.remaining(me.index);
     clockSub.node.hidden = true;
     if (me.finished) {
-      clockLabel.set('Finished');
+      clockLabel.set(me.out === null ? 'Finished' : 'Out after');
       clockValue.set(formatTime(me.finishTime === null ? null : me.finishTime + me.penalty, 1));
     } else if (heat) {
       clockLabel.set(me.clock === null ? 'Your clock: wait' : 'Your clock');

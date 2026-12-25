@@ -82,7 +82,7 @@ export const createCrawlSession = (config: SessionConfig, bus: EventBus, control
   const me: Crawler = {
     index: 0, entry, spec: carById(entry.carId), car, s: at.s, offset: at.offset, lap: 0, lapTime: null, lastLap: null, bestLap: null, lapTimes: [], lapNotes: [],
     progress: 0, place: 1, finished: false, finishTime: null, clock: null, penalty: 0, lastLapCalled: false, wrongWay: false, missedGate: false, offTrack: false,
-    resetting: 0, waited: 0, carried: false, resets: 0, tire: entry.setup.tire, fitting: null, pit: createPitStop(track.pit, 0, center.length).status,
+    resetting: 0, waited: 0, carried: false, out: null, resets: 0, tire: entry.setup.tire, fitting: null, pit: createPitStop(track.pit, 0, center.length).status,
   };
 
   const markers = gates.flatMap((g, gate) => [1, -1].map((side): Post => ({ gate, x: g.x + Math.cos(g.yaw) * g.half * side, z: g.z - Math.sin(g.yaw) * g.half * side, hitAt: null, away: 0 })));

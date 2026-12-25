@@ -58,12 +58,12 @@ export const nextShot = (n: number, previous: ShotKind | null, cars: readonly On
   return { kind, car: chaser?.index ?? first, hold: HOLD[kind], ahead: (chaser?.speed ?? 0) * APPROACH };
 };
 
-/** Seconds after the flag that belong to the player's own car. */
-const OWN = 4;
+/** Seconds after the flag that belong to the player's own car, and after a knockout, before a marshal carries it off. */
+const OWN = { home: 4, out: 2.2 };
 
 /** The cars to show once the player is home: their own on its way through the line, then whoever still races, and all of them when nobody does. */
-export const afterFlag = (since: number, player: number, cars: readonly OnAir[], finished: (index: number) => boolean): OnAir[] => {
-  if (since < OWN) return cars.filter((c) => c.index === player);
+export const afterFlag = (since: number, player: number, cars: readonly OnAir[], finished: (index: number) => boolean, out = false): OnAir[] => {
+  if (since < (out ? OWN.out : OWN.home)) return cars.filter((c) => c.index === player);
   const racing = cars.filter((c) => !finished(c.index));
   return racing.length > 0 ? racing : [...cars];
 };

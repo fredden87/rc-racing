@@ -5,7 +5,8 @@ import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { expectedStops } from '@/features/race';
 import { trackById } from '@/features/tracks';
 import { clubNight, dayOf, lentRide, purse } from '../club-night';
-import { planEvent, raceLimit, weatherName } from '../event';
+import type { Choices } from '../event';
+import { limitFor, planEvent, weatherName } from '../event';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { drawPlan, planSoon } from './plan';
@@ -32,7 +33,8 @@ export const clubScreen: ScreenBuilder = (env, root) => {
     const { difficulty } = env.choices();
     const ride = lentRide(night, flow.ride().look.number);
     const plan = drawPlan(track);
-    const limit = raceLimit(track, night.length);
+    const choices: Choices = { ...env.choices(), trackId: night.trackId, time: night.time, weather: night.weather, length: night.length, format: night.format, opponents: 5, guest: 'none', openClass: night.format === 'handicap' };
+    const limit = limitFor(track, choices);
     const length = limit.kind === 'laps' ? `${limit.laps} laps` : limit.kind === 'time' ? `${limit.seconds / 60} min` : '';
     const stops = expectedStops(ride, track, limit, difficulty, night.weather);
     const best = club.best(today);
@@ -41,7 +43,7 @@ export const clubScreen: ScreenBuilder = (env, root) => {
       night.format === 'heat' ? 'Start the heat' : 'Start race',
       () =>
         flow.startEvent({
-          ...planEvent('quick', { ...env.choices(), trackId: night.trackId, time: night.time, weather: night.weather, length: night.length, format: night.format, opponents: 5, guest: 'none', openClass: night.format === 'handicap' }, ride, flow.assists(), night.seed),
+          ...planEvent('quick', choices, ride, flow.assists(), night.seed),
           club: night,
         }),
       { class: 'btn-primary', key: 'start' },

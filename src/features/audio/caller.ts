@@ -10,6 +10,8 @@ export interface Call {
 export interface Caller {
   lap(index: number, time: number, best: boolean): void;
   finished(index: number, place: number): void;
+  /** A knockout is over for this car, with so many still in it. */
+  out(index: number, place: number, left: number): void;
   jumpStart(index: number, seconds: number): void;
   marshal(index: number): void;
   /** Calls the person on marshal duty to a car. */
@@ -135,6 +137,13 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
         urgent = true;
       } else if (place === 1 && !heat) lines.push(`${c.entry.name} takes the win`);
       if (place === 1) won = true;
+    },
+    out: (index, place, left) => {
+      const c = competitors[index];
+      if (!c || (left < 2 && !driver(index))) return;
+      laps.delete(index);
+      lines.push(driver(index) ? `${upper(name(c))}, you are out. ${placeName(place)} place` : `${upper(name(c))} is out${left === 2 ? '. Two left' : ''}`);
+      if (driver(index)) urgent = true;
     },
     jumpStart: (index, seconds) => {
       const c = driver(index);

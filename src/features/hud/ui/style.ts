@@ -25,8 +25,10 @@ export const HUD_CSS = `
 .hud-order li span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; }
 .hud-order li span:last-child { color: var(--muted); min-width: 36px; text-align: right; }
 .hud-order .hud-stops { font-size: 11px; opacity: 0.75; }
+.hud-order li.is-out { opacity: 0.45; }
+.hud-order li.is-last span:first-child, .hud-order li.is-last span:last-child { color: var(--bad); }
 .hud-order li.is-me { background: var(--signal); color: var(--ink); }
-.hud-order li.is-me span:last-child { color: var(--ink); }
+.hud-order li.is-me span:first-child, .hud-order li.is-me span:last-child { color: var(--ink); }
 
 .hud-top { position: absolute; top: var(--edge-t); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .hud-clock { display: flex; flex-direction: column; align-items: center; padding: 3px 16px 4px; min-width: 118px; border-bottom: 2px solid var(--signal); }

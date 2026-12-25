@@ -1,7 +1,7 @@
 import type { Competitor, Session } from '@/features/race';
 import { paintOf } from '@/features/cars';
 import { el, formatTime } from '@/shared';
-import { byBestLap, shortName } from '../timing';
+import { byBestLap, lastIn, shortName } from '../timing';
 import { text } from './text';
 
 export interface OrderBoard {
@@ -30,6 +30,7 @@ export const createOrderBoard = (session: Session, me: Competitor, heat: boolean
   /** The gap shown on the row above: whoever got past since the last gate is not further back than the car behind. */
   let above = 0;
   const gapTo = (car: Competitor, leader: Competitor): string => {
+    if (car.out !== null) return 'Out';
     if (car === leader) return car.finished ? formatTime((car.finishTime ?? 0) + car.penalty, 1) : 'Lead';
     if (car.finished && leader.finished) {
       if (car.lap < leader.lap) return `+${leader.lap - car.lap}L`;
@@ -47,9 +48,12 @@ export const createOrderBoard = (session: Session, me: Competitor, heat: boolean
     sorted.sort(practice ? byBestLap : (a, b) => a.place - b.place);
     const leader = sorted[0] as Competitor;
     above = 0;
+    const last = session.config.knockout ? lastIn(competitors) : null;
     rows.forEach((row, i) => {
       const car = sorted[i] as Competitor;
       row.node.classList.toggle('is-me', car === me);
+      row.node.classList.toggle('is-out', car.out !== null);
+      row.node.classList.toggle('is-last', car === last);
       row.place.set(String(practice ? i + 1 : car.place));
       row.paint.style.background = paintOf(car.spec, car.entry.look).base;
       row.name.set(shortName(car));

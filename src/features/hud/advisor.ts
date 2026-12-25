@@ -4,7 +4,7 @@ import type { Obstacle } from './hazard';
 import { hazardAhead } from './hazard';
 import { startNote } from './start';
 import type { EnergyBook } from './timing';
-import { fillState, needsStop, shortName, tyreState } from './timing';
+import { fillState, lastIn, needsStop, shortName, tyreState } from './timing';
 
 export interface Advisor {
   /** What to show, empty for nothing. */
@@ -74,6 +74,7 @@ export const createAdvisor = (session: Session, me: Competitor, energy: EnergyBo
     now.pitCalled = !me.finished && !me.pit.servicing && (me.pit.inLane ? !served : empty);
     if (session.phase === 'countdown') return say(solo ? '' : startNote(config, throttle, me.penalty));
     if (session.startsIn(me.index) > 0) return say(`You leave in ${Math.ceil(session.startsIn(me.index))} s`);
+    if (me.out !== null) return;
     if (me.resetting > 0) return say(`Marshal on the way: ${me.resetting.toFixed(1)} s`);
     if (me.pit.servicing) {
       const fill = nitro ? fillState(energy.lapsLeft(power.energy), lapsToGo()) : { text: 'In your box: new pack going in', enough: false };
@@ -94,7 +95,8 @@ export const createAdvisor = (session: Session, me: Competitor, energy: EnergyBo
     if (empty) return say(nitro ? 'Low fuel: pit now' : 'Low battery: pit now', true);
     if (power.temperature >= power.warnTemperature) return say(nitro ? 'Engine overheating: lift off' : 'Motor overheating: ease off');
     const lapper = session.lappedBy(me.index);
-    if (lapper) say(`${shortName(lapper)} is lapping you: leave room`);
+    if (lapper) return say(`${shortName(lapper)} is lapping you: leave room`);
+    if (config.knockout && lastIn(competitors) === me) say('Last on the road: pass somebody before the line');
   };
 
   return {

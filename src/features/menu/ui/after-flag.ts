@@ -29,7 +29,7 @@ export const registerAfterFlag = (ctx: SliceContext): void => {
           if (!player.finished) return;
           since += dt;
           if (since < CROSSING) return;
-          if (SHOWN.includes(ctx.nav.current ?? '')) show.update(dt, () => afterFlag(since, player.index, onAirOf(session), (i) => session.competitors[i]?.finished === true));
+          if (SHOWN.includes(ctx.nav.current ?? '')) show.update(dt, () => afterFlag(since, player.index, onAirOf(session), (i) => session.competitors[i]?.finished === true, player.out !== null));
           else show.rest();
         },
         // A camera that never took over has nothing to hand back.
