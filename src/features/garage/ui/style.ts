@@ -58,6 +58,9 @@ export const GARAGE_STYLE = `
 .garage .g-number { display: flex; gap: 6px; }
 .garage input[type='number'] { width: 84px; font: inherit; font-size: 24px; font-weight: 800; text-align: center; background: var(--paper); color: var(--ink); border: 0; border-radius: 2px; }
 .garage .g-tyres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.garage .g-masks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.garage .g-masks .g-btn { padding: 6px 2px; font-size: 14px; letter-spacing: 0.04em; }
+.garage .g-masks .g-locked:not([aria-pressed='true']) { color: var(--muted); border-style: dashed; }
 .garage .g-tyres .g-btn { padding: 6px 4px; font-size: 14px; }
 .garage input[type='range'] { width: 100%; accent-color: var(--signal); margin: 0 0 4px; min-height: 28px; }
 .garage .g-scale { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }

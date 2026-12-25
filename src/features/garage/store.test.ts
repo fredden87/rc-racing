@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { CarSpec } from '@/features/cars';
 import { carById, CARS, defaultSetup } from '@/features/cars';
+import { MASKS, maskSource } from './masks';
 import { createGarageStore, DEFAULT_NUMBER } from './store';
 
 /** A player who owns the free car and whatever the test hands them. */
@@ -92,6 +94,33 @@ describe('selection rules', () => {
     expect(store.selected.setup.gearing).toBe(0.5);
     expect(store.selected.look.livery).toBe(dear.id);
   });
+
+  it('lends the mask of an owned livery to every car', () => {
+    const { p, store } = garage();
+    const other = CARS.find((c) => c.price > 0 && c.liveries[0]?.pattern !== dear.pattern) as CarSpec;
+    const masked = (id: string) => store.setLook(id, { ...store.forCar(id).look, mask: dear.pattern });
+    // One colour needs no mask, and that of the car's own livery comes with it.
+    expect(store.setLook(free.id, { ...store.forCar(free.id).look, mask: 'plain' })).toBe(true);
+    expect(store.setLook(free.id, { ...store.forCar(free.id).look, mask: free.liveries[0]?.pattern ?? null })).toBe(true);
+    expect(masked(free.id)).toBe(false);
+    p.buyCar(other.id);
+    p.buyLivery(free.id, dear.id);
+    expect(masked(other.id)).toBe(true);
+    const again = createGarageStore(() => p.ownership);
+    again.load(JSON.parse(JSON.stringify(store.dump())));
+    expect(again.forCar(other.id).look.mask).toBe(dear.pattern);
+    // Without the livery it is gone, whatever the file says.
+    const poor = garage().store;
+    poor.load(JSON.parse(JSON.stringify(store.dump())));
+    expect(poor.forCar(other.id).look.mask).toBeUndefined();
+  });
+
+  it('names a livery for every mask', () => {
+    for (const { id } of MASKS.filter((m) => m.id !== 'plain')) {
+      for (const c of CARS) expect(maskSource(id, c.id)?.livery.pattern).toBe(id);
+      for (const c of CARS) if (c.liveries.some((l) => l.pattern === id)) expect(maskSource(id, c.id)?.car).toBe(c);
+    }
+  });
 });
 
 describe('saved data', () => {
@@ -126,6 +155,7 @@ describe('saved data', () => {
     ['an unknown tyre', saved({ setup: { ...defaultSetup(free), tire: 'snow' } })],
     ['a bad number', saved({}, { number: 100 })],
     ['a bad colour', saved({}, { custom: { base: 'red', accent: '#ffffff', trim: '#000000' } })],
+    ['an unknown mask', saved({}, { mask: 'camouflage' })],
     ['an unknown livery', saved({}, { livery: 'nope' })],
   ])('rejects %s and keeps what it had', (_name, data) => {
     const { store } = garage();
