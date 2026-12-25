@@ -1,5 +1,5 @@
 /** Wires the audio into the game: volumes, the autoplay gesture, race events, music and pauses. */
-import { serviceSeconds } from '@/features/pit-stop';
+import { serviceSeconds, TYRE_SECONDS } from '@/features/pit-stop';
 import type { Session } from '@/features/race';
 import {
   CarContact,
@@ -148,6 +148,8 @@ export const registerAudio = (ctx: SliceContext): void => {
         sfx.batteryConnector(d, 1, level);
         sfx.batteryConnector(d, Math.max(2, seconds - 1.8), level);
       }
+      // The clicks of the wheel nuts.
+      if (c.fitting) for (let i = 0; i < 4; i++) sfx.batteryConnector(d, seconds + (i * TYRE_SECONDS) / 4, level * 0.8);
     });
   });
   ctx.bus.on(CarContact, (e) => {

@@ -9,6 +9,7 @@ import { wetnessAt } from '@/features/surfaces';
 import type { LinePoint, Projection, Track } from '@/features/tracks';
 import { buildTrack, EDGE_GAP, trackById } from '@/features/tracks';
 import { collideVehicles } from '@/features/vehicle-dynamics';
+import { freshTire } from './field';
 import { raceSeconds } from './forecast';
 import type { Competitor, EntryConfig, ResultRow, Seat, Session, SessionConfig, SessionPhase } from './types';
 import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
@@ -146,6 +147,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       offTrack: false,
       resetting: 0,
       resets: 0,
+      tire: entry.setup.tire,
+      fitting: null,
       pit: stop.status,
       gate: 0,
       stop,
@@ -383,13 +386,32 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     return Math.max(0, total - r.progress);
   };
 
+  const mount = ({ spec, entry, car, tire }: Racer): void => {
+    gripTable(spec, entry.setup, wetness, car.params.tires.table, tire);
+  };
+
+  /** While the car stands in its box the crew looks at the ground: other tyres go on if they suit the rest of the race better. */
+  const lookAtTyres = (r: Racer): void => {
+    if (solo) return;
+    const total = raceSeconds(track.def, limit);
+    r.fitting = freshTire(track.def, r.tire, (wetness + wetnessAt(weather, Math.max(1, time / drySpan))) / 2, total - time);
+    if (r.fitting) r.stop.changeTyres();
+  };
+  const fitTyres = (r: Racer): void => {
+    if (!r.fitting) return;
+    r.tire = r.fitting;
+    r.fitting = null;
+    mount(r);
+    r.ai.feelGrip();
+  };
+
   /** The tyres of all cars take the ground as it is by now. The drivers find their new limits one after the other. */
   const dry = (dt: number): void => {
     gripIn -= dt;
     if (gripIn > 0) return;
     gripIn = GRIP_EVERY;
     wetness = wetnessAt(weather, time / drySpan);
-    for (const { spec, entry, car } of racers) gripTable(spec, entry.setup, wetness, car.params.tires.table);
+    for (const r of racers) mount(r);
     racers[reader++ % racers.length]?.ai.feelGrip();
   };
 
@@ -475,7 +497,11 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       if (r.resetting > 0 || r.finished) continue;
       const event = r.stop.step(dt, r.s, r.offset, line.half, r.car.speed, r.car.input.throttle, r.car.powertrain);
       if (event) {
-        if (event === 'done') r.car.held = false;
+        if (event === 'start') lookAtTyres(r);
+        else {
+          fitTyres(r);
+          r.car.held = false;
+        }
         bus.emit(PitService, { session, index: r.index, state: event });
       }
     }

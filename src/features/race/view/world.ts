@@ -72,6 +72,7 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
             const model = shared.models[i];
             if (!pose || !model) return;
             c.car.readPose(alpha, pose);
+            model.fit(c.tire);
             model.update(c.car, pose, dt);
           });
         session.competitors.forEach((c, i) => {

@@ -5,6 +5,7 @@ import { castInstanced, disposeTree } from '@/shared/render';
 import type { PowerType } from '@/features/powertrain';
 import type { Pose, Vehicle } from '@/features/vehicle-dynamics';
 import { liveryOf, paintOf } from '../paint';
+import type { TireId } from '@/features/surfaces';
 import type { CarLook, CarSetup, CarSpec } from '../types';
 import { SWATCH } from './atlas';
 import { buildChassis } from './chassis';
@@ -27,6 +28,8 @@ export interface CarModel {
   update(vehicle: Vehicle, pose: Pose, dt: number): void;
   /** Standing pose for the garage. `spin` turns the wheels, `steer` is -1..1. */
   idle(dt: number, steer: number, spin?: number): void;
+  /** Puts these tyres on, if others are. */
+  fit(tire: TireId): void;
   /** 0 = clean, 1 = caked. `color` is the linear RGB of the dirt. */
   setDirt(amount: number, color: readonly [number, number, number]): void;
   /** Exhaust outlet in group space, null on electric cars. */
@@ -234,6 +237,7 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   const velocity = new THREE.Vector3();
   const acceleration = new THREE.Vector3();
   const inverse = new THREE.Quaternion();
+  let fitted = setup.tire;
   let moving = false;
   let idleAngle = 0;
   let spin = 0;
@@ -281,6 +285,11 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
       turnSpinner(dt, d.power === 'nitro' ? state.rpm * 0.0016 : 14 + state.load * 30);
     },
     idle,
+    fit: (tire) => {
+      if (tire === fitted) return;
+      fitted = tire;
+      linkage.fit(tire);
+    },
     setDirt: (amount, color) => {
       dirt.uDirt.value = clamp(amount, 0, 1);
       dirt.uDirtColor.value.setRGB(color[0], color[1], color[2]);

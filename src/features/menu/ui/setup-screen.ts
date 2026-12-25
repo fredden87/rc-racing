@@ -208,7 +208,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         kit.field(
           'Track',
           kit.segmented('weather', weatherOptions(track), weather, pick('weather')),
-          weather === 'wet' ? 'Slicks float and clay turns greasy, but wet sand packs down hard. Rivals change their tyres: check yours.' : weather === 'drying' ? 'It starts soaked and ends dry, with more grip every lap. The tyres advised are the best over the whole race.' : undefined,
+          weather === 'wet' ? 'Slicks float and clay turns greasy, but wet sand packs down hard. Rivals change their tyres: check yours.' : weather === 'drying' ? 'It starts soaked and ends dry, with more grip every lap. The tyres advised are the best over the whole race, and at a pit stop your crew fits better ones.' : undefined,
         ),
       mode === 'quick' &&
         kit.field(

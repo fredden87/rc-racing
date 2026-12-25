@@ -77,7 +77,7 @@ export const TIRES: readonly Tire[] = [
   },
 ];
 
-const tireById = (id: TireId): Tire => {
+export const tireById = (id: TireId): Tire => {
   const t = TIRES.find((x) => x.id === id);
   if (!t) throw new Error(`unknown tire ${id}`);
   return t;
@@ -107,8 +107,9 @@ const WET: Readonly<Record<TireId, Readonly<Record<SurfaceId, number>>>> = {
 
 const gripIn = (tire: Tire, surface: SurfaceId, wetness: number): number => tire.grip[surface] * (1 + (WET[tire.id][surface] - 1) * wetness);
 
-/** Grip of a tyre on a surface in this weather, taken over the race. */
-export const tireGrip = (tire: Tire, surface: SurfaceId, weather: Weather = 'dry'): number => gripIn(tire, surface, RECKONED[weather]);
+/** Grip of a tyre on a surface in this weather, taken over the race, or with this much water about. */
+export const tireGrip = (tire: Tire, surface: SurfaceId, weather: Weather | number = 'dry'): number =>
+  gripIn(tire, surface, typeof weather === 'number' ? weather : RECKONED[weather]);
 
 /** Friction multiplier of a tyre, per surface index, with this much water about. Written into `out` if there is one. */
 export const tireGripTable = (id: TireId, wetness = 0, out: Float32Array = new Float32Array(SURFACES.length)): Float32Array => {
