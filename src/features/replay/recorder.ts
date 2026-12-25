@@ -37,6 +37,8 @@ export interface CarSample {
   brakeInput: number;
   airTime: number;
   place: number;
+  /** The tyres on the car, as their place in `TIRES`. */
+  tire: number;
 }
 
 export interface ReplayEvent {
@@ -104,6 +106,7 @@ export const createCarSample = (): CarSample => ({
   brakeInput: 0,
   airTime: 0,
   place: 1,
+  tire: 0,
 });
 
 const WHEEL = 9;
@@ -111,7 +114,8 @@ const WHEELS_AT = 13;
 const STATE_AT = WHEELS_AT + 4 * WHEEL;
 const AIR_AT = STATE_AT + 11;
 const PLACE_AT = AIR_AT + 1;
-const STRIDE = PLACE_AT + 1;
+const TIRE_AT = PLACE_AT + 1;
+const STRIDE = TIRE_AT + 1;
 /** A car that moves further than this between two frames was carried, not driven. */
 const TELEPORT = 1.6;
 const REPEAT = 0.15;
@@ -178,6 +182,7 @@ export const createRecorder = (cars: number, seconds = REPLAY_SECONDS): Recorder
     data[q + 10] = s.brakeInput;
     data[o + AIR_AT] = s.airTime;
     data[o + PLACE_AT] = s.place;
+    data[o + TIRE_AT] = s.tire;
   };
 
   const at = (i: number): number => data[i] ?? 0;
@@ -236,6 +241,7 @@ export const createRecorder = (cars: number, seconds = REPLAY_SECONDS): Recorder
     out.brakeInput = mix(STATE_AT + 10);
     out.airTime = at(near + AIR_AT);
     out.place = at(near + PLACE_AT);
+    out.tire = at(near + TIRE_AT);
     return out;
   };
 

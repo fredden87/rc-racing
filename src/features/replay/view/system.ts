@@ -2,6 +2,7 @@ import { CameraRigService } from '@/features/camera';
 import { ActionPressed, activePad, PlayerInputService } from '@/features/input';
 import type { Session } from '@/features/race';
 import { CarContact, CarModelsService, CarReset, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
+import { TIRES } from '@/features/surfaces';
 import type { Vehicle } from '@/features/vehicle-dynamics';
 import type { SliceContext } from '@/shared';
 import { clamp, copy3, copyQuat, el, FIXED_DT, UiSound } from '@/shared';
@@ -124,7 +125,9 @@ export const registerReplay = (ctx: SliceContext): void => {
 
     const read = (car: number, out: CarSample): void => {
       const c = session.competitors[car];
-      if (c) capture(c.car, c.place, out);
+      if (!c) return;
+      capture(c.car, c.place, out);
+      out.tire = TIRES.findIndex((t) => t.id === c.tire);
     };
     const offContact = ctx.bus.on(CarContact, (e) => {
       if (e.session === session && !active && steps <= stopAt && e.speed > 0.5) recorder.mark(e.index, e.kind, e.speed, e.point);
@@ -352,6 +355,9 @@ export const registerReplay = (ctx: SliceContext): void => {
           playback.apply(sample);
           copy3(pose.position, sample.position);
           copyQuat(pose.rotation, sample.rotation);
+          // A set changed during the race goes on when it did.
+          const tire = TIRES[sample.tire];
+          if (tire) cars.models[i]?.fit(tire.id);
           cars.models[i]?.update(playback.vehicle, pose, step);
         }
         if (cars.scenery) {

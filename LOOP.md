@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 168 · Status: baseline playable, independent review approved · Last push: iteration 166
+Iteration: 169 · Status: baseline playable, independent review approved · Last push: iteration 169
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 168 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-159. The minimap kept up to a quarter of its box empty, for a dash far below the track that stood for the drivers' stand and that nothing explained. It shows the lap and the pit lane alone now (`lapBox`): the box is a tenth lower and covers less of the road, the lap in it is larger. The plans in the menus keep the stand. Looked at on three tracks.
 160. Health. The soak never raced in the new snowfall: it only offered Larch Hollow weather that does not exist there. It asks the track now (`weathersOf`). Twenty races: heap level at 74 to 81 MB, nothing leaks. Snowfall costs no frame time (35 ms dry and snowing, laptop at high), and nitro is 0.6 to 3.0% behind electric in it over three cars and six seeds, against 0.4 to 2.2% without snow. No dead exports, npm audit 0, text audit clean.
 161. Quality started at Medium, so whoever never opened the settings on a fast MacBook never saw the game at its best. "Auto" is the new default (`camera/tier.ts`): it takes the median time between frames of every session, the race behind the menu included, and goes a step up or down between two races, never during one. What proved too much is not tried again until Auto is chosen anew; Medium is only given up below 22 pictures a second. Saves from before keep the quality they had. Tried in the browser: up to High in a small window, back to Medium when slowed down to 31 a second.
 162. Eight patterns existed, but each was tied to one livery: own colours went on, the pattern stayed. The paint tab has masks now (`garage/masks.ts`): a player who owns a livery can use its mask on every car, in any colours, and a plain body needs none. A mask not owned can be held up to the car, with a note which livery brings it. That gives liveries of other cars a use too. Saves from before load as they were.
@@ -55,6 +54,7 @@ Iteration: 168 · Status: baseline playable, independent review approved · Last
 166. **Marshal duty**, a mode of its own: whoever has raced stands at a post in the next heat. Six beginners race for two and a half minutes; the player runs to a car that is off, carries it back to where it left the track and steps in when nobody comes. Points by how long the car stood, minus five for standing in the way or setting a car down in front of another; after ten seconds the nearest post does it. Beginners (`novice`) freeze or steer the wrong way about every 110 m and shout for help when they hit something: 11 to 31 calls a shift on every track, never more than 37 s without one. Keys, stick, or hold mouse or finger where to go. New slice `marshal-duty`; the race gives it `lift`, `carry` and `setDown`. Played with a script that only sees the screen on five tracks, wide, upright and on its side.
 167. The result sheet of a quick race offers "Marshal the next heat", as every club asks of its drivers: same track, light and weather. After two whole shifts in the browser: the display counted a car more than the report, as work after the flag still scored; the books close with the flag now. A car is judged by the time that is shown, the third mark is called "Slow", and the player no longer runs through the other marshals.
 168. A marshal hears what the hands do: a click when a car is picked up, two tones for one put back, a buzz for a fault; race control calls the car that needs help. Two club badges for it: ten cars back in one heat without a fault, and a hundred cars in all. The sheet after a shift lists the credits like that of a race.
+169. A replay showed the last set of tyres from the first second, also when the crew had changed them on the way. The set on the car is part of the recording now. Seen in the browser: pins at the start of the replay, slicks from the moment they went on.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
