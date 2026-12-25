@@ -20,7 +20,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     const { ctx, stage } = window.tenths;
     const { RaceControlService, SessionFinished } = await import('/src/features/race/index.ts');
     const { CARS, defaultSetup } = await import('/src/features/cars/index.ts');
-    const { TRACKS, drawLayout, setOwnTracks, survey } = await import('/src/features/tracks/index.ts');
+    const { TRACKS, drawLayout, setOwnTracks, survey, trackById, weathersOf } = await import('/src/features/tracks/index.ts');
     const { planEvent, DEFAULT_CHOICES } = await import('/src/features/menu/event.ts');
     const { PodiumService } = await import('/src/features/podium/index.ts');
     const wait = (ms) => new Promise((r) => window.setTimeout(r, ms));
@@ -30,13 +30,18 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     // Every fifth race on a layout nobody has seen before.
     const drawn = i % 5 === 3 ? survey(drawLayout(`own-${i}`, 'Drawn', TRACKS[(i * 3) % TRACKS.length].id, i)).def : null;
     setOwnTracks(drawn ? [drawn] : []);
-    const choices = { ...DEFAULT_CHOICES, trackId: drawn?.id ?? TRACKS[i % TRACKS.length].id, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', weather: ['dry', 'shower', 'wet', 'dry', 'drying'][i % 5] };
+    const trackId = drawn?.id ?? TRACKS[i % TRACKS.length].id;
+    // All kinds of weather in turn. Where one never comes, take the last that does: in the winter wood that is snow.
+    const kinds = weathersOf(trackById(trackId));
+    const turn = ['dry', 'shower', 'wet', 'dry', 'drying'][i % 5];
+    const weather = kinds.includes(turn) ? turn : kinds.at(-1);
+    const choices = { ...DEFAULT_CHOICES, trackId, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', weather };
     // Every fourth race ends a series, for the ceremony with the paper cannons.
     const last = i % 4 === 0;
     const race = planEvent('quick', choices, ride, { steering: 0.5, stability: 0.5 }, i).first;
     control.start(last ? { ...race, mode: 'championship' } : race);
     ctx.nav.go('race');
-    // Halfway through it rains, or the track is half dry.
+    // Halfway through it rains or snows, or the track is half dry.
     if (race.weather === 'shower' || race.weather === 'drying') while (control.session.time < 60) control.session.step(1 / 240);
     // The first ten only have to fill the caches.
     await wait(i < 10 ? 700 : 2500);
