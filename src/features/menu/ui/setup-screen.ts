@@ -20,7 +20,7 @@ const TITLES: Record<EventMode, string> = { quick: 'Quick race', trial: 'Time tr
 const WEATHER_NOTES: Readonly<Record<Weather, string | undefined>> = {
   dry: undefined,
   wet: 'Slicks float and clay turns greasy, but wet sand packs down hard. Rivals change their tyres: check yours.',
-  drying: 'It starts soaked and ends dry, with more grip every lap. The tyres advised are the best over the whole race, and at a pit stop your crew fits better ones.',
+  drying: 'It starts soaked and ends dry. The line you all drive dries first, beside it there is less grip. The tyres advised are the best over the whole race, and at a pit stop your crew fits better ones.',
   shower: 'Dry at the start, until the rain comes after a third of the race. The tyres advised are the best over the whole race, and at a pit stop your crew fits better ones.',
 };
 

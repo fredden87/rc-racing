@@ -94,7 +94,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   const used = (r: Competitor): number => (r.clock ?? 0) + r.penalty;
   const signed = (a: number): number => a - length * Math.round(a / length);
 
-  const tyres = createTyreCare(track.def, config, solo);
+  const tyres = createTyreCare(track, config, solo);
   const cars = config.entries.map((e) => buildCar(carById(e.carId), e.power, e.setup, track.ground, track.barriers, tyres.wetness));
   const rivals: Rival[] = [];
   const racers: Racer[] = config.entries.map((entry, index) => {

@@ -253,7 +253,7 @@ vec2 water = mix(uWater[i0], uWater[i1], share);
 if (water.x > 0.0) {
   float dried = clamp(wear, 0.0, 1.0);
   // The line the cars take dries first.
-  float left = clamp(uSoak - (1.0 - uSoak) * dried * 1.4, 0.0, 1.0);
+  float left = clamp(uSoak - (1.0 - uSoak) * dried, 0.0, 1.0);
   float soak = left * water.x * (0.82 + 0.18 * nMid.b) * (1.0 - 0.3 * dried);
   float level = smoothstep(0.985, 0.998, vUpward.y);
   float low = 0.55 + 0.16 * (1.0 - uSoak);
