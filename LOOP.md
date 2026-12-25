@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 180 · Status: baseline playable, independent review approved · Last push: iteration 178
+Iteration: 181 · Status: baseline playable, independent review approved · Last push: iteration 181
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 180 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-171. On marshal duty the number of a car outside the picture only stuck to the edge. It has a point now that turns to the side where to run, also when the car is behind or right under the edge. Seen on a desktop and on a phone lying down.
 172. **Freestyle**, a mode of its own: a minute and a half alone in the jump yard behind the clay park, with judges. In the air the trigger turns the car right over (throttle backwards, brake forwards) and letting go brings the wheels down. Two turns need full speed on nitro, a trick seen before pays less, a row of landings more, a crash nothing. Five club members to beat, in three classes that follow the player's best run. The camera and the map used to swing round when a car was upside down: they follow its flight now. 21 tests drive all six cars on both powers through the yard.
 173. The judges have a voice: race control reads out every trick with its points, says when it was not landed, calls the clock and the score at the end. Three club badges for freestyle: both flips in one run, a double, and an evening won against the regulars; on the records page they lead to the yard. A full run driven with the keyboard: 2545 points, both ways up, 190 credits.
 174. Judges sit at a table past each landing in the jump yard and hold up score cards from 0 to 10, and the crowd there is larger; the trick call moved up under the clock so that it no longer hides them (on small phones it still does). Playing it showed that a jump that came down beside the track got no answer at all: it is now called wide, pays nothing and ends the row. Race control says 'No points' for both kinds of miss.
@@ -55,6 +54,7 @@ Iteration: 180 · Status: baseline playable, independent review approved · Last
 178. Marshal duty: the tags of cars that wait close together, or on the same side out of the picture, covered each other. Each tag now takes the nearest free place, and the ring where a car belongs keeps its own.
 179. A friend can come along into the jump yard: both cars jump at the same time on a split screen, each with a judge, calls and a score of its own, and the rival to watch is the friend. The horn waits until both are down, the sheet lists every jump of both, and nothing is booked or paid. The second driver's fields are shared with the setup screen. scripts/drive.mjs now takes the longest frame of the race only: the 1.5 s it used to report were shaders compiling before the start; in races no frame took over 70 ms here.
 180. Health. Twenty races in a row with marshal duty and freestyle for one and two: nothing leaks (heap 73 to 81 MB). No unused exports; three still waits for postprocessing. The browser test now takes a friend into the jump yard and checks that each half has its own board and its own controls. The house rules of freestyle are written down in full.
+181. A fourth camera, on board: on a short mast over the roof, with the bonnet, the front wheels and the springs at work in the picture. It takes over six tenths of the car's lean and nod, and turns right over with it in a flip. The car's own aerial is left out while somebody rides on it. Works on every car, looking back and on a split screen; C or X on the pad goes round chase, low, on board and the stand.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

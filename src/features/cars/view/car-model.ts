@@ -32,6 +32,8 @@ export interface CarModel {
   fit(tire: TireId): void;
   /** 0 = clean, 1 = caked. `color` is the linear RGB of the dirt. */
   setDirt(amount: number, color: readonly [number, number, number]): void;
+  /** Whether the aerial is drawn: a camera on the roof does without. */
+  showAerial(on: boolean): void;
   /** Exhaust outlet in group space, null on electric cars. */
   readonly exhaust: THREE.Vector3 | null;
   dispose(): void;
@@ -289,6 +291,9 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
       if (tire === fitted) return;
       fitted = tire;
       linkage.fit(tire);
+    },
+    showAerial: (on) => {
+      antenna.mesh.visible = on;
     },
     setDirt: (amount, color) => {
       dirt.uDirt.value = clamp(amount, 0, 1);

@@ -60,9 +60,12 @@ test('starts a race from disk, renders it and drives', async ({ page }) => {
   await expect.poll(() => speed(page), { timeout: 5_000 }).toBeGreaterThan(20);
   await page.keyboard.up('KeyW');
   expect(await colours(page)).toBeGreaterThan(40);
-  // Chase, low chase, drivers' stand: from up there an arrow marks the player's car.
-  await expect(page.locator('.hud-marker')).toBeHidden();
+  // Chase, low chase, on board, drivers' stand: from up there an arrow marks the player's car.
   await page.keyboard.press('KeyC');
+  await page.keyboard.press('KeyC');
+  await page.waitForTimeout(300);
+  expect(await colours(page)).toBeGreaterThan(40);
+  await expect(page.locator('.hud-marker')).toBeHidden();
   await page.keyboard.press('KeyC');
   await expect(page.locator('.hud-marker')).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
