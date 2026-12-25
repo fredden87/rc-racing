@@ -6,14 +6,15 @@ import type { Vehicle } from '@/features/vehicle-dynamics';
 import type { SliceContext } from '@/shared';
 import { clamp, copy3, copyQuat, el, FIXED_DT, UiSound } from '@/shared';
 import type { Stage } from '@/shared/render';
+import type { Moment } from '../moments';
 import { findMoments } from '../moments';
 import type { PlaybackCar } from '../playback';
 import { capture, createPlaybackCar } from '../playback';
 import type { CarSample, ReplayEvent } from '../recorder';
 import { createCarSample, createRecorder, REPLAY_HZ } from '../recorder';
 import type { Cut, Shot } from '../shots';
-import { planShots, rateAt, shotAt } from '../shots';
-import type { CameraChoice, ReplayDeck } from '../types';
+import { momentAt, nextMoment, planShots, rateAt, shotAt } from '../shots';
+import type { CameraChoice, Highlight, ReplayDeck } from '../types';
 import { ReplayContact, ReplayService } from '../types';
 import { createReplayPad } from '../pad';
 import { createReplayBar } from '../ui/bar';
@@ -97,7 +98,11 @@ export const registerReplay = (ctx: SliceContext): void => {
     const director = createReplayCamera(session.track, stage.camera);
     let playbacks: PlaybackCar[] = [];
     let vehicles: readonly Vehicle[] = NO_CARS;
-    let cut: Cut = { shots: [], slow: [] };
+    let cut: Cut = { shots: [], slow: [], highlights: [] };
+    let moments: readonly Moment[] = [];
+    let highlights: readonly Highlight[] = [];
+    /** The car the viewer wants to see, null for whatever the edit shows. */
+    let watched: number | null = null;
     let active = false;
     let playing = false;
     let time = 0;
@@ -148,12 +153,19 @@ export const registerReplay = (ctx: SliceContext): void => {
 
     const duration = (): number => recorder.duration;
 
+    const nameOf = (car: number): string => session.competitors[car]?.entry.name ?? '';
+    const tell = (m: Moment): Highlight => ({ kind: m.kind, time: m.time, driver: nameOf(m.car) });
+    const edit = (): void => {
+      cut = planShots(duration(), moments, { cars: count, hero: session.player?.index ?? winner(), seed: session.config.seed, only: watched ?? undefined });
+      highlights = cut.highlights.map(tell);
+    };
+
     const direct = (dt: number): void => {
       const index = shotAt(cut.shots, time);
       const shot: Shot = cut.shots[index] ?? { start: 0, end: duration(), car: winner(), kind: 'stand', anchor: 0 };
       const kind = choice === 'auto' ? shot.kind : choice;
       // With a chosen camera the car stays put too, only the automatic edit switches between cars.
-      const car = choice === 'auto' ? shot.car : choice === 'free' ? followed : (session.player?.index ?? winner());
+      const car = choice === 'auto' ? shot.car : (watched ?? (choice === 'free' ? followed : (session.player?.index ?? winner())));
       const cars = ctx.services.get(CarModelsService);
       const pose = cars.poses[car];
       const vehicle = vehicles[car];
@@ -211,7 +223,17 @@ export const registerReplay = (ctx: SliceContext): void => {
         return director.label;
       },
       get driver() {
-        return session.competitors[followed]?.entry.name ?? '';
+        return nameOf(followed);
+      },
+      get watched() {
+        return watched === null ? null : nameOf(watched);
+      },
+      get highlights() {
+        return highlights;
+      },
+      get happening() {
+        const m = momentAt(cut.highlights, time);
+        return m ? (highlights[cut.highlights.indexOf(m)] ?? null) : null;
       },
       get slow() {
         return rateAt(cut.slow, time) < 0.9;
@@ -220,11 +242,9 @@ export const registerReplay = (ctx: SliceContext): void => {
         if (active) return;
         playbacks = session.competitors.map((c) => createPlaybackCar(c.car, session.track.ground));
         vehicles = playbacks.map((p) => p.vehicle);
-        cut = planShots(duration(), findMoments(recorder), {
-          cars: count,
-          hero: session.player?.index ?? winner(),
-          seed: session.config.seed,
-        });
+        moments = findMoments(recorder);
+        watched = null;
+        edit();
         active = true;
         playing = true;
         const { scenery } = ctx.services.get(CarModelsService);
@@ -269,6 +289,18 @@ export const registerReplay = (ctx: SliceContext): void => {
       nextCamera: () => {
         choice = CHOICES[(CHOICES.indexOf(choice) + 1) % CHOICES.length] ?? 'auto';
         shown = -1;
+      },
+      nextCar: (by) => {
+        const order = [null, ...[...session.competitors].sort((a, b) => a.place - b.place).map((c) => c.index)];
+        watched = order[(order.indexOf(watched) + by + order.length) % order.length] ?? null;
+        edit();
+        shown = -1;
+      },
+      nextMoment: () => {
+        const to = nextMoment(cut.highlights, time);
+        if (to === null) return;
+        jump(to);
+        playing = true;
       },
       look: (turn, tilt, zoom) => {
         if (choice !== 'free') {

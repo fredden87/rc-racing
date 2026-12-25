@@ -3,7 +3,7 @@ import { vec3 } from '@/shared';
 import { findMoments } from './moments';
 import type { CarSample } from './recorder';
 import { createCarSample, createRecorder, REPLAY_HZ } from './recorder';
-import { planShots, rateAt, shotAt } from './shots';
+import { momentAt, nextMoment, planShots, rateAt, shotAt } from './shots';
 
 /** A car driving along +x at 3 m/s, one frame at a time. */
 const drive = (frame: number) => (car: number, out: CarSample) => {
@@ -91,6 +91,30 @@ describe('replay moments and shots', () => {
     expect(jump?.time).toBeCloseTo(8, 1);
     expect(pass?.car).toBe(1);
     expect(pass?.time).toBeCloseTo(12, 1);
+  });
+
+  it('follows one car alone when asked to, and marks only its moments', () => {
+    const moments = Array.from({ length: 40 }, (_, i) => ({ kind: 'overtake' as const, time: 10 + i * 5, end: 10 + i * 5, car: i % 4, strength: 1 }));
+    const all = planShots(220, moments, { cars: 4, hero: 0, seed: 3 });
+    expect(new Set(all.shots.map((s) => s.car)).size).toBeGreaterThan(1);
+    expect(all.highlights.length).toBeLessThan(15);
+    const one = planShots(220, moments, { cars: 4, hero: 0, seed: 3, only: 2 });
+    expect(new Set(one.shots.map((s) => s.car))).toEqual(new Set([2]));
+    expect(one.highlights.every((m) => m.car === 2)).toBe(true);
+    expect(one.shots.at(-1)?.end).toBe(220);
+  });
+
+  it('goes from one moment to the next and round again', () => {
+    const at = (time: number) => ({ kind: 'jump' as const, time, end: time + 0.5, car: 0, strength: 0.5 });
+    const list = [at(10), at(30)];
+    const first = nextMoment(list, 0) ?? -1;
+    expect(first).toBeGreaterThan(7);
+    expect(first).toBeLessThan(10);
+    expect(nextMoment(list, first)).toBeCloseTo(first + 20);
+    expect(nextMoment(list, 45)).toBe(first);
+    expect(nextMoment([], 5)).toBeNull();
+    expect(momentAt(list, 30.2)).toBe(list[1]);
+    expect(momentAt(list, 20)).toBeUndefined();
   });
 
   it('covers the whole recording with shots and slows the big jump', () => {

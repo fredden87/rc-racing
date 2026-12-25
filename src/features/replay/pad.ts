@@ -2,7 +2,7 @@
 import type { ReplayDeck } from './types';
 import { SEEK } from './types';
 
-export type BarButton = 'play' | 'speed' | 'save' | 'exit';
+export type BarButton = 'play' | 'speed' | 'save' | 'exit' | 'moment' | 'car';
 
 export interface PadReading {
   readonly axes: readonly number[];
@@ -17,7 +17,7 @@ const ZOOM = 1.6;
 const REPEAT_AFTER = 0.4;
 const REPEAT_EVERY = 0.15;
 /** X changes the camera and Start leaves; those arrive as actions of the input slice. */
-const [A, B, Y, RB, LT, RT, LEFT, RIGHT] = [0, 1, 3, 5, 6, 7, 14, 15] as const;
+const [A, B, Y, LB, RB, LT, RT, UP, DOWN, LEFT, RIGHT] = [0, 1, 3, 4, 5, 6, 7, 12, 13, 14, 15] as const;
 
 const stick = (v = 0): number => (Math.abs(v) < DEADZONE ? 0 : (v - Math.sign(v) * DEADZONE) / (1 - DEADZONE));
 
@@ -32,6 +32,9 @@ export const createReplayPad = (deck: ReplayDeck, press: (button: BarButton) => 
     else if (button === B) press('exit');
     else if (button === RB) press('speed');
     else if (button === Y) press('save');
+    else if (button === LB) press('moment');
+    else if (button === DOWN) press('car');
+    else if (button === UP) deck.nextCar(-1);
     else deck.seek(deck.time + (button === RIGHT ? SEEK : -SEEK));
   };
   return (pad, dt) => {
@@ -40,7 +43,7 @@ export const createReplayPad = (deck: ReplayDeck, press: (button: BarButton) => 
     const turn = stick(pad.axes[2]);
     const tilt = stick(pad.axes[3]);
     const zoom = value(LT) - value(RT);
-    const down = [A, B, Y, RB, LEFT, RIGHT].find((i) => value(i) > 0.5);
+    const down = [A, B, Y, LB, RB, UP, DOWN, LEFT, RIGHT].find((i) => value(i) > 0.5);
     if (down === undefined && Math.abs(zoom) < 0.5) armed = true;
     if (!armed) return;
     if (turn !== 0 || tilt !== 0 || Math.abs(zoom) > 0.05) deck.look(turn * TURN * dt, tilt * TILT * dt, Math.exp(zoom * ZOOM * dt));
