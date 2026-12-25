@@ -3,7 +3,7 @@ import { createBarrierField, createHeightGrid, FIXED_DT, wrapAngle } from '@/sha
 import type { PowerType } from '@/features/powertrain';
 import { surfaceIndex } from '@/features/surfaces';
 import type { VehicleBody } from '@/features/vehicle-dynamics';
-import { buildCar, CARS, defaultSetup } from './index';
+import { buildCar, CARS, defaultSetup, isRoadCar } from './index';
 
 const flat = (shape: (x: number, z: number) => number = () => 0, surface: 'clay' | 'asphalt' = 'clay') => {
   const g = createHeightGrid(-30, -30, 0.1, 601, 1501);
@@ -32,7 +32,7 @@ const cases = CARS.flatMap((spec) => POWERS.map((power) => ({ name: `${spec.name
 const REPORT = process.env['DRIVE_REPORT'] === '1';
 
 describe.each(cases)('$name', ({ name, spec, power }) => {
-  const ground = spec.style === 'touring' ? asphalt : clay;
+  const ground = isRoadCar(spec) ? asphalt : clay;
   const make = (g = ground): VehicleBody => {
     const car = buildCar(spec, power, defaultSetup(spec), g, noWalls);
     car.place(0, -28, 0);

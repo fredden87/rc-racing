@@ -104,10 +104,10 @@ marked **House rule** with the reason. Things we could not source are marked *co
   on the same number. The clock on screen counts down to that moment once the winner is home.
 - **House rule:** newcomers see dashes of the racing line on the ground, orange where they are too fast for what follows. No real
   track has them; they show in easy races and free practice only, and the setting turns them on everywhere or off.
-- Cordage Quay is an on-road circuit: flat asphalt without jumps, as 1/10 touring cars race. **House rule:** off-road classes may enter
+- Cordage Quay is an on-road circuit: flat asphalt without jumps, as 1/10 touring and formula cars race. **House rule:** off-road classes may enter
   there too, on slicks.
 - Touchline Park is an artificial turf track, as many off-road clubs in Europe race on. **House rule:** its turf is blue and second-hand from a
-  hockey pitch, with timber jumps, and grips nearly as well as carpet; mini pins lead on it, wet or dry. Touring cars stay on asphalt and carpet.
+  hockey pitch, with timber jumps, and grips nearly as well as carpet; mini pins lead on it, wet or dry. Touring and formula cars stay on asphalt and carpet.
 - Larch Hollow is raced on rolled snow. Clubs do hold winter meetings on snow and ice (*convention*); the rulebooks above say nothing about
   them. **House rule:** the last long bend is flooded and frozen, spikes and chains are not allowed, blocks are the tyre, it never rains there but a shower can come down as snow,
   the start line and the grid are sprayed on in blue dye, and people wear gloves and scarves. It is the slipperiest ground of the game.
@@ -120,7 +120,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
 ## Tyres and setup
 - Game, **house rule** (general practice in the hobby, not taken from the rulebooks above): pins on clay and carpet, blocks in the
   loose and on snow, slicks where asphalt leads. Stiff and low on smooth ground, soft and high on rough. The kit setup is right on clay.
-  Long travel and tall wheels keep their grip in ruts, so trucks lead there and the touring car on smooth ground. The setup
+  Long travel and tall wheels keep their grip in ruts, so trucks lead there, the touring and the formula car on smooth ground. The setup
   screen names tyre and chassis for each track; parts cost credits, which no real club does.
 - Motor timing (electric) and the main needle (nitro) can be set. *Convention:* more timing or a leaner needle gives more power and more heat, a rich
   engine runs cool, smokes and drinks. **House rule:** it is a bet on the length of the race: a greedy tune pays for some four minutes. The kit never overheats.
@@ -137,7 +137,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
   bump tips onto its nose. Tyres grip about a fifth more than the ground would give. The assists can be turned off.
 
 ## Classes and sound of the event
-- Real: 2WD buggy, 4WD buggy, trucks and touring cars race in separate classes [E3 6; R 1-2].
+- Real: 2WD buggy, 4WD buggy, trucks and touring cars race in separate classes [E3 6; R 1-2]. Formula cars with open wheels, a wing at each end and drive to the rear are a class at on-road meetings (*convention*). **House rule:** they come in nitro too.
 - Game: opponents drive the player's class by default ("Class race"); "Open class" mixes them.
   **House rule:** nitro and electric race together, because that choice is the heart of the game.
 - Game: an easy field is a club's newcomers, spread out from one who is nearly a regular to one on their first pack.

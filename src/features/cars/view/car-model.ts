@@ -15,6 +15,7 @@ import { at, Mesher, tube } from './geometry';
 import { paintLivery } from './livery';
 import { createCarMaterials, createDirtUniforms, createTankMaterial, withDirt } from './materials';
 import { buildPower } from './power';
+import type { BodyShape } from './shapes';
 import { bodyShape } from './shapes';
 import type { Detail, Hole, Profile } from './shell';
 import { boundsOf, finGeometry, loftPods, loftShell, painted, profileOf, wingGeometries } from './shell';
@@ -136,6 +137,15 @@ const trimHoles = (m: Mesher, profile: Profile, holes: readonly Hole[]): void =>
   }
 };
 
+/** Helmet, visor and shoulders in an open cockpit. */
+const seatDriver = (m: Mesher, { y, z, radius: r }: NonNullable<BodyShape['driver']>, shell: string, stripe: string): void => {
+  m.add(new THREE.SphereGeometry(r * 1.15, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#22262b', at(0, y - r * 1.5, z - r * 0.2));
+  m.add(new THREE.SphereGeometry(r, 16, 12), shell, at(0, y, z));
+  // The visor looks forward, a band of the club's colour runs over the top.
+  m.add(new THREE.SphereGeometry(r * 1.03, 14, 5, Math.PI * 0.14, Math.PI * 0.72, Math.PI * 0.36, Math.PI * 0.2), '#0f1316', at(0, y, z));
+  m.add(new THREE.TorusGeometry(r * 0.985, r * 0.13, 5, 20, Math.PI), stripe, at(0, y, z, 0, Math.PI / 2));
+};
+
 const shadowed = (mesh: THREE.Mesh): THREE.Mesh => {
   mesh.castShadow = true;
   return mesh;
@@ -162,16 +172,17 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   const anchors = anchorsOf(d, profile);
   buildChassis({ plastic, metal }, d, shape, profile, anchors, colors.accent);
   trimHoles(plastic, profile, unit.holes);
+  if (shape.driver) seatDriver(plastic, shape.driver, colors.trim, colors.accent);
 
   // A buggy loses the pod on the side where the engine's pipe or the battery sits.
-  const podSides = d.power === 'nitro' ? [1] : [-1];
-  const wing = shape.wing ? wingGeometries(shape.wing) : [];
+  const podSides = d.style === 'formula' ? [1, -1] : d.power === 'nitro' ? [1] : [-1];
+  const wings = (): THREE.BufferGeometry[] => [...(shape.wing ? wingGeometries(shape.wing) : []), ...(shape.frontWing ? wingGeometries(shape.frontWing, false) : [])];
   const body = new Mesher();
   body.add(loftShell(profile, d, shape, bounds, unit.holes, detail));
   const pods = loftPods(d, shape, bounds, podSides, unit.holes);
   if (pods) body.add(pods);
   if (shape.fin) body.add(finGeometry(profile, shape));
-  for (const part of wing) body.add(part);
+  for (const part of wings()) body.add(part);
 
   const texture = paintLivery(
     profile,
@@ -215,7 +226,7 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   farBody.add(loftShell(profile, d, shape, bounds, [], { step: 0.035, samples: 1 }));
   const farPods = loftPods(d, shape, bounds, podSides, []);
   if (farPods) farBody.add(farPods);
-  if (shape.wing) for (const part of wingGeometries(shape.wing)) farBody.add(part);
+  for (const part of wings()) farBody.add(part);
   if (shape.fin) farBody.add(painted(new THREE.BoxGeometry(0.002, 0.02, 0.06).translate(0, profile.topAt(shape.greenhouse.back, 0), shape.greenhouse.back), SWATCH.accent));
   const farParts = new Mesher();
   farParts.add(new THREE.BoxGeometry(Math.min(d.halfWidth * 1.1, (d.rear.half - d.rear.width / 2) * 1.7), 0.014, d.front.z - d.rear.z + d.front.radius), '#22252a', at(0, d.deck, (d.front.z + d.rear.z) / 2));
