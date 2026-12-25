@@ -405,5 +405,6 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
       return pit.pitting;
     },
     update,
+    feelGrip: profile.feelGrip,
   };
 };

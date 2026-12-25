@@ -43,6 +43,8 @@ export interface AiSituation {
 export interface AiDriver {
   /** Writes steer, throttle and brake into the car's input. */
   update(dt: number, now: AiSituation): void;
+  /** Finds the limits anew, after the grip of the car's tyres has changed. */
+  feelGrip(): void;
   /** True when it has given up freeing itself and wants to be put back on the track. */
   readonly wantsReset: boolean;
   /** True while it is on its way to its pit box. */

@@ -8,7 +8,7 @@ import { marksOf, TimeTrialService, tryOut } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
 import { ownTracks, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
-import { formatFor, opponentRange, HEAT_SECONDS, planEvent, raceLimit, weatherFor } from '../event';
+import { formatFor, opponentRange, HEAT_SECONDS, planEvent, raceLimit, weatherFor, weatherOptions } from '../event';
 import { MOVE_UP, RUNGS } from '../ladder';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
@@ -207,8 +207,8 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         weathersOf(track).length > 1 &&
         kit.field(
           'Track',
-          kit.segmented('weather', [{ value: 'dry' as const, label: 'Dry' }, { value: 'wet' as const, label: 'After rain' }], weather, pick('weather')),
-          weather === 'wet' ? 'Slicks float and clay turns greasy, but wet sand packs down hard. Rivals change their tyres: check yours.' : undefined,
+          kit.segmented('weather', weatherOptions(track), weather, pick('weather')),
+          weather === 'wet' ? 'Slicks float and clay turns greasy, but wet sand packs down hard. Rivals change their tyres: check yours.' : weather === 'drying' ? 'It starts soaked and ends dry, with more grip every lap. The tyres advised are the best over the whole race.' : undefined,
         ),
       mode === 'quick' &&
         kit.field(

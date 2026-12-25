@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SurfaceId } from './index';
-import { tireGripTable, surfaceIndex } from './index';
+import { surfaceIndex, tireGripTable, wetnessAt } from './index';
 
-const grip = (tire: 'pin' | 'block' | 'slick', surface: SurfaceId, weather: 'dry' | 'wet'): number => tireGripTable(tire, weather)[surfaceIndex(surface)] ?? 0;
+const grip = (tire: 'pin' | 'block' | 'slick', surface: SurfaceId, weather: 'dry' | 'wet'): number => tireGripTable(tire, wetnessAt(weather, 0))[surfaceIndex(surface)] ?? 0;
 
 describe('rain', () => {
   it('takes grip away on everything hard, most of all from a slick', () => {

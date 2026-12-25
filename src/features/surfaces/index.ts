@@ -83,8 +83,17 @@ const tireById = (id: TireId): Tire => {
   return t;
 };
 
-/** Dry, or raced on after a shower. */
-export type Weather = 'dry' | 'wet';
+/** Dry, raced on after a shower, or the sun coming out over a soaked track. */
+export type Weather = 'dry' | 'wet' | 'drying';
+
+/** The share of a race after which a drying track is dry. */
+const DRY_BY = 0.85;
+
+/** 0..1 how much water lies on the track after this share of the race. */
+export const wetnessAt = (weather: Weather, share: number): number => (weather === 'drying' ? Math.min(1, Math.max(0, 1 - share / DRY_BY)) : weather === 'wet' ? 1 : 0);
+
+/** What a plan for the whole race reckons with: the water at the average. */
+const RECKONED: Readonly<Record<Weather, number>> = { dry: 0, wet: 1, drying: DRY_BY / 2 };
 
 /**
  * What a soaking leaves of a tyre's grip. Water lifts a slick off anything hard, open blocks push it aside,
@@ -96,12 +105,14 @@ const WET: Readonly<Record<TireId, Readonly<Record<SurfaceId, number>>>> = {
   slick: { clay: 0.6, dirt: 0.68, grass: 0.62, carpet: 1, asphalt: 0.64, sand: 1.08, gravel: 0.9, wood: 0.5, turf: 0.62, snow: 1, ice: 1, powder: 1 },
 };
 
-/** Grip of a tyre on a surface as the weather left it. */
-export const tireGrip = (tire: Tire, surface: SurfaceId, weather: Weather = 'dry'): number =>
-  tire.grip[surface] * (weather === 'wet' ? WET[tire.id][surface] : 1);
+const gripIn = (tire: Tire, surface: SurfaceId, wetness: number): number => tire.grip[surface] * (1 + (WET[tire.id][surface] - 1) * wetness);
 
-/** Friction multiplier of a tyre, per surface index. */
-export const tireGripTable = (id: TireId, weather: Weather = 'dry'): Float32Array => {
+/** Grip of a tyre on a surface in this weather, taken over the race. */
+export const tireGrip = (tire: Tire, surface: SurfaceId, weather: Weather = 'dry'): number => gripIn(tire, surface, RECKONED[weather]);
+
+/** Friction multiplier of a tyre, per surface index, with this much water about. Written into `out` if there is one. */
+export const tireGripTable = (id: TireId, wetness = 0, out: Float32Array = new Float32Array(SURFACES.length)): Float32Array => {
   const t = tireById(id);
-  return Float32Array.from(SURFACES, (x) => tireGrip(t, x.id, weather));
+  for (let i = 0; i < SURFACES.length; i++) out[i] = gripIn(t, surfaceAt(i).id, wetness);
+  return out;
 };

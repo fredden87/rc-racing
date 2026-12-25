@@ -1,5 +1,5 @@
 /** How much each surface throws up, marks and dirties. Pure numbers, no rendering. */
-import type { Surface, SurfaceId, Weather } from '@/features/surfaces';
+import type { Surface, SurfaceId } from '@/features/surfaces';
 import { clamp01 } from '@/shared';
 import type { ParticleKind } from './particles';
 
@@ -57,10 +57,10 @@ export interface Throw extends SurfaceSpray {
   readonly colour: readonly [number, number, number];
 }
 
-/** What tyres throw up from a surface as the weather left it. */
-export const throwOf = (surface: Surface, weather: Weather): Throw => {
+/** What tyres throw up from a surface dry or soaked. */
+export const throwOf = (surface: Surface, wet: boolean): Throw => {
   const dry = SPRAY[surface.id];
-  if (weather === 'dry') return { ...dry, colour: surface.dust };
+  if (!wet) return { ...dry, colour: surface.dust };
   const { mist, drops, clean } = WET[surface.id];
   // Soaked ground is darker than its dust.
   const mix = (i: 0 | 1 | 2): number => surface.dust[i] * 0.6 * (1 - clean) + WATER[i] * clean;
