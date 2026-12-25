@@ -38,7 +38,7 @@ const TIMES: Readonly<Record<string, Readonly<Record<PowerType, readonly [number
   saltpan: { electric: [24.8, 20.9, 18.3], nitro: [25.2, 21, 18.6] },
   lanternfield: { electric: [20.5, 17.3, 15.1], nitro: [20.5, 17.3, 15.1] },
   quayside: { electric: [22.1, 18.3, 15.5], nitro: [22.3, 18.3, 15.5] },
-  touchline: { electric: [26.1, 22, 19.3], nitro: [26.6, 22.1, 19.2] },
+  touchline: { electric: [26.1, 22, 19.4], nitro: [26.6, 22.1, 19.3] },
   kettledrum: { electric: [23.3, 20.2, 17.8], nitro: [23.6, 20.4, 17.9] },
   larchhollow: { electric: [25.9, 21.1, 18.3], nitro: [26, 21.2, 18.5] },
 };

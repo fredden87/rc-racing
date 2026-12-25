@@ -120,7 +120,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
 ## Tyres and setup
 - Game, **house rule** (general practice in the hobby, not taken from the rulebooks above): pins on clay and carpet, blocks in the
   loose and on snow, slicks where asphalt leads. Stiff and low on smooth ground, soft and high on rough. The kit setup is right on clay.
-  Long travel and tall wheels keep their grip in ruts, so trucks lead there, the touring and the formula car on smooth ground. The setup
+  Long travel and tall wheels keep their grip in ruts, so trucks lead there, the touring and the formula car on asphalt and carpet; on clay and turf the road cars' low floors cost them 6% grip and a 4WD buggy leads. The setup
   screen names tyre and chassis for each track; parts cost credits, which no real club does.
 - Motor timing (electric) and the main needle (nitro) can be set. *Convention:* more timing or a leaner needle gives more power and more heat, a rich
   engine runs cool, smokes and drinks. **House rule:** it is a bet on the length of the race: a greedy tune pays for some four minutes. The kit never overheats.

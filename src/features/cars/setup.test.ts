@@ -76,17 +76,19 @@ describe('springs and ride height', () => {
 });
 
 describe('the class of car', () => {
-  const grip = (id: string, surface: 'clay' | 'gravel'): number => {
+  const grip = (id: string, surface: 'clay' | 'gravel' | 'asphalt'): number => {
     const spec = carById(id);
     return vehicleParams(spec, 'electric', { ...defaultSetup(spec), tire: 'block' }).tires.table[surfaceIndex(surface)] ?? 0;
   };
 
-  it('decides how much grip is left in the ruts, and nothing on clay', () => {
+  it('decides how much grip is left in the ruts, and on clay for road cars only', () => {
     expect(grip('needle', 'gravel')).toBeLessThan(grip('quadrel', 'gravel') * 0.97);
     expect(grip('brackish', 'gravel')).toBeGreaterThan(grip('quadrel', 'gravel') * 1.02);
     expect(grip('thunderbox', 'gravel')).toBeGreaterThan(grip('brackish', 'gravel') * 1.02);
     // The first car is the reference the surfaces are written for.
     expect([...ruggedGrip(carById('skitter'))].every((g) => g === 1)).toBe(true);
-    expect(grip('needle', 'clay')).toBeCloseTo(grip('thunderbox', 'clay'), 5);
+    expect(grip('quadrel', 'clay')).toBeCloseTo(grip('thunderbox', 'clay'), 5);
+    expect(grip('needle', 'clay')).toBeLessThan(grip('quadrel', 'clay') * 0.96);
+    expect(grip('needle', 'asphalt')).toBeCloseTo(grip('quadrel', 'asphalt'), 5);
   });
 });
