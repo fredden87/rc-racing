@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 115 · Status: baseline playable, independent review approved · Last push: iteration 114
+Iteration: 116 · Status: baseline playable, independent review approved · Last push: iteration 114
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 115 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-106. Club night: one event per date, the same for everybody (`menu/club-night.ts`: tracks and formats go round without repeats, the club lends a car on the right
-    tyres). It pays a purse once a night on top of the normal credits, a better result pays the difference, and the menu shows tonight's place. A strip of the
-    five nights to come under it. No streaks to lose. Saved in its own section, so older saves load as they are.
 107. A seventh track: Touchline Park, blue second-hand hockey turf over an old football ground, with a new surface (artificial turf: nearly carpet's grip, pins lead wet or dry) and a venue of its own: main stand with supporters, goals, chalk, dugouts, pylons, mown stripes. The ground now loads only the surfaces a track uses (at most 8), so new surfaces cost the others nothing. The beginner tests caught the first layout: a double straight into a tight banked hairpin; corners widened, banks eased, calls for a marshal down by a third. A sixth series, Grass Roots League. 814 tests, Chrome 9/9.
 108. The crowd lives: `CrowdRoused` (race) says how strongly, from the start tone, a pass, a long flight (also in a replay), the finish and the podium; onlookers spring up and wave, each at a moment of their own, in every venue (`tracks/view/spectators.ts`, one mesh, moved in the shader), and the sound follows the same event, louder with a full stand, with a murmur in between. The mix still has to be heard on the MacBook. 817 tests, Chrome, Firefox and WebKit 9/9.
 109. Tuning decision: heat matters now. Motors never came near their limits, so the temperature on the HUD meant nothing. Heat builds three times slower and higher: the kit stays under the warning in any race, a greedy tune passes it after some four minutes. With it two new sliders, free: motor timing (electric) and main needle (nitro, rich ones smoke more). The setup screen says what suits the race length; `championship/tune.test.ts` keeps the bet honest (0.05 s a lap won early, 0.04 to 0.2 s lost after eight minutes). 820 tests, Chrome 9/9.
@@ -66,6 +63,9 @@ Iteration: 115 · Status: baseline playable, independent review approved · Last
 115. Health. The HUD board had grown past 520 lines: order, gauge and text helpers have files of their own now. The soak test covers the ceremony of a series and
     measures memory in the garage: it cried wolf over the race behind the menu, which takes 25 MB more when it happens to be at Touchline Park. Nothing grows
     over 26 races. No unused locals or code. 825 tests, Chrome 9/9.
+116. Club ranking: every main moves points between the player and the five regulars, more for beating a stronger driver or a harder field, and the regulars drift
+    back to what they are worth (`progression/ranking.ts`). The result sheet says whom you pass or how far the next one is, Records shows the table with how
+    often you beat each, the menu your place. A newcomer starts last and needs a dozen medium wins to lead. 830 tests, Chrome 9/9, text audit clean.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

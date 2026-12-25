@@ -4,11 +4,12 @@ import { SessionFinished } from '@/features/race';
 import { marksOf, newlyBeaten, TrialRecordSet } from '@/features/time-trial';
 import { markAwards, prizeAward, raceAwards, trialAward } from './awards';
 import { badgeLine, badgesFor } from './badges';
-import { CreditsEarned, ProgressionService } from './types';
+import { CreditsEarned, ProgressionService, RankingService } from './types';
+import { createRanking } from './ranking';
 import { createWallet } from './wallet';
 
-export type { LineItem, PartId, Progression } from './types';
-export { CreditsEarned, ProgressionService } from './types';
+export type { ClubRanking, LineItem, PartId, Progression, RankingMove } from './types';
+export { CreditsEarned, ProgressionService, RankingService } from './types';
 export type { Badge, BadgeId } from './badges';
 export { BADGES } from './badges';
 export { nextGoal } from './goal';
@@ -23,11 +24,15 @@ export const progressionSlice: Slice = {
     });
     ctx.services.provide(ProgressionService, wallet.service);
     ctx.saves.add(wallet.section);
+    const ranking = createRanking(() => ctx.requestSave());
+    ctx.services.provide(RankingService, ranking.service);
+    ctx.saves.add(ranking.section);
 
     ctx.bus.on(SessionFinished, ({ session, results }) => {
       const { mode } = session.config;
       const me = session.player;
       if (!me || (mode !== 'quick' && mode !== 'championship')) return;
+      ranking.race(session.config, results);
       const finishedMain = session.config.start === 'grid' && results.some((r) => r.isPlayer && r.time !== null);
       const newTrack = finishedMain && results.length > 1 && wallet.visit(session.track.def.id);
       const badges = wallet.honour(badgesFor({ config: session.config, results, power: me.entry.power, resets: me.resets, tracks: wallet.visited }));
