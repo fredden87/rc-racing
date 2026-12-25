@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { wrap } from '@/shared';
 import { surfaceIndex } from '@/features/surfaces';
 import { featureSpans } from './line';
-import { buildTrack, TRACKS, trackById } from './index';
+import { buildTrack, indoors, TRACKS, trackById, weathersOf } from './index';
 import type { LinePoint, Projection, Track } from './index';
 
 const linePoint = (): LinePoint => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 });
@@ -42,8 +42,8 @@ const segmentDistance = (x: number, z: number, ax: number, az: number, bx: numbe
 };
 
 describe('track catalog', () => {
-  it('holds the eight venues under their ids', () => {
-    expect(TRACKS.map((t) => t.id).sort()).toEqual(['backyard', 'boxwood', 'foxhole', 'lanternfield', 'larchhollow', 'quayside', 'saltpan', 'touchline']);
+  it('holds the nine venues under their ids', () => {
+    expect(TRACKS.map((t) => t.id).sort()).toEqual(['backyard', 'boxwood', 'foxhole', 'kettledrum', 'lanternfield', 'larchhollow', 'quayside', 'saltpan', 'touchline']);
     for (const def of TRACKS) expect(trackById(def.id)).toBe(def);
     expect(() => trackById('nowhere')).toThrow();
   });
@@ -56,6 +56,11 @@ describe('track catalog', () => {
       expect(times.length).toBeGreaterThan(0);
     }
     expect(trackById('lanternfield').times[0]).toBe('night');
+  });
+
+  it('has weather everywhere but under a roof', () => {
+    expect(TRACKS.filter((t) => indoors(t.venue)).map((t) => t.id)).toEqual(['boxwood', 'kettledrum']);
+    for (const t of TRACKS) expect(weathersOf(t).length > 1).toBe(!indoors(t.venue));
   });
 });
 

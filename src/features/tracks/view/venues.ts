@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { fbm2, lerp, smoothstep } from '@/shared';
+import { arena, arenaLamps } from './arena';
 import { beach, shore } from './beach';
 import { clayPark } from './clay-park';
 import { floodlit, mastSpots } from './floodlit';
@@ -28,6 +29,12 @@ export const venueTerrain = (site: Site): Terrain => {
       lamp: new THREE.Color('#e9eeff').multiplyScalar(night ? 0.75 : 0.45),
       horizon: () => 0,
     };
+  if (venue === 'arena')
+    return {
+      pools: arenaLamps(site).map((p) => ({ x: p.aimX, z: p.aimZ, radius: 5.2, strength: night ? 0.7 : 0.3 })),
+      lamp: new THREE.Color('#e4ecff').multiplyScalar(night ? 0.8 : 0.4),
+      horizon: () => 0,
+    };
   if (venue === 'floodlit')
     return {
       pools: mastSpots(site).map((p) => ({ x: p.x, z: p.aimZ, radius: 11, strength: night ? 0.62 : 0.2 })),
@@ -54,6 +61,7 @@ export const venueTerrain = (site: Site): Terrain => {
 export const dressVenue = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object3D): VenueLife => {
   const { venue } = kit.site.track.def;
   if (venue === 'hall') return hall(kit, kit.site.time === 'night');
+  if (venue === 'arena') return arena(kit, kit.site.time === 'night', root);
   if (venue === 'backyard') return garden(kit, canopy, terrain);
   if (venue === 'beach') return beach(kit, canopy, terrain, root);
   if (venue === 'harbour') return harbour(kit, root);

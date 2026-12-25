@@ -54,7 +54,7 @@ export const clubNight = (day: number): ClubNight => {
   const track = turnOf(TRACKS, day, 1);
   const kinds = weathersOf(track);
   const sky = kinds.length > 1 ? rng.next() : 1;
-  const weather = sky < 0.14 ? 'wet' : sky < 0.26 ? 'drying' : sky < 0.36 ? 'shower' : 'dry';
+  const weather = sky < 0.16 ? 'wet' : sky < 0.29 ? 'drying' : sky < 0.4 ? 'shower' : 'dry';
   return {
     ...turnOf(KINDS, day, 2),
     day,

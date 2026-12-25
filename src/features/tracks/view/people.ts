@@ -313,3 +313,22 @@ export const chair = (b: Builder, s: Shapes, x: number, y: number, z: number, ya
     b.link(s.rod, '#8d9298', side * 0.21, 0.46, -0.18, side * 0.21, 0.88, -0.23, 0.013);
   }
 };
+
+/** Somebody far up in the stands, whose hands and shoes nobody can make out: a twentieth of the work of a `figure`. */
+export const remoteFigure = (b: Builder, s: Shapes, x: number, y: number, z: number, yaw: number, look: Look, pose: 'sit' | 'cheer', scale: number, phase: number): void => {
+  b.frame(x, y, z, yaw);
+  const k = scale;
+  const hip = pose === 'sit' ? 0.55 : 0.93;
+  const ring = (up: number, rx: number, rz: number, ahead = 0): readonly [number, number, number, number, number] => [0, (hip + up) * k, ahead * k, rx * k, rz * k];
+  b.loft(look.shirt, 6, [ring(-0.06, 0.16, 0.11), ring(0.2, 0.155, 0.112), ring(0.42, 0.185, 0.115), ring(0.54, 0.07, 0.06)]);
+  for (const side of [-1, 1]) {
+    if (pose === 'sit') b.link(s.box, look.pants, side * 0.1 * k, 0.55 * k, 0, side * 0.12 * k, 0.55 * k, 0.44 * k, 0.13 * k);
+    else b.link(s.box, look.pants, side * 0.1 * k, 0.9 * k, 0, side * 0.12 * k, 0.04 * k, 0, 0.12 * k);
+    // Up go the arms, some straight and some half way.
+    const [hx, hy, hz] = pose === 'sit' ? [0.13, 0.08, 0.3] : [0.24 + phase * 0.12, 0.95 - phase * 0.25, 0.12];
+    b.link(s.box, look.shirt, side * 0.2 * k, (hip + 0.43) * k, 0, side * hx * k, (hip + hy) * k, hz * k, 0.07 * k);
+  }
+  const head = (hip + 0.72) * k;
+  b.part(s.bead, look.skin, 0, head, 0.012 * k, 0.078 * k, 0.112 * k, 0.09 * k);
+  b.part(s.bead, look.cap ?? look.hair, 0, head + 0.03 * k, -0.018 * k, 0.088 * k, 0.1 * k, 0.092 * k);
+};

@@ -158,6 +158,7 @@ describe('mix', () => {
   it('dresses each venue differently', () => {
     expect(ambiencePlan('beach', 'noon').sea).toBe(1);
     expect(ambiencePlan('hall', 'noon')).toMatchObject({ birds: 0, wind: 0, fans: 1 });
+    expect(ambiencePlan('arena', 'night')).toMatchObject({ birds: 0, wind: 0, crickets: 0, generator: 0, crowd: 1 });
     expect(ambiencePlan('hall', 'noon').reverb).toBeGreaterThan(ambiencePlan('claypark', 'noon').reverb);
     expect(ambiencePlan('pitch', 'noon').crowd).toBeGreaterThan(ambiencePlan('claypark', 'noon').crowd);
     expect(ambiencePlan('floodlit', 'night').crickets).toBe(1);

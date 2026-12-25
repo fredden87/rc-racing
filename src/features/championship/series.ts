@@ -90,14 +90,15 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
   {
     id: 'triple-a',
     name: 'Triple A Masters',
-    blurb: 'Championship format: three A main legs a round, your best two count, lowest total wins.',
+    blurb: 'Championship format: three A main legs a round, your best two count, lowest total wins. The last ones under the lights of a sold-out arena.',
     difficulty: 'hard',
     scoring: 'legs',
     rounds: [
       { trackId: 'boxwood', time: 'noon', qualifying: minutes(1.25), limit: minutes(2) },
       { trackId: 'saltpan', time: 'noon', qualifying: minutes(1.25), limit: minutes(2) },
+      { trackId: 'kettledrum', time: 'night', qualifying: minutes(1.25), limit: minutes(2) },
     ],
-    prizes: [2800, 1600, 850],
+    prizes: [3400, 2000, 1050],
   },
 ];
 

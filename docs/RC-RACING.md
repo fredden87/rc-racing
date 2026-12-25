@@ -110,6 +110,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - Larch Hollow is raced on rolled snow. Clubs do hold winter meetings on snow and ice (*convention*); the rulebooks above say nothing about
   them. **House rule:** the last long bend is flooded and frozen, spikes and chains are not allowed, blocks are the tyre, it never rains there but a shower can come down as snow,
   the start line and the grid are sprayed on in blue dye, and people wear gloves and scarves. It is the slipperiest ground of the game.
+- Kettledrum Arena is a clay track built for a weekend inside a city arena, as the big indoor finals are (*convention*). It stays dry, the clay
+  grips like Foxhole's. **House rule:** the finals of the Masters are run there with the house lights down and the track under spotlights.
 - **House rule:** a timed race that nobody finishes is closed about 80 s after time runs out, with the laps as they stand.
 - **House rule:** the garden is lined with garden hose, the asphalt tracks with painted curbs, and the salt pan with
   pipe on both sides, because that is what such places have. Heights stay within the rulebook's edging.

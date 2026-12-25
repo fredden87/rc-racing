@@ -57,6 +57,7 @@ export interface TrackView {
 const MEADOWS: Record<VenueStyle, MeadowOptions> = {
   claypark: { lawnTrack: false, grass: 'patchy', clover: 700, leaves: 500, pebbles: 2600, crumbs: 2800 },
   hall: { lawnTrack: false, grass: 'none', clover: 0, leaves: 0, pebbles: 0, crumbs: 0 },
+  arena: { lawnTrack: false, grass: 'none', clover: 0, leaves: 0, pebbles: 900, crumbs: 3400 },
   backyard: { lawnTrack: true, grass: 'lush', clover: 1800, leaves: 700, pebbles: 500, crumbs: 0 },
   beach: { lawnTrack: false, grass: 'dune', clover: 0, leaves: 0, pebbles: 3200, crumbs: 3000 },
   winter: { lawnTrack: false, grass: 'none', clover: 0, leaves: 0, pebbles: 0, crumbs: 0 },
@@ -213,7 +214,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
 
   const sets = createSets();
   const shapes = createShapes(1, track.def.venue === 'winter');
-  const kit: Kit = { site, sets, shapes, cloth: new Cloth(), spectators: createSpectators(shapes, shower && !cold), rng: site.rng };
+  const kit: Kit = { site, sets, shapes, cloth: new Cloth(), spectators: createSpectators(shapes, shower && !cold, def.venue !== 'arena'), rng: site.rng };
   const canopy = createCanopy(createRng(def.seed + 77));
   startArea(kit);
   pitLane(kit);
