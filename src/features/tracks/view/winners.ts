@@ -12,8 +12,8 @@ export interface Winner {
 }
 
 export interface Winners {
-  /** Winner first, at most three. */
-  crown(winners: readonly Winner[]): void;
+  /** Winner first, at most three. A champion gets the big cup. */
+  crown(winners: readonly Winner[], champion?: boolean): void;
   update(dt: number): void;
   /** The poses nobody holds right now are not in the scene, so they are freed here. */
   dispose(): void;
@@ -60,8 +60,9 @@ export const createWinners = (podium: ReturnType<typeof podiumOf>, root: THREE.O
     });
   };
   return {
-    crown: (winners) => {
+    crown: (winners, champion = false) => {
       clear();
+      trophy.scale.set(champion ? 1.35 : 1, champion ? 1.7 : 1, champion ? 1.35 : 1);
       if (!podium || winners.length === 0) return;
       const shapes = createShapes(2);
       people = winners.slice(0, JOY.length).map(({ face, shirt }, i) => {

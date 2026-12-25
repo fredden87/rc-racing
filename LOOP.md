@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 111 · Status: baseline playable, independent review approved · Last push: iteration 111
+Iteration: 112 · Status: baseline playable, independent review approved · Last push: iteration 111
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 111 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-102. The second driver picks a car of their own, any of the six, lent by the club on the right tyres (`Choices.guestCar`). On tall screens the list of tracks and the
-    plan stay in sight while the options scroll.
 103. A race ended flat: 2.5 s of waiting, then a table. Every track has a podium now (`furniture.ts`, the free spot nearest the finish), and when a driver at the
     controls has earned a place on it the first three stand there with their cars, the winner lifting the cup, for 8 s or until a key. New slice `podium`
     with its own screen between race and result sheet. `camera/walls.ts` takes tall barriers for endless lines, so nothing but the fence may be taller than 1 m.
@@ -65,7 +63,10 @@ Iteration: 111 · Status: baseline playable, independent review approved · Last
 110. Health. The soak test failed on a growing heap: every session kept the numbers its scenery was put together from, and the crowd of iteration 108 made that worse. Builders now let go of them: 10 to 50% less memory, flat over 12 races. No unused exports. Touchline Park draws as fast as Foxhole (1.7M triangles, 155 calls). 820 tests, Chrome 9/9.
 111. Challenge a friend: your best trial lap leaves the game as a small file and a friend's file becomes the ghost, a line on the lap board and a word when you beat
     it (`time-trial/challenge.ts`). A file that is no lap, damaged, from a newer version or from a track laid out since says so in plain words.
-     The voice of race control is first looked up when a race loads: Firefox on a Linux without speech put a bar over the menu, and clicks missed.
+    The voice of race control is first looked up when a race loads: Firefox on a Linux without speech put a bar over the menu, and clicks missed.
+112. A series ends with a ceremony of its own: when the player is among the first three overall, those stand on the podium (`PodiumService.celebrate`), the winner
+    with the big cup, paper cannons go off three times (`podium/view/confetti.ts`, one mesh moved in the shader) and race control names the champion. At night
+    and in the hall a lamp is turned on the podium, which stood in the dark there. 823 tests, Chrome 9/9.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

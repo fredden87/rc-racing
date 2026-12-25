@@ -44,7 +44,7 @@ export interface TrackView {
   /** What the mechanic of a pit box hands to its car right now, null for nothing. */
   serve(box: number, service: Service | null): void;
   /** Puts people on the podium, winner first. Nobody sends them home. */
-  crown(winners: readonly Winner[]): void;
+  crown(winners: readonly Winner[], champion?: boolean): void;
   /** The onlookers get up and cheer, the more and the longer the stronger, 0..1. */
   cheer(strength: number): void;
   /** `raced` is the race clock: at dusk the light goes with it. */
@@ -195,7 +195,7 @@ interface World {
   readonly callMarshal: Marshals['call'];
   readonly recallMarshals: Marshals['recall'];
   serve(box: number, service: Service | null): void;
-  crown(winners: readonly Winner[]): void;
+  crown(winners: readonly Winner[], champion?: boolean): void;
   /** The onlookers get up and cheer, the more and the longer the stronger, 0..1. */
   cheer(strength: number): void;
   update(dt: number, eye: Readonly<Vec3>, raced: number): void;
@@ -277,7 +277,7 @@ export const createTrackView = (track: Track, time: TimeOfDay, weather: Weather,
     callMarshal: (post, car, seconds, passed) => world.callMarshal(post, car, seconds, passed),
     recallMarshals: () => world.recallMarshals(),
     serve: (box, service) => world.serve(box, service),
-    crown: (winners) => world.crown(winners),
+    crown: (winners, champion) => world.crown(winners, champion),
     cheer: (strength) => world.cheer(strength),
     update: (dt, cameraPosition, raced) => {
       wind.uTime.value += dt;

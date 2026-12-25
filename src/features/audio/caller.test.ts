@@ -76,8 +76,10 @@ describe('what race control says', () => {
     expect(caller.next()?.text).toBe('Finished, second place.');
     caller.closed([{ index: 1, place: 1 }]);
     expect(caller.next()).toBeNull();
-    caller.podium([1, 0, 2]);
+    caller.podium([1, 0, 2], null);
     expect(caller.next()?.text).toBe('In third place, Priya Dass. Second, car 5. And the winner: Juno Park.');
+    caller.podium([0, 1, 2], 'Tarmac Trophy');
+    expect(caller.next()?.text).toBe('The final standings of the Tarmac Trophy. In third place, Priya Dass. Second, Juno Park. And your champion: car 5.');
   });
 
   it('says who is meant when two share the screen', () => {

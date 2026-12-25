@@ -1,4 +1,14 @@
-import type { ResultRow, SessionConfig } from '@/features/race';
+import type { EntryConfig, ResultRow, SessionConfig } from '@/features/race';
+import { formatTime } from '@/shared';
+import type { Placing } from './types';
+
+/** Somebody on a step: which car is theirs and what the caption says of them. */
+export interface Honoured {
+  readonly index: number;
+  readonly name: string;
+  readonly isPlayer: boolean;
+  readonly note: string;
+}
 
 type Finish = Pick<ResultRow, 'index' | 'place' | 'laps'>;
 
@@ -12,6 +22,19 @@ export const podiumRows = <R extends Finish>(config: Pick<SessionConfig, 'start'
 /** The ceremony is a reward: it takes somebody at the controls who is on the podium and has beaten at least one car. */
 export const earnsCeremony = (config: Pick<SessionConfig, 'start' | 'limit'>, rows: readonly Finish[], drivers: readonly number[]): boolean =>
   podiumRows(config, rows).some((r) => drivers.includes(r.index) && r.place < rows.length);
+
+export const raceHonours = (rows: readonly ResultRow[]): Honoured[] =>
+  rows.map((r) => ({ index: r.index, name: r.name, isPlayer: r.isPlayer, note: r.time === null ? `${r.laps} laps` : `${r.laps} / ${formatTime(r.time, 1)}` }));
+
+/** The first three of a series, by the cars they have in its last race. Empty unless the player is one of them. */
+export const seriesHonours = (standings: readonly Placing[], entries: readonly Pick<EntryConfig, 'name' | 'driver'>[]): Honoured[] => {
+  const top = standings.slice(0, 3);
+  if (!top.some((s) => s.isPlayer)) return [];
+  return top.flatMap((s) => {
+    const index = entries.findIndex((e) => (s.isPlayer ? e.driver === 'player' : e.driver === 'ai' && e.name === s.name));
+    return index < 0 ? [] : [{ index, name: s.name, isPlayer: s.isPlayer, note: `${s.points} points` }];
+  });
+};
 
 /** The same face for the same name, race after race. */
 export const faceOf = (name: string): number => {

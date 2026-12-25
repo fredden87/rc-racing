@@ -14,8 +14,8 @@ export interface Caller {
   marshal(index: number): void;
   /** The race is closed. */
   closed(rows: readonly Pick<ResultRow, 'index' | 'place'>[]): void;
-  /** The first three on the podium, winner first. */
-  podium(order: readonly number[]): void;
+  /** The first three on the podium, winner first, with the name of the series if they are honoured for one. */
+  podium(order: readonly number[], series: string | null): void;
   /** What there is to say now, null for nothing. Once per frame, so that what happens together is said together. */
   next(): Call | null;
 }
@@ -109,12 +109,13 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
       const c = first && competitors[first.index];
       if (c) lines.push(`${driver(c.index) ? name(c) : c.entry.name} takes the win`);
     },
-    podium: (order) => {
+    podium: (order, series) => {
       const called = order.flatMap((i) => competitors[i] ?? []).map((c) => (driver(c.index) ? name(c) : c.entry.name));
       const [first, second, third] = called;
+      if (series !== null) lines.push(`The final standings of the ${series}`);
       if (third) lines.push(`In third place, ${third}`);
       if (second) lines.push(`Second, ${second}`);
-      if (first) lines.push(`And the winner: ${first}`);
+      if (first) lines.push(series === null ? `And the winner: ${first}` : `And your champion: ${first}`);
       urgent = true;
     },
     next: () => {
