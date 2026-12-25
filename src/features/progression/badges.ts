@@ -3,7 +3,7 @@ import type { LapLog, ResultRow, SessionConfig } from '@/features/race';
 import { TRACKS } from '@/features/tracks';
 import type { LineItem } from './types';
 
-export type BadgeId = 'pole' | 'electric' | 'nitro' | 'medium' | 'hard' | 'from-back' | 'photo' | 'fastest' | 'untouched' | 'metronome' | 'stop' | 'tour' | 'helping-hand' | 'hundred';
+export type BadgeId = 'pole' | 'electric' | 'nitro' | 'medium' | 'hard' | 'from-back' | 'photo' | 'fastest' | 'untouched' | 'metronome' | 'stop' | 'tour' | 'helping-hand' | 'hundred' | 'both-ways' | 'twice-round' | 'yard';
 
 /** What the club hands out once for a piece of good racing. */
 export interface Badge {
@@ -13,8 +13,8 @@ export interface Badge {
   /** Up to three characters on the enamel. */
   readonly mark: string;
   readonly prize: number;
-  /** Won as a marshal and not in a race. */
-  readonly onDuty?: boolean;
+  /** Where it is won, if not in a race. */
+  readonly at?: 'duty' | 'freestyle';
 }
 
 /** A win counts against this many rivals or more. */
@@ -37,8 +37,11 @@ export const BADGES: readonly Badge[] = [
   { id: 'medium', name: 'Club regular', how: 'Win against medium opponents', mark: 'M', prize: 250 },
   { id: 'hard', name: 'Finalist', how: 'Win against hard opponents', mark: 'H', prize: 500 },
   { id: 'tour', name: 'Grand tour', how: `Finish a race on all ${TRACKS.length} tracks`, mark: String(TRACKS.length), prize: 300 },
-  { id: 'helping-hand', name: 'Helping hand', how: 'As marshal, put ten cars back in one heat without a fault', mark: '10', prize: 150, onDuty: true },
-  { id: 'hundred', name: 'Friend of the beginners', how: 'As marshal, put a hundred cars back', mark: '100', prize: 300, onDuty: true },
+  { id: 'helping-hand', name: 'Helping hand', how: 'As marshal, put ten cars back in one heat without a fault', mark: '10', prize: 150, at: 'duty' },
+  { id: 'hundred', name: 'Friend of the beginners', how: 'As marshal, put a hundred cars back', mark: '100', prize: 300, at: 'duty' },
+  { id: 'both-ways', name: 'Both ways up', how: 'In freestyle, land a backflip and a front flip in one run', mark: '360', prize: 100, at: 'freestyle' },
+  { id: 'twice-round', name: 'Twice round', how: 'In freestyle, land a double flip', mark: '720', prize: 200, at: 'freestyle' },
+  { id: 'yard', name: 'Talk of the yard', how: 'Win a freestyle evening against the regulars', mark: 'Y', prize: 400, at: 'freestyle' },
 ];
 
 export interface Feat {

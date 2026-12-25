@@ -14,6 +14,9 @@ export interface Caller {
   marshal(index: number): void;
   /** Calls the person on marshal duty to a car. */
   help(index: number): void;
+  /** Freestyle: what the judges give for a jump, and for the whole run. */
+  jump(name: string, points: number): void;
+  run(score: number, place: number): void;
   /** The race is closed. */
   closed(rows: readonly Pick<ResultRow, 'index' | 'place'>[]): void;
   /** The first three on the podium, winner first, with the name of the series if they are honoured for one. */
@@ -44,6 +47,7 @@ export const spokenTime = (seconds: number): string => {
 export const createCaller = (session: Pick<Session, 'config' | 'competitors' | 'player' | 'guest' | 'remaining'>): Caller => {
   const { config, competitors, player, guest } = session;
   const racing = config.limit.kind !== 'open' && competitors.length > 1;
+  const freestyle = config.mode === 'freestyle';
   const heat = config.start === 'staggered';
   const drivers = [player, guest].filter((c): c is Competitor => c !== null);
   const name = (c: Competitor): string => `car ${c.entry.look.number}`;
@@ -61,7 +65,7 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
   const clock = new Map<number, number>();
 
   const watch = (c: Competitor): void => {
-    if (!racing || c.finished) return;
+    if (!(racing || freestyle) || c.finished) return;
     if (c.lastLapCalled && !lastLap.has(c.index)) {
       lastLap.add(c.index);
       lines.unshift(lead(c, 'Last lap'));
@@ -80,7 +84,7 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
   return {
     lap: (index, time, best) => {
       const c = driver(index);
-      if (!c || c.finished) return;
+      if (!c || c.finished || freestyle) return;
       const fastest = racing && best && competitors.every((o) => o === c || o.bestLap === null || o.bestLap > time);
       const praise = c.lap > 1 && best ? (fastest ? 'Fastest lap, ' : 'Best lap, ') : '';
       laps.set(index, `${praise}${spokenTime(time)}`);
@@ -108,6 +112,13 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
     help: (index) => {
       const c = competitors[index];
       if (c) lines.push(`Marshal, ${name(c)}`);
+    },
+    jump: (what, points) => {
+      lines.push(points > 0 ? `${what}, ${points}` : 'Not landed');
+    },
+    run: (score, place) => {
+      lines = [`Time. ${score} points, ${placeName(place).toLowerCase()} place`];
+      urgent = true;
     },
     closed: (rows) => {
       if (!racing || won || heat) return;

@@ -4,7 +4,7 @@ import { createCaller, spokenTime } from './caller';
 
 type Car = { -readonly [K in 'index' | 'place' | 'lap' | 'bestLap' | 'finished' | 'lastLapCalled']: Competitor[K] } & { entry: { name: string; look: { number: number } } };
 
-const race = (changes: { start?: 'grid' | 'staggered'; limit?: Session['config']['limit']; two?: boolean; field?: number } = {}) => {
+const race = (changes: { mode?: Session['config']['mode']; start?: 'grid' | 'staggered'; limit?: Session['config']['limit']; two?: boolean; field?: number } = {}) => {
   const cars: Car[] = Array.from({ length: changes.field ?? 4 }, (_, index) => ({
     index, place: index + 1, lap: 0, bestLap: null, finished: false, lastLapCalled: false, entry: { name: ['You', 'Juno Park', 'Priya Dass', 'Teo Marsh'][index] ?? '', look: { number: index + 5 } },
   }));
@@ -12,7 +12,7 @@ const race = (changes: { start?: 'grid' | 'staggered'; limit?: Session['config']
   if (!me) throw new Error('no car');
   const clock = { left: 120 };
   const session = {
-    config: { start: changes.start ?? 'grid', limit: changes.limit ?? { kind: 'time', seconds: 120 } },
+    config: { mode: changes.mode ?? 'quick', start: changes.start ?? 'grid', limit: changes.limit ?? { kind: 'time', seconds: 120 } },
     competitors: cars, player: me, guest: changes.two ? friend : null, remaining: () => clock.left,
   } as unknown as Session;
   return { me, cars, clock, caller: createCaller(session) };
@@ -100,5 +100,20 @@ describe('what race control says', () => {
     alone.me.lap = 2;
     alone.caller.lap(0, 21.5, true);
     expect(alone.caller.next()?.text).toBe('Best lap, 21.5.');
+  });
+
+  it('reads out what the judges give in freestyle, and the clock, but no laps', () => {
+    const { me, clock, caller } = race({ mode: 'freestyle', field: 1, limit: { kind: 'time', seconds: 90 } });
+    clock.left = 31;
+    expect(caller.next()).toBeNull();
+    clock.left = 29.9;
+    me.lap = 2;
+    caller.lap(0, 12, true);
+    caller.jump('Backflip', 205);
+    expect(caller.next()?.text).toBe('Backflip, 205. Thirty seconds.');
+    caller.jump('Big air', 0);
+    expect(caller.next()?.text).toBe('Not landed.');
+    caller.run(1420, 2);
+    expect(caller.next()).toEqual({ text: 'Time. 1420 points, second place.', urgent: true });
   });
 });
