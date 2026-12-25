@@ -62,7 +62,8 @@ export const parseDesign = (data: unknown, id: string): TrackDesign => {
     if (!kind) throw new Error('layouts: unknown obstacle');
     return { kind, at: within(o['at'], [0, points.length], 'obstacle') };
   });
-  return { id, name, ground: ground.id, points, obstacles };
+  const { start } = d;
+  return { id, name, ground: ground.id, points, obstacles, ...(start === undefined ? {} : { start: within(start, [0, points.length], 'start') }) };
 };
 
 export const createLayoutStore = (changed: () => void = () => undefined): LayoutStore => {

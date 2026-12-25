@@ -5,8 +5,8 @@ import { parseDesign } from './store';
 const KIND = 'tenths-layout';
 const VERSION = 1;
 
-export const packLayout = ({ name, ground, points, obstacles }: TrackDesign): string =>
-  JSON.stringify({ kind: KIND, version: VERSION, layout: { name, ground, points, obstacles } });
+export const packLayout = ({ name, ground, points, obstacles, start }: TrackDesign): string =>
+  JSON.stringify({ kind: KIND, version: VERSION, layout: { name, ground, points, obstacles, start } });
 
 /** Reads a friend's layout and gives it a number of ours. Throws an error whose message is meant for the player. */
 export const openLayout = (text: string, id: string): TrackDesign => {

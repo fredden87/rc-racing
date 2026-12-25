@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 120 · Status: baseline playable, independent review approved · Last push: iteration 120
+Iteration: 121 · Status: baseline playable, independent review approved · Last push: iteration 120
 
 ## Backlog (in priority order)
-1. Track builder, what is left: let the player drag the start line to another straight (`TrackDesign.start`), as now it jumps when two straights are about as
-   long; more variety in what `drawLayout` draws (nearly always an M).
+(empty: play critically and add what is weak)
 
 ## Blocked
 (nothing)
@@ -46,9 +45,6 @@ Iteration: 120 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-111. Challenge a friend: your best trial lap leaves the game as a small file and a friend's file becomes the ghost, a line on the lap board and a word when you beat
-    it (`time-trial/challenge.ts`). A file that is no lap, damaged, from a newer version or from a track laid out since says so in plain words.
-    The voice of race control is first looked up when a race loads: Firefox on a Linux without speech put a bar over the menu, and clicks missed.
 112. A series ends with a ceremony of its own: when the player is among the first three overall, those stand on the podium (`PodiumService.celebrate`), the winner
     with the big cup, paper cannons go off three times (`podium/view/confetti.ts`, one mesh moved in the shader) and race control names the champion. At night
     and in the hall a lamp is turned on the podium, which stood in the dark there. 823 tests, Chrome 9/9.
@@ -75,6 +71,9 @@ Iteration: 120 · Status: baseline playable, independent review approved · Last
     its layout by shape. The club pays no lap board money and gives no Grand tour for own layouts. Races on them do count for the ranking.
 120. Health. Looked for dead code: none, only types that are exported without need. The hand on the drawing board got a file of its own (`ui/hand.ts`). The soak races
     every fifth time on a layout drawn that moment; twelve races are steady at 55 to 71 MB with the same number of geometries and textures.
+121. The start line of an own layout goes where the player drags it (`TrackDesign.start`), to the nearest straight with room for the grid, and stays there when the
+    track changes elsewhere. New layouts come in four kinds (folds, a long S, a bay, angles), also mirrored, in 40 ms on average. A field races all of them: one
+    marshal call in 105 laps.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
