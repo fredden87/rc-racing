@@ -1,5 +1,5 @@
 /* global window, document, gc */
-// Starts one race after another in the dev server, on every track with every car, dry and wet, alone and with a second driver.
+// Starts one race after another in the dev server, on every track with every car, dry and wet, alone and with a second driver, and wins every other one.
 // node scripts/soak.mjs [--url http://localhost:5199] [--races 12]
 // Prints memory after each and fails on an error, a lost car or anything that keeps growing.
 import { chromium } from '@playwright/test';
@@ -18,7 +18,7 @@ const seen = [];
 for (let i = 0; i < Number(opt('races', 12)); i++) {
   const now = await page.evaluate(async (i) => {
     const { ctx, stage } = window.tenths;
-    const { RaceControlService } = await import('/src/features/race/index.ts');
+    const { RaceControlService, SessionFinished } = await import('/src/features/race/index.ts');
     const { CARS, defaultSetup } = await import('/src/features/cars/index.ts');
     const { TRACKS } = await import('/src/features/tracks/index.ts');
     const { planEvent, DEFAULT_CHOICES } = await import('/src/features/menu/event.ts');
@@ -31,14 +31,26 @@ for (let i = 0; i < Number(opt('races', 12)); i++) {
     ctx.nav.go('race');
     await wait(4000);
     const lost = control.session.competitors.some((c) => !Number.isFinite(c.car.position.x + c.car.position.y + c.car.position.z));
+    let after = 'menu';
+    if (i % 2 === 0) {
+      // Every other race is won, which leads over the podium to the result sheet.
+      const { session } = control;
+      const rows = session.results().map((r) => ({ ...r, laps: 5, place: r.isPlayer ? 1 : r.place + 1 }));
+      ctx.bus.emit(SessionFinished, { session, results: rows });
+      await wait(3200);
+      after = ctx.nav.current;
+      document.querySelector('[data-key="podium-results"]')?.click();
+      await wait(200);
+    }
     ctx.nav.go('menu');
     await wait(300);
     gc();
     gc();
     const { geometries, textures } = stage.renderer.info.memory;
-    return { track: choices.trackId, car: car.id, guest: choices.guest, lost, heap: Math.round(performance.memory.usedJSHeapSize / 1e6), geometries, textures, nodes: document.querySelectorAll('*').length };
+    return { after, track: choices.trackId, car: car.id, guest: choices.guest, lost, heap: Math.round(performance.memory.usedJSHeapSize / 1e6), geometries, textures, nodes: document.querySelectorAll('*').length };
   }, i);
   if (now.lost) problems.push(`a car left the numbers on ${now.track}`);
+  if (now.after !== (i % 2 ? 'menu' : 'podium')) problems.push(`no podium on ${now.track} but ${now.after}`);
   seen.push(now);
   console.log(JSON.stringify(now));
 }
