@@ -47,6 +47,10 @@ const NOSE_CALM = 20;
 const TIPPING = 0.15;
 const CATCH_NOSE = 200;
 const CATCH_CALM = 60;
+/** Bouncing along on two wheels or fewer: from this much tilt (sine) it levels the car like one in the air. No berm is this steep. */
+const TILTED = 0.3;
+const LEVEL_ROLL = 170;
+const LEVEL_CALM = 20;
 
 interface Body {
   readonly position: Vec3;
@@ -514,6 +518,9 @@ export const createVehicle = (
         const over = dot(angularVelocity, left);
         addScaled(torque, left, -((-TIPPING - fwd.y) * CATCH_NOSE + Math.max(0, over) * CATCH_CALM) * ix * assists.stability);
       }
+      const tilt = Math.abs(left.y) - TILTED;
+      if (assists.stability > 0 && touching <= 2 && tilt > 0 && up.y > 0)
+        addScaled(torque, fwd, (-Math.sign(left.y) * tilt * LEVEL_ROLL * 2 - dot(angularVelocity, fwd) * LEVEL_CALM) * iz * assists.stability);
       if (assists.stability > 0 && touching >= 3 && speed > 1.5) {
         // Yaw damping towards the rate the steering asks for.
         const grip = surfaceAt(wheels[2].surface).grip * GRAVITY;
@@ -561,7 +568,7 @@ export const createVehicle = (
     if (a > 0) {
       // Level the roll, and with no trigger input follow the flight path.
       const rollRate = dot(angularVelocity, fwd);
-      addScaled(torque, fwd, (-left.y * 170 - rollRate * 20) * iz * a);
+      addScaled(torque, fwd, (-left.y * LEVEL_ROLL - rollRate * LEVEL_CALM) * iz * a);
       if (!command) addScaled(torque, left, (nose * 30 - pitchRate * 6) * ix * a);
       // Taken with lock on, a jump leaves the car turning: bring the nose back over its course, or it lands crooked and darts off.
       const along = dot(velocity, fwd);
@@ -582,7 +589,7 @@ export const createVehicle = (
       const nose = Math.atan2(fwd.y, up.y) - clamp(path, -0.5, 0.35);
       addScaled(torque, left, (Math.atan2(Math.sin(nose), Math.cos(nose)) * 55 - pitchRate * 12) * ix);
     }
-    addScaled(torque, fwd, (-left.y * 170 - dot(angularVelocity, fwd) * 20) * iz);
+    addScaled(torque, fwd, (-left.y * LEVEL_ROLL - dot(angularVelocity, fwd) * LEVEL_CALM) * iz);
     addScaled(torque, up, -dot(angularVelocity, up) * 2.5 * iy);
   };
 

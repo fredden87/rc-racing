@@ -31,8 +31,8 @@ const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'c
 export const registerMenu = (ctx: SliceContext): void => {
   addStyles('menu', MENU_CSS);
   for (const [id, label, hint] of [
-    ['driving.steering', 'Steering assist', 'Holds the front tyres at their best and catches slides'],
-    ['driving.stability', 'Stability control', 'Anti-lock brakes, traction control, spin damping, straight landings'],
+    ['driving.steering', 'Steering assist', 'Best use of the front tyres, catches slides, lines up for jumps'],
+    ['driving.stability', 'Stability control', 'Anti-lock brakes, traction control, spin damping, keeps the car on its wheels'],
   ] as const)
     ctx.settings.add({ id, kind: 'slider', group: 'Driving', label, hint, min: 0, max: 1, step: 0.05, initial: 0.5 });
 
