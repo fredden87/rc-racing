@@ -1,4 +1,5 @@
 import { backyard } from './data/backyard';
+import { boulders } from './data/boulders';
 import { boxwood } from './data/boxwood';
 import { foxhole } from './data/foxhole';
 import { kettledrum } from './data/kettledrum';
@@ -21,6 +22,8 @@ export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan,
 export const JUMP_YARD: TrackDef = yard;
 /** For drag nights, likewise. */
 export const DRAG_STRIP: TrackDef = strip;
+/** For crawling, from the easiest to the hardest. */
+export const BOULDERS: readonly TrackDef[] = boulders;
 
 let own: readonly TrackDef[] = [];
 /** The player's own layouts. They can be raced like the others, but have no part in the club's series, paid lap boards and club nights. */
@@ -30,7 +33,7 @@ export const setOwnTracks = (tracks: readonly TrackDef[]): void => {
 };
 
 /** A track of the catalog or of the player's own, null for one that is gone. */
-export const findTrack = (id: string): TrackDef | null => TRACKS.find((t) => t.id === id) ?? own.find((t) => t.id === id) ?? [yard, strip].find((t) => t.id === id) ?? null;
+export const findTrack = (id: string): TrackDef | null => TRACKS.find((t) => t.id === id) ?? own.find((t) => t.id === id) ?? [yard, strip, ...boulders].find((t) => t.id === id) ?? null;
 
 export const trackById = (id: string): TrackDef => {
   const t = findTrack(id);

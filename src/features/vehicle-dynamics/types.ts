@@ -34,6 +34,8 @@ export interface VehicleParams {
     readonly front: number;
     readonly rear: number;
   };
+  /** Speed below which slip is measured against a constant, m/s. A car made for creeping needs a lower one, or it slides off every slope. */
+  readonly slipFloor?: number;
   readonly steering: { readonly maxAngle: number; readonly rate: number };
   readonly drive: {
     /** Share of torque to the front axle. 0 = rear-wheel drive. */

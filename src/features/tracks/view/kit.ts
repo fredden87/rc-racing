@@ -45,7 +45,8 @@ export interface Site {
 
 export const createSite = (track: Track, time: TimeOfDay, quality: Quality): Site => {
   const g = track.ground;
-  const step = quality === 'high' ? 2 : quality === 'medium' ? 3 : 4;
+  // Boulders have edges: what is drawn has to be what the wheels meet.
+  const step = track.course ? 1 : quality === 'high' ? 2 : quality === 'medium' ? 3 : 4;
   const lastC = Math.floor((g.cols - 1) / step);
   const lastR = Math.floor((g.rows - 1) / step);
   const size = step * g.cell;

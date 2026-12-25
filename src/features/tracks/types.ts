@@ -49,6 +49,8 @@ export interface TrackDef {
   readonly start: number;
   /** A drag strip: metres from the start line to the finish, for two cars side by side. */
   readonly strip?: number;
+  /** Boulders all over the course, for crawling: gates to steer through, how high the rocks stand in metres and how close, 0..1. */
+  readonly crawl?: { readonly gates: number; readonly height: number; readonly cover: number };
   /** Where the drivers' stand is, for the prop and the fixed camera. */
   readonly stand: { readonly x: number; readonly z: number; readonly height: number };
   /** Tables for the judges of a show, one for each jump in order. `yaw` is where they look. */
@@ -124,6 +126,17 @@ export interface GridSlot {
   readonly yaw: number;
 }
 
+/** Two markers on a boulder course, `half` metres left and right of the middle. `yaw` is the way through. */
+export interface Gate extends GridSlot {
+  readonly half: number;
+}
+
+export interface Course {
+  readonly gates: readonly Gate[];
+  /** Points every few centimetres from the start through all gates. */
+  readonly route: readonly { readonly x: number; readonly z: number }[];
+}
+
 export interface PitLane {
   readonly side: 1 | -1;
   /** Distances along the centre line. The lane may wrap past the start line. */
@@ -155,6 +168,8 @@ export interface Track {
   /** Distances of the timing gates. The first is the start line. */
   readonly checkpoints: readonly number[];
   readonly startS: number;
+  /** On a boulder course: its gates in order, and a way through them that can be driven. */
+  readonly course?: Course;
   readonly grid: readonly GridSlot[];
   readonly pit: PitLane;
   /** Posts of the turn marshals, spread evenly round the lap just outside the edging. */

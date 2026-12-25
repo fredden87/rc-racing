@@ -201,6 +201,27 @@ const gravel: Paint = (n, out) => {
   out.rough = 0.93 - up * 0.08;
 };
 
+const rock: Paint = (n, out) => {
+  // Sandstone in weathered layers, from ochre to rust, with cracks, pits and pale lichen.
+  const layer = noise2(n.u * 3, n.v * 14, 181, 0) * 0.6 + n.medium * 0.5;
+  const band = smoothstep(-0.25, 0.45, layer);
+  tone(out, lerp(0.35, 0.45, band), lerp(0.2, 0.3, band), lerp(0.115, 0.185, band), 0.92 + n.broad * 0.2 + n.fine * 0.16 + n.grain * 0.14);
+  const crack = (1 - smoothstep(0.004, 0.022, Math.abs(noise2(n.u * 3, n.v * 7, 191, 0) + n.fine * 0.05))) * smoothstep(-0.1, 0.3, n.medium);
+  const pit = n.smallStone > 0.82 ? pebble(n.smallNear, 0.22) : 0;
+  if (n.stone > 0.72 && n.near < 0.5) {
+    const lichen = smoothstep(0.42, 0.2, n.near + n.fine * 0.16) * 0.55;
+    out.r = lerp(out.r, 0.47, lichen);
+    out.g = lerp(out.g, 0.47, lichen);
+    out.b = lerp(out.b, 0.36, lichen);
+  }
+  const dark = 1 - crack * 0.5 - pit * 0.3;
+  out.r *= dark;
+  out.g *= dark;
+  out.b *= dark;
+  out.h = n.broad * 2 + layer * 2.6 + n.fine * 1.4 + n.grain * 0.6 - crack * 3 - pit * 2;
+  out.rough = 0.92 + n.grain * 0.05;
+};
+
 const wood: Paint = (n, out) => {
   // Two plywood sheets across the tile, peeled from the log: wide flames where the year rings were cut flat, fine fibre along u.
   const sheet = Math.floor(n.v * 2);
@@ -260,7 +281,7 @@ const powder: Paint = (n, out) => {
   out.rough = 0.84;
 };
 
-const PAINTS: Record<SurfaceId, Paint> = { clay, dirt, grass, carpet, asphalt, sand, gravel, wood, turf, snow, ice, powder };
+const PAINTS: Record<SurfaceId, Paint> = { clay, dirt, grass, carpet, asphalt, sand, gravel, wood, turf, snow, ice, powder, rock };
 
 const encode = (v: number): number => {
   const c = clamp01(v);
