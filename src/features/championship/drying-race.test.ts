@@ -32,6 +32,43 @@ describe('a race on a drying track', () => {
     expect(s.competitors[0]?.car.params.tires.table).toEqual(never.competitors[0]?.car.params.tires.table);
   });
 
+  it('dries where the cars drive, and stays slippery beside it', () => {
+    const track = trackFor('lanternfield');
+    const s = race(track, [0, 1, 2, 3].map((i) => entry(track, 'quadrel', 'electric', i)), { kind: 'time', seconds: 120 }, 'medium', 21, 'drying');
+    /** Grip on all surfaces together of a car on the line against one beside it at the same moment, on average. */
+    const advantage = (seconds: number): number => {
+      let sum = 0;
+      let pairs = 0;
+      for (let i = 0; i < seconds * 240; i++) {
+        s.step(1 / 240);
+        const at = s.competitors.map((c) => ({
+          away: Math.abs(c.offset - track.racing.offsetAt(c.s)),
+          grip: c.car.params.tires.table.reduce((x, y) => x + y, 0),
+        }));
+        for (const on of at) {
+          for (const off of at) {
+            if (on.away > 0.2 || off.away < 0.8) continue;
+            sum += on.grip / off.grip;
+            pairs++;
+          }
+        }
+      }
+      expect(pairs).toBeGreaterThan(50);
+      return sum / pairs;
+    };
+    // The rain has just stopped: water everywhere. Halfway there is a dry line, and in the end no difference is left.
+    const start = advantage(12);
+    run(s, 40);
+    const halfway = advantage(25);
+    run(s, 50);
+    expect(s.wetness).toBe(0);
+    const end = advantage(25);
+    if (REPORT) console.log('on the line against beside it', start, halfway, end);
+    expect(halfway).toBeGreaterThan(1.05);
+    expect(halfway).toBeGreaterThan(start);
+    expect(end).toBeCloseTo(1, 5);
+  });
+
   it('starts on blocks and ends on slicks where there is tarmac', () => {
     const [block, slick] = [lapsOn('lanternfield', 'block'), lapsOn('lanternfield', 'slick')];
     if (REPORT) console.log('drying, block', block.map((t) => t.toFixed(1)).join(' '), '| slick', slick.map((t) => t.toFixed(1)).join(' '));

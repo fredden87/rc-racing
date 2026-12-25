@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 155 · Status: baseline playable, independent review approved · Last push: iteration 154
+Iteration: 156 · Status: baseline playable, independent review approved · Last push: iteration 154
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 155 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-146. At Lanternfield lit windows floated in the dark: two out of three had no house behind them. 26 terraced houses stand round the allotments now, with pitched roofs, chimneys and two rows of windows, some of them lit (`house` in `tracks/view/floodlit.ts`). Looked at by night and at dusk.
 147. Club nights have a fifth kind, the handicap night, with cars of every class. The leaderboard says how long each car on the grid still
     has to wait, and the result sheet lists when each one started. Seen while testing: the countdown sent a tick at nought, so a beep
     sounded under the tone and a "0" stood on the screen in a handicap. It counts 3, 2, 1 now, with a test.
@@ -57,6 +56,10 @@ Iteration: 155 · Status: baseline playable, independent review approved · Last
 153. A replay had the weather and the evening light of the flag from its first second on. It goes by the race clock of what is shown now (`ago` on the replay and the scenery, `weatherAt` on the session): puddles, rain, umbrellas, spray, sky and sound go back with it, also when seeking. Watched in the browser: dry at 0:03, raining at 0:52, dry again after going back.
 154. The nine minute main of the Lantern Endurance is run on a drying track, and rain comes in the finale of the Five Grounds Season. A heat has the weather with which its main starts (`beforeTheChange` in surfaces, `roundWeather` in championship), and rivals and the tyre advice of the current session go by that. Seen in the browser.
 155. Health. The soak goes through all four kinds of weather, with the rain falling: heap level at 74 to 80 MB, nothing leaks. A frame at the quay costs the same dry, wet and in a shower (36 to 37 ms on the laptop at high). The kinds of weather stand in one list instead of four, and AGENTS.md says how to add one. No dead exports. 154 passed Firefox and WebKit.
+156. **Grip on the driven line.** A drying track had one grip everywhere, while the picture and race control spoke of a dry line. Now the
+water goes first where the cars drive: halfway a car on the line has about 10% more grip than one beside it, none once the track is dry.
+Each car's table lies between its dry and its soaked one, by its distance to the racing line; drivers plan with the grip of the line.
+Slicks pay off from a third of a drying race on. Over 48 races in four weathers: marshal calls, spread and nitro/electric places unchanged.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

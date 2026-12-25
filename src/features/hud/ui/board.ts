@@ -205,7 +205,7 @@ export const createBoard = (
   /** What race control says about the weather, and when. */
   const weatherCalls =
     config.weather === 'drying'
-      ? [{ when: () => session.wetness < 0.55, text: 'The track is drying: there is more grip every lap.' }, { when: () => session.wetness < 0.01, text: 'The track is dry.' }]
+      ? [{ when: () => session.wetness < 0.7, text: 'A dry line is coming up. Stay out of the wet beside it.' }, { when: () => session.wetness < 0.01, text: 'The track is dry.' }]
       : config.weather === 'shower'
         ? [{ when: () => session.rain > 0, text: 'Here comes the rain. The race goes on.' }, { when: () => session.wetness > 0.99, text: 'The track is soaked.' }]
         : [];

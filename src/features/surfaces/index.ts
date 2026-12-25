@@ -107,8 +107,11 @@ export const beforeTheChange = (weather: Weather): Weather => (weather === 'dryi
 /** 0..1 how hard it rains after this share of the race: the first drops fall a little before the ground gives in. */
 export const rainAt = (weather: Weather, share: number): number => (weather === 'shower' ? clamp01((share - RAIN_FROM) / 0.08 + 0.4) : 0);
 
-/** What a plan for the whole race reckons with: the water at the average. */
-const RECKONED: Readonly<Record<Weather, number>> = { dry: 0, wet: 1, drying: DRY_BY / 2, shower: 1 - RAIN_FROM - SOAKED_AFTER / 2 };
+/** The water where the tyres roll: the line the cars take, `onLine` 1, dries first and gets wet last. */
+export const underTyres = (wetness: number, onLine: number): number => clamp01(wetness - (1 - wetness) * onLine);
+
+/** What a plan for the whole race reckons with: the water on the line at the average. */
+const RECKONED: Readonly<Record<Weather, number>> = { dry: 0, wet: 1, drying: DRY_BY / 4, shower: 1 - RAIN_FROM - SOAKED_AFTER * 0.75 };
 
 /**
  * What a soaking leaves of a tyre's grip. Water lifts a slick off anything hard, open blocks push it aside,
