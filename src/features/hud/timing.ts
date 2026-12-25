@@ -99,3 +99,15 @@ export const createPlaceCaller = (first: number): PlaceCaller => {
     },
   };
 };
+
+/** In a knockout: the car that will be out at the end of this lap as things stand. Null on the first lap, when nobody goes, and once one is left. */
+export const lastIn = (competitors: readonly Competitor[]): Competitor | null => {
+  let last: Competitor | null = null;
+  let running = 0;
+  for (const c of competitors) {
+    if (c.finished) continue;
+    running++;
+    if (!last || c.place > last.place) last = c;
+  }
+  return last && running > 1 && last.lap >= 1 ? last : null;
+};

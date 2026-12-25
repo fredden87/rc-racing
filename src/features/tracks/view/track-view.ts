@@ -79,6 +79,8 @@ interface Marshals {
 const MARSHALS = 3;
 /** Step used to work out where a marshal called some time ago has got to. */
 const CATCH_UP = 1 / 30;
+/** A marshal on the run this close to the camera would be nothing but a pair of legs across the picture, metres. */
+const IN_THE_WAY = 0.85;
 const NOWHERE = new THREE.Vector3(0, 0, 0);
 
 /**
@@ -168,6 +170,7 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
       if (!p) continue;
       if (p.car) {
         follow(i, dt);
+        if (p.car) p.runner.visible = Math.hypot(eye.x - p.runner.position.x, eye.z - p.runner.position.z) > IN_THE_WAY;
         continue;
       }
       const want = i === near ? Math.atan2(eye.x - p.x, eye.z - p.z) : p.home;

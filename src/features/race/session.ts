@@ -12,7 +12,7 @@ import { createTyreCare } from './tyres';
 import type { Competitor, EntryConfig, ResultRow, Seat, Session, SessionConfig, SessionPhase } from './types';
 import { createGapBook } from './gaps';
 import { createRunUp } from './run-up';
-import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, HelpWanted, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
+import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, HelpWanted, KnockedOut, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
 
 const COUNTDOWN = 3.8;
 /** A marshal reacts, runs to the car, and sets it down. */
@@ -22,6 +22,8 @@ const MARSHAL_SPEED = 5.5;
 const LAST_LAP_LIMIT = 40;
 /** Lap races have no such rule: cars a lap down get longer before they are classified as they are. */
 const LAP_RACE_WAIT = 75;
+/** A car knocked out rolls to a stop before it is picked up, seconds. */
+const ROLL_OUT = 2.5;
 const STAGGER = 1.5;
 /** Seconds after which a landing in freestyle is one. */
 export const SETTLED = 0.6;
@@ -37,8 +39,8 @@ const ON_ROOF = 0.5;
 /** How long the posts leave a car to the person on duty. */
 export const DUTY_PATIENCE = 10;
 export const JUMP_START_PENALTY = 10;
-/** Among newcomers, and in a handicap, race control keeps every car on its slot until the tone, so nobody's first race begins with a penalty. */
-export const heldToTone = (config: SessionConfig): boolean => config.start === 'grid' && (config.difficulty === 'easy' || config.headStarts !== undefined);
+/** Among newcomers, in a handicap and in a knockout, where ten seconds would mean nothing, race control keeps every car on its slot until the tone. */
+export const heldToTone = (config: SessionConfig): boolean => config.start === 'grid' && (config.difficulty === 'easy' || config.headStarts !== undefined || config.knockout === true);
 
 /** Share of the other AI drivers this one is better than on the day. Alone it is the best. */
 export const standingIn = (entries: readonly EntryConfig[], index: number): number => {
@@ -74,6 +76,8 @@ type Racer = { -readonly [K in keyof Competitor]: Competitor[K] } & {
   readonly go: number;
   readonly slotX: number;
   readonly slotZ: number;
+  /** Knocked out and standing in its pit box. */
+  parked: boolean;
 };
 
 /** Share of a lap a car has to be ahead before it laps the one in front of it. */
@@ -146,6 +150,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       progress: signed(p.s - track.startS),
       place: index + 1,
       finished: false,
+      out: null,
       finishTime: null,
       clock: null,
       penalty: 0,
@@ -185,6 +190,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       go: staggered ? index * STAGGER : (config.headStarts?.[index] ?? 0) + (isPerson ? 0 : rng.range(0.1, 0.32) - entry.skill * 0.06),
       slotX: slot.x,
       slotZ: slot.z,
+      parked: false,
     };
   });
   rivals.push(...racers);
@@ -273,7 +279,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   /** Cars that can be driven into: all but the one in somebody's hands. */
   let loose = cars;
   const sortLoose = (): void => {
-    loose = racers.filter((r) => !r.carried).map((r) => r.car);
+    loose = racers.filter((r) => !r.carried && !r.parked).map((r) => r.car);
   };
 
   const beginReset = (r: Racer): void => {
@@ -285,7 +291,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     } else sendPost(r);
   };
 
-  const sendPost = (r: Racer): void => {
+  /** The post nearest to a car, and how long its marshal needs to get there. */
+  const nearest = (r: Racer): { readonly post: number; readonly seconds: number } => {
     let post = 0;
     let near = Infinity;
     track.marshals.forEach((m, i) => {
@@ -295,8 +302,47 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         post = i;
       }
     });
-    r.resetting = MARSHAL_REACTION + Math.min(near, 10) / MARSHAL_SPEED;
-    bus.emit(CarReset, { session, index: r.index, post, seconds: r.resetting });
+    return { post, seconds: MARSHAL_REACTION + Math.min(near, 10) / MARSHAL_SPEED };
+  };
+
+  const sendPost = (r: Racer): void => {
+    const { post, seconds } = nearest(r);
+    r.resetting = seconds;
+    bus.emit(CarReset, { session, index: r.index, post, seconds });
+  };
+
+  /** Into the box it would have pitted in, out of everybody's way. */
+  const park = (r: Racer): void => {
+    const box = track.pit.boxes[r.index % track.pit.boxes.length];
+    if (!box) return;
+    r.car.place(box.x, box.z, box.yaw);
+    r.car.held = true;
+    r.parked = true;
+    r.pit.servicing = false;
+    sortLoose();
+    center.project(box.x, box.z, p);
+    r.s = p.s;
+    r.offset = p.offset;
+  };
+
+  /** A knockout: once all but the last have done this lap, the last is out. Whoever is laps down goes with it. */
+  const knockOut = (lap: number): void => {
+    if (!config.knockout || lap < 2) return;
+    const running = racers.filter((r) => r.out === null);
+    const left = Math.max(1, racers.length - lap + 1);
+    if (running.length <= left || running.filter((r) => r.lap >= lap).length < left) return;
+    const late = running.filter((r) => r.lap < lap).sort((a, b) => a.progress - b.progress);
+    for (const r of late) {
+      r.out = lap;
+      r.finished = true;
+      r.finishTime = r.clock ?? time;
+    }
+    rank();
+    late.forEach((r, i) => {
+      const { post, seconds } = nearest(r);
+      r.resetting = Math.max(ROLL_OUT, seconds);
+      bus.emit(KnockedOut, { session, index: r.index, place: r.place, left: running.length - 1 - i, post, seconds: r.resetting });
+    });
   };
 
   /** Where the car last had valid progress, with room to reach the next gate and jump. */
@@ -369,6 +415,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       rank();
       bus.emit(CarFinished, { session, index: r.index, place: r.place });
     }
+    knockOut(r.lap);
   };
 
   const track1 = (r: Racer, dt: number): void => {
@@ -416,6 +463,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
 
   /** Laps first, then time. Staggered cars started at different moments, so those still running compare by pace. */
   const compare = (a: Racer, b: Racer): number => {
+    if (config.knockout) return (b.out ?? Infinity) === (a.out ?? Infinity) ? b.progress - a.progress : (b.out ?? Infinity) - (a.out ?? Infinity);
     if (a.finished && b.finished)
       return b.lap - a.lap || (a.finishTime ?? 0) + a.penalty - (b.finishTime ?? 0) - b.penalty;
     if (staggered) return b.progress / Math.max(1, b.clock ?? 1) - a.progress / Math.max(1, a.clock ?? 1);
@@ -424,6 +472,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   };
   /** The result sheet: a car that never took the flag stands behind those that did on the same laps. */
   const settle = (a: Racer, b: Racer): number => {
+    if (config.knockout) return compare(a, b);
     if (a.lap !== b.lap || a.finished === b.finished) return b.lap - a.lap || (a.finished ? compare(a, b) : b.progress - a.progress);
     return a.finished ? -1 : 1;
   };
@@ -447,6 +496,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         bestLap: r.bestLap,
         stops: r.pit.stops,
         penalty: r.penalty,
+        ...(r.out !== null && { out: r.out }),
         lapLog: r.lapTimes.map((time, i) => ({ time, note: r.lapNotes[i] ?? 'clean' })),
       }));
 
@@ -493,6 +543,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     if (live) tyres.step(dt, time, racers);
 
     for (const r of racers) {
+      if (r.parked) continue;
       const { car, now } = r;
       if (live && !r.finished) {
         if (car.held && !r.pit.servicing && time >= r.go) {
@@ -530,7 +581,10 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         r.resetting = Math.max(0, r.resetting - dt);
         r.waited += dt;
         if (r.resetting === Infinity && !r.carried && r.waited > DUTY_PATIENCE) sendPost(r);
-        if (r.resetting === 0) putBack(r);
+        if (r.resetting === 0) {
+          if (r.out === null) putBack(r);
+          else park(r);
+        }
       }
       // The lane limiter works for everyone.
       if (r.pit.inLane && car.speed > PIT_SPEED) {
@@ -552,6 +606,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     }
 
     for (const r of racers) {
+      if (r.parked) continue;
       track1(r, dt);
       if (r.resetting > 0 || r.finished) continue;
       const event = r.stop.step(dt, r.s, r.offset, line.half, r.car.speed, r.car.input.throttle, r.car.powertrain);
@@ -576,7 +631,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       // Also when nobody has made it home a last lap's time after the clock ran out.
       const stranded = limit.kind === 'time' && time > limit.seconds + LAST_LAP_LIMIT + (staggered ? STAGGER * racers.length : 0);
       // An early starter may be home before the time is up, which must not shorten the others' last lap.
-      const flagged = racers.some((r) => r.finished) && (limit.kind === 'laps' || time >= limit.seconds);
+      const flagged = !config.knockout && racers.some((r) => r.finished) && (limit.kind === 'laps' || time >= limit.seconds);
       if (stranded || flagged) waited += dt;
       const home = racers.every((r) => r.finished);
       // The last lap of a timed race has a limit for everybody. A lap race waits for the people in it.

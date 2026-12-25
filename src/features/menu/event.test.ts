@@ -113,6 +113,14 @@ describe('event planning', () => {
     expect(moveUp(first, [row(0), row(5, { place: 2, isPlayer: true, laps: 0, time: null })], next)).toBeNull();
   });
 
+  it('gives a knockout as many laps as it has cars, however many friends and club members that is', () => {
+    const laps = (over: Partial<Choices>) => planEvent('quick', { ...choices, format: 'knockout', length: '10m', ...over }, ride, assists, 4).first;
+    for (const first of [laps({ opponents: 5 }), laps({ opponents: 1 }), laps({ opponents: 5, guest: 'nitro' }), laps({ opponents: 0, guest: 'nitro' })]) {
+      expect(first.knockout).toBe(true);
+      expect(first.limit).toEqual({ kind: 'laps', laps: first.entries.length });
+    }
+  });
+
   it('plans a handicap as one main with a name, for two friends as well', () => {
     const { first, main, handicap } = planEvent('quick', { ...choices, format: 'handicap', guest: 'nitro' }, ride, assists, 4);
     expect([first.title, first.start, main, handicap]).toEqual(['Handicap', 'grid', null, true]);

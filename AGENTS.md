@@ -118,6 +118,7 @@ Hard constraints:
 - Marshal duty (`marshal-duty`): `SessionConfig.duty` makes the drivers beginners (`novice` in ai-drivers) and leaves cars that need help to the person on duty (`lift`, `carry`, `setDown`).
 - Freestyle (`freestyle`): session mode of its own on `JUMP_YARD`, which is in no list of tracks. `assists.tricks` lets the trigger turn a car right over; upside down its yaw points
   backwards, so whatever follows its course asks `courseOf`. The judge (`tricks.ts`) only watches, one for each car: two friends jump at the same time (`RunReport.duel`), off the book. Changing ramps or the turn rate moves what a double takes: run its tests.
+- Knockout: `SessionConfig.knockout`, a lap race with a lap per car. `competitor.out` is the lap on which a car went; it counts as `finished` and is parked in its pit box, where the session no longer steps it.
 - Drag night (`drag-night`): session mode `drag` (`race/drag.ts`) on `DRAG_STRIP`, which is in no list of tracks either: two lanes, a tree, a head start by `idealPass` (a pass
   simulated per car, so new cars and motors need nothing). `session.drag` holds both slips, `TreeLight` tells the lamps. The slice keeps the ladder and really drives the passes of the others.
   How hard the rivals are is `nerveOf`; after a change there print the rounds won with `DRIVE_REPORT=1` in its test.

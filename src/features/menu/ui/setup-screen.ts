@@ -9,7 +9,7 @@ import { marksOf, quickestCars, TimeTrialService, tryOut } from '@/features/time
 import type { Weather } from '@/features/surfaces';
 import { ownTracks, snows, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
-import { formatFor, opponentRange, HEAT_SECONDS, planEvent, raceLimit, weatherFor, weatherOptions } from '../event';
+import { formatFor, limitFor, opponentRange, HEAT_SECONDS, planEvent, weatherFor, weatherOptions } from '../event';
 import { MOVE_UP, RUNGS } from '../ladder';
 import { ownCars } from './car-picker';
 import type { ScreenBuilder } from './env';
@@ -71,7 +71,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const weather = weatherFor(mode, track, choices.weather);
     const ride = flow.ride();
     const car = carById(ride.carId);
-    const limit = raceLimit(track, choices.length);
+    const limit = limitFor(track, choices);
     const format = formatFor(choices);
     const ladder = mode === 'quick' && format === 'ladder';
     /** The field raced first. */
@@ -239,6 +239,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           FIELD_NOTES[choices.difficulty],
         ),
       mode === 'quick' &&
+        format !== 'knockout' &&
         kit.field(
           'Race length',
           el(
@@ -254,7 +255,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           'Format',
           kit.segmented(
             'format',
-            [{ value: 'main' as const, label: 'One main' }, { value: 'heat' as const, label: 'Heat first' }, { value: 'handicap' as const, label: 'Handicap' }, ...(choices.guest === 'none' ? [{ value: 'ladder' as const, label: 'C, B, A main' }] : [])],
+            [{ value: 'main' as const, label: 'One main' }, { value: 'heat' as const, label: 'Heat first' }, { value: 'handicap' as const, label: 'Handicap' }, { value: 'knockout' as const, label: 'Last one out' }, ...(choices.guest === 'none' ? [{ value: 'ladder' as const, label: 'C, B, A main' }] : [])],
             format,
             pick('format'),
           ),
@@ -262,7 +263,9 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
             ? `Start in the C main. The first ${MOVE_UP === 2 ? 'two' : MOVE_UP} of each main move up to the back of the next: newcomers, club members, then the finalists in the A main.`
             : format === 'heat'
               ? `${HEAT_SECONDS / 60} minute staggered heat sets the grid for the main.`
-              : format === 'handicap'
+              : format === 'knockout'
+                ? `Lap 1 is safe. After that the last car over the line is out, every lap, until one is left: ${limit.kind === 'laps' ? limit.laps : 0} laps with this field.`
+                : format === 'handicap'
                 ? 'The slowest car leaves first, the quickest last, so that all should reach the flag together. The club goes by your latest race here.'
                 : 'Straight to the grid, you start at the back.',
         ),

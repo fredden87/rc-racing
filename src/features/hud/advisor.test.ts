@@ -3,15 +3,15 @@ import type { Competitor, Session } from '@/features/race';
 import { createAdvisor } from './advisor';
 import { createEnergyBook } from './timing';
 
-const setting = (power: 'nitro' | 'electric' = 'electric') => {
+const setting = (power: 'nitro' | 'electric' = 'electric', knockout = false) => {
   const pit = { inLane: false, servicing: false, toBox: 3, progress: 0 };
   const state = { energy: 0.9, temperature: 30, warnTemperature: 90 };
   const car = { speed: 6, upright: 1, held: false, powertrain: { state } };
-  const me = { index: 0, s: 10, progress: 100, bestLap: 20, lap: 2, finished: false, resetting: 0, penalty: 0, wrongWay: false, missedGate: false, fitting: null as string | null, entry: { name: 'You', driver: 'player', power }, car, pit };
-  const rival = { index: 1, s: 80, finished: false, resetting: 0, entry: { name: 'Juno Park', driver: 'ai' }, car: { speed: 6 }, pit: { inLane: false } };
+  const me = { index: 0, s: 10, progress: 100, bestLap: 20, lap: 2, place: 2, out: null as number | null, finished: false, resetting: 0, penalty: 0, wrongWay: false, missedGate: false, fitting: null as string | null, entry: { name: 'You', driver: 'player', power }, car, pit };
+  const rival = { index: 1, s: 80, place: 1, finished: false, resetting: 0, entry: { name: 'Juno Park', driver: 'ai' }, car: { speed: 6 }, pit: { inLane: false } };
   const race = { phase: 'racing', time: 60, left: 100, lapper: null as typeof rival | null, startsIn: 0 };
   const session = {
-    config: { limit: { kind: 'time', seconds: 180 }, start: 'grid' }, competitors: [me, rival], track: { center: { length: 100 } },
+    config: { limit: { kind: 'time', seconds: 180 }, start: 'grid', knockout }, competitors: [me, rival], track: { center: { length: 100 } },
     get phase() { return race.phase; }, get time() { return race.time; },
     remaining: () => race.left, startsIn: () => race.startsIn, lappedBy: () => race.lapper,
   };
@@ -28,6 +28,18 @@ describe('what a driver is told', () => {
     const { advisor, read } = setting();
     expect(read()).toBe('');
     expect(advisor).toMatchObject({ urgent: false, filled: null, pitCalled: false });
+  });
+
+  it('warns whoever is last in a knockout, but not on the safe first lap, nor once out', () => {
+    const { me, rival, read } = setting('electric', true);
+    expect(read()).toBe('Last on the road: pass somebody before the line');
+    me.lap = 0;
+    expect(read()).toBe('');
+    me.lap = 2;
+    [me.place, rival.place] = [1, 2];
+    expect(read()).toBe('');
+    [me.out, me.finished, me.resetting] = [3, true, 2];
+    expect(read()).toBe('');
   });
 
   it('puts the more urgent matter first', () => {

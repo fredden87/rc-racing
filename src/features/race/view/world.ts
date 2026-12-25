@@ -6,7 +6,7 @@ import { createTrackView } from '@/features/tracks';
 import type { EventBus } from '@/shared';
 import { copy3, defineService, quat, vec3 } from '@/shared';
 import { createApplause } from '../applause';
-import { CarFinished, CarReset, CrowdRoused, SessionFinished, StartTone } from '../types';
+import { CarFinished, CarReset, CrowdRoused, KnockedOut, SessionFinished, StartTone } from '../types';
 import type { SessionLayerFactory } from './control';
 
 /** What a replay takes over from the session besides the cars. */
@@ -38,6 +38,10 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
     const scenery: Scenery = { callMarshal: trackView.callMarshal, recallMarshals: trackView.recallMarshals, crown: trackView.crown, clock: null, ago: 0 };
     shared.scenery = scenery;
     const called = bus.on(CarReset, (e) => {
+      const pose = shared.poses[e.index];
+      if (e.session === session && pose) trackView.callMarshal(e.post, pose.position, e.seconds);
+    });
+    const carried = bus.on(KnockedOut, (e) => {
       const pose = shared.poses[e.index];
       if (e.session === session && pose) trackView.callMarshal(e.post, pose.position, e.seconds);
     });
@@ -93,6 +97,7 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
       },
       dispose: () => {
         called();
+        carried();
         for (const off of crowd) off();
         for (const m of shared.models) m.dispose();
         shared.models = [];

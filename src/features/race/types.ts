@@ -56,6 +56,8 @@ export interface SessionConfig {
   readonly start: StartKind;
   /** A handicap: how many seconds after the tone each entry is let go, in grid order. All race the clock that starts at the tone. */
   readonly headStarts?: readonly number[];
+  /** Last one out: from the second lap on the last car over the line is out, until one is left. Goes with a lap race of as many laps as there are entries. */
+  readonly knockout?: boolean;
   readonly difficulty: Difficulty;
   /** A beginners' heat with a person on duty as marshal: a car that needs help waits for them before the posts see to it. */
   readonly duty?: boolean;
@@ -93,6 +95,8 @@ export interface Competitor {
   /** 1 = leading. */
   place: number;
   finished: boolean;
+  /** Knocked out: the lap on which everybody else in the race went by. Such a car counts as finished. */
+  out: number | null;
   /** Own race clock at the finish, penalties not included. */
   finishTime: number | null;
   /** Own race clock: from the tone, or from first crossing the line after a staggered start. */
@@ -130,6 +134,8 @@ export interface ResultRow {
   readonly bestLap: number | null;
   readonly stops: number;
   readonly penalty: number;
+  /** The lap on which a knockout ended for this car. */
+  readonly out?: number;
   readonly lapLog: readonly LapLog[];
 }
 
@@ -267,6 +273,8 @@ export const HelpWanted = defineEvent<{ session: Session; index: number }>('race
 /** A marshal is on the way to this car. `post` indexes track.marshals. */
 export const CarReset = defineEvent<{ session: Session; index: number; post: number; seconds: number }>('race.reset');
 export const PitService = defineEvent<{ session: Session; index: number; state: 'start' | 'done' }>('race.pit');
+/** A knockout is over for this car: `place` is where it ends up, `left` how many race on. The nearest marshal takes `seconds` to carry it off. */
+export const KnockedOut = defineEvent<{ session: Session; index: number; place: number; left: number; post: number; seconds: number }>('race.knockedOut');
 export const CarFinished = defineEvent<{ session: Session; index: number; place: number }>('race.carFinished');
 /** The judges of a freestyle run have marked a jump: whose, its name, and its points, 0 for a crash. */
 export const JumpJudged = defineEvent<{ session: Session; index: number; name: string; points: number }>('race.jumpJudged');

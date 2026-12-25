@@ -18,6 +18,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   House rule: without a heat the grid is drawn by lot and the player starts last.
 - *Convention:* clubs run handicap races on fun days, slowest car first. **House rule:** the gaps come from each rival's best of three laps alone and the
   player's latest race on that track, over the distance to be raced. Nobody waits longer than three quarters of a lap, as the others wait on the grid.
+- *Convention:* a knockout, or last man standing, is a fun day format. **House rules:** lap 1 is safe; from lap 2 on the last car over the line is out, so a race has as many laps as cars.
+  A marshal lifts it into its pit box. Everybody is held until the tone, as ten seconds would mean nothing here.
 
 ## Starts
 - Real, qualifying: staggered. Cars are called off the line one by one, 1 to 3 s apart, and each has its

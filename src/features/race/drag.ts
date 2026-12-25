@@ -141,7 +141,7 @@ export const createDragSession = (config: SessionConfig, bus: EventBus, control:
     return {
       index, entry, spec: carById(entry.carId), car, s: at.s, offset: at.offset, lap: 0, lapTime: null, lastLap: null, bestLap: null, lapTimes: [], lapNotes: [],
       progress: 0, place: index + 1, finished: false, finishTime: null, clock: null, penalty: 0, lastLapCalled: false, wrongWay: false, missedGate: false, offTrack: false,
-      resetting: 0, waited: 0, carried: false, resets: 0, tire: entry.setup.tire, fitting: null, pit: createPitStop(track.pit, index, center.length).status,
+      resetting: 0, waited: 0, carried: false, out: null, resets: 0, tire: entry.setup.tire, fitting: null, pit: createPitStop(track.pit, index, center.length).status,
     };
   });
   /** Where each car waits: the beam is `ROLL_OUT` ahead of it, and it belongs in the lane it stands in. */
