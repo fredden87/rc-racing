@@ -5,7 +5,7 @@ import { groundsAround } from './venue';
 
 /** Something the club has put down beside the track. All but the tents stop a car. */
 export interface Furniture {
-  readonly kind: 'tent' | 'bale' | 'tyres' | 'crate' | 'pot' | 'rocks';
+  readonly kind: 'tent' | 'bale' | 'tyres' | 'crate' | 'pot' | 'rocks' | 'podium';
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
@@ -49,6 +49,13 @@ const STOCK: Readonly<Record<VenueStyle, readonly Batch[]>> = {
 /** Height of one tyre lying flat, m. */
 export const TYRE = 0.18;
 
+/** The steps of the podium for first, second and third, seen from the front: how far to the right they stand and how high, m. */
+export const PODIUM_STEPS = [{ right: 0, rise: 0.46 }, { right: -0.88, rise: 0.31 }, { right: 0.88, rise: 0.19 }] as const;
+export const PODIUM = { wide: 2.64, deep: 0.9, wall: 2.62 } as const;
+const PODIUM_ROOM = 1.5;
+/** Metres in front of the podium that stay free, for the picture. */
+const PODIUM_VIEW = 2.4;
+
 interface Around {
   readonly def: TrackDef;
   readonly center: CenterLine;
@@ -57,10 +64,44 @@ interface Around {
   readonly reach: Rect;
   readonly clearance: Clearance;
   readonly marshals: readonly { readonly x: number; readonly z: number }[];
+  readonly boxes: readonly { readonly x: number; readonly z: number }[];
+  readonly startS: number;
+  readonly ground: Ground;
 }
 
+/** The free, level spot nearest to the finish that has a view of the track: outside the lap, away from the pit tables. */
+const podiumSpot = ({ def, center, reach, clearance, marshals, boxes, startS, ground }: Around, others: readonly Furniture[]): Furniture | null => {
+  const probe = { s: 0, offset: 0, distance: 0 };
+  const point = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
+  center.at(startS, point);
+  const { x: fx, z: fz } = point;
+  const room = PODIUM_ROOM;
+  let best: Furniture | null = null;
+  let least = Infinity;
+  for (let x = reach.x0 + room + 0.1; x < reach.x1 - room - 0.1; x += 0.4)
+    for (let z = reach.z0 + room + 0.1; z < reach.z1 - room - 0.1; z += 0.4) {
+      const far = Math.hypot(x - fx, z - fz);
+      if (far >= least || clearance(x, z) <= room + 0.1) continue;
+      if (Math.hypot(x - def.stand.x, z - def.stand.z) <= 4.4 + room) continue;
+      if (marshals.some((m) => Math.hypot(x - m.x, z - m.z) < 0.5 + room) || boxes.some((b) => Math.hypot(x - b.x, z - b.z) < 3.4 + room)) continue;
+      center.project(x, z, probe);
+      if (probe.offset < 0) continue;
+      center.at(probe.s, point);
+      const yaw = Math.atan2(point.x - x, point.z - z);
+      const vx = x + Math.sin(yaw) * PODIUM_VIEW;
+      const vz = z + Math.cos(yaw) * PODIUM_VIEW;
+      if (others.some((f) => Math.hypot(x - f.x, z - f.z) < f.room + room || Math.hypot(vx - f.x, vz - f.z) < f.room + 1)) continue;
+      const level = ground.heightAt(x, z);
+      if ([-1, 1].some((i) => [-1, 1].some((j) => Math.abs(ground.heightAt(x + i, z + j) - level) > 0.12))) continue;
+      least = far;
+      best = { kind: 'podium', x, z, yaw, room, size: 1 };
+    }
+  return best;
+};
+
 /** Puts the club's things on free ground: off the track, out of the marshals' feet and clear of the drivers' stand. */
-export const furnish = ({ def, center, core, reach, clearance, marshals }: Around, rng: Rng): Furniture[] => {
+export const furnish = (around: Around, rng: Rng): Furniture[] => {
+  const { def, center, core, reach, clearance, marshals } = around;
   const out: Furniture[] = [];
   const probe = { s: 0, offset: 0, distance: 0 };
   const point = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
@@ -85,6 +126,8 @@ export const furnish = ({ def, center, core, reach, clearance, marshals }: Aroun
       placed++;
     }
   }
+  const podium = podiumSpot(around, out);
+  if (podium) out.push(podium);
   return out;
 };
 
@@ -109,7 +152,18 @@ export const outlines = (furniture: readonly Furniture[], ground: Ground): Barri
     else if (f.kind === 'crate') box(f, f.size, f.size * 0.7, f.size * 0.6);
     else if (f.kind === 'tyres') round(f, 0.3, f.size * TYRE);
     else if (f.kind === 'pot') round(f, f.size * 0.5, f.size);
+    else if (f.kind === 'podium') box(f, PODIUM.wide, PODIUM.deep, PODIUM_STEPS[0].rise);
     else if (f.kind === 'rocks') round(f, f.size, f.size * 0.7);
   }
   return walls;
+};
+
+/** Where the podium of a track stands and where the first three stand on it, winner first. Null without one. */
+export const podiumOf = (track: { readonly furniture: readonly Furniture[]; readonly ground: Ground }) => {
+  const f = track.furniture.find((o) => o.kind === 'podium');
+  if (!f) return null;
+  const y = track.ground.heightAt(f.x, f.z);
+  const c = Math.cos(f.yaw);
+  const s = Math.sin(f.yaw);
+  return { x: f.x, y, z: f.z, yaw: f.yaw, steps: PODIUM_STEPS.map(({ right, rise }) => ({ x: f.x + right * c, y: y + rise, z: f.z - right * s })) };
 };

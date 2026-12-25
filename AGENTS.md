@@ -85,7 +85,7 @@ Hard constraints:
 - Import another slice only as `@/features/<slice>` (its index.ts), the kernel only as `@/shared`.
 - Dependencies point one way:
   surfaces -> powertrain -> vehicle-dynamics -> cars; surfaces -> tracks; then pit-stop,
-  ai-drivers, input -> race -> camera, audio, effects, championship, time-trial, replay -> racing-line, progression ->
+  ai-drivers, input -> race -> camera -> podium -> audio, effects, championship, time-trial, replay -> racing-line, progression ->
   garage, hud, save-load -> tutorial, menu.
 - Slice anatomy: `index.ts` (public API), data and simulation files at the slice root, `view/` for
   Three.js, `ui/` for DOM, `*.test.ts` next to the code. Small slices skip what they do not need.
@@ -159,6 +159,7 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 - `stage.warmUp()` compiles shaders while a session loads. Add meshes in a layer's `create`, hidden if need be, not in mid-race.
 - Vitest's `fsModuleCache` stays off: it goes by the test file alone and then tests the code of an earlier day. If a number does not move
   when the game does, suspect the harness first.
+- `camera/walls.ts` takes a barrier over 1 m tall for an endless wall: only the fence of the ground may be one.
 - What a car can hit belongs to the track, not to the scenery: `track.venue` (fence), `track.furniture` (bales, crates, pots) and `track.edging` are
   drawn from the same lists the physics uses. `barriers.all` holds them all together.
 - An instanced and a plain mesh must never share a material, nor three's own depth material: three then works out the shader anew

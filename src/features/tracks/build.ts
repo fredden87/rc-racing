@@ -521,7 +521,7 @@ export const buildTrack = (def: TrackDef): Track => {
     const spot = slot(s, -def.pit.side * (halfAt(s) + 0.75));
     return { x: spot.x, z: spot.z, s };
   });
-  const furniture = furnish({ def, center, core, reach: { x0: bx0, z0: bz0, x1: bx1, z1: bz1 }, clearance: createClearance(center, pit), marshals }, createRng(def.seed * 977 + 11));
+  const furniture = furnish({ def, center, core, reach: { x0: bx0, z0: bz0, x1: bx1, z1: bz1 }, clearance: createClearance(center, pit), marshals, boxes: pit.boxes, startS, ground: grid }, createRng(def.seed * 977 + 11));
   barriers.push(...outlines(furniture, grid));
   const gates = Math.max(8, Math.round(line.length / 9));
   return {

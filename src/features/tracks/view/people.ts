@@ -2,7 +2,7 @@ import type { Rng } from '@/shared';
 import type { Builder, Shapes } from './kit';
 
 /** Grown-ups at their real height, about 1.75 m, next to cars of 40 cm. */
-export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer' | 'run' | 'fuel' | 'pack';
+export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer' | 'run' | 'fuel' | 'pack' | 'win' | 'clap';
 
 export interface Look {
   readonly shirt: string;
@@ -22,19 +22,34 @@ const SKINS = ['#e3b08c', '#c98d64', '#8d5a3b', '#f0c4a0', '#5f3c29'];
 const HAIR = ['#2a1b12', '#5a3a1e', '#b0834a', '#141212', '#8f8a84', '#7a2f17'];
 const CAPS = ['#15181d', '#f26a1b', '#2d5f8f', '#e8e4da', '#3d6b46'];
 
-export const randomLook = (rng: Rng): Look => ({
-  shirt: rng.pick(SHIRTS),
-  pants: rng.pick(PANTS),
-  skin: rng.pick(SKINS),
-  hair: rng.pick(HAIR),
-  cap: rng.next() < 0.45 ? rng.pick(CAPS) : null,
-  shades: rng.next() < 0.3,
-  beard: rng.next() < 0.25,
-});
+/** Hair that goes with a dark skin; the lighter colours are kept for the others. */
+const DARK_SKINS = ['#8d5a3b', '#5f3c29'];
+const DARK_HAIR = ['#2a1b12', '#141212', '#8f8a84'];
+
+export const randomLook = (rng: Rng): Look => {
+  const shirt = rng.pick(SHIRTS);
+  const pants = rng.pick(PANTS);
+  const skin = rng.pick(SKINS);
+  const hair = rng.pick(HAIR);
+  return {
+    shirt,
+    pants,
+    skin,
+    hair: DARK_SKINS.includes(skin) && !DARK_HAIR.includes(hair) ? '#1b1411' : hair,
+    cap: rng.next() < 0.45 ? rng.pick(CAPS) : null,
+    shades: rng.next() < 0.3,
+    beard: rng.next() < 0.25,
+  };
+};
 
 /** Lengths of a runner's leg, hip to knee and knee to ankle. */
 const THIGH = 0.43;
 const SHIN = 0.4;
+
+/** How far above the easy reach the winner holds the cup at a point of the cycle, m. */
+const cupLift = (phase: number): number => 0.05 * Math.sin(phase * Math.PI * 2);
+/** Where the hands of somebody in the 'win' pose hold the cup: height above the feet and distance ahead of them, m. */
+export const cupAt = (phase: number): readonly [number, number] => [1.83 + cupLift(phase), 0.14];
 
 /** One person standing with their feet at x, y, z, facing `yaw`. */
 export const figure = (
@@ -47,7 +62,7 @@ export const figure = (
   look: Look,
   pose: Pose,
   scale = 1,
-  /** Where in the running cycle, 0 to 1. */
+  /** Where in the cycle of a pose that moves, 0 to 1. */
   phase = 0,
 ): void => {
   b.frame(x, y, z, yaw);
@@ -114,7 +129,9 @@ export const figure = (
   part(s.ball, look.pants, 0, hipY + 0.02, 0, 0.165, 0.11, 0.12);
   const shirt = look.vest ?? look.shirt;
   link(s.taper, shirt, [0, chestY + 0.02, lean], [0, hipY + 0.04, 0], 0.19, 0.125);
-  part(s.ball, look.shirt, 0, chestY, lean, 0.225, 0.085, 0.12);
+  // The chest rounds off into sloping shoulders.
+  part(s.ball, shirt, 0, chestY + 0.012, lean, 0.186, 0.07, 0.121);
+  part(s.ball, look.shirt, 0, chestY + 0.035, lean, 0.12, 0.088, 0.075);
   if (look.vest) {
     // The band leans with the back.
     const back = chestY - hipY;
@@ -150,12 +167,22 @@ export const figure = (
       elbow = [side * 0.24, chestY - 0.27, 0.06];
       hand = [side * 0.1, chestY - 0.29, 0.27];
     } else if (pose === 'cheer' && side > 0) {
-      elbow = [0.36, chestY + 0.16, 0];
-      hand = [0.33, chestY + 0.45, 0.04];
+      const sway = 0.12 * Math.sin(phase * Math.PI * 2);
+      elbow = [0.36 + sway * 0.4, chestY + 0.16, 0];
+      hand = [0.33 + sway, chestY + 0.45, 0.04];
     } else if (pose === 'run') {
       const arm = -0.8 * Math.sin(cycle(side));
       elbow = [side * 0.27, chestY - 0.27 * Math.cos(arm), lean + 0.27 * Math.sin(arm)];
       hand = [side * 0.21, (elbow[1] ?? 0) + 0.06 + 0.1 * arm, (elbow[2] ?? 0) + 0.23];
+    } else if (pose === 'win') {
+      // Both hands on the cup, high over the head.
+      const up = cupLift(phase);
+      elbow = [side * 0.3, chestY + 0.17 + up * 0.5, 0.1];
+      hand = [side * 0.13, chestY + 0.43 + up, 0.14];
+    } else if (pose === 'clap') {
+      const apart = 0.02 + 0.1 * Math.abs(Math.sin(phase * Math.PI * 2));
+      elbow = [side * 0.29, chestY - 0.27, 0.08];
+      hand = [side * apart, chestY - 0.1, 0.3];
     } else if (reach) {
       elbow = [side * 0.25, chestY - 0.25, lean + 0.17];
       hand = [side * 0.075, 0.47, lean + 0.37];
@@ -167,7 +194,9 @@ export const figure = (
       elbow = [side * 0.25, chestY - 0.29, 0.05];
       hand = [side * 0.14, hipY + 0.1, 0.28];
     }
-    link(s.taper, look.shirt, shoulder, elbow, 0.058);
+    part(s.ball, look.shirt, shoulder[0] ?? 0, shoulder[1] ?? 0, shoulder[2] ?? 0, 0.068, 0.066, 0.066);
+    link(s.taper, look.shirt, shoulder, elbow, 0.062, 0.062);
+    part(s.bead, look.skin, elbow[0] ?? 0, elbow[1] ?? 0, elbow[2] ?? 0, 0.041, 0.041, 0.041);
     link(s.taper, look.skin, elbow, hand, 0.042);
     part(s.bead, look.skin, hand[0] ?? 0, hand[1] ?? 0, hand[2] ?? 0, 0.036, 0.045, 0.036);
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClearance } from './clearance';
-import { buildTrack, TRACKS } from './index';
+import { buildTrack, podiumOf, TRACKS } from './index';
 
 describe.each(TRACKS.map((def) => [def.id, def] as const))('what stands around %s', (_, def) => {
   const track = buildTrack(def);
@@ -25,9 +25,22 @@ describe.each(TRACKS.map((def) => [def.id, def] as const))('what stands around %
 
   it('is in the way of a car, all but the tents', () => {
     for (const f of furniture) {
-      const around = track.barriers.near(f.x, f.z).filter((b) => b.top < 10 && Math.hypot((b.ax + b.bx) / 2 - f.x, (b.az + b.bz) / 2 - f.z) < f.room);
+      const around = track.barriers.all.filter((b) => b.top < 10 && Math.hypot((b.ax + b.bx) / 2 - f.x, (b.az + b.bz) / 2 - f.z) < f.room);
       if (f.kind === 'tent') expect(around).toHaveLength(0);
       else expect(around.length).toBeGreaterThanOrEqual(4);
     }
+  });
+
+  it('has a podium outside the lap, off everybody else\'s ground, with the winner highest in the middle', () => {
+    const spot = furniture.find((f) => f.kind === 'podium');
+    const podium = podiumOf(track);
+    if (!spot || !podium) throw new Error('no podium');
+    expect(track.center.project(spot.x, spot.z, { s: 0, offset: 0, distance: 0 }).offset).toBeGreaterThan(0);
+    for (const f of furniture) if (f !== spot) expect(Math.hypot(f.x - spot.x, f.z - spot.z)).toBeGreaterThanOrEqual(f.room + spot.room);
+    const [first, second, third] = podium.steps;
+    if (!first || !second || !third) throw new Error('three steps');
+    expect(first.y).toBeGreaterThan(second.y);
+    expect(second.y).toBeGreaterThan(third.y);
+    expect(Math.hypot(second.x - third.x, second.z - third.z)).toBeGreaterThan(Math.hypot(first.x - third.x, first.z - third.z));
   });
 });

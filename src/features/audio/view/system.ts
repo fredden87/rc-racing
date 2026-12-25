@@ -16,6 +16,7 @@ import {
   SessionLayers,
   StartTone,
 } from '@/features/race';
+import { PodiumOpened } from '@/features/podium';
 import { ReplayContact, ReplayService } from '@/features/replay';
 import type { SliceContext } from '@/shared';
 import { UiSound } from '@/shared';
@@ -119,6 +120,7 @@ export const registerAudio = (ctx: SliceContext): void => {
     if (mine(e)) play((d) => sfx.crowd(d, e.place === 1 ? 1 : 0.6));
   });
   ctx.bus.on(SessionFinished, () => play((d) => sfx.crowd(d, 0.5)));
+  ctx.bus.on(PodiumOpened, () => play((d) => sfx.crowd(d, 1)));
   ctx.bus.on(PitService, (e) => {
     const c = e.session.competitors[e.index];
     const level = trackside?.place(e.index).level ?? 0;
@@ -185,7 +187,7 @@ export const registerAudio = (ctx: SliceContext): void => {
           const behind = next.phase === 'finished' && screen !== 'race' && screen !== 'replay';
           // Nothing is scheduled while paused, or it would all sound at once on resume.
           const carDt = replay.active === true ? (replay.dt ?? 0) : dt;
-          built.update({ realDt: race.paused ? 0 : realDt, carDt, replay, duck: behind ? 0.35 : 1 });
+          built.update({ realDt: race.paused ? 0 : realDt, carDt, replay, duck: screen === 'podium' ? 0 : behind ? 0.35 : 1 });
         },
         dispose: () => {
           built?.dispose();

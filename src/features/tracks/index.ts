@@ -17,6 +17,8 @@ export type {
 export { TRACKS, trackById, weathersOf } from './catalog';
 export { buildTrack } from './build';
 export { EDGE_GAP } from './clearance';
+export { podiumOf } from './furniture';
+export type { Winner } from './view/winners';
 export type { TrackView } from './view/track-view';
 export { createTrackView } from './view/track-view';
 export { postBoard } from './posts';

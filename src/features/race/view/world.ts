@@ -9,7 +9,7 @@ import { CarReset } from '../types';
 import type { SessionLayerFactory } from './control';
 
 /** What a replay takes over from the session besides the cars. */
-export interface Scenery extends Pick<TrackView, 'callMarshal' | 'recallMarshals'> {
+export interface Scenery extends Pick<TrackView, 'callMarshal' | 'recallMarshals' | 'crown'> {
   /** Seconds the world moves on per frame while a replay poses and draws the cars itself. null gives both back to the session. */
   clock: number | null;
 }
@@ -32,7 +32,7 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
     shared.models = session.competitors.map((c) => createCarModel(c.spec, c.entry.power, c.entry.look, c.entry.setup, stage.quality));
     shared.poses = session.competitors.map(() => ({ position: vec3(), rotation: quat() }));
     for (const m of shared.models) stage.scene.add(m.group);
-    const scenery: Scenery = { callMarshal: trackView.callMarshal, recallMarshals: trackView.recallMarshals, clock: null };
+    const scenery: Scenery = { callMarshal: trackView.callMarshal, recallMarshals: trackView.recallMarshals, crown: trackView.crown, clock: null };
     shared.scenery = scenery;
     const called = bus.on(CarReset, (e) => {
       const pose = shared.poses[e.index];
