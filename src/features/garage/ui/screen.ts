@@ -2,7 +2,7 @@ import type { SliceContext } from '@/shared';
 import { addStyles, clamp, el, UiSound } from '@/shared';
 import { StageService } from '@/shared/render';
 import { CameraRigService } from '@/features/camera';
-import type { CarLook, CarModel, CarSetup, CarSpec, LiveryPattern } from '@/features/cars';
+import type { CarModel, CarSetup, CarSpec } from '@/features/cars';
 import { carById, CARS, createCarModel, defaultSetup, setupGrip, vehicleParams } from '@/features/cars';
 import { createMenuInput } from '@/features/input';
 import type { PowerType } from '@/features/powertrain';
@@ -12,11 +12,12 @@ import { RaceControlService } from '@/features/race';
 import type { SurfaceId } from '@/features/surfaces';
 import { surfaceIndex, TIRES } from '@/features/surfaces';
 import { trackById } from '@/features/tracks';
-import { MASKS, maskSource, ownsMask } from '../masks';
 import { carStats, STAT_ROWS } from '../stats';
 import type { CarStats } from '../stats';
 import type { GarageStore, Loadout } from '../store';
 import { createWorkshop } from '../view/workshop';
+import { money } from './money';
+import { createPaintTab } from './paint';
 import { GARAGE_STYLE } from './style';
 
 const TEST_TRACK = 'foxhole';
@@ -36,8 +37,6 @@ const SLIDERS: readonly { readonly key: Slider; readonly label: string; readonly
   { key: 'timing', label: 'Motor timing', low: 'Mild', high: 'Advanced', part: null, only: 'electric' },
   { key: 'needle', label: 'Main needle', low: 'Rich', high: 'Lean', part: null, only: 'nitro' },
 ];
-
-const money = (n: number): string => n.toLocaleString('en-US');
 
 /** What one chassis slider alone does to the grip, from smooth ground to rough. */
 const gripNote = (key: 'stiffness' | 'rideHeight', value: number): string => {
@@ -107,9 +106,6 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
       const lens = camera.fov;
 
       let viewing = store.selected.carId;
-      let preview: string | null = null;
-      /** A mask the player does not own yet, held up to the car. */
-      let held: LiveryPattern | null = null;
       let tab: Tab = 'car';
       let model: CarModel | null = null;
       let modelKey = '';
@@ -119,11 +115,7 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
       let dragging: number | null = null;
       let closed = false;
 
-      const loadout = (): Loadout => {
-        const l = store.forCar(viewing);
-        if (preview) return { ...l, look: { ...l.look, livery: preview, custom: null, mask: null } };
-        return held ? { ...l, look: { ...l.look, mask: held } } : l;
-      };
+      const loadout = (): Loadout => paint.dress(store.forCar(viewing));
 
       const refreshModel = (): void => {
         const l = loadout();
@@ -159,7 +151,7 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
       const step = (by: number): void => {
         const i = CARS.findIndex((c) => c.id === viewing);
         viewing = (CARS[(i + by + CARS.length) % CARS.length] as CarSpec).id;
-        preview = held = null;
+        paint.drop();
         update();
       };
       const picker = el(
@@ -226,74 +218,7 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
       const compared = el('p', { class: 'g-note' });
       const carTab = el('section', {}, personality, drivetrain, ...rows.map((r) => r.node), compared);
 
-      // Paint tab.
-      const liveries = el('div', { class: 'g-list' });
-      const buyLivery = el('button', { class: 'g-btn g-primary g-buy', type: 'button', attrs: { 'data-k': 'buy-livery' } });
-      buyLivery.onclick = () => {
-        if (preview && progression.buyLivery(viewing, preview)) {
-          store.setLook(viewing, { ...store.forCar(viewing).look, livery: preview, custom: null, mask: null });
-          preview = null;
-        }
-        update();
-      };
-      const setLook = (change: Partial<CarLook>): void => {
-        preview = held = null;
-        store.setLook(viewing, { ...store.forCar(viewing).look, ...change });
-        update();
-      };
-      const colourInput = (key: 'base' | 'accent' | 'trim', label: string) => {
-        const input = el('input', { type: 'color', attrs: { 'data-k': key } });
-        input.onchange = () => {
-          const l = loadout().look;
-          const spec = carById(viewing);
-          const livery = spec.liveries.find((x) => x.id === l.livery) ?? (spec.liveries[0] as CarSpec['liveries'][number]);
-          const from = l.custom ?? livery;
-          setLook({ custom: { base: from.base, accent: from.accent, trim: from.trim, [key]: input.value } });
-        };
-        return { key, input, node: el('label', {}, label, input) };
-      };
-      const colours = [colourInput('base', 'Body'), colourInput('accent', 'Accent'), colourInput('trim', 'Trim')];
-      const masks = MASKS.map((mask) => ({
-        mask,
-        button: el('button', {
-          class: 'g-btn',
-          text: mask.name,
-          type: 'button',
-          attrs: { 'data-k': `mask-${mask.id}` },
-          onclick: () => {
-            if (ownsMask(progression, mask.id)) return setLook({ mask: mask.id });
-            preview = null;
-            held = mask.id;
-            update();
-          },
-        }),
-      }));
-      const maskNote = el('p', { class: 'g-note' });
-      const plain = el('button', { class: 'g-btn', text: 'Back to the livery', type: 'button', attrs: { 'data-k': 'plain' }, onclick: () => setLook({ custom: null, mask: null }) });
-      const number = el('input', { type: 'number', attrs: { min: '0', max: '99', 'aria-label': 'Racing number', 'data-k': 'number' } });
-      number.onchange = () => setLook({ number: clamp(Math.round(Number(number.value)) || 0, 0, 99) });
-      const nudge = (by: number): void => setLook({ number: (store.forCar(viewing).look.number + by + 100) % 100 });
-      const paintTab = el(
-        'section',
-        {},
-        el('h2', { text: 'Livery' }),
-        buyLivery,
-        liveries,
-        el('h2', { text: 'Your own colours' }),
-        el('div', { class: 'g-colours' }, ...colours.map((c) => c.node)),
-        el('h2', { text: 'Mask' }),
-        el('div', { class: 'g-masks' }, ...masks.map((m) => m.button)),
-        maskNote,
-        plain,
-        el('h2', { text: 'Racing number' }),
-        el(
-          'div',
-          { class: 'g-number' },
-          el('button', { class: 'g-btn', text: '-', type: 'button', attrs: { 'aria-label': 'Number down', 'data-k': 'down' }, onclick: () => nudge(-1) }),
-          number,
-          el('button', { class: 'g-btn', text: '+', type: 'button', attrs: { 'aria-label': 'Number up', 'data-k': 'up' }, onclick: () => nudge(1) }),
-        ),
-      );
+      const paint = createPaintTab(store, progression, () => viewing, () => update());
 
       // Setup tab.
       const setSetup = (change: Partial<CarSetup>): void => {
@@ -364,7 +289,7 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
       );
 
       // Tabs and actions.
-      const panels: Record<Tab, HTMLElement> = { car: carTab, paint: paintTab, setup: setupTab };
+      const panels: Record<Tab, HTMLElement> = { car: carTab, paint: paint.node, setup: setupTab };
       const tabs = TABS.map(([id, label]) => ({
         id,
         button: el('button', {
@@ -374,7 +299,7 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
           attrs: { role: 'tab' },
           onclick: () => {
             tab = id;
-            preview = null;
+            paint.drop();
             wanted = null;
             update();
           },
@@ -410,7 +335,7 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
         'aside',
         { class: 'g-panel' },
         el('div', { class: 'g-tabs', attrs: { role: 'tablist' } }, ...tabs.map((t) => t.button)),
-        el('div', { class: 'g-body' }, carTab, paintTab, setupTab),
+        el('div', { class: 'g-body' }, carTab, paint.node, setupTab),
         el('div', { class: 'g-actions' }, use, el('button', { class: 'g-btn', text: 'Test drive', type: 'button', onclick: testDrive })),
       );
       root.append(el('div', { class: 'garage' }, head, view, panel));
@@ -453,51 +378,7 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
           ? `Orange marks and differences compare with your ${carById(mine.carId).name} (${mine.power}).`
           : 'Pick another car to compare it with this one.';
 
-        const chosen = store.forCar(viewing).look;
-        liveries.replaceChildren(
-          ...spec.liveries.map((livery) => {
-            const has = progression.ownsLivery(viewing, livery.id);
-            const button = el(
-              'button',
-              {
-                class: 'g-btn g-livery',
-                type: 'button',
-                attrs: { 'aria-pressed': String(l.look.livery === livery.id), 'data-k': `livery-${livery.id}` },
-                onclick: () => {
-                  if (has) setLook({ livery: livery.id, custom: null, mask: null });
-                  else {
-                    held = null;
-                    preview = livery.id;
-                    update();
-                  }
-                },
-              },
-              el('span', { class: 'g-swatch' }, ...[livery.base, livery.accent, livery.trim].map((c) => el('i', { style: `background:${c}` }))),
-              el('span', { text: livery.name }),
-              el('span', { class: 'g-price', text: has ? 'Owned' : money(livery.price) }),
-            );
-            return button;
-          }),
-        );
-        const offered = spec.liveries.find((x) => x.id === preview);
-        buyLivery.hidden = !offered;
-        if (offered) {
-          buyLivery.textContent = owned ? `Buy ${offered.name} for ${money(offered.price)}` : `${offered.name}: unlock the car first`;
-          buyLivery.disabled = !owned || progression.credits < offered.price;
-        }
-        const painted = spec.liveries.find((x) => x.id === l.look.livery) ?? (spec.liveries[0] as CarSpec['liveries'][number]);
-        const shown = l.look.custom ?? painted;
-        for (const c of colours) c.input.value = shown[c.key];
-        plain.disabled = chosen.custom === null && !chosen.mask && !held;
-        for (const m of masks) {
-          m.button.setAttribute('aria-pressed', String((l.look.mask ?? painted.pattern) === m.mask.id));
-          m.button.classList.toggle('g-locked', !ownsMask(progression, m.mask.id));
-        }
-        const source = held && maskSource(held, viewing);
-        maskNote.textContent = source
-          ? `Held up to look at. It comes with ${source.livery.name}, a livery of the ${source.car.name}, and then fits every car.`
-          : 'The mask of every livery you own fits all your cars.';
-        number.value = String(chosen.number);
+        paint.refresh(l, owned);
 
         const setup = l.setup;
         const kit = defaultSetup(spec);
