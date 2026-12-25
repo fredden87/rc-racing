@@ -200,20 +200,23 @@ const gravel: Paint = (n, out) => {
 };
 
 const wood: Paint = (n, out) => {
-  // Two plywood sheets across the tile, grain running along u.
+  // Two plywood sheets across the tile, peeled from the log: wide flames where the year rings were cut flat, fine fibre along u.
   const sheet = Math.floor(n.v * 2);
-  const wave = n.v * 210 + noise2(n.u * 5, n.v * 9, 71 + sheet, 0) * 9 + noise2(n.u * 14, n.v * 40, 73, 0) * 2;
-  const ring = 0.5 + 0.5 * Math.sin(wave);
+  const rings = (noise2(n.u * 2, n.v * 9, 71 + sheet * 7, 0) + noise2(n.u * 6, n.v * 26, 73, 0) * 0.16) * 6;
+  const at = rings - Math.floor(rings);
+  // Pale early wood darkens slowly to a sharp late edge.
+  const ring = smoothstep(0.15, 0.85, at) * smoothstep(1, 0.93, at);
+  const fibre = noise2(n.u * 12, n.v * 330, 75, 0) * 0.6 + noise2(n.u * 34, n.v * 500, 77, 0) * 0.4;
   const joint = Math.abs(n.v * 2 - Math.round(n.v * 2)) < 0.008 ? 1 : 0;
   const screwU = Math.abs(n.u * 4 - Math.round(n.u * 4)) / 4;
   const screwV = Math.abs(n.v * 2 - Math.round(n.v * 2)) / 2;
   const screw = Math.hypot(screwU, screwV - 0.022) < 0.006 ? 1 : 0;
-  const k = 0.82 + ring * 0.3 + n.broad * 0.2 + n.grain * 0.08;
-  tone(out, 0.4, 0.245, 0.11, k);
+  const k = 1.06 - ring * 0.2 + sheet * 0.07 + fibre * 0.16 + n.broad * 0.16;
+  tone(out, 0.4, lerp(0.262, 0.236, ring), lerp(0.128, 0.1, ring), k);
   if (joint) tone(out, 0.09, 0.055, 0.03, 1);
   if (screw) tone(out, 0.16, 0.17, 0.18, 1);
-  out.h = ring * 0.4 - joint * 2.5 - screw * 1.5 + n.grain * 0.15;
-  out.rough = screw ? 0.35 : 0.62 - ring * 0.08;
+  out.h = fibre * 0.22 - joint * 2.5 - screw * 1.5 + n.grain * 0.1;
+  out.rough = screw ? 0.35 : 0.64 - ring * 0.06;
 };
 
 const turf: Paint = (n, out) => {
