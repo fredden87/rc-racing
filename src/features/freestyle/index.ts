@@ -76,6 +76,8 @@ export const freestyleSlice: Slice = {
         const tables = createJudgesTables(session.track, stage);
         const taste = createRng(session.config.seed);
         let told = 0;
+        /** Turns of this jump that have been heard to count. */
+        let heard = 0;
         const off = ctx.bus.on(SessionFinished, (e) => {
           if (e.session !== session) return;
           const { score } = judge;
@@ -108,6 +110,10 @@ export const freestyleSlice: Slice = {
               ctx.bus.emit(UiSound, news.kind === 'landed' ? 'accept' : 'deny');
               ctx.bus.emit(CrowdRoused, { session, strength: news.kind === 'landed' ? Math.min(1, 0.25 + news.points / 300) : 0.5 });
             }
+            // A click for every turn that is there: whoever hears it can let go, with the eyes on the car.
+            const counted = judge.flight?.counted ?? 0;
+            if (counted > heard) ctx.bus.emit(UiSound, 'move');
+            heard = judge.flight ? Math.max(heard, counted) : 0;
             tables.update(dt);
             display.update(dt, ctx.nav.current === 'race' && !race.paused);
           },

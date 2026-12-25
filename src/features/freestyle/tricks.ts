@@ -65,8 +65,8 @@ export interface Judge {
   readonly score: number;
   /** Tricks landed since the last crash. */
   readonly run: number;
-  /** The jump going on: whole turns so far, backwards positive, and seconds in the air. Null on the ground. */
-  readonly flight: { readonly turns: number; readonly air: number } | null;
+  /** The jump going on: turns so far, backwards positive, how many of them would count if it came down now, and what it would be called. Null on the ground. */
+  readonly flight: { readonly turns: number; readonly counted: number; readonly name: TrickName; readonly air: number } | null;
   /** After every step of the session. */
   step(dt: number): void;
 }
@@ -90,7 +90,7 @@ export const createJudge = (c: Competitor, track: Track): Judge => {
   /** Seconds since the shell touched the ground, null as long as it has not. */
   let knocked: number | null = null;
   const before = vec3();
-  const flight = { turns: 0, air: 0 };
+  const flight: { turns: number; counted: number; name: TrickName; air: number } = { turns: 0, counted: 0, name: 'Big air', air: 0 };
 
   const rampAt = (s: number): number => {
     let best = 0;
@@ -138,6 +138,8 @@ export const createJudge = (c: Competitor, track: Track): Judge => {
     get flight() {
       if (!flying || car.airTime < 0.25) return null;
       flight.turns = turn / (Math.PI * 2);
+      flight.counted = whole();
+      flight.name = name(flight.counted);
       flight.air = car.airTime;
       return flight;
     },

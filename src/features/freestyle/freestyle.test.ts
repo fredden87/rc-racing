@@ -24,7 +24,7 @@ interface Plan {
 }
 
 /** Somebody who follows the middle of the track, and holds the trigger for the turns wanted. */
-const run = (carId: string, power: PowerType, plan: Plan): { judge: Judge; session: Session; ends: number } => {
+const run = (carId: string, power: PowerType, plan: Plan): { judge: Judge; session: Session; ends: number; calls: string[] } => {
   const spec = carById(carId);
   const p: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
   const made: { session?: Session; judge?: Judge } = {};
@@ -64,12 +64,17 @@ const run = (carId: string, power: PowerType, plan: Plan): { judge: Judge; sessi
   const seen = Object.create(me, { offTrack: { get: () => me.offTrack || jump === plan.wide } }) as Competitor;
   const judge = createJudge(seen, track);
   made.judge = judge;
+  // What the jump was called just before each verdict.
+  const calls: string[] = [];
+  let call = '';
   const over = (): boolean => session.phase === 'finished';
   while (!over() && session.time < RUN_SECONDS + 10) {
     session.step(FIXED_DT);
     if (!over()) judge.step(FIXED_DT);
+    call = judge.flight?.name ?? call;
+    if (judge.notes.length > calls.length) calls.push(call);
   }
-  return { judge, session, ends };
+  return { judge, session, ends, calls };
 };
 
 describe('the jump yard', () => {
@@ -132,6 +137,12 @@ describe('the judges', () => {
     const slow = run('skitter', 'nitro', { turns: () => 2, cruise: 9 }).judge;
     expect(slow.notes.filter((n) => n.kind === 'landed' && n.clean && n.name === 'Double backflip')).toHaveLength(0);
     expect(slow.score).toBeLessThan(quick.score / 3);
+  });
+
+  it('call a trick in the air by the name it lands with', () => {
+    const { judge, calls } = run('quadrel', 'electric', { turns: (n) => [1, 0, -1, 0][n % 4] ?? 0 });
+    expect(judge.notes.length).toBeGreaterThan(8);
+    judge.notes.forEach((n, i) => n.kind === 'landed' && expect(calls[i]).toBe(n.name));
   });
 
   it('hold up cards that go with the points', () => {
