@@ -111,6 +111,7 @@ Hard constraints:
 - New surface: append it to `SURFACES` (the ground shows at most 8 at one track, `PALETTE` in `tracks/view/detail.ts`). Besides that it needs its wet side: `WET` in surfaces and in `effects/emission.ts`, `WATER` in `tracks/view/ground.ts`.
 - Weather: the kinds and what they do to the ground are in `surfaces` (`WEATHER_KINDS`, `wetnessAt`, `rainAt`); a new kind needs its name and note in `menu` (the type checker
   points there), its sky in `tracks/view/sky.ts` and its calls in the HUD. Views ask `session.weatherAt(time)`, so that a replay shows the weather of its moment.
+  Where `snows(track)` holds, a shower is snowfall: wetness is then the depth of fresh snow, and nothing may splash, patter or put up an umbrella.
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`, `garden.ts`), called from `dressVenue` in `venues.ts`; the type checker
   points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand. Onlookers go through `kit.spectators`, so that they cheer. `createShapes(fine, true)` dresses everybody for winter.
 

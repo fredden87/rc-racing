@@ -55,7 +55,7 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
     rounds: [
       { trackId: 'larchhollow', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
       { trackId: 'boxwood', time: 'night', qualifying: minutes(1.25), limit: minutes(3) },
-      { trackId: 'larchhollow', time: 'dusk', qualifying: minutes(1.25), limit: minutes(4) },
+      { trackId: 'larchhollow', time: 'dusk', weather: 'shower', qualifying: minutes(1.25), limit: minutes(4) },
     ],
     prizes: [1600, 950, 480],
   },

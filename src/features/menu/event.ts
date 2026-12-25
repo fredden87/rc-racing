@@ -9,7 +9,7 @@ import { bestTire, createField, gridFromResults } from '@/features/race';
 import type { TireId, Weather } from '@/features/surfaces';
 import { beforeTheChange, WEATHER_KINDS } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
-import { trackById, weathersOf } from '@/features/tracks';
+import { snows, trackById, weathersOf } from '@/features/tracks';
 import type { ClubNight } from './club-night';
 import type { Rung } from './ladder';
 import { MOVE_UP, RUNGS } from './ladder';
@@ -85,8 +85,9 @@ export const parseChoices = (data: unknown): Choices => {
 export const formatFor = (choices: Pick<Choices, 'format' | 'guest'>): Format => (choices.format === 'ladder' && choices.guest !== 'none' ? 'main' : choices.format);
 
 /** What the menus call the state of a track. */
-export const WEATHERS: Readonly<Record<Weather, string>> = { dry: 'Dry', wet: 'After rain', drying: 'Drying', shower: 'Shower' };
-export const weatherOptions = (track: TrackDef): { readonly value: Weather; readonly label: string }[] => weathersOf(track).map((value) => ({ value, label: WEATHERS[value] }));
+const WEATHERS: Readonly<Record<Weather, string>> = { dry: 'Dry', wet: 'After rain', drying: 'Drying', shower: 'Shower' };
+export const weatherName = (track: TrackDef, weather: Weather): string => (weather === 'shower' && snows(track) ? 'Snowfall' : WEATHERS[weather]);
+export const weatherOptions = (track: TrackDef): { readonly value: Weather; readonly label: string }[] => weathersOf(track).map((value) => ({ value, label: weatherName(track, value) }));
 
 /** The weather chosen, as far as this track and this kind of event can have it: the lap board counts dry laps only. */
 export const weatherFor = (mode: EventMode, track: TrackDef, wanted: Weather): Weather => (mode !== 'trial' && weathersOf(track).includes(wanted) ? wanted : 'dry');

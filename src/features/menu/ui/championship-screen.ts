@@ -6,7 +6,7 @@ import type { RaceLimit } from '@/features/race';
 import { bestTire } from '@/features/race';
 import type { TireId } from '@/features/surfaces';
 import { findTrack, trackById } from '@/features/tracks';
-import { WEATHERS } from '../event';
+import { weatherName } from '../event';
 import type { ScreenBuilder } from './env';
 import { planSoon } from './plan';
 import { trophy } from './trophy';
@@ -18,7 +18,7 @@ const trackName = (id: string): string => findTrack(id)?.name ?? 'A layout since
 /** The compound that is quickest at a round, so that the set can be bought in time. */
 const tireFor = (round: ChampionshipRound, stage: Stage): TireId => bestTire(trackById(round.trackId), roundWeather(round, stage));
 
-const conditions = (round: ChampionshipRound): string => (round.weather && round.weather !== 'dry' ? `${round.time}, ${WEATHERS[round.weather].toLowerCase()}` : round.time);
+const conditions = (round: ChampionshipRound): string => (round.weather && round.weather !== 'dry' ? `${round.time}, ${weatherName(trackById(round.trackId), round.weather).toLowerCase()}` : round.time);
 
 const limitText = (limit: RaceLimit): string => {
   if (limit.kind === 'laps') return `${limit.laps} laps`;

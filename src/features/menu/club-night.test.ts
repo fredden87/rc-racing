@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { carById } from '@/features/cars';
 import { suits } from '@/features/race';
-import { trackById, TRACKS, weathersOf } from '@/features/tracks';
+import { beforeTheChange } from '@/features/surfaces';
+import { snows, trackById, TRACKS, weathersOf } from '@/features/tracks';
 import { clubNight, createClubBook, dayOf, lentRide, purse } from './club-night';
 import { DEFAULT_CHOICES, planEvent } from './event';
 
@@ -24,6 +25,9 @@ describe('club night', () => {
     expect(share((n) => n.power === 'nitro')).toBeLessThan(0.65);
     expect(share((n) => n.weather === 'wet')).toBeGreaterThan(0.08);
     expect(share((n) => n.weather === 'wet')).toBeLessThan(0.4);
+    // In the wood it either stays clear or snows, and both happen.
+    const winter = days.filter((n) => snows(trackById(n.trackId))).map((n) => n.weather);
+    expect(new Set(winter)).toEqual(new Set(['dry', 'shower']));
   });
 
   it('lends a car that suits the track and can be raced as it stands', () => {
@@ -34,7 +38,7 @@ describe('club night', () => {
       expect(weathersOf(track)).toContain(night.weather);
       const { first, main, handicap } = planEvent('quick', { ...DEFAULT_CHOICES, ...night }, lentRide(night, 9), { steering: 0.5, stability: 0.5 }, night.seed);
       expect(first.trackId).toBe(night.trackId);
-      expect(first.weather).toBe(night.weather);
+      expect(first.weather).toBe(night.format === 'heat' ? beforeTheChange(night.weather) : night.weather);
       expect(main !== null).toBe(night.format === 'heat');
       expect(handicap === true).toBe(night.format === 'handicap');
       expect(first.entries.find((e) => e.driver === 'player')).toMatchObject({ carId: night.carId, power: night.power, look: { number: 9 } });

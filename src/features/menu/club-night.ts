@@ -52,13 +52,16 @@ const turnOf = <T>(items: readonly T[], day: number, salt: number): T => {
 export const clubNight = (day: number): ClubNight => {
   const rng = createRng(day * 104_729 + 13);
   const track = turnOf(TRACKS, day, 1);
-  const sky = weathersOf(track).includes('wet') ? rng.next() : 1;
+  const kinds = weathersOf(track);
+  const sky = kinds.length > 1 ? rng.next() : 1;
+  const weather = sky < 0.14 ? 'wet' : sky < 0.26 ? 'drying' : sky < 0.36 ? 'shower' : 'dry';
   return {
     ...turnOf(KINDS, day, 2),
     day,
     trackId: track.id,
     time: rng.pick(track.times),
-    weather: sky < 0.14 ? 'wet' : sky < 0.26 ? 'drying' : sky < 0.36 ? 'shower' : 'dry',
+    // In the cold every kind of shower is snow.
+    weather: weather === 'dry' || kinds.includes(weather) ? weather : 'shower',
     carId: rng.pick(CARS.filter((c) => suits(c, track))).id,
     power: rng.next() < 0.5 ? 'electric' : 'nitro',
     seed: rng.int(1, 1e9),
