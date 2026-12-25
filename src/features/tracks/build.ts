@@ -2,10 +2,13 @@ import type { Barrier } from '@/shared';
 import { clamp, createBarrierField, createHeightGrid, fbm2, lerp, noise2, smoothstep, wrap } from '@/shared';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import type { CenterLine, GridSlot, JumpInfo, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef, TrackFeature } from './types';
+import { venueOf } from './venue';
 
 const STEP = 0.1;
 const CELL = 0.0625;
 const MARGIN = 7;
+/** Fence posts stand proud of the line the fence is drawn on. */
+const FENCE_POST = 0.06;
 /** Distance from the track edge to the edging. */
 export const EDGE_GAP = 0.1;
 const PIT_WIDTH = 1.7;
@@ -354,6 +357,7 @@ export const buildTrack = (def: TrackDef): Track => {
     z0 = Math.min(z0, line.z[i] ?? 0);
     z1 = Math.max(z1, line.z[i] ?? 0);
   }
+  const venue = venueOf(def, { x0, z0, x1, z1 });
   x0 -= MARGIN;
   z0 -= MARGIN;
   const cols = Math.ceil((x1 + MARGIN - x0) / CELL) + 1;
@@ -470,10 +474,11 @@ export const buildTrack = (def: TrackDef): Track => {
     const d = wrap(s - pitEntry, line.length);
     return d > PIT_TAPER + 0.6 && d < pitLength - PIT_TAPER - 0.6 ? def.pit.side * (halfAt(s) + EDGE_GAP) : null;
   });
-  const bx0 = x0 + 1;
-  const bz0 = z0 + 1;
-  const bx1 = x0 + (cols - 1) * CELL - 1;
-  const bz1 = z0 + (rows - 1) * CELL - 1;
+  // The fence round the ground, or the end of the modelled land where the club's ground reaches further.
+  const bx0 = Math.max(x0 + 0.5, venue.x0 + FENCE_POST);
+  const bz0 = Math.max(z0 + 0.5, venue.z0 + FENCE_POST);
+  const bx1 = Math.min(x0 + (cols - 1) * CELL - 0.5, venue.x1 - FENCE_POST);
+  const bz1 = Math.min(z0 + (rows - 1) * CELL - 0.5, venue.z1 - FENCE_POST);
   const fence = (ax: number, az: number, bx: number, bz: number): void => {
     barriers.push({ ax, az, bx, bz, top: 50 });
   };
@@ -520,6 +525,7 @@ export const buildTrack = (def: TrackDef): Track => {
     def,
     ground: grid,
     barriers: createBarrierField(barriers),
+    venue,
     center,
     racing: makeRacingLine(line),
     jumps: jumps.sort((a, b) => a.takeoff - b.takeoff),
