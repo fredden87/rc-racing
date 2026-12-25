@@ -79,6 +79,16 @@ export const MENU_CSS = `
 .facts dt { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .facts dd { margin: 0; font-weight: 700; }
 
+/* Club night */
+.club-body { display: grid; grid-template-columns: minmax(280px, 1.1fr) minmax(300px, 1fr); gap: 0 36px; align-content: start; }
+.club-date { margin: 0 0 2px; color: var(--signal); font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.club-body .field { margin-top: 12px; border-top: 1px solid var(--line); }
+.club-best { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 10px 0; }
+.club-best p { margin: 0; }
+.club-best b, .club-best small { display: block; }
+.club-coming { grid-column: 1 / -1; margin-top: 8px; }
+.club-best small { color: var(--muted); font-size: 13px; }
+
 /* Championship */
 .series-list { max-width: 1320px; }
 .series { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 660px); gap: 8px 28px; align-items: start; padding: 16px 0 18px; border-bottom: 1px solid var(--line); }
@@ -205,7 +215,8 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .menu-side { top: auto; right: 0; width: 100%; max-height: 74%; border-right: 0; border-top: 3px solid var(--signal); padding-top: 14px; gap: 10px; }
   .wordmark h1 { font-size: 54px; }
   .tag { white-space: normal; letter-spacing: 0.06em; text-align: center; }
-  .setup-body { display: block; }
+  .setup-body, .club-body { display: block; }
+  .club-plan { margin-bottom: 14px; }
   .track-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
   .btn.track-item { flex: 0 0 170px; }
   .setup-preview { margin-top: 10px; }
@@ -236,8 +247,12 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .btn.menu-entry { min-height: 42px; padding-block: 2px; }
   .menu-entry-name { font-size: 20px; }
   .menu-entry-note { display: none; }
-  /* Two abreast, so that every entry is on the screen. */
-  .menu-side { top: 0; right: auto; width: 380px; max-height: none; border-top: 0; border-right: 3px solid var(--signal); }
+  /* The name beside the car, and the entries two abreast, so that all of them are on the screen. */
+  .menu-side { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: start; column-gap: 14px; }
+  .menu-list { grid-column: 1 / -1; }
+  .menu-side .wordmark h1 { font-size: 34px; }
+  .wordmark p { display: none; }
+  .menu-side { top: 0; right: auto; width: 420px; max-height: none; border-top: 0; border-right: 3px solid var(--signal); }
   .menu-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
   .page-head, .page-foot { padding-block: 5px; }
   .page-body { padding-block: 8px; }

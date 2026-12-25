@@ -2,9 +2,11 @@ import type { SliceContext } from '@/shared';
 import { addStyles } from '@/shared';
 import { createMenuInput } from '@/features/input';
 import { RaceControlService } from '@/features/race';
+import { createClubBook } from '../club-night';
 import type { Choices } from '../event';
 import { DEFAULT_CHOICES, parseChoices } from '../event';
 import { championshipScreen } from './championship-screen';
+import { clubScreen } from './club-screen';
 import { createDemo } from './demo';
 import type { Env, ScreenBuilder, ScreenView } from './env';
 import { createFlow } from './flow';
@@ -18,7 +20,7 @@ import { setupScreen } from './setup-screen';
 import { MENU_CSS } from './style';
 
 /** Screens the background race plays behind. */
-const BACKDROP: readonly string[] = ['menu', 'setup', 'championship', 'records', 'settings'];
+const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'records', 'settings'];
 
 export const registerMenu = (ctx: SliceContext): void => {
   addStyles('menu', MENU_CSS);
@@ -41,16 +43,20 @@ export const registerMenu = (ctx: SliceContext): void => {
     },
   });
 
+  const club = createClubBook();
+  ctx.saves.add({ id: 'club-night', version: 1, dump: club.dump, load: club.load, reset: club.reset });
+
   const race = ctx.services.get(RaceControlService);
   const demo = createDemo(ctx);
   const kit = createKit(ctx);
   const input = createMenuInput(kit.sound);
-  const flow = createFlow(ctx, demo);
+  const flow = createFlow(ctx, demo, club);
   const env: Env = {
     ctx,
     kit,
     input,
     flow,
+    club,
     choices: () => choices,
     choose: (change) => {
       choices = { ...choices, ...change };
@@ -81,6 +87,7 @@ export const registerMenu = (ctx: SliceContext): void => {
     });
   add('menu', mainScreen);
   add('setup', setupScreen);
+  add('club', clubScreen);
   add('championship', championshipScreen);
   add('records', recordsScreen);
   add('settings', settingsScreen);

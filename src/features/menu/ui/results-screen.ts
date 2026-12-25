@@ -8,7 +8,8 @@ import { legsTable, standingsTable } from './championship-screen';
 import type { ScreenBuilder } from './env';
 import type { ResultSheet } from './flow';
 
-const title = ({ config, championship }: ResultSheet): string => {
+const title = ({ config, championship, club }: ResultSheet): string => {
+  if (club) return config.start === 'staggered' ? `${club.name}: qualifying heat` : club.name;
   if (!championship) return config.start === 'staggered' ? 'Qualifying heat' : 'Race result';
   const { before } = championship;
   const round = `${before.def.name}, round ${before.round + 1}`;

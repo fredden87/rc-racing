@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 105 · Status: baseline playable, independent review approved · Last push: iteration 105
+Iteration: 106 · Status: baseline playable, independent review approved · Last push: iteration 105
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,10 +45,6 @@ Iteration: 105 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-96. Rivals braked at the lip of every double and then floored it: the crest rule for rollers also held them back at jumps, below the speed the gap needs. In easy
-    nitro fields that cost 7 to 9% on Foxhole, now 2 to 4%. Who lost the car on the brakes learns to brake earlier now instead of harder, the plan no longer
-    speeds up in mid-air, and running wide at the mouth of the pit lane is no reason to drive through it. Lap boards measured again. Lifting as soon
-    as the wheel is at its stop was tried: up to 0.9% slower, not kept. Next: the electric Skitter in hard fields is slower than in medium ones in the hall.
 97. Off the track cars drove through the garden fence and the hall's walls, and the chase camera looked at planks from behind: the physics had its own rectangle, 6 m
     out. The track owns one now (`Track.venue`, `venue.ts`), drawn and driven against alike, and `camera/walls.ts` keeps the lens on the car's side, higher
     and looking down the closer it stands. Before that, three attempts at the drivers' learning (a limit for S-bends, caution that wears off, smaller or
@@ -73,6 +69,9 @@ Iteration: 105 · Status: baseline playable, independent review approved · Last
     checked with a stand-in that logs what is said: how it sounds next to the engines still has to be heard on the MacBook.
 105. Health. 12 races in a row leak nothing, now with a win and the podium in every other one (`scripts/soak.mjs`), alone and with a second driver. The ceremony
     builds its people in 33 ms at the camera cut and compiles nothing. No unused locals.
+106. Club night: one event per date, the same for everybody (`menu/club-night.ts`: tracks and formats go round without repeats, the club lends a car on the right
+    tyres). It pays a purse once a night on top of the normal credits, a better result pays the difference, and the menu shows tonight's place. A strip of the
+    five nights to come under it. No streaks to lose. Saved in its own section, so older saves load as they are.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

@@ -10,6 +10,7 @@ import type { TireId, Weather } from '@/features/surfaces';
 import { surfaceIndex, tireGrip, TIRES } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
 import { trackById, weathersOf } from '@/features/tracks';
+import type { ClubNight } from './club-night';
 
 export type EventMode = 'quick' | 'trial' | 'practice';
 
@@ -135,6 +136,8 @@ export interface EventPlan {
   readonly first: SessionConfig;
   /** The main waiting for the heat's grid, when `first` is a heat. */
   readonly main: SessionConfig | null;
+  /** The club night this is, for its purse. */
+  readonly club?: ClubNight;
 }
 
 export const planEvent = (

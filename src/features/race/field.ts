@@ -30,7 +30,8 @@ const formOf = (track: TrackDef, seed: number): number[] => {
   return DRIVERS.map((d) => clamp01(d.skill + (d.home === track.id ? HOME : 0) + rng.range(-FORM, FORM)));
 };
 
-const suits = (spec: CarSpec, track: TrackDef): boolean =>
+/** Whether a car can race here at all: a touring car only runs on smooth ground. */
+export const suits = (spec: CarSpec, track: TrackDef): boolean =>
   spec.style === 'touring' ? track.surface === 'asphalt' || track.surface === 'carpet' : true;
 
 /** Who races and who stands where when no heat decides it: drawn from a hat, as a club does. */
