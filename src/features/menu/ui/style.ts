@@ -226,6 +226,7 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 .warning { padding: 8px 12px; border-left: 4px solid var(--signal); background: var(--ink-2); }
 
 /* Pause */
+.btn.race-skip { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); }
 .pause { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow-y: auto; background: rgb(20 24 27 / 0.55); }
 .pause-box { display: flex; flex-direction: column; gap: 6px; width: min(320px, 90vw); max-height: 100%; overflow-y: auto; margin: auto; padding: 18px 20px; background: var(--ink); border-top: 4px solid var(--signal); border-radius: 2px; }
 .pause-box h2 { margin: 0; font-size: 34px; font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1; }
