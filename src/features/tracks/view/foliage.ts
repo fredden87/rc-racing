@@ -182,6 +182,8 @@ const leafTexture = (): THREE.CanvasTexture =>
 export interface Canopy {
   /** Cards on and inside an ellipsoid. `coarse` above 1 fills a distant crown with fewer, larger ones. */
   crown(x: number, y: number, z: number, rx: number, ry: number, rz: number, cards: number, tint: string, coarse?: number): void;
+  /** A clipped surface of leaves, `wide` by `tall`, round a middle point: upright and looking along `yaw`, or lying flat. */
+  clipped(x: number, y: number, z: number, yaw: number, wide: number, tall: number, flat: boolean, cards: number, tint: string): void;
   finish(root: THREE.Object3D, wind: Wind): void;
 }
 
@@ -204,6 +206,24 @@ export const createCanopy = (rng: Rng): Canopy => {
         // Deep leaves and the underside sit in the crown's own shade.
         const shade = (0.42 + 0.62 * ((u + 1) / 2)) * (0.7 + 0.35 * ((d - 0.75) / 0.33)) * rng.range(0.85, 1.2);
         const out = new THREE.Vector3((Math.cos(a) * ring) / rx, u / ry + 0.25 / ry, (Math.sin(a) * ring) / rz).normalize();
+        cards.push({ m: new THREE.Matrix4().compose(at, q, size.set(s, s, s)), c: new THREE.Color(tint).multiplyScalar(shade * 1.25), out });
+      }
+    },
+    clipped: (x, y, z, yaw, wide, tall, flat, count, tint) => {
+      const nx = Math.sin(yaw);
+      const nz = Math.cos(yaw);
+      for (let i = 0; i < count; i++) {
+        const u = rng.range(-0.5, 0.5) * wide;
+        // Spread evenly up the face, so no part of it stays bare.
+        const v = ((i + rng.next()) / count - 0.5) * tall;
+        const deep = rng.range(-0.05, 0.025);
+        if (flat) at.set(x + nz * u + nx * v, y + deep, z - nx * u + nz * v);
+        else at.set(x + nz * u + nx * deep, y + v, z - nx * u + nz * deep);
+        q.setFromEuler(e.set(flat ? -Math.PI / 2 + rng.range(-0.45, 0.45) : rng.range(-0.5, 0.35), yaw + rng.range(-0.5, 0.5), rng.range(-Math.PI, Math.PI), 'YXZ'));
+        const s = rng.range(0.2, 0.32);
+        // Darker towards the foot and where a leaf sits deeper.
+        const shade = (flat ? 1 : 0.6 + 0.42 * (v / tall + 0.5)) * (0.82 + 4 * (deep + 0.05)) * rng.range(0.85, 1.18);
+        const out = new THREE.Vector3(nx * (flat ? 0.2 : 1), flat ? 1 : 0.3, nz * (flat ? 0.2 : 1)).normalize();
         cards.push({ m: new THREE.Matrix4().compose(at, q, size.set(s, s, s)), c: new THREE.Color(tint).multiplyScalar(shade * 1.25), out });
       }
     },

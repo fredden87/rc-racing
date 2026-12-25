@@ -13,7 +13,7 @@ import type { Terrain, VenueLife } from './outskirts';
 import type { Kit } from './props';
 import { crowd, dressing, facingTrack, hedge, paddock, spots, treeLine } from './surroundings';
 import type { Rect } from '../types';
-import { groundsAround } from '../venue';
+import { groundsAround, HEDGE_IN, SEATS_IN } from '../venue';
 
 const hills: Horizon = (x, z, beyond) => {
   const rise = smoothstep(7, 22, beyond) * 0.8 + smoothstep(28, 80, beyond) * 5.5;
@@ -207,7 +207,7 @@ const hall = (kit: Kit, night: boolean): VenueLife => {
   floorLine(mx, court.z0, mx, court.z1);
   // Retractable bleachers along the far wall.
   for (let tier = 0; tier < 3; tier++) {
-    const z = rect.z1 - 1.7 + tier * 0.55;
+    const z = rect.z1 - SEATS_IN + tier * 0.55;
     const y = 0.35 + tier * 0.42;
     sets.matte.frame();
     sets.matte.part(shapes.box, '#8c6a41', mx, y, z, w * 0.7, 0.07, 0.4);
@@ -347,7 +347,7 @@ const garden = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
     for (const x of [ax, bx]) metal.link(shapes.rod, '#77767a', x, outside(site, terrain, x, yard.z1), yard.z1 - 0.2, x, outside(site, terrain, x, yard.z1) + 2.34, yard.z1 - 0.2, 0.025);
   }
   crowd(kit, yard, 7, taken);
-  hedge(kit, canopy, yard.x0 + 0.6, yard.z1 - 0.8, yard.x1 - 0.6, yard.z1 - 0.8, 0.75);
+  hedge(kit, canopy, yard.x0 + 0.6, yard.z1 - HEDGE_IN, yard.x1 - 0.6, yard.z1 - HEDGE_IN, 0.75);
   treeLine(kit, canopy, yard, 34, '#93ad58', (x, z) => outside(site, terrain, x, z), (_x, z) => z > yard.z0 - 1 || z < yard.z0 - 9);
   return still;
 };

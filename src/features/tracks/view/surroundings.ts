@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { noise2 } from '@/shared';
 import type { Rect } from '../types';
+import { HEDGE_DEEP } from '../venue';
 import { freeSpot, linePoint, projection } from './kit';
 import { chair, figure, randomLook } from './people';
 import type { Kit } from './props';
@@ -138,12 +139,17 @@ export const treeLine = (
   }
 };
 
-/** A clipped hedge between two points. */
+/** A clipped hedge between two points, leafy on top and on the side of the track. */
 export const hedge = (kit: Kit, canopy: Canopy, ax: number, az: number, bx: number, bz: number, height: number): void => {
-  const { sets, shapes, site } = kit;
+  const { sets, shapes, site, rng } = kit;
   const length = Math.hypot(bx - ax, bz - az);
   const n = Math.ceil(length / 0.7);
   const yaw = Math.atan2(bx - ax, bz - az);
+  const { core } = site;
+  // The normal on the left of the line, or the other one if the track lies there.
+  const left = Math.cos(yaw) * ((core.x0 + core.x1) / 2 - ax) - Math.sin(yaw) * ((core.z0 + core.z1) / 2 - az) > 0;
+  const face = yaw + (left ? Math.PI / 2 : -Math.PI / 2);
+  const piece = length / n;
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n;
     const x = ax + (bx - ax) * t;
@@ -151,7 +157,11 @@ export const hedge = (kit: Kit, canopy: Canopy, ax: number, az: number, bx: numb
     if (!freeSpot(site, x, z, 0.8)) continue;
     const y = site.height(x, z);
     sets.matte.frame(x, y, z, yaw);
-    sets.matte.part(shapes.box, '#1d2e16', 0, height * 0.45, 0, 0.55, height * 0.9, length / n + 0.02);
-    canopy.crown(x, y + height * 0.55, z, 0.38, height * 0.48, 0.42, 16, '#5f8540');
+    sets.matte.part(shapes.box, '#2b421f', 0, height * 0.47, 0, HEDGE_DEEP * 2 - 0.06, height * 0.94, piece + 0.02);
+    // No two plants grow alike, however straight the shears.
+    const tall = height * rng.range(0.93, 1.03);
+    const green = rng.pick(['#5f8540', '#58803c', '#688a45']);
+    canopy.clipped(x + Math.sin(face) * HEDGE_DEEP, y + tall / 2, z + Math.cos(face) * HEDGE_DEEP, face, piece * 1.1, tall, false, Math.ceil(56 * tall), green);
+    canopy.clipped(x, y + tall, z, face, piece * 1.1, HEDGE_DEEP * 2, true, 18, green);
   }
 };
