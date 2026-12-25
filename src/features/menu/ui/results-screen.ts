@@ -3,6 +3,7 @@ import type { ClubRanking, RankingMove } from '@/features/progression';
 import { nextGoal, ProgressionService, RankingService } from '@/features/progression';
 import type { LapLog, ResultRow } from '@/features/race';
 import { ReplayService } from '@/features/replay';
+import { trackById } from '@/features/tracks';
 import { betterField, gapText, outpaced } from '../event';
 import { RUNGS } from '../ladder';
 import { isSlow, readLaps } from '../laps';
@@ -236,6 +237,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
         { class: 'page-foot' },
         ctx.services.get(ReplayService).available && button('Replay', 'replay', () => ctx.nav.go('replay')),
         series && !over && button('Standings', 'standings', () => flow.leaveTo('championship')),
+        sheet.config.mode === 'quick' && !sheet.main && button('Marshal the next heat', 'duty', () => flow.startDuty(trackById(sheet.config.trackId), sheet.config.time, sheet.config.weather ?? 'dry')),
         button('Garage', 'garage', () => flow.leaveTo('garage')),
         button('Menu', 'menu', () => flow.leaveTo('menu')),
         primary,

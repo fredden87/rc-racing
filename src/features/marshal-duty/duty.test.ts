@@ -39,7 +39,15 @@ const shift = (trackId: string, seed: number, works: boolean) => {
     s.step(FIXED_DT);
     d.step(FIXED_DT, x, z);
   }
-  return { s, d, calls, tally: tallyOf(d.notes) };
+  const tally = tallyOf(d.notes);
+  // The flag is out: whatever still happens is not in the books.
+  for (let i = 0; i < 12 / FIXED_DT; i++) {
+    const [x, z] = works ? where(s, d) : [0, 0];
+    s.step(FIXED_DT);
+    d.step(FIXED_DT, x, z);
+  }
+  expect(tallyOf(d.notes)).toEqual(tally);
+  return { s, d, calls, tally };
 };
 
 describe('marshal duty', () => {
