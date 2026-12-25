@@ -32,7 +32,7 @@ export const registerMenu = (ctx: SliceContext): void => {
   addStyles('menu', MENU_CSS);
   for (const [id, label, hint] of [
     ['driving.steering', 'Steering assist', 'Best use of the front tyres, catches slides, lines up for jumps'],
-    ['driving.stability', 'Stability control', 'Anti-lock brakes, traction control, spin damping, keeps the car on its wheels'],
+    ['driving.stability', 'Stability control', 'Anti-lock brakes, traction control, spin damping, keeps the car on its wheels and a nitro engine on its revs'],
   ] as const)
     ctx.settings.add({ id, kind: 'slider', group: 'Driving', label, hint, min: 0, max: 1, step: 0.05, initial: 0.5 });
 

@@ -125,6 +125,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     car.assists.steering = isPerson ? config.assists.steering : 0.6;
     car.assists.stability = isPerson ? config.assists.stability : 0.6;
     car.assists.tricks = freestyle;
+    // Keys know only all or nothing. Rivals feather the trigger, and do not need it.
+    car.assists.revs = isPerson && config.assists.stability > 0;
     const stop = createPitStop(track.pit, index, length);
     return {
       index,
