@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 149 · Status: baseline playable, independent review approved · Last push: iteration 148
+Iteration: 150 · Status: baseline playable, independent review approved · Last push: iteration 148
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 149 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-140. Health. `venues.ts` held five grounds in 588 lines; each has its own file now, like the others (`hall`, `garden`, `beach`, `floodlit`, `clay-park`), pictures of all five unchanged. The soak test called eight tracks a leak: 32 races show the heap level at 75 to 80 MB once every ground has been seen, and one track over and over adds 0.2 MB of compiled code a race. It warms up over ten races now and then allows 6% instead of 15%. No dead exports, npm audit 0, Larch Hollow draws as fast as Foxhole.
 141. It snows at Larch Hollow: 4200 flakes at dusk, a few in the morning, none at noon (`tracks/view/snowfall.ts`). They keep their place in the world and repeat round whichever camera looks, all in the vertex shader, so both pictures of a two-player race have them and the processor does nothing. Under two pixels a flake fades instead of sparkling.
 142. The replay can follow any car (button, up and down, d-pad), with an edit of its own for that car (`only` in `replay/shots.ts`). Up to twelve passes, hits and big jumps are marked on the time bar, can be clicked, and "Next moment" (M, LB) goes from one to the next. Tried in the browser at 1280, 1024 and 600 px, where the time bar has a row to itself. After 141 Firefox showed a promise of the sound device breaking when a page is left; fixed. Paused here at the user's request; next: 143.
 143. Tyres left no visible track on snow (5% darker, sand 20%). Snow and deep snow take grey-blue ruts now, and a test asks every loose ground to show where a tyre has rolled. Looked at at noon and dusk over two laps.
@@ -53,10 +52,11 @@ Iteration: 149 · Status: baseline playable, independent review approved · Last
 145. Health. The text audit now opens the result sheet and a replay too, and says so when a screen does not come up; it takes 46 s. It showed the replay bar over a third of a phone held sideways: slimmer there now. The soak needs 98 s instead of 200, as its first ten races only have to fill the caches; heap level at 73 to 79 MB, nothing leaks. No dead exports, npm audit 0; three and TypeScript stay where they are (see pitfalls).
 146. At Lanternfield lit windows floated in the dark: two out of three had no house behind them. 26 terraced houses stand round the allotments now, with pitched roofs, chimneys and two rows of windows, some of them lit (`house` in `tracks/view/floodlit.ts`). Looked at by night and at dusk.
 147. Club nights have a fifth kind, the handicap night, with cars of every class. The leaderboard says how long each car on the grid still
-has to wait, and the result sheet lists when each one started. Seen while testing: the countdown sent a tick at nought, so a beep
-sounded under the tone and a "0" stood on the screen in a handicap. It counts 3, 2, 1 now, with a test.
+    has to wait, and the result sheet lists when each one started. Seen while testing: the countdown sent a tick at nought, so a beep
+    sounded under the tone and a "0" stood on the screen in a handicap. It counts 3, 2, 1 now, with a test.
 148. A third state of the track, "Drying": soaked at the tone, dry after 85% of the race (`wetnessAt` in surfaces, `wetness` on the session). Grip comes back every second, rivals find their new limits in turn (`feelGrip`), puddles shrink with the driven line drying first, spray turns to dust and the clouds break up. At Lanternfield blocks lap 1.9 s quicker at the start and slicks 0.2 s at the end. Heats before a drying main are wet. Also in club nights and own series. Next idea: other tyres at a pit stop.
 149. At a stop the crew looks at the ground: if another set brings 3% more grip over the rest of the race and 45 s are left, it goes on after the fuel or the pack, for 2.6 s (`freshTire` in race, `changeTyres` in pit-stop). Rivals do the same. The car shows the new tyres, the box says what is coming, and pulling away early cannot skip them. It also rescues whoever starts on the wrong set. Seen in the browser at Lanternfield, blocks to pins. 148 passed Firefox and WebKit.
+150. Health. `session.ts` had grown to 527 lines; water, grip and tyre changes live in `race/tyres.ts` now, behaviour unchanged. Nitro against electric on a drying track: within 1.6% on all six outdoor tracks (3 min, 3 seeds). Soak: heap level at 72 to 78 MB, nothing leaks. Text audit clean, no dead exports, npm audit 0. AGENTS.md says where the grip of the moment is found.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

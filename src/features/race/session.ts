@@ -2,22 +2,17 @@ import type { EventBus } from '@/shared';
 import { clamp, createRng, wrap } from '@/shared';
 import type { AiDriver, AiSituation, Rival } from '@/features/ai-drivers';
 import { createAiDriver } from '@/features/ai-drivers';
-import { buildCar, carById, gripTable } from '@/features/cars';
+import { buildCar, carById } from '@/features/cars';
 import type { PitStop } from '@/features/pit-stop';
 import { createPitStop, PIT_SPEED } from '@/features/pit-stop';
-import { wetnessAt } from '@/features/surfaces';
 import type { LinePoint, Projection, Track } from '@/features/tracks';
 import { buildTrack, EDGE_GAP, trackById } from '@/features/tracks';
 import { collideVehicles } from '@/features/vehicle-dynamics';
-import { freshTire } from './field';
-import { raceSeconds } from './forecast';
+import { createTyreCare } from './tyres';
 import type { Competitor, EntryConfig, ResultRow, Seat, Session, SessionConfig, SessionPhase } from './types';
 import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
 
 const COUNTDOWN = 3.8;
-/** A drying track without an end to the race takes this many seconds, and the grip follows once a second. */
-const OPEN_DRYING = 240;
-const GRIP_EVERY = 1;
 /** A marshal reacts, runs to the car, and sets it down. */
 const MARSHAL_REACTION = 0.7;
 const MARSHAL_SPEED = 5.5;
@@ -99,14 +94,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   const used = (r: Competitor): number => (r.clock ?? 0) + r.penalty;
   const signed = (a: number): number => a - length * Math.round(a / length);
 
-  const weather = config.weather ?? 'dry';
-  const drying = weather === 'drying';
-  const drySpan = raceSeconds(track.def, limit) || OPEN_DRYING;
-  let wetness = wetnessAt(weather, 0);
-  let gripIn = GRIP_EVERY;
-  let reader = 0;
-
-  const cars = config.entries.map((e) => buildCar(carById(e.carId), e.power, e.setup, track.ground, track.barriers, wetness));
+  const tyres = createTyreCare(track.def, config, solo);
+  const cars = config.entries.map((e) => buildCar(carById(e.carId), e.power, e.setup, track.ground, track.barriers, tyres.wetness));
   const rivals: Rival[] = [];
   const racers: Racer[] = config.entries.map((entry, index) => {
     const car = cars[index];
@@ -196,7 +185,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       return time;
     },
     get wetness() {
-      return wetness;
+      return tyres.wetness;
     },
     remaining: (index) => {
       const r = racers[index];
@@ -386,35 +375,6 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     return Math.max(0, total - r.progress);
   };
 
-  const mount = ({ spec, entry, car, tire }: Racer): void => {
-    gripTable(spec, entry.setup, wetness, car.params.tires.table, tire);
-  };
-
-  /** While the car stands in its box the crew looks at the ground: other tyres go on if they suit the rest of the race better. */
-  const lookAtTyres = (r: Racer): void => {
-    if (solo) return;
-    const total = raceSeconds(track.def, limit);
-    r.fitting = freshTire(track.def, r.tire, (wetness + wetnessAt(weather, Math.max(1, time / drySpan))) / 2, total - time);
-    if (r.fitting) r.stop.changeTyres();
-  };
-  const fitTyres = (r: Racer): void => {
-    if (!r.fitting) return;
-    r.tire = r.fitting;
-    r.fitting = null;
-    mount(r);
-    r.ai.feelGrip();
-  };
-
-  /** The tyres of all cars take the ground as it is by now. The drivers find their new limits one after the other. */
-  const dry = (dt: number): void => {
-    gripIn -= dt;
-    if (gripIn > 0) return;
-    gripIn = GRIP_EVERY;
-    wetness = wetnessAt(weather, time / drySpan);
-    for (const r of racers) mount(r);
-    racers[reader++ % racers.length]?.ai.feelGrip();
-  };
-
   const step = (dt: number): void => {
     if (phase === 'grid') phase = 'countdown';
     if (phase === 'countdown') {
@@ -438,7 +398,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     }
     const live = phase === 'racing' || phase === 'finished';
     if (live) time += dt;
-    if (live && drying) dry(dt);
+    if (live) tyres.step(dt, time, racers);
 
     for (const r of racers) {
       const { car, now } = r;
@@ -497,9 +457,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       if (r.resetting > 0 || r.finished) continue;
       const event = r.stop.step(dt, r.s, r.offset, line.half, r.car.speed, r.car.input.throttle, r.car.powertrain);
       if (event) {
-        if (event === 'start') lookAtTyres(r);
+        if (event === 'start') tyres.look(r, time);
         else {
-          fitTyres(r);
+          tyres.fit(r);
           r.car.held = false;
         }
         bus.emit(PitService, { session, index: r.index, state: event });
