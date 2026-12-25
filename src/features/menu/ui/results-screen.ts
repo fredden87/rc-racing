@@ -7,6 +7,7 @@ import { trackById } from '@/features/tracks';
 import { betterField, gapText, outpaced } from '../event';
 import { RUNGS } from '../ladder';
 import { isSlow, readLaps } from '../laps';
+import { raceStory } from '../story';
 import { lapChartOf } from './lap-chart';
 import { legsTable, standingsTable } from './championship-screen';
 import type { ScreenBuilder } from './env';
@@ -133,6 +134,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
   /** With a friend at the wheel next to you, who beat whom is the news. */
   const duel = me && guest ? (me.place < guest.place ? `${me.name} beats ${guest.name}` : `${guest.name} beats ${me.name}`) : null;
   const headline = duel ?? (!me ? 'Result' : heat ? `You qualified P${me.place}` : me.laps === 0 ? 'You did not finish' : `You finished ${ordinal(me.place)}`);
+  const story = heat || guest ? null : raceStory(rows);
   const earned = sheet.earned;
   const total = earned.reduce((sum, i) => sum + i.amount, 0);
   const wallet = ctx.services.get(ProgressionService);
@@ -211,6 +213,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
         'div',
         { class: 'page-body', attrs: { 'data-scroll': '' } },
         el('p', { class: 'headline', text: headline }),
+        story && el('p', { class: 'story', text: story }),
         heat && el('p', { class: 'field-note', text: 'This order is the grid for the main.' }),
         lower && el('p', { class: 'field-note', text: sheet.main ? `The first two move up. You start the ${sheet.main.title} from the back.` : 'The first two move up, so your meeting ends here.' }),
         !heat && !guest && me && me.time === null && me.laps > 0 && el('p', { class: 'field-note', text: 'The race closed before you were round again. Every lap you completed counts.' }),

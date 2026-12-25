@@ -183,6 +183,7 @@ export const MENU_CSS = `
 .sheet tr:is(.is-me, .is-guest) td small { color: var(--ink); }
 .sheet td.is-fastest { color: var(--good); }
 .sheet tr:is(.is-me, .is-guest) td.is-fastest { color: var(--ink); text-decoration: underline; }
+.story { margin: -2px 0 12px; font-size: 18px; font-weight: 700; }
 .headline { margin: 0 0 10px; font-size: clamp(30px, 5vw, 52px); font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1; }
 .advice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 18px; font-size: 16px; }
 .laps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 4px; }
