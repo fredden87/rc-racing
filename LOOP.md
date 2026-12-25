@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 196 · Status: baseline playable, independent review approved · Last push: iteration 195
+Iteration: 197 · Status: baseline playable, independent review approved · Last push: iteration 195
 
 ## Backlog (in priority order)
-1. The Thunderbox drives over the garden hose without noticing and is called back twice a race there (backyard, electric). Hose or line?
-2. Play critically and add what is weak.
+(empty: play critically and add what is weak)
 
 ## Blocked
 (nothing)
@@ -49,7 +48,6 @@ Iteration: 196 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-187. Whoever is about to be lapped is told so: 'Marsh is lapping you: leave room' on the board while the car is right behind, and one call from the voice for a whole train of cars. The AI has always made way for faster cars; the player never knew they were coming. session.lappedBy says who. Watched with a slow driver in a hard field.
 188. Under the headline of a result now stands the race in one sentence: the margin to the car behind or ahead, a photo finish when it was under 0.3 s, and what cost the place if one thing did: a penalty, a stop, a marshal or one bad lap that was dearer than the gap. Heats and duels keep their own line.
 189. On board nobody could see who drew alongside: now the edge of the picture lights up on that side, brighter the closer the other car is, for both halves of a split screen. Cars that are in the picture, straight behind or more than 1.2 m to the side do not count. Watched through a crowded first lap.
 190. Health. The one thing a driver should know right now was worked out inside the drawing of the board; it is now hud/advisor.ts, without a DOM, and its order of urgency, the way into the box and the call for a stuck car have tests for the first time. board.ts went from 463 to 388 lines. Twenty races in a row leak nothing (81 MB), the frame costs what it did (20 ms here), and AGENTS.md says where gaps come from.
@@ -59,6 +57,7 @@ Iteration: 196 · Status: baseline playable, independent review approved · Last
 194. The calendar lacked a real finals venue. Kettledrum Arena is the ninth track: some 155 m of clay built in a city arena, with a big double in front of the main stand, a rhythm lane and full stands on all four sides. At night the house lights are down and spotlights shine through the dust. The Masters now end there. The beginner tests threw out the first layout: jumps right after a bend sent swaying cars over the pipe, 3 to 9 calls a race; hairpins drawn with two points instead of one, wider exits, a smooth lane into the next bend and later, flatter take-offs brought that to about 1, as at Foxhole. A fade that strayed below 0 inside pow gave NaN pixels and a black picture. Far rows are light figures and the crowd casts no shadow: 2.0M triangles a frame, as at Touchline. indoors(venue) now says what has a roof, and club nights rain a little more often, as two tracks of nine stay dry.
 195. User request: the game was far too hard. All-wheel brakes locked and swung four-wheel-drive cars 70 to 90 degrees round in a bend, and full lock pushed the front tyres to twice their best slip. Now: 20% more grip on every surface, brakes 80% stronger with anti-lock, the wheel gives the front tyres no more than they can use, firmer yaw damping, and in the air the nose follows the course. From 10 m/s cars stop in 3.2 to 5.2 m (was 3.8 to 6.7). Rivals keep their old pace, so all of it is the driver's. A simulated keyboard beginner laps 24% more in the same time with as many calls for a marshal.
 196. Why did a beginner still need a marshal so often? A probe over 216 races showed one cause for nearly all calls: a jump left askew, over the pipe in the air, where nobody can steer. Now the steering help lines the car up on the run-up and between rollers (race/run-up.ts, only as much as it takes, nothing with the assists off or for rivals), and the stability help catches a car that a roller tips over its nose under braking. Calls per race for a keyboard beginner in the Skitter went from 0.81 to 0.06, in the Thunderbox from 1.62 to 0.22, with 5% more laps. The limits of the beginner tests are tighter to match. First version wrote the help into the driver's own input, where it stuck: the session test caught it.
+197. The Thunderbox drove over the garden hose as if it was not there: its belly clears 5.5 cm, the hose is 4.5. An edge now stops whatever is taller than about half a wheel's radius, however high the belly rides. In the garden its calls for a marshal went from 2.0 a race to none, over all tracks from 0.22 to 0.06, and it laps half a lap more there. The other cars ride low enough that nothing changes for them.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
