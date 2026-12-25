@@ -6,6 +6,7 @@ import { keyLabel } from '@/features/hud';
 import { SaveService } from '@/features/save-load';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
+import { canFill, fillScreen, isFull } from './fullscreen';
 
 const GROUPS = ['Driving', 'Graphics', 'Audio', 'Controls', 'Interface'] as const;
 type Tab = (typeof GROUPS)[number] | 'Save data';
@@ -204,6 +205,14 @@ export const settingsScreen: ScreenBuilder = (env, root, params) => {
     gamepad = null;
     if (tab === 'Save data') return data();
     const fields = ctx.settings.items.filter((s) => s.group === tab).map(settingField);
+    if (tab === 'Graphics' && canFill())
+      fields.unshift(
+        kit.field(
+          'Full screen',
+          kit.segmented('fullscreen', [{ value: true, label: 'On' }, { value: false, label: 'Off' }], isFull(), (on) => void fillScreen(on)),
+          'The F key does the same anywhere. The browser wants to be asked anew on every visit.',
+        ),
+      );
     if (tab === 'Driving')
       fields.push(
         el(
@@ -263,6 +272,7 @@ export const settingsScreen: ScreenBuilder = (env, root, params) => {
     ];
   };
 
+  document.addEventListener('fullscreenchange', refresh);
   refresh();
   return {
     back,
@@ -272,6 +282,9 @@ export const settingsScreen: ScreenBuilder = (env, root, params) => {
       const status = name ? `Connected: ${name}` : 'No gamepad found. Plug one in and press a button.';
       if (gamepad.textContent !== status) gamepad.textContent = status;
     },
-    dispose: () => window.removeEventListener('keydown', capture, true),
+    dispose: () => {
+      window.removeEventListener('keydown', capture, true);
+      document.removeEventListener('fullscreenchange', refresh);
+    },
   };
 };

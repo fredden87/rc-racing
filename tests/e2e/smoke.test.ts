@@ -226,6 +226,33 @@ test('counts the driver back in after a pause on the move', async ({ page }) => 
   expect(problems).toEqual([]);
 });
 
+test('fills the screen with a key, and pauses the race when the browser ends it', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox' && process.platform === 'linux', 'Xvfb has no window manager, and without one Firefox never answers, not even on an empty page');
+  const problems = await open(page);
+  test.skip(!(await page.evaluate(() => document.fullscreenEnabled)), 'this browser has no full screen here');
+  const full = (): Promise<boolean> => page.evaluate(() => !!document.fullscreenElement);
+  await press(page, /^settings/i);
+  await press(page, /^graphics$/i);
+  await page.keyboard.press('KeyF');
+  await expect.poll(full).toBe(true);
+  const field = page.locator('.field', { hasText: 'Full screen' });
+  await expect(field.getByRole('button', { name: 'On' })).toHaveAttribute('aria-pressed', 'true');
+  await press(page, /^back$/i);
+  await press(page, /quick race/i);
+  await press(page, /start race/i);
+  await expect(page.locator('.hud')).toBeVisible();
+  const paused = page.getByRole('dialog', { name: 'Paused' });
+  // Out by the player's own key: the race goes on. Out by the browser: it waits.
+  await page.keyboard.press('KeyF');
+  await expect.poll(full).toBe(false);
+  await expect(paused).toBeHidden();
+  await page.keyboard.press('KeyF');
+  await expect.poll(full).toBe(true);
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(paused).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('draws a layout, bends it and drives it', async ({ page }) => {
   const problems = await open(page);
   await press(page, /drawing board/i);
