@@ -44,6 +44,9 @@ const VOLUMES = [
   { id: 'audio.ui', label: 'Interface', initial: 0.7, bus: 'ui' },
 ] as const;
 
+/** A page that is left while the sound device still wakes up breaks that promise. Any later click or key asks again. */
+const ignore = (): void => undefined;
+
 /** How long a pause fades before the audio hardware sleeps, and how long an interface sound keeps it up. */
 const FADE = 0.3;
 const UI_AWAKE = 0.7;
@@ -75,7 +78,7 @@ export const registerAudio = (ctx: SliceContext): void => {
   });
 
   const wake = (): void => {
-    if (context && context.state !== 'running' && !document.hidden) void context.resume();
+    if (context && context.state !== 'running' && !document.hidden) context.resume().catch(ignore);
   };
   /** Browsers only allow sound after the player has touched the page. */
   const unlock = (): void => {
@@ -96,7 +99,7 @@ export const registerAudio = (ctx: SliceContext): void => {
   for (const type of ['pointerdown', 'keydown', 'touchend', 'click'] as const) window.addEventListener(type, unlock, true);
   document.addEventListener('visibilitychange', () => {
     // Frames stop in a hidden tab, so this cannot wait for the next one.
-    if (document.hidden && context) void context.suspend();
+    if (document.hidden && context) context.suspend().catch(ignore);
     else if (!race.paused) wake();
   });
 
@@ -166,7 +169,7 @@ export const registerAudio = (ctx: SliceContext): void => {
       glide(desk, desk.world.gain, paused ? 0 : 1, 0.05);
       // A paused game lets the audio hardware sleep, but still answers its own buttons.
       const sleep = document.hidden || (paused && pausedFor > FADE && awake === 0);
-      if (sleep && context.state === 'running') void context.suspend();
+      if (sleep && context.state === 'running') context.suspend().catch(ignore);
       else if (!sleep && !paused) wake();
       const screen = ctx.nav.current;
       const racing = screen === 'race' || screen === 'replay' || screen === 'tutorial';
