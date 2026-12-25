@@ -9,6 +9,7 @@ import { DEFAULT_CHOICES, parseChoices } from '../event';
 import { championshipScreen } from './championship-screen';
 import { calendarScreen } from './calendar-screen';
 import { clubScreen } from './club-screen';
+import { registerAfterFlag } from './after-flag';
 import { createDemo } from './demo';
 import { dutyScreen } from './duty-screen';
 import { freestyleScreen, judgesScreen } from './freestyle-screen';
@@ -53,6 +54,7 @@ export const registerMenu = (ctx: SliceContext): void => {
 
   const race = ctx.services.get(RaceControlService);
   const demo = createDemo(ctx);
+  registerAfterFlag(ctx);
   const kit = createKit(ctx);
   const input = createMenuInput(kit.sound);
   const paces = createPaceBook();

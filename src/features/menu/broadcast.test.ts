@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTrack, trackById } from '@/features/tracks';
 import type { OnAir } from './broadcast';
-import { nextShot } from './broadcast';
+import { afterFlag, nextShot } from './broadcast';
 
 const track = buildTrack(trackById('foxhole'));
 const jump = track.jumps[0];
@@ -30,5 +30,17 @@ describe('the race behind the menu', () => {
       expect(shot.kind).not.toBe(previous);
       previous = shot.kind;
     }
+  });
+});
+
+describe('past the flag', () => {
+  const cars = [car(0, 90), car(1, 80), car(2, 70)];
+  const shown = (since: number, home: number[]): number[] => afterFlag(since, 1, cars, (i) => home.includes(i)).map((c) => c.index);
+
+  it('belongs to the player first, then to whoever still races, and in the end to everybody', () => {
+    expect(shown(1, [1])).toEqual([1]);
+    expect(shown(6, [1])).toEqual([0, 2]);
+    expect(shown(9, [0, 1])).toEqual([2]);
+    expect(shown(20, [0, 1, 2])).toEqual([0, 1, 2]);
   });
 });

@@ -1,13 +1,10 @@
 import type { SliceContext } from '@/shared';
-import { createRng, set3, vec3 } from '@/shared';
+import { createRng } from '@/shared';
 import { CameraRigService } from '@/features/camera';
 import type { Session } from '@/features/race';
 import { CarModelsService, createField, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
-import { createReplayCamera } from '@/features/replay';
-import type { LinePoint } from '@/features/tracks';
 import { TRACKS } from '@/features/tracks';
-import type { LiveShot } from '../broadcast';
-import { nextShot } from '../broadcast';
+import { createBroadcaster, onAirOf } from './broadcaster';
 
 /** The AI-only race that plays behind the menu, shown like a broadcast. */
 export interface Demo {
@@ -36,27 +33,7 @@ export const createDemo = (ctx: SliceContext): Demo => {
     create: (session, stage) => {
       if (!starting) return null;
       mine.add(session);
-      const rig = ctx.services.get(CameraRigService);
-      const cars = ctx.services.get(CarModelsService);
-      const { track } = session;
-      const director = createReplayCamera(track, stage.camera);
-      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const anchor = { position: vec3() };
-      const point: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
-      let shot: LiveShot | null = null;
-      let shots = 0;
-      let elapsed = 0;
-      /** Moves the camera to where the next thing is about to happen. */
-      const cut = (): void => {
-        const cars = session.competitors.map((c) => ({ index: c.index, s: c.s, progress: c.progress, speed: c.car.speed }));
-        // Whoever wants less motion gets the view from the drivers' stand and no cuts.
-        shot = calm ? { kind: 'stand', car: cars[0]?.index ?? 0, hold: Infinity, ahead: 0 } : nextShot(shots, shot?.kind ?? null, cars, track);
-        track.center.at((session.competitors[shot.car]?.s ?? 0) + shot.ahead, point);
-        set3(anchor.position, point.x, point.y, point.z);
-        director.cut(shot.kind, anchor, shots);
-        shots++;
-        elapsed = 0;
-      };
+      const show = createBroadcaster(session, stage, ctx.services.get(CameraRigService), ctx.services.get(CarModelsService));
       // Share of the screen the menu panel hides, from the left or from the bottom.
       let left = 0;
       let bottom = 0;
@@ -67,39 +44,15 @@ export const createDemo = (ctx: SliceContext): Demo => {
         left = panel && side ? panel.width / window.innerWidth : 0;
         bottom = panel && !side ? Math.min(0.75, panel.height / window.innerHeight) : 0;
       };
-      rig.override = true;
       return {
         update: ({ dt }) => {
-          rig.override = true;
           if (age-- <= 0) {
             age = 30;
             measure();
           }
-          elapsed += dt;
-          const fresh = !shot || elapsed > shot.hold || (elapsed > 1.5 && director.lost());
-          if (fresh) cut();
-          if (!shot) return;
-          const pose = cars.poses[shot.car];
-          const vehicle = session.competitors[shot.car]?.car;
-          if (!pose || !vehicle) return;
-          rig.target = shot.car;
-          const { kind, car } = shot;
-          if (kind === 'onboard') director.ride(dt, pose, vehicle);
-          else director.frame(dt, pose.position, vehicle.velocity, elapsed);
-          rig.sharp = director.sharp;
-          cars.models.forEach((m, i) => m.showAerial(kind !== 'onboard' || i !== car));
-          // Turn off target so that the cars sit in the middle of the part the panel leaves free.
-          const { camera } = stage;
-          const half = Math.tan((camera.fov * Math.PI) / 360);
-          camera.rotateY(Math.atan(half * camera.aspect * left));
-          camera.rotateX(-Math.atan(half * bottom));
-          if (fresh) stage.cut();
+          show.update(dt, () => onAirOf(session), { left, bottom });
         },
-        dispose: () => {
-          rig.override = false;
-          rig.sharp = null;
-          rig.target = null;
-        },
+        dispose: show.dispose,
       };
     },
   });

@@ -1,5 +1,6 @@
 import type { SliceContext } from '@/shared';
 import { el, formatTime, ordinal } from '@/shared';
+import { CameraRigService } from '@/features/camera';
 import { PlayerInputService } from '@/features/input';
 import type { View } from '@/shared/render';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
@@ -93,13 +94,27 @@ export const createBoard = (
   const calls = el('div', { class: 'hud-calls', attrs: { 'aria-live': 'polite' } }, call, alert);
 
   const gauge = createGauge(me, energy);
+  // Past the flag the cameras show whoever still races: their name takes the place of the speedometer.
+  const rig = ctx.services.get(CameraRigService);
+  const airPlace = text('', 'b');
+  const airName = text('');
+  const onAir = el('div', { class: 'hud-onair hud-box' }, airPlace.node, airName.node);
+  onAir.hidden = true;
+  const announceCar = (): void => {
+    const car = me.finished && rig.override && rig.target !== null ? competitors[rig.target] : undefined;
+    onAir.hidden = !car;
+    gauge.node.hidden = car !== undefined;
+    if (!car) return;
+    airPlace.set(`P${car.place}`);
+    airName.set(car.entry.name);
+  };
   const map = createMiniMap(session, me);
   // On board nobody sees who draws alongside, so the edge of the picture on that side lights up.
   const sides = { left: 0, right: 0 };
   const edges = { left: el('i', { class: 'hud-beside is-left' }), right: el('i', { class: 'hud-beside is-right' }) };
   const touch = createTouchControls(input);
   // A lesson has its own panel: the race boards would only crowd it.
-  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' ? `hud is-jam${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, edges.left, edges.right, map.node, gauge.node, touch.node);
+  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' ? `hud is-jam${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, edges.left, edges.right, map.node, gauge.node, onAir, touch.node);
   root.hidden = true;
   document.body.append(root);
 
@@ -270,7 +285,7 @@ export const createBoard = (
 
   const boards = (): void => {
     if (!practice) posPlace.set(`P${me.place}`);
-    if (me.finished) lapText.set(`${me.lap} laps`);
+    if (me.finished) lapText.set(`${me.lap} ${me.lap === 1 ? 'lap' : 'laps'}`);
     else if (limit.kind === 'laps') lapText.set(`Lap ${Math.min(me.lap + 1, limit.laps)}/${limit.laps}`);
     else lapText.set(`Lap ${me.lap + 1}`);
     penalty.node.hidden = me.penalty === 0;
@@ -364,6 +379,7 @@ export const createBoard = (
       clock();
       boards();
       gauge.update();
+      announceCar();
       if (orderSince >= 0.25 && !solo) {
         orderSince = 0;
         order.update();
