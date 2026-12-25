@@ -10,6 +10,7 @@ import { championshipScreen } from './championship-screen';
 import { calendarScreen } from './calendar-screen';
 import { clubScreen } from './club-screen';
 import { createDemo } from './demo';
+import { dutyScreen } from './duty-screen';
 import type { Env, ScreenBuilder, ScreenView } from './env';
 import { createFlow } from './flow';
 import { watchFullscreen } from './fullscreen';
@@ -100,6 +101,7 @@ export const registerMenu = (ctx: SliceContext): void => {
   add('settings', settingsScreen);
   add('race', raceScreen);
   add('results', resultsScreen);
+  add('duty', dutyScreen);
 
   ctx.systems.add({
     id: 'menu',

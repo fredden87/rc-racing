@@ -12,6 +12,8 @@ export interface Caller {
   finished(index: number, place: number): void;
   jumpStart(index: number, seconds: number): void;
   marshal(index: number): void;
+  /** Calls the person on marshal duty to a car. */
+  help(index: number): void;
   /** The race is closed. */
   closed(rows: readonly Pick<ResultRow, 'index' | 'place'>[]): void;
   /** The first three on the podium, winner first, with the name of the series if they are honoured for one. */
@@ -101,6 +103,10 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
     },
     marshal: (index) => {
       const c = driver(index);
+      if (c) lines.push(`Marshal, ${name(c)}`);
+    },
+    help: (index) => {
+      const c = competitors[index];
       if (c) lines.push(`Marshal, ${name(c)}`);
     },
     closed: (rows) => {

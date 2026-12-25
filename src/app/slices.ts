@@ -5,6 +5,7 @@ import { effectsSlice } from '@/features/effects';
 import { garageSlice } from '@/features/garage';
 import { hudSlice } from '@/features/hud';
 import { inputSlice } from '@/features/input';
+import { marshalDutySlice } from '@/features/marshal-duty';
 import { menuSlice } from '@/features/menu';
 import { podiumSlice } from '@/features/podium';
 import { progressionSlice } from '@/features/progression';
@@ -34,6 +35,7 @@ export const SLICES: readonly Slice[] = [
   hudSlice,
   trackBuilderSlice,
   tutorialSlice,
+  marshalDutySlice,
   menuSlice,
   saveLoadSlice,
 ];

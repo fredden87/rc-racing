@@ -17,10 +17,9 @@ import { cornerDots, createEdging } from './edging';
 import { createCanopy, meadow } from './foliage';
 import type { MeadowOptions } from './foliage';
 import { createGround } from './ground';
-import { Builder, createSets, createShapes, dropShapes, createSite, meshSets } from './kit';
+import { createSets, createShapes, dropShapes, createSite, meshSets } from './kit';
 import type { Shapes, Site } from './kit';
-import type { Pose } from './people';
-import { figure, randomLook } from './people';
+import { frameOf, marshalPoses } from './marshal';
 import { driversStand, pitLane, startArea } from './race-area';
 import { rainfall } from './rainfall';
 import { createSky, heatOf } from './sky';
@@ -74,7 +73,6 @@ interface Marshals {
   dispose(): void;
 }
 
-const RUN_FRAMES = 10;
 /** Step used to work out where a marshal called some time ago has got to. */
 const CATCH_UP = 1 / 30;
 const NOWHERE = new THREE.Vector3(0, 0, 0);
@@ -84,15 +82,7 @@ const NOWHERE = new THREE.Vector3(0, 0, 0);
  * is called leaves the post, runs to the car and comes back.
  */
 const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object3D): Marshals => {
-  const look = { ...randomLook(createRng(site.track.def.seed + 900)), vest: '#ff7a1a', cap: '#ff7a1a', pants: '#242831' };
-  const drawn = (pose: Pose, phase = 0): THREE.BufferGeometry => {
-    const builder = new Builder();
-    figure(builder, shapes, 0, 0, 0, 0, look, pose, 1, phase);
-    return builder.geometry();
-  };
-  const standing = drawn('stand');
-  const kneeling = drawn('kneel');
-  const running = Array.from({ length: RUN_FRAMES }, (_, i) => drawn('run', i / RUN_FRAMES));
+  const { standing, kneeling, running } = marshalPoses(shapes, site.track.def.seed + 900);
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const posts = site.track.marshals.map((m) => {
     const home = facingTrack(kit, m.x, m.z);
@@ -137,7 +127,7 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
       return;
     }
     p.yaw += wrapAngle(yaw - p.yaw) * damp(12, dt);
-    p.runner.geometry = pose === 'run' ? (running[Math.floor(phase * RUN_FRAMES) % RUN_FRAMES] ?? standing) : pose === 'kneel' ? kneeling : standing;
+    p.runner.geometry = pose === 'run' ? frameOf(running, phase) : pose === 'kneel' ? kneeling : standing;
     p.runner.position.set(x, site.height(x, z), z);
     p.runner.rotation.y = p.yaw;
   };

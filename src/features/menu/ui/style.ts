@@ -39,6 +39,8 @@ export const MENU_CSS = `
 .page-foot { border-top: 1px solid var(--line); flex-wrap: wrap; justify-content: flex-end; }
 .foot-note { flex: 1; min-width: 140px; color: var(--muted); font-size: 14px; }
 .page-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px clamp(12px, 3vw, 36px); }
+.rules { margin: 0; padding-left: 18px; }
+.rules li { margin: 0 0 6px; line-height: 1.35; }
 .page h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--signal); }
 .tag { padding: 2px 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; border-radius: 2px; white-space: nowrap; }
 .tag-electric { background: var(--paper); color: var(--ink); }

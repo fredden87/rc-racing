@@ -14,6 +14,8 @@ const Slip = { None: 0, LateBraking: 1, RunWide: 2, Lift: 3 } as const;
 
 /** Metres before a lip from which a driver keeps the car straight. */
 const SQUARE_UP = 2.2;
+/** Metres between two mistakes of a novice, on average. */
+const NOVICE_LAPSE = 110;
 /** Acceleration any car can count on up to a lip, m/s2. */
 const RUN_UP = 4;
 
@@ -23,7 +25,7 @@ const point = (): LinePoint => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curva
  * A driver at a transmitter: it sees where the car is and moves steering wheel and trigger, nothing
  * else. Speed comes from a plan made once for this car, everything else from what happens around it.
  */
-export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, box, rivals, ownClock = true }: AiOptions): AiDriver => {
+export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, box, rivals, ownClock = true, novice = false }: AiOptions): AiDriver => {
   const style = STYLES[difficulty];
   const { center, racing, ground } = track;
   const length = center.length;
@@ -32,6 +34,7 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
   const pit = createPitPlanner(track, car, box, rivals);
   const traffic = createTraffic(car, rivals, length, style);
   const { hull, steering, wheelbase, cgHeight } = car.params;
+  const every = novice ? NOVICE_LAPSE : style.lapse;
   const carefree = style.mistakes * (1.25 - 0.6 * skill);
   /** Deceleration a full pull of the brake gives, m/s2. */
   const stopping = car.params.brakes.torque / (car.params.wheelRadiusRear * car.params.mass);
@@ -76,6 +79,10 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
   let nextLapse = -1;
   /** Seconds of a lapse left. */
   let frozen = 0;
+  /** What the thumb does in a lapse: nothing, or full lock the wrong way. */
+  let muddled = 0;
+  /** Below this speed a novice in a lapse has hit something, lets go of everything and shouts for help. */
+  let helpless = 0;
 
   const signed = (a: number): number => a - length * Math.round(a / length);
 
@@ -95,6 +102,7 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
     idle = 0;
     speedBefore = 0;
     rolling = -1;
+    if (novice) frozen = 0;
   };
 
   const crowded = (reach: number): boolean => {
@@ -157,10 +165,16 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
   /** Looks away as a corner comes, never with somebody alongside to run into. Alone, on a lap for the board, a driver takes care. */
   const lapses = (v: number): boolean => {
     if (rivals.length < 2) return false;
-    if (nextLapse < 0) nextLapse = travelled + style.lapse * rng.range(0.15, 1.6);
-    if (travelled < nextLapse || road.turnIn <= 0 || road.turnIn > 1 || v < 2.5 || crowded(1.6)) return false;
-    nextLapse = travelled + style.lapse * rng.range(0.4, 1.6);
+    if (nextLapse < 0) nextLapse = travelled + every * rng.range(novice ? 0 : 0.15, 1.6);
+    if (travelled < nextLapse || road.turnIn <= 0 || road.turnIn > 1 || v < (novice ? 1.6 : 2.5) || (!novice && crowded(1.6))) return false;
+    nextLapse = travelled + every * rng.range(0.4, 1.6);
     frozen = rng.range(0.6, 1.1);
+    // A car that comes towards its driver has left and right swapped: every beginner steers away from the corner.
+    if (novice) {
+      muddled = rng.next() < 0.6 ? -road.turn : 0;
+      frozen += 0.4;
+      helpless = rng.next() < 0.7 ? v * 0.55 : 0;
+    }
     return true;
   };
 
@@ -200,12 +214,15 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
     sinceIncident += dt;
     if (frozen > 0) {
       frozen -= dt;
+      if (car.speed < helpless) wants = true;
+      // Ends up at the edge and no longer knows which way is on.
+      if (frozen <= 0 && helpless > 0 && Math.abs(now.offset) > here.half * 0.55) wants = true;
       // Nothing to learn from: next lap the corner is as easy as ever.
       sinceIncident = -1;
       // The finger stays on the trigger and the wheel springs back to the middle: straight on.
       car.input.brake = 0;
-      car.input.throttle = style.throttle;
-      car.input.steer = steer = 0;
+      car.input.throttle = novice ? 1 : style.throttle;
+      car.input.steer = steer = muddled;
       return;
     }
     // Cars still waiting to be called off the line well after our own release: a staggered start.
@@ -262,14 +279,15 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
       reverse = 1.1;
       attempts++;
       incident(now.s);
-      if (attempts > 3) wants = true;
+      // A novice does not think of backing out.
+      if (attempts > (novice ? 0 : 3)) wants = true;
     }
     if (travelled - mark > 1.2) {
       mark = travelled;
       idle = 0;
       attempts = 0;
     } else if (!(pit.pitting && Math.abs(pit.toBox) < 1.5)) idle += dt;
-    if (idle > 6) wants = true;
+    if (idle > (novice ? 3 : 6)) wants = true;
 
     const lane = track.pit.laneOffset(now.s);
     const onLane = lane !== 0 && now.offset * track.pit.side > 0 && Math.abs(now.offset - lane) < 1.3;

@@ -177,6 +177,27 @@ test('gets a gamepad into the garage and the lessons, and out again', async ({ p
   expect(problems).toEqual([]);
 });
 
+test('puts the player on marshal duty, on foot, with a pause and a way home', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^marshal duty/i);
+  await press(page, /take your post/i);
+  await expect(page.locator('.duty')).toBeVisible();
+  await expect(page.locator('.hud')).toHaveCount(0);
+  await expect(page.locator('.duty-clock')).toContainText(/2:2\d/, { timeout: 20_000 });
+  // The picture follows the marshal, so running changes it.
+  await page.keyboard.down('KeyD');
+  await page.waitForTimeout(1200);
+  await page.keyboard.up('KeyD');
+  expect(await colours(page)).toBeGreaterThan(40);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await expect(page.locator('.duty')).toBeHidden();
+  await press(page, /quit to menu/i);
+  await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
+  await expect(page.locator('.duty')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test('says what is wrong when there is no 3D graphics', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;

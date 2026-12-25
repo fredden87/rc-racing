@@ -1,5 +1,5 @@
 import type { EventBus } from '@/shared';
-import { clamp, createRng, wrap } from '@/shared';
+import { clamp, createRng, set3, wrap } from '@/shared';
 import type { AiDriver, AiSituation, Rival } from '@/features/ai-drivers';
 import { createAiDriver } from '@/features/ai-drivers';
 import { buildCar, carById } from '@/features/cars';
@@ -10,7 +10,7 @@ import { buildTrack, EDGE_GAP, trackById } from '@/features/tracks';
 import { collideVehicles } from '@/features/vehicle-dynamics';
 import { createTyreCare } from './tyres';
 import type { Competitor, EntryConfig, ResultRow, Seat, Session, SessionConfig, SessionPhase } from './types';
-import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
+import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, HelpWanted, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
 
 const COUNTDOWN = 3.8;
 /** A marshal reacts, runs to the car, and sets it down. */
@@ -30,6 +30,8 @@ const RUN_UP = 0.8;
 /** Marshals come unasked to a car that cannot help itself: seconds beyond the edging, and at rest on the roof. */
 const OVER_EDGE = 1.5;
 const ON_ROOF = 0.5;
+/** How long the posts leave a car to the person on duty. */
+export const DUTY_PATIENCE = 10;
 export const JUMP_START_PENALTY = 10;
 /** Among newcomers, and in a handicap, race control keeps every car on its slot until the tone, so nobody's first race begins with a penalty. */
 export const heldToTone = (config: SessionConfig): boolean => config.start === 'grid' && (config.difficulty === 'easy' || config.headStarts !== undefined);
@@ -136,6 +138,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       offTrack: false,
       resetting: 0,
       resets: 0,
+      waited: 0,
+      carried: false,
       tire: entry.setup.tire,
       fitting: null,
       pit: stop.status,
@@ -150,6 +154,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         rng: createRng(rng.int(1, 1e9)),
         box: index,
         ownClock: staggered,
+        novice: config.duty === true,
         // Filled below, once every car exists.
         rivals: rivals as readonly Rival[],
       }),
@@ -204,13 +209,54 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       const r = racers[index];
       if (r && r.resetting === 0 && phase === 'racing') beginReset(r);
     },
+    lift: (index) => {
+      const r = racers[index];
+      if (!r || r.resetting !== Infinity || r.carried) return false;
+      r.carried = true;
+      sortLoose();
+      return true;
+    },
+    carry: (index, x, z, yaw) => {
+      if (racers[index]?.carried) racers[index].car.place(x, z, yaw);
+    },
+    spotOf: (index, out) => {
+      const r = racers[index];
+      if (r) center.at(spotFor(r), out);
+    },
+    setDown: (index) => {
+      const r = racers[index];
+      if (!r?.carried) return;
+      r.carried = false;
+      r.resetting = 0;
+      sortLoose();
+      putBack(r);
+    },
+    trip: (index) => {
+      const v = racers[index]?.car.velocity;
+      if (v) set3(v, v.x * 0.25, v.y, v.z * 0.25);
+    },
     results: () => final ?? classify(),
   };
 
   for (const r of racers)
     r.car.onContact = (kind, speed, point) => bus.emit(CarContact, { session, index: r.index, kind, speed, point });
 
+  /** Cars that can be driven into: all but the one in somebody's hands. */
+  let loose = cars;
+  const sortLoose = (): void => {
+    loose = racers.filter((r) => !r.carried).map((r) => r.car);
+  };
+
   const beginReset = (r: Racer): void => {
+    r.resets++;
+    if (config.duty) {
+      r.resetting = Infinity;
+      r.waited = 0;
+      bus.emit(HelpWanted, { session, index: r.index });
+    } else sendPost(r);
+  };
+
+  const sendPost = (r: Racer): void => {
     let post = 0;
     let near = Infinity;
     track.marshals.forEach((m, i) => {
@@ -221,12 +267,11 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       }
     });
     r.resetting = MARSHAL_REACTION + Math.min(near, 10) / MARSHAL_SPEED;
-    r.resets++;
     bus.emit(CarReset, { session, index: r.index, post, seconds: r.resetting });
   };
 
-  /** Sets the car down on the line where it last had valid progress, clear of other cars. */
-  const putBack = (r: Racer): void => {
+  /** Where the car last had valid progress, with room to reach the next gate and jump. */
+  const spotFor = (r: Racer): number => {
     let s = wrap(track.startS + r.progress, length);
     // The next gate has to be rolled over: a car set down on its line would never get past it.
     const gate = checkpoints[r.gate] ?? 0;
@@ -236,6 +281,12 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       const past = signed(s - j.takeoff);
       if (past > -2.2 && past < wrap(j.landing - j.takeoff, length) + 0.8) s = wrap(j.takeoff - 3, length);
     }
+    return s;
+  };
+
+  /** Sets the car down there on the line, clear of other cars. */
+  const putBack = (r: Racer): void => {
+    let s = spotFor(r);
     for (let tries = 0; tries < 8; tries++) {
       center.at(s, line);
       if (racers.every((o) => o === r || Math.hypot(o.car.position.x - line.x, o.car.position.z - line.z) > 0.7)) break;
@@ -437,8 +488,11 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
 
       if (r.resetting > 0) {
         car.input.throttle = 0;
-        car.input.brake = 1;
+        // Held for longer, the brake would become reverse.
+        car.input.brake = r.resetting < Infinity || car.speed > 0.4 ? 1 : 0;
         r.resetting = Math.max(0, r.resetting - dt);
+        r.waited += dt;
+        if (r.resetting === Infinity && !r.carried && r.waited > DUTY_PATIENCE) sendPost(r);
         if (r.resetting === 0) putBack(r);
       }
       // The lane limiter works for everyone.
@@ -447,9 +501,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         car.input.brake = Math.max(car.input.brake, Math.min(1, (car.speed - PIT_SPEED) * 0.8));
       }
       if (r.pit.servicing) car.held = true;
-      car.step(dt);
+      if (!r.carried) car.step(dt);
     }
-    collideVehicles(cars);
+    collideVehicles(loose);
     if (!live) {
       // An early starter may cross the line before the tone: the lap is good, the penalty stands.
       for (const r of racers) track1(r, dt);
