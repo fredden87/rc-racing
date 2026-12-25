@@ -214,6 +214,21 @@ test('lets the player into the jump yard and out again', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
   await press(page, /quit to menu/i);
   await expect(page.locator('.jam')).toHaveCount(0);
+  // Once more with a friend: a board for each, side by side, and a car that answers to the arrow keys.
+  await press(page, /^freestyle/i);
+  await page.locator('[data-key="guest:nitro"]').click();
+  await press(page, /into the yard/i);
+  const boards = page.locator('.jam-score');
+  await expect(boards).toHaveCount(2);
+  await expect(boards.nth(1)).toBeVisible();
+  const [one, two] = [await boards.nth(0).boundingBox(), await boards.nth(1).boundingBox()];
+  expect(two?.x ?? 0).toBeGreaterThan((one?.x ?? 0) + (one?.width ?? 0));
+  await page.keyboard.down('ArrowUp');
+  await expect(page.locator('.hud-speed').nth(1)).toHaveText(/^[1-9]\d/, { timeout: 25_000 });
+  await page.keyboard.up('ArrowUp');
+  await expect(page.locator('.hud-speed').nth(0)).toHaveText(/^\D*0/);
+  await page.keyboard.press('Escape');
+  await press(page, /quit to menu/i);
   expect(problems).toEqual([]);
 });
 
