@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 100 · Status: baseline playable, independent review approved · Last push: iteration 99
+Iteration: 101 · Status: baseline playable, independent review approved · Last push: iteration 99
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 100 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-91. New: races and practice "after rain" on the five outdoor tracks. `Weather` sits in the surfaces slice as a second grip table: slicks float, clay wants
-    blocks, asphalt wants pins, wet sand is quicker than dry. Laps are 4 to 12% longer, nitro and electric within 1%. The ground darkens and shines, puddles
-    stand off the line, tyres throw water and hiss, the sky is pale. Rivals change tyres and the setup screen names the set. Trials stay dry.
 92. The nitro Needle spun in the same hairpin every lap at Lanternfield (15% behind its electric twin) and skipped over the washboard in the hall.
     Tuning: 30 mm of travel instead of 24, springs 340 instead of 420, more damping. It is quicker with both motors, no longer falls, and nitro is
     within 2.5% on every track. `every-car.test.ts` holds all six cars to 5%. Tried and dropped: roller speeds by travel, learning from flights in the AI (all slower).
@@ -75,6 +72,8 @@ Iteration: 100 · Status: baseline playable, independent review approved · Last
     air: they are light or step aside. The lap boards still hold.
 100. Health. No leak over 12 races, one export nobody used removed, every other unused name is a type in an API. A track loads in 1.1 to 1.6 s on the laptop, half of
     it the driver building 48 shaders; asking for them all at once first (`renderer.compile`) gained nothing and made it swing up to 2.2 s, so not kept.
+101. What a car can bump into now holds up from half a metre away: straw bales with a texture of stalks and twine, round-shouldered tyres with a hole in them,
+    crates of nailed boards or flight cases in aluminium edges, clay pots with a rim, leaves and flowers. One more draw call, on the clay park only.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
