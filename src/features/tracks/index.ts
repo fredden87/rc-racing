@@ -18,7 +18,8 @@ export { findTrack, ownTracks, setOwnTracks, TRACKS, trackById, weathersOf } fro
 export { buildTrack } from './build';
 export { EDGE_GAP } from './clearance';
 export type { DesignFault, DesignPoint, ObstacleKind, Sketch, Survey, TrackDesign } from './design';
-export { DESIGN_LIMITS, drawLayout, roomFor, survey } from './design';
+export { DESIGN_LIMITS, roomFor, survey } from './design';
+export { drawLayout } from './sketches';
 export { podiumOf } from './furniture';
 export type { Winner } from './view/winners';
 export type { TrackView } from './view/track-view';
