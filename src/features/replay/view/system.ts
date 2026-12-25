@@ -1,7 +1,7 @@
 import { CameraRigService } from '@/features/camera';
 import { ActionPressed, activePad, PlayerInputService } from '@/features/input';
 import type { Session } from '@/features/race';
-import { CarContact, CarModelsService, CarReset, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
+import { CarContact, CarModelsService, CarReset, KnockedOut, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
 import { TIRES } from '@/features/surfaces';
 import type { Vehicle } from '@/features/vehicle-dynamics';
 import type { SliceContext } from '@/shared';
@@ -133,9 +133,11 @@ export const registerReplay = (ctx: SliceContext): void => {
     const offContact = ctx.bus.on(CarContact, (e) => {
       if (e.session === session && !active && steps <= stopAt && e.speed > 0.5) recorder.mark(e.index, e.kind, e.speed, e.point);
     });
-    const offReset = ctx.bus.on(CarReset, (e) => {
+    const sent = (e: { session: Session; index: number; post: number; seconds: number }): void => {
       if (e.session === session && !active && steps <= stopAt) recorder.call(e.index, e.post, e.seconds);
-    });
+    };
+    const offReset = ctx.bus.on(CarReset, sent);
+    const offOut = ctx.bus.on(KnockedOut, sent);
     const offFinish = ctx.bus.on(SessionFinished, (e) => {
       if (e.session === session) stopAt = steps + AFTER_FINISH / FIXED_DT;
     });
@@ -382,6 +384,7 @@ export const registerReplay = (ctx: SliceContext): void => {
         self.leave();
         offContact();
         offReset();
+        offOut();
         offFinish();
         if (current === self) current = null;
       },
