@@ -15,8 +15,8 @@ export interface Caller {
   /** Calls the person on marshal duty to a car. */
   help(index: number): void;
   /** Freestyle: what the judges give for a jump, and for the whole run. */
-  jump(name: string, points: number): void;
-  run(score: number, place: number): void;
+  jump(index: number, name: string, points: number): void;
+  run(score: number, place: number, friend: number | null): void;
   /** The race is closed. */
   closed(rows: readonly Pick<ResultRow, 'index' | 'place'>[]): void;
   /** The first three on the podium, winner first, with the name of the series if they are honoured for one. */
@@ -113,11 +113,19 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
       const c = competitors[index];
       if (c) lines.push(`Marshal, ${name(c)}`);
     },
-    jump: (what, points) => {
-      lines.push(points > 0 ? `${what}, ${points}` : 'No points');
+    jump: (index, what, points) => {
+      const c = driver(index);
+      if (c) lines.push(lead(c, points > 0 ? `${what}, ${points}` : 'No points'));
     },
-    run: (score, place) => {
-      lines = [`Time. ${score} points, ${placeName(place).toLowerCase()} place`];
+    run: (score, place, friend) => {
+      const winner = place === 1 ? player : guest;
+      lines = [
+        friend === null || !winner
+          ? `Time. ${score} points, ${placeName(place).toLowerCase()} place`
+          : friend === score
+            ? `Time. ${score} points each`
+            : `Time. ${upper(name(winner))} wins, ${Math.max(score, friend)} to ${Math.min(score, friend)}`,
+      ];
       urgent = true;
     },
     closed: (rows) => {

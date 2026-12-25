@@ -109,11 +109,13 @@ describe('what race control says', () => {
     clock.left = 29.9;
     me.lap = 2;
     caller.lap(0, 12, true);
-    caller.jump('Backflip', 205);
+    caller.jump(0, 'Backflip', 205);
     expect(caller.next()?.text).toBe('Backflip, 205. Thirty seconds.');
-    caller.jump('Big air', 0);
+    caller.jump(0, 'Big air', 0);
     expect(caller.next()?.text).toBe('No points.');
-    caller.run(1420, 2);
+    caller.run(1420, 2, null);
     expect(caller.next()).toEqual({ text: 'Time. 1420 points, second place.', urgent: true });
+    caller.run(900, 1, 900);
+    expect(caller.next()?.text).toBe('Time. 900 points each.');
   });
 });

@@ -199,8 +199,8 @@ export const registerAudio = (ctx: SliceContext): void => {
         ctx.bus.on(PenaltyGiven, (e) => here(e) && caller.jumpStart(e.index, e.seconds)),
         ctx.bus.on(CarReset, (e) => here(e) && caller.marshal(e.index)),
         ctx.bus.on(HelpWanted, (e) => here(e) && caller.help(e.index)),
-        ctx.bus.on(JumpJudged, (e) => here(e) && caller.jump(e.name, e.points)),
-        ctx.bus.on(RunJudged, (e) => here(e) && caller.run(e.score, e.place)),
+        ctx.bus.on(JumpJudged, (e) => here(e) && caller.jump(e.index, e.name, e.points)),
+        ctx.bus.on(RunJudged, (e) => here(e) && caller.run(e.score, e.place, e.friend)),
         ctx.bus.on(SessionFinished, (e) => here(e) && caller.closed(e.results)),
         ctx.bus.on(PodiumOpened, (e) => here(e) && caller.podium(e.order, e.series)),
       ];

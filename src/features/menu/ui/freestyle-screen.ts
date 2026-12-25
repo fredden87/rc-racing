@@ -8,6 +8,7 @@ import { ReplayService } from '@/features/replay';
 import { JUMP_YARD } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
+import { guestFields } from './guest-fields';
 import { drawPlan } from './plan';
 import { TIME_NAMES, TIMES } from './times';
 
@@ -32,7 +33,7 @@ export const freestyleScreen: ScreenBuilder = (env, root, params) => {
     const { level, landed, best } = jam;
     const fact = (label: string, value: string): Node[] => [el('dt', { text: label }), el('dd', { text: value })];
     const above = LEVELS[LEVELS.indexOf(level) + 1];
-    const start = kit.button('Into the yard', () => flow.startFreestyle(time), { class: 'btn-primary', key: 'start' });
+    const start = kit.button('Into the yard', () => flow.startFreestyle(time, env.choices()), { class: 'btn-primary', key: 'start' });
     start.dataset['main'] = '';
     return [
       el(
@@ -61,9 +62,8 @@ export const freestyleScreen: ScreenBuilder = (env, root, params) => {
                 { class: 'facts' },
                 ...fact('A run', `${RUN_SECONDS} s`),
                 ...fact('Best run', best > 0 ? `${best} points` : 'None yet'),
-                ...fact('Tonight against', level.name),
-                ...fact('Prizes', `${level.purse.join(', ')} credits`),
-                ...(above ? fact('Next', `${above.name}, from ${above.from} points`) : []),
+                ...(env.choices().guest === 'none' ? [...fact('Tonight against', level.name), ...fact('Prizes', `${level.purse.join(', ')} credits`)] : fact('Tonight against', 'Player 2')),
+                ...(above && env.choices().guest === 'none' ? fact('Next', `${above.name}, from ${above.from} points`) : []),
                 ...[...landed].flatMap(([name, n]) => fact(name, String(n))),
               ),
             ),
@@ -86,6 +86,7 @@ export const freestyleScreen: ScreenBuilder = (env, root, params) => {
                 }),
                 ride.power === 'nitro' ? 'Flies further, which is what two turns need, and comes down harder.' : 'Up to speed at once, so that every ramp is a safe turn.',
               ),
+              ...guestFields(env, car.id, 'Lent by the club. You jump at the same time, against each other alone: no list, no prizes.', () => redraw(env, root, render)),
             ),
           ),
         ),
@@ -106,6 +107,9 @@ const verdict = (place: number, notes: readonly JumpNote[]): string => {
   return place <= 3 ? 'A place among the first three' : 'Show them something they have not seen yet';
 };
 
+const duelVerdict = (mine: number, theirs: number, me: string, friend: string): string =>
+  mine === theirs ? (mine === 0 ? 'The judges are still waiting for a jump' : 'Nothing between you') : `${mine > theirs ? me : friend} takes the yard by ${Math.abs(mine - theirs)}`;
+
 /** After a run: the list of the evening, and every jump. */
 export const judgesScreen: ScreenBuilder = (env, root) => {
   const { ctx, kit, flow } = env;
@@ -116,27 +120,45 @@ export const judgesScreen: ScreenBuilder = (env, root) => {
     });
     return { back: null };
   }
-  const { score, notes, level, rivals, place, record, earned, session } = last;
+  const { score, notes, level, rivals, duel, place, record, earned, session } = last;
   const button = (label: string, key: string, act: () => void): HTMLElement => kit.button(label, act, { key });
-  const again = button('Another run', 'again', () => flow.startFreestyle(session.config.time));
+  const again = button('Another run', 'again', () => flow.startFreestyle(session.config.time, env.choices()));
   again.classList.add('btn-primary');
   again.dataset['main'] = '';
   const me = session.player?.entry;
-  const list = [
-    ...rivals.slice(0, place - 1).map((r) => ({ ...r, me: false })),
-    { name: 'You', number: me?.look.number ?? 0, carId: me?.carId ?? '', score, me: true },
-    ...rivals.slice(place - 1).map((r) => ({ ...r, me: false })),
-  ];
+  const theirs = session.guest?.entry;
+  const mine = { name: duel ? (me?.name ?? '') : 'You', carId: me?.carId ?? '', score, me: true };
+  const others = duel ? [{ name: duel.name, carId: theirs?.carId ?? '', score: duel.score }] : rivals;
+  const list = [...others.slice(0, place - 1), mine, ...others.slice(place - 1)];
   const heads = (...names: string[]): HTMLElement => el('thead', {}, el('tr', {}, ...names.map((text, i) => el('th', { class: i === 1 ? 'grow' : '', text }))));
+  const jumpSheet = (title: string, jumps: readonly JumpNote[]): HTMLElement =>
+    el(
+      'section',
+      {},
+      el('h3', { text: title }),
+      el(
+        'table',
+        { class: 'sheet' },
+        heads('', 'Trick', 'Air', 'Landing', 'Points'),
+        el(
+          'tbody',
+          {},
+          ...jumps.map((n, i) =>
+            el('tr', {}, el('td', { text: String(i + 1) }), el('td', { class: 'grow', text: n.name }), el('td', { text: `${n.air.toFixed(1)} s` }), el('td', { text: n.kind === 'crashed' ? (n.wide ? 'Wide' : 'Crash') : n.clean ? 'Clean' : 'Rough' }), el('td', { text: String(n.points) })),
+          ),
+        ),
+      ),
+    );
+  const sheets: readonly (readonly [string, readonly JumpNote[]])[] = duel ? [[me?.name ?? '', notes], [duel.name, duel.notes]] : [['Every jump', notes]];
   root.append(
     el(
       'div',
       { class: 'page page-results' },
-      el('header', { class: 'page-head' }, el('h2', { text: 'Freestyle' }), el('span', { class: 'foot-note', text: level.name })),
+      el('header', { class: 'page-head' }, el('h2', { text: 'Freestyle' }), el('span', { class: 'foot-note', text: duel ? 'Two friends' : level.name })),
       el(
         'div',
         { class: 'page-body', attrs: { 'data-scroll': '' } },
-        el('p', { class: 'headline', text: verdict(place, notes) }),
+        el('p', { class: 'headline', text: duel ? duelVerdict(score, duel.score, me?.name ?? '', duel.name) : verdict(place, notes) }),
         el(
           'div',
           { class: 'columns' },
@@ -148,8 +170,11 @@ export const judgesScreen: ScreenBuilder = (env, root) => {
               'table',
               { class: 'sheet' },
               heads('', 'Driver', 'Car', 'Points'),
-              el('tbody', {}, ...list.map((r, i) => el('tr', { class: r.me ? 'is-me' : '' }, el('td', { text: String(i + 1) }), el('td', { class: 'grow', text: r.name }), el('td', { text: r.carId ? carById(r.carId).name : '' }), el('td', { text: String(r.score) })))),
+              el('tbody', {}, ...list.map((r, i) => el('tr', { class: 'me' in r ? 'is-me' : '' }, el('td', { text: String(i + 1) }), el('td', { class: 'grow', text: r.name }), el('td', { text: r.carId ? carById(r.carId).name : '' }), el('td', { text: String(r.score) })))),
             ),
+            ...(duel
+              ? [el('p', { class: 'field-note', text: 'Between the two of you: nothing goes into the book, and nothing is paid.' })]
+              : [
             el('p', { class: 'field-note', text: record ? 'Your best run so far.' : `Your best run is ${best}.` }),
             el('h3', { text: 'Credits' }),
             el(
@@ -158,25 +183,9 @@ export const judgesScreen: ScreenBuilder = (env, root) => {
               ...earned.map((i) => el('li', {}, el('span', { text: i.label }), el('b', { text: `+${i.amount}` }))),
               el('li', { class: 'pay-total' }, el('span', { text: `Earned. Balance ${ctx.services.get(ProgressionService).credits}` }), el('b', { text: `+${earned.reduce((sum, i) => sum + i.amount, 0)}` })),
             ),
+              ]),
           ),
-          notes.length > 0 &&
-            el(
-              'section',
-              {},
-              el('h3', { text: 'Every jump' }),
-              el(
-                'table',
-                { class: 'sheet' },
-                heads('', 'Trick', 'Air', 'Landing', 'Points'),
-                el(
-                  'tbody',
-                  {},
-                  ...notes.map((n, i) =>
-                    el('tr', {}, el('td', { text: String(i + 1) }), el('td', { class: 'grow', text: n.name }), el('td', { text: `${n.air.toFixed(1)} s` }), el('td', { text: n.kind === 'crashed' ? (n.wide ? 'Wide' : 'Crash') : n.clean ? 'Clean' : 'Rough' }), el('td', { text: String(n.points) })),
-                  ),
-                ),
-              ),
-            ),
+          ...sheets.flatMap(([title, jumps]) => (jumps.length > 0 ? [jumpSheet(title, jumps)] : [])),
         ),
       ),
       el(

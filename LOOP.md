@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 178 · Status: baseline playable, independent review approved · Last push: iteration 178
+Iteration: 179 · Status: baseline playable, independent review approved · Last push: iteration 178
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 178 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-169. A replay showed the last set of tyres from the first second, also when the crew had changed them on the way. The set on the car is part of the recording now. Seen in the browser: pins at the start of the replay, slicks from the moment they went on.
 170. Health. The soak now marshals after every fourth race, with a car in the player's hands when the heat is left: twenty rounds, nothing leaks (heap 73 to 80 MB, 135 geometries, 60 textures throughout). npm audit finds nothing, no dead exports.
 171. On marshal duty the number of a car outside the picture only stuck to the edge. It has a point now that turns to the side where to run, also when the car is behind or right under the edge. Seen on a desktop and on a phone lying down.
 172. **Freestyle**, a mode of its own: a minute and a half alone in the jump yard behind the clay park, with judges. In the air the trigger turns the car right over (throttle backwards, brake forwards) and letting go brings the wheels down. Two turns need full speed on nitro, a trick seen before pays less, a row of landings more, a crash nothing. Five club members to beat, in three classes that follow the player's best run. The camera and the map used to swing round when a car was upside down: they follow its flight now. 21 tests drive all six cars on both powers through the yard.
@@ -55,6 +54,7 @@ Iteration: 178 · Status: baseline playable, independent review approved · Last
 176. In the air the game now says what a jump is already worth calling: the name of the trick stands beside the clock from the moment the turn counts, with a click, so that whoever watches the car hears when to let go of the trigger. Before, one learned only after landing whether a turn had counted.
 177. Replays of long jumps: the cameras stood low behind the ramp and looked at clay for a second before every take-off. A flight of 0.9 s or more now gets a camera on a pole beside the middle of it, on the side without people, that holds run-up, flight and landing in one shot; every other one is seen from the drivers' stand, whose aim now leads up and down as well, so that it no longer loses a car that drops. Trackside cameras prefer a spot that also sees the car leave. The judges in the jump yard hold up their cards again in the replay.
 178. Marshal duty: the tags of cars that wait close together, or on the same side out of the picture, covered each other. Each tag now takes the nearest free place, and the ring where a car belongs keeps its own.
+179. A friend can come along into the jump yard: both cars jump at the same time on a split screen, each with a judge, calls and a score of its own, and the rival to watch is the friend. The horn waits until both are down, the sheet lists every jump of both, and nothing is booked or paid. The second driver's fields are shared with the setup screen. scripts/drive.mjs now takes the longest frame of the race only: the 1.5 s it used to report were shaders compiling before the start; in races no frame took over 70 ms here.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

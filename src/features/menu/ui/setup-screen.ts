@@ -1,6 +1,6 @@
 import { clamp, el, filePicker, formatTime, saveFile } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
-import { carById, CARS } from '@/features/cars';
+import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
 import { MarshalDutyService } from '@/features/marshal-duty';
 import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime } from '@/features/race';
@@ -13,6 +13,7 @@ import { formatFor, opponentRange, HEAT_SECONDS, planEvent, raceLimit, weatherFo
 import { MOVE_UP, RUNGS } from '../ladder';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
+import { guestFields } from './guest-fields';
 import { drawPlan } from './plan';
 import { TIME_NAMES, TIMES } from './times';
 import { swapTires, tireName } from './tyres';
@@ -33,7 +34,6 @@ const WEATHER_NOTES: Readonly<Record<Weather, string | undefined>> = {
 const SNOW_NOTE = 'It starts on rolled snow. After a third of the race it begins to snow, and fresh snow buries the polished line: less grip, longer braking.';
 
 /** Two at one machine: where their hands go. */
-const GUEST_NOTE = 'The screen splits in two. Player 1 drives with W A S D, player 2 with the arrow keys and right Shift for the marshal, or with a gamepad. Two gamepads: one each.';
 const FIELD_NOTES: Record<Difficulty, string> = {
   easy: 'Club newcomers, from the quick one to the first-timer. They leave room.',
   medium: 'Club regulars. The slowest of them laps like the quickest newcomer.',
@@ -301,27 +301,9 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         ),
         ride.power === 'nitro' ? 'Higher top speed, heavier, lag off the corner, refuels.' : 'Instant punch, lighter, lower top speed, swaps packs.',
       ),
-      mode !== 'trial' &&
-        !duty &&
-        kit.field(
-          'Second driver',
-          kit.segmented('guest', [{ value: 'none' as const, label: 'Nobody' }, { value: 'electric' as const, label: 'Electric' }, { value: 'nitro' as const, label: 'Nitro' }], choices.guest, pick('guest')),
-          choices.guest === 'none' ? undefined : GUEST_NOTE,
-        ),
-      mode !== 'trial' &&
-        !duty &&
-        choices.guest !== 'none' &&
-        kit.field(
-          "Player 2's car",
-          el(
-            'div',
-            { class: 'stack' },
-            ...[CARS.slice(0, 3), CARS.slice(3)].map((row, i) =>
-              kit.segmented(i === 0 ? 'guest-car' : 'guest-car-more', row.map((c) => ({ value: c.id, label: c.name })), choices.guestCar ?? car.id, pick('guestCar')),
-            ),
-          ),
-          `Lent by the club, on the quickest tyres for the day.${mode === 'quick' ? ' Any of them, also in a class race.' : ''}`,
-        ),
+      ...(mode !== 'trial' && !duty
+        ? guestFields(env, car.id, `Lent by the club, on the quickest tyres for the day.${mode === 'quick' ? ' Any of them, also in a class race.' : ''}`, () => redraw(env, root, render))
+        : []),
       !duty && kit.field(
         'Driving assists',
         kit.segmented('assists', ASSISTS, assistLevel, (v) => {
