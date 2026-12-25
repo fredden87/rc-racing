@@ -29,7 +29,7 @@ interface Finish {
 const f = (v: Partial<Finish>): Finish => ({ tile: 1.2, mix: 1, tint: [0.8, 0.8, 0.8], polish: 0.7, flat: 0.5, marks: 0.2, marbles: 0, damp: 0, ripple: 0, seam: 0, ...v });
 
 const FINISHES: Record<SurfaceId, Finish> = {
-  clay: f({ tile: 1.15, tint: [0.6, 0.56, 0.66], polish: 0.36, flat: 0.8, marks: 0.34, marbles: 1, damp: 0.24 }),
+  clay: f({ tile: 1.15, tint: [0.6, 0.56, 0.66], polish: 0.58, flat: 0.8, marks: 0.34, marbles: 1, damp: 0.24 }),
   dirt: f({ tile: 1.1, tint: [0.8, 0.74, 0.7], polish: 0.78, flat: 0.65, marks: 0.24, marbles: 0.8 }),
   grass: f({ tile: 1.25, tint: [2.3, 1.2, 1.6], polish: 0.9, flat: 0.45, marks: 0.2 }),
   carpet: f({ tile: 0.55, mix: 0, tint: [0.78, 0.78, 0.84], polish: 0.8, flat: 0.3, marks: 0.22, seam: 1 }),
@@ -180,7 +180,8 @@ base = mix(base, base * groove.rgb, clamp(wear, 0.0, 1.0));
 rough = mix(rough, groove.a, clamp(wear, 0.0, 1.0));
 float damp = extra.x * smoothstep(0.5, 0.72, nBroad.b);
 base *= 1.0 - damp * 0.8;
-rough = clamp(rough - damp * 1.3, 0.05, 1.0);
+// Damp ground has a soft sheen, never the mirror of standing water, and is pressed smoother than dry.
+rough = mix(rough, min(rough, 0.56), clamp(damp * 4.0, 0.0, 1.0));
 base *= 1.0 - det.g * extra.y;
 rough = mix(rough, rough * 0.8, det.g * extra.y);
 
@@ -195,7 +196,7 @@ base = mix(base, base * 1.8 + 0.012, crumb);
 rough = mix(rough, 1.0, crumb);
 slope += (vec2(nNear.b, nNear.a) - 0.5) * crumb * 2.4;
 
-slope *= 1.0 - shape.w * clamp(wear, 0.0, 1.0);
+slope *= (1.0 - shape.w * clamp(wear, 0.0, 1.0)) * (1.0 - clamp(damp * 2.0, 0.0, 0.5));
 float nearness = smoothstep(4.5, 0.8, length(vGround - cameraPosition));
 slope += (texture(uBump, vec3(gp / shape.x * 6.3, float(i0))).xy * 2.0 - 1.0) * 0.55 * nearness * (1.0 - 0.6 * wear);
 slope += (vec2(nMid.r, nMid.g) - 0.5) * 0.12;

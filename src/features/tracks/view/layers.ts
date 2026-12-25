@@ -93,6 +93,9 @@ const tone = (out: Sample, r: number, g: number, b: number, k: number): void => 
   out.b = b * k;
 };
 
+/** How far up a rounded stone of radius `r` a texel is, 0 at its rim and outside. */
+const pebble = (distance: number, r: number): number => clamp01(1 - (distance / r) ** 2);
+
 const clay: Paint = (n, out) => {
   const k = 1 + n.broad * 0.28 + n.medium * 0.2 + n.fine * 0.09 + n.grain * 0.08;
   tone(out, 0.235, 0.096, 0.043, k);
@@ -103,12 +106,15 @@ const clay: Paint = (n, out) => {
   out.rough = 0.72 + n.medium * 0.14 - chip * 0.08;
 };
 
+/** Dry earth trodden flat, with loose crumbs of it lying about: most of the ground is level, or it looks like leather. */
 const dirt: Paint = (n, out) => {
-  const crumb = clamp01(1 - n.near * 1.5) * (n.stone > 0.45 ? 1 : 0);
-  const small = clamp01(1 - n.smallNear * 1.7);
-  const k = 1 + n.broad * 0.35 + n.medium * 0.3 + n.grain * 0.18 + crumb * 0.25 + small * 0.18;
-  tone(out, 0.2, 0.118, 0.058, k);
-  out.h = n.broad * 4 + crumb * 4.5 + small * 2 + n.fine * 1.2 + n.grain * 0.6;
+  const uneven = n.fine * 0.16 + n.grain * 0.1;
+  const crumb = n.stone > 0.8 ? pebble(n.near + uneven, 0.14 + (n.stone - 0.8) * 1.1) : 0;
+  const small = n.smallStone > 0.62 ? pebble(n.smallNear + uneven, 0.12 + (n.smallStone - 0.62) * 0.7) : 0;
+  const up = Math.max(crumb, small);
+  const k = 1 + n.broad * 0.35 + n.medium * 0.34 + n.fine * 0.12 + n.grain * 0.24 + up * 0.3;
+  tone(out, 0.205, 0.121, 0.06, k);
+  out.h = n.broad * 3 + n.medium * 1.8 + n.fine * 0.8 + n.grain * 0.7 + crumb * 3 + small * 1.5;
   out.rough = 0.96;
 };
 
@@ -163,9 +169,6 @@ const sand: Paint = (n, out) => {
   out.h = n.broad * 4 + n.medium * 1.5 + n.grain * 0.8 + shell * 1.5;
   out.rough = 0.94;
 };
-
-/** How far up a rounded stone of radius `r` a texel is, 0 at its rim and outside. */
-const pebble = (distance: number, r: number): number => clamp01(1 - (distance / r) ** 2);
 
 const gravel: Paint = (n, out) => {
   // Sandy fines rolled flat, grit all over and here and there a stone the size of a wheel nut or larger.

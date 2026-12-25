@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 126 · Status: baseline playable, independent review approved · Last push: iteration 126
+Iteration: 127 · Status: baseline playable, independent review approved · Last push: iteration 126
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,10 +45,6 @@ Iteration: 126 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-117. Track builder, step 1, without a screen yet: `tracks/design.ts` turns a drawing (points, obstacles, whose ground) into a complete track. Start, pits, stand,
-    banks and lap counts are worked out, always clockwise and turned like the club's grounds. `survey` says in plain words what is wrong and where, `drawLayout`
-    draws random layouts without faults in under 100 ms. A field of five races them on all seven grounds (`own-layouts.test.ts`). The centre line moved to
-    `tracks/line.ts`. 849 tests, all three browsers 9/9.
 118. The drawing board, a slice of its own (`track-builder`), on the main menu: drag points, pull the track to bend it, seven grounds, four obstacles, undo, and
     everything that keeps a layout from being raced marked on the drawing in plain words. Sliders do the same for keys and gamepad. Up to twelve layouts,
     kept as they are changed. Test drive, and back to the board from the pause menu. 856 tests, Chrome 10/10, text audit clean with the new screen.
@@ -72,6 +68,9 @@ Iteration: 126 · Status: baseline playable, independent review approved · Last
 126. Own layouts have a lap board. A newcomer, a club regular and a finalist go round it in a kit Skitter the first time its time trial is opened
     (`time-trial/own-marks.ts`, 0.15 s per layout and power), so there is a ghost to chase from the first lap. The times belong to the shape, and pay nothing.
     865 tests, all three browsers 10/10.
+127. Clay under the floodlights glistened like cling film: a damp patch in the groove came down to the roughness of a mirror. Damp clay has a soft sheen now and is
+    pressed smoother (`tracks/view/ground.ts`). Dirt looked like crocodile leather for the same reason as the asphalt: it is trodden flat with loose crumbs now.
+    Compared before and after at night, dusk and noon, and looked at in the wet.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
