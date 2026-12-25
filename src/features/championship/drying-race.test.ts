@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { carById, defaultSetup } from '@/features/cars';
-import type { EntryConfig } from '@/features/race';
+import type { EntryConfig, Session } from '@/features/race';
+import { freshTire } from '@/features/race';
 import type { TireId } from '@/features/surfaces';
 import { entry, race, REPORT, run, trackFor } from './race.testkit';
 
@@ -37,6 +38,36 @@ describe('a race on a drying track', () => {
     expect(mean(block.slice(0, 2))).toBeLessThan(mean(slick.slice(0, 2)));
     expect(mean(slick.slice(-2))).toBeLessThan(mean(block.slice(-2)));
     expect(mean(slick.slice(-2))).toBeLessThan(mean(slick.slice(0, 2)) * 0.95);
+  });
+
+  it('lets the crew change tyres at a stop, when that is worth it', () => {
+    const { def } = trackFor('lanternfield');
+    expect(freshTire(def, 'block', 0.1, 200)).toBe('slick');
+    // Too late, nothing to gain, or still too wet.
+    expect(freshTire(def, 'block', 0.1, 20)).toBeNull();
+    expect(freshTire(def, 'slick', 0, 200)).toBeNull();
+    expect(freshTire(def, 'block', 1, 200)).toBeNull();
+
+    /** A pack that is empty halfway brings the car in. Returns the seconds it stood in the box. */
+    const stopIn = (tire: TireId): { s: Session; stood: number } => {
+      const track = trackFor('lanternfield');
+      const s = race(track, [{ ...entry(track, 'quadrel', 'electric', 2), setup: { ...defaultSetup(carById('quadrel')), tire } }], { kind: 'time', seconds: 240 }, 'medium', 21, 'drying');
+      run(s, 160);
+      const car = s.competitors[0];
+      if (car) car.car.powertrain.state.energy = 0.1;
+      let stood = 0;
+      for (let i = 0; i < 60 * 240 && car?.pit.stops === 0; i++) {
+        s.step(1 / 240);
+        if (car.pit.servicing) stood += 1 / 240;
+      }
+      return { s, stood };
+    };
+    const [changed, kept] = [stopIn('block'), stopIn('slick')];
+    expect(changed.s.competitors[0]).toMatchObject({ tire: 'slick', fitting: null });
+    expect(kept.s.competitors[0]?.tire).toBe('slick');
+    expect(changed.stood - kept.stood).toBeCloseTo(2.6, 1);
+    for (const { s } of [changed, kept]) run(s, 90);
+    expect(changed.s.competitors[0]?.car.params.tires.table).toEqual(kept.s.competitors[0]?.car.params.tires.table);
   });
 
   it('brings a full field home', () => {

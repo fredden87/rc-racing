@@ -4,12 +4,13 @@ import { PlayerInputService } from '@/features/input';
 import type { View } from '@/shared/render';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
 import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone } from '@/features/race';
+import { tireById } from '@/features/surfaces';
 import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
 import type { Obstacle } from '../hazard';
 import { hazardAhead } from '../hazard';
 import { keyLabel } from '../keys';
 import { startNote } from '../start';
-import { createPlaceCaller, createEnergyBook, createGapBook, formatClock, fillState, needsStop } from '../timing';
+import { createPlaceCaller, createEnergyBook, createGapBook, formatClock, fillState, needsStop, tyreState } from '../timing';
 import { createGauge } from './gauge';
 import { createMiniMap } from './map';
 import { createOrderBoard, shortName } from './order';
@@ -331,7 +332,7 @@ export const createBoard = (
     else if (me.resetting > 0) message = `Marshal on the way: ${me.resetting.toFixed(1)} s`;
     else if (me.pit.servicing) {
       const fill = nitro ? fillState(energy.lapsLeft(power.energy), lapsToGo()) : { text: 'In your box: new pack going in', enough: false };
-      message = fill.text;
+      message = me.fitting ? tyreState(fill.text, tireById(me.fitting).name, power.energy) : fill.text;
       urgent = fill.enough;
       filled = me.pit.progress;
     } else if (me.finished) message = '';

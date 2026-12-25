@@ -68,9 +68,9 @@ const RUGGED_GRIP = 0.22;
 export const ruggedGrip = (spec: CarSpec): Float32Array =>
   Float32Array.from(SURFACES, ({ bumps }) => 1 + RUGGED_GRIP * (ruggedness(spec) - REFERENCE) * clamp01((bumps - KIT_BUMPS) / 0.004));
 
-/** Grip of a car on each surface with this much water about, 0..1. Written into `out` if there is one. */
-export const gripTable = (spec: CarSpec, setup: CarSetup, wetness = 0, out?: Float32Array): Float32Array => {
-  const table = tireGripTable(setup.tire, wetness, out);
+/** Grip of a car on each surface with this much water about, 0..1. Written into `out` if there is one, for another `tire` than the setup's if that is on. */
+export const gripTable = (spec: CarSpec, setup: CarSetup, wetness = 0, out?: Float32Array, tire = setup.tire): Float32Array => {
+  const table = tireGripTable(tire, wetness, out);
   const chassis = setupGrip(setup);
   const rugged = ruggedGrip(spec);
   for (let i = 0; i < table.length; i++) table[i] = (table[i] ?? 1) * (chassis[i] ?? 1) * (rugged[i] ?? 1);

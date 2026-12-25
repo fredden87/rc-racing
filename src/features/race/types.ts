@@ -2,7 +2,7 @@ import type { CarLook, CarSetup, CarSpec } from '@/features/cars';
 import type { Difficulty } from '@/features/ai-drivers';
 import type { PitStatus } from '@/features/pit-stop';
 import type { PowerType } from '@/features/powertrain';
-import type { Weather } from '@/features/surfaces';
+import type { TireId, Weather } from '@/features/surfaces';
 import type { TimeOfDay, Track } from '@/features/tracks';
 import type { Assists, ContactKind, VehicleBody } from '@/features/vehicle-dynamics';
 import type { Vec3 } from '@/shared';
@@ -102,6 +102,9 @@ export interface Competitor {
   /** Seconds until the marshal has put the car back, 0 when it needs no help. */
   resetting: number;
   resets: number;
+  /** The tyres on the car now, and those the crew is putting on. */
+  tire: TireId;
+  fitting: TireId | null;
   readonly pit: PitStatus;
 }
 

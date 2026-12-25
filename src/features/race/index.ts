@@ -3,7 +3,7 @@ import { registerRace } from './view/system';
 
 export * from './types';
 export { createSession, heldToTone, JUMP_START_PENALTY } from './session';
-export { bestChassis, bestTire, createField, DRIVERS, gridFromResults, localAt, suits } from './field';
+export { bestChassis, bestTire, createField, DRIVERS, freshTire, gridFromResults, localAt, suits } from './field';
 export { fieldPace, headStartsFor, withHandicap } from './handicap';
 export type { Roster } from './field';
 export { bestTune, expectedStops, runtime } from './forecast';

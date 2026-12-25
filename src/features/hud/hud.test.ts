@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTrack, TRACKS } from '@/features/tracks';
 import { trackPlan } from './index';
-import { byBestLap, createEnergyBook, createGapBook, formatClock, needsStop, fillState, createPlaceCaller } from './timing';
+import { byBestLap, createEnergyBook, createGapBook, formatClock, needsStop, fillState, createPlaceCaller, tyreState } from './timing';
 
 describe('hud timing', () => {
   it('puts the quickest lap of a practice first, and who has none last', () => {
@@ -55,6 +55,8 @@ describe('hud timing', () => {
     expect(fillState(3.7, 8.2)).toEqual({ text: 'Fuel for 3 of 9 laps', enough: false });
     expect(fillState(9, 8.2).enough).toBe(true);
     expect(fillState(9.4, null).text).toBe('Fuel for 9 laps. Throttle to go');
+    expect(tyreState('Refuelling. Throttle to go', 'Slick', 0.5)).toBe('Refuelling, then slick tyres');
+    expect(tyreState('Enough to the flag', 'Slick', 1)).toBe('Slick tyres going on');
   });
 
   it('formats a race clock', () => {

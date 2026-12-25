@@ -3,7 +3,7 @@ import type { Difficulty } from '@/features/ai-drivers';
 import type { CarSpec } from '@/features/cars';
 import { CARS, carById, defaultSetup, setupGrip } from '@/features/cars';
 import type { Tire, TireId, Weather } from '@/features/surfaces';
-import { surfaceIndex, tireGrip, TIRES } from '@/features/surfaces';
+import { surfaceIndex, tireById, tireGrip, TIRES } from '@/features/surfaces';
 import type { TrackDef } from '@/features/tracks';
 import { tunedFor } from './forecast';
 import type { EntryConfig, RaceLimit, ResultRow } from './types';
@@ -119,9 +119,22 @@ export const createField = (
   return player ? [...field, player] : field;
 };
 
+const lapGrip = (tire: Tire, track: TrackDef, weather: Weather | number): number => track.nodes.reduce((sum, n) => sum + tireGrip(tire, n.surface ?? track.surface, weather), 0);
+
+/** A set has to bring this much more grip to be worth the time in the box, and has to last this many seconds. */
+const WORTH = 1.03;
+const LASTS = 45;
+
+/** What the crew puts on at a stop: null to leave the tyres that are on. `wetness` is what lies on the track over the rest of the race. */
+export const freshTire = (track: TrackDef, on: TireId, wetness: number, secondsLeft: number): TireId | null => {
+  if (secondsLeft < LASTS) return null;
+  const best = bestTire(track, wetness);
+  return best !== on && lapGrip(tireById(best), track, wetness) > lapGrip(tireById(on), track, wetness) * WORTH ? best : null;
+};
+
 /** The compound an experienced driver would mount here: the most grip over the whole lap, whatever the car. */
-export const bestTire = (track: TrackDef, weather: Weather = 'dry'): TireId => {
-  const gripOf = (tire: Tire): number => track.nodes.reduce((sum, n) => sum + tireGrip(tire, n.surface ?? track.surface, weather), 0);
+export const bestTire = (track: TrackDef, weather: Weather | number = 'dry'): TireId => {
+  const gripOf = (tire: Tire): number => lapGrip(tire, track, weather);
   return TIRES.reduce((a, b) => (gripOf(b) > gripOf(a) ? b : a)).id;
 };
 

@@ -82,6 +82,10 @@ export const fillState = (lapsLeft: number | null, lapsToGo: number | null): { t
   return { text: `Fuel for ${Math.floor(lapsLeft)} of ${need} ${need === 1 ? 'lap' : 'laps'}`, enough: false };
 };
 
+/** The same when the crew changes the tyres after it. */
+export const tyreState = (fill: string, tire: string, energy: number): string =>
+  energy > 0.99 ? `${tire} tyres going on` : `${fill.replace('. Throttle to go', '')}, then ${tire.toLowerCase()} tyres`;
+
 /** 125 -> "2:05". */
 export const formatClock = (seconds: number): string => {
   const s = Math.max(0, Math.floor(seconds));

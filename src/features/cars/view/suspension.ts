@@ -48,6 +48,8 @@ export interface Linkage {
   /** Everything that moves with the wheels. */
   readonly meshes: readonly THREE.InstancedMesh[];
   readonly tyres: THREE.InstancedMesh;
+  /** Puts another set of tyres on the rims. */
+  fit(tire: TireId): void;
   /** Places wheel `i` (front left, front right, rear left, rear right) and all that hangs on it. */
   setWheel(i: number, x: number, y: number, z: number, steer: number, angle: number): void;
   /** Call after the wheels of a frame are set. */
@@ -109,6 +111,10 @@ export const createLinkage = (
   const f = d.front;
   const rim = rimLook(d.style, f.radius);
   const tyres = instanced(tyreGeometry(look.tire, f.radius, f.width, rim.radius, fine), materials.rubber, 4);
+  const fit = (tire: TireId): void => {
+    tyres.geometry.dispose();
+    tyres.geometry = tyreGeometry(tire, f.radius, f.width, rim.radius, fine);
+  };
   const rims = instanced(rimGeometry(rim, f.width, fine), materials.plastic, 4);
   const nuts = instanced(nutGeometry(rim, f.width, look.anodised), materials.metal, 4);
   const hubs = instanced(hubGeometry(f.radius, f.width), materials.plastic, 4);
@@ -207,6 +213,7 @@ export const createLinkage = (
   return {
     meshes,
     tyres,
+    fit,
     setWheel,
     commit: () => {
       for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
