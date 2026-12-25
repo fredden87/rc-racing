@@ -9,6 +9,7 @@ import { createCrawlSession } from '../crawl';
 import { createDragSession } from '../drag';
 import { createSession } from '../session';
 import type { Session, SessionConfig } from '../types';
+import { createWalk } from '../walk';
 import type { RaceControl, SessionLayer, SessionLayerFactory } from './control';
 import { PauseChanged, RaceControlService, ResumeTick, SessionLayers, SessionStarted } from './control';
 import type { Scenery } from './world';
@@ -44,12 +45,14 @@ export const registerRace = (ctx: SliceContext): void => {
   const start = (config: SessionConfig): Session => {
     stop();
     const input = ctx.services.get(PlayerInputService);
+    const walk = config.mode === 'crawl' ? createWalk() : null;
     const next = (config.mode === 'drag' ? createDragSession : config.mode === 'crawl' ? createCrawlSession : createSession)(config, ctx.bus, (car, seat) => {
       const hands = seat === 'guest' ? input.guest : input.own;
       hands.step(FIXED_DT);
       car.input.steer = hands.steer;
       car.input.throttle = hands.throttle;
       car.input.brake = hands.brake;
+      if (hands.onOff) walk?.(car, FIXED_DT);
     });
     input.share(next.guest !== null);
     session = next;

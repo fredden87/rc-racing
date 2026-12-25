@@ -6,7 +6,8 @@ import { covers, CrawlJudged, createCrawlSession } from '@/features/race';
 import type { Track } from '@/features/tracks';
 import { BOULDERS, buildTrack, trackById } from '@/features/tracks';
 import type { Pilot, Spot } from './crawling.testkit';
-import { createPilot } from './crawling.testkit';
+import { createPilot, createTypist } from './crawling.testkit';
+import { createWalk } from './walk';
 
 const SECONDS = 300;
 const configOf = (trackId: string): SessionConfig => ({
@@ -73,6 +74,18 @@ describe('a go among the boulders', () => {
     });
     expect(costs[0]).toBeGreaterThanOrEqual(10);
     costs.slice(1).forEach((c, i) => expect(c).toBeGreaterThan(costs[i] ?? 0));
+  });
+
+  it('lets somebody on a keyboard walk, who would run into the posts at full speed', () => {
+    const beats = [26, 30, 34, 38];
+    const mean = (id: string, walking: boolean): number =>
+      beats.reduce((sum, beat) => sum + (go(id, () => createTypist(trackOf(id).course?.route ?? [], beat, walking ? createWalk() : null)).session.crawl?.points ?? 0), 0) / beats.length;
+    for (const { id, name } of BOULDERS) {
+      const [walk, run] = [mean(id, true), mean(id, false)];
+      if (REPORT) console.log(name.padEnd(12), 'on keys, walking', walk, 'at full speed', run);
+      expect(walk).toBeLessThan(run * 0.8);
+      expect(walk).toBeLessThan(90);
+    }
   });
 
   it('counts each time the car backs up once, however far it goes', () => {

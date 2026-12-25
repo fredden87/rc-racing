@@ -122,7 +122,7 @@ Hard constraints:
   simulated per car, so new cars and motors need nothing). `session.drag` holds both slips, `TreeLight` tells the lamps. The slice keeps the ladder and really drives the passes of the others.
   How hard the rivals are is `nerveOf`; after a change there print the rounds won with `DRIVE_REPORT=1` in its test.
 - Rock crawl (`rock-crawl`): session mode `crawl` (`race/crawl.ts` judges) on `BOULDERS`, in no list of tracks, with the `CRAWLER`, in no garage. A course is a `TrackDef` with `crawl`: `tracks/rocks.ts` strews
-  the rocks from its seed, looks for a way through that the car can take and sets the gates on it. After a change to rocks, seeds, tyres or the car run `race/crawling.test.ts`: a pilot has to get round clean.
+  the rocks from its seed, looks for a way through that the car can take and sets the gates on it. After a change to rocks, seeds, tyres or the car run `race/crawling.test.ts`: a pilot has to get round clean, and `race/crawl.test.ts` types its way round on keys (`race/walk.ts` holds them back).
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`, `garden.ts`), called from `dressVenue` in `venues.ts`; the type checker
   points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand. What has a roof belongs in `indoors` (`tracks/venue.ts`): no weather, no sun, no birds. Onlookers go through `kit.spectators`, so that they cheer. `createShapes(fine, true)` dresses everybody for winter.
 

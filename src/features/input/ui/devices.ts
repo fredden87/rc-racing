@@ -62,6 +62,9 @@ export const createPlayerInput = (ctx: SliceContext): PlayerInput => {
       get brake() {
         return ramp.brake;
       },
+      get onOff() {
+        return !mixer.target.directPedals;
+      },
       step: (dt) => ramp.step(dt, mixer.target, ctx.settings.number('input.steerSpeed')),
       get lookingBack() {
         return state.lookingBack;
