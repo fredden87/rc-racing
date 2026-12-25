@@ -246,6 +246,22 @@ test('lets the player into the jump yard and out again', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('runs a pass on drag night, from the tree to the slip', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^drag night/i);
+  await press(page, /to the start/i);
+  await expect(page.locator('.hud-order')).toBeHidden();
+  // Full throttle long before the green: that is a red light, and the end of the night.
+  await page.keyboard.down('KeyW');
+  await expect(page.getByRole('heading', { name: 'Quarterfinal' }).first()).toBeVisible({ timeout: 40_000 });
+  await page.keyboard.up('KeyW');
+  await expect(page.locator('.headline')).toContainText(/red light/i);
+  await expect(page.getByRole('button', { name: /another night/i })).toBeFocused();
+  await press(page, /^menu/i);
+  await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('says what is wrong when there is no 3D graphics', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;

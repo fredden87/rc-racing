@@ -12,13 +12,14 @@ import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { ResultRow, Session, SessionConfig } from '@/features/race';
 import { RaceControlService, SessionFinished, SessionStarted, withHandicap } from '@/features/race';
 import { marksOf, TimeTrialService } from '@/features/time-trial';
+import { DragNightService } from '@/features/drag-night';
 import { freestyleRun } from '@/features/freestyle';
 import { beginnersHeat } from '@/features/marshal-duty';
 import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
 import type { ClubBook, ClubNight } from '../club-night';
 import type { Choices, EventPlan, Ride } from '../event';
-import { mainAfter, playerEntry, yardEntries } from '../event';
+import { mainAfter, playerEntry, stripEntries, yardEntries } from '../event';
 import { moveUp, RUNGS } from '../ladder';
 import type { PaceBook } from '../pace';
 import { RACE_PACE } from '../pace';
@@ -54,6 +55,10 @@ export interface Flow {
   startDuty(track: TrackDef, time: TimeOfDay, weather: Weather): void;
   /** Into the jump yard, with whoever goes along. */
   startFreestyle(time: TimeOfDay, choices: Choices): void;
+  /** A new drag night in this company, or one pass against a friend. */
+  startDrag(time: TimeOfDay, choices: Choices, company: number): void;
+  /** The next round of the drag night under way. */
+  nextDrag(): void;
   startChampionship(): void;
   /** The same event again, from the heat if it had one, or against another field. */
   again(difficulty?: Difficulty): void;
@@ -66,7 +71,7 @@ export interface Flow {
 /** Seconds between the flag and what follows: the podium or the result sheet. */
 const RESULT_DELAY = 2.5;
 /** Screens on which the session stays alive. */
-const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'duty', 'judges', 'replay', 'settings'];
+const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'duty', 'judges', 'slip', 'replay', 'settings'];
 
 export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces: PaceBook): Flow => {
   const race = ctx.services.get(RaceControlService);
@@ -122,7 +127,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
   ctx.bus.on(CreditsEarned, ({ items }) => earned.push(...items));
   ctx.bus.on(SessionFinished, ({ session, results: rows }) => {
     const { mode } = session.config;
-    if (session.config.duty || mode === 'freestyle') {
+    if (session.config.duty || mode === 'freestyle' || mode === 'drag') {
       pending = RESULT_DELAY;
       return;
     }
@@ -208,6 +213,23 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
       main = null;
       start(freestyleRun(yardEntries(choices, ride()), time, assists(), Math.floor(Math.random() * 1e9) + 1));
     },
+    startDrag: (time, choices, company) => {
+      plan = null;
+      main = null;
+      const night = ctx.services.get(DragNightService);
+      const seed = Math.floor(Math.random() * 1e6) + 1;
+      if (choices.guest !== 'none') {
+        start(night.duel(stripEntries(choices, ride()), time, assists(), seed));
+        return;
+      }
+      night.open(playerEntry(ride()), company, time, seed);
+      api.nextDrag();
+    },
+    nextDrag: () => {
+      const pass = ctx.services.get(DragNightService).next(playerEntry(ride()), assists());
+      if (pass) start(pass);
+      else api.leaveTo('drag');
+    },
     startChampionship,
     again: (difficulty = plan?.first.difficulty) => {
       if (!plan || !difficulty) return;
@@ -236,7 +258,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
           if (pending <= 0) {
             pending = null;
             const config = race.session?.config;
-            ctx.nav.go(config?.duty ? 'duty' : config?.mode === 'freestyle' ? 'judges' : ctx.services.get(PodiumService).due ? 'podium' : 'results');
+            ctx.nav.go(config?.duty ? 'duty' : config?.mode === 'freestyle' ? 'judges' : config?.mode === 'drag' ? 'slip' : ctx.services.get(PodiumService).due ? 'podium' : 'results');
           }
         }
       } else if (driven && !KEEPS_SESSION.includes(screen)) {

@@ -52,6 +52,14 @@ marked **House rule** with the reason. Things we could not source are marked *co
   takes 90 s and is scored on turns, air, landings and variety. Cars turn over at 1.4 revolutions a second and find their wheels when the trigger is let go: easier than life.
 - **House rule:** two friends jump at the same time and are judged against each other only. A jump that comes down beside the track pays nothing, however well it was turned.
 
+## Drag night
+- Real: two cars side by side from a standstill, on RC strips mostly over 132 ft, a tenth of a quarter mile, or 66 ft [D1, D2]. A tree of amber lights counts down, .5 s apart
+  ("sportsman") or all at once .4 s before the green ("pro"); whoever leaves before the green gets a red light and has lost, and so has whoever crosses into the other lane [D3].
+  The clock of a car starts when it rolls out of the beam, so reaction and elapsed time are two numbers; the first at the line wins. In handicap classes the slower car leaves first.
+- Game: 132 ft on the quay with a .5 tree, eight drivers in three rounds, a time slip after every pass with reaction, first 6 feet, time and speed.
+- **House rule:** drivers do not dial in a time: the head start is the difference of what both cars can do at best, so any two cars can meet and there is no breakout.
+  Lanes are 1.25 m wide (no rule found). Restarting a pass is not allowed; two friends drive single passes off the book.
+
 ## Penalties
 - Real: cutting a marked corner 10 s, short-coursing one lap, nothing if the car goes back to where it left
   [R 8.15.6]. Driving against the race direction one lap [R 8.15.9]. Unsafe re-entry 10 s [R 8.15.7]. Deliberate
@@ -157,4 +165,6 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - [M] MYLAPS RC timing: https://mylaps.com/motorsports/timing/rc-drone-system/
 - [F] Driver reports, not rules: https://www.rctech.net/forum/nitro-off-road/298297-10-minutes-engines-list.html,
   https://www.rcuniverse.com/forum/rc-1-8th-scale-buggies/3206011-re-fueling-print.html
+- [D1] https://www.horizonhobby.com/blog-article-749754-rc-drag-racing · [D2] https://rctech.net/forum/drag-racing-forum/1122791-66ft-no-prep-rc-drag-racing.html
+- [D3] Full size: https://en.wikipedia.org/wiki/Drag_racing and https://www.nhra.com/nhra101
 - IFMAR's own PDFs could not be opened (certificate error on their server), so nothing here is quoted from them.

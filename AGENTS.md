@@ -87,7 +87,7 @@ Hard constraints:
 - Dependencies point one way:
   surfaces -> powertrain -> vehicle-dynamics -> cars; surfaces -> tracks; then pit-stop,
   ai-drivers, input -> race -> camera -> podium -> audio, effects, championship, time-trial, replay -> racing-line, progression ->
-  garage, hud, save-load -> track-builder, tutorial, marshal-duty, freestyle, menu.
+  garage, hud, save-load -> track-builder, tutorial, marshal-duty, freestyle, drag-night, menu.
 - Slice anatomy: `index.ts` (public API), data and simulation files at the slice root, `view/` for
   Three.js, `ui/` for DOM, `*.test.ts` next to the code. Small slices skip what they do not need.
 - Only view/ and ui/ may use Three.js, the DOM or unseeded randomness. ESLint enforces this, deep
@@ -118,6 +118,9 @@ Hard constraints:
 - Marshal duty (`marshal-duty`): `SessionConfig.duty` makes the drivers beginners (`novice` in ai-drivers) and leaves cars that need help to the person on duty (`lift`, `carry`, `setDown`).
 - Freestyle (`freestyle`): session mode of its own on `JUMP_YARD`, which is in no list of tracks. `assists.tricks` lets the trigger turn a car right over; upside down its yaw points
   backwards, so whatever follows its course asks `courseOf`. The judge (`tricks.ts`) only watches, one for each car: two friends jump at the same time (`RunReport.duel`), off the book. Changing ramps or the turn rate moves what a double takes: run its tests.
+- Drag night (`drag-night`): session mode `drag` (`race/drag.ts`) on `DRAG_STRIP`, which is in no list of tracks either: two lanes, a tree, a head start by `idealPass` (a pass
+  simulated per car, so new cars and motors need nothing). `session.drag` holds both slips, `TreeLight` tells the lamps. The slice keeps the ladder and really drives the passes of the others.
+  How hard the rivals are is `nerveOf`; after a change there print the rounds won with `DRIVE_REPORT=1` in its test.
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`, `garden.ts`), called from `dressVenue` in `venues.ts`; the type checker
   points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand. What has a roof belongs in `indoors` (`tracks/venue.ts`): no weather, no sun, no birds. Onlookers go through `kit.spectators`, so that they cheer. `createShapes(fine, true)` dresses everybody for winter.
 

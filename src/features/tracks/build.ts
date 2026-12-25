@@ -1,3 +1,4 @@
+import { treeSpot } from './strip';
 import type { Barrier } from '@/shared';
 import { clamp, createBarrierField, createHeightGrid, createRng, fbm2, lerp, noise2, smoothstep, wrap } from '@/shared';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
@@ -390,6 +391,12 @@ export const buildTrack = (def: TrackDef): Track => {
     center.at(s, p);
     return { x: p.x + p.tz * off, z: p.z - p.tx * off, yaw: Math.atan2(p.tx, p.tz) };
   };
+  if (def.strip) {
+    // The foot of the start tree.
+    const { x, z } = treeSpot({ center, startS });
+    const [r, top] = [0.11, grid.heightAt(x, z) + 1];
+    barriers.push({ ax: x - r, az: z - r, bx: x + r, bz: z - r, top }, { ax: x + r, az: z - r, bx: x + r, bz: z + r, top }, { ax: x + r, az: z + r, bx: x - r, bz: z + r, top }, { ax: x - r, az: z + r, bx: x - r, bz: z - r, top });
+  }
   const side = (i: number): number => (i % 2 === 0 ? 1 : -1);
   const gridSlots = def.strip
     ? [0, 1].map((i) => slot(startS - STAGED, (side(i) * def.width) / 4))

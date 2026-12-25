@@ -3,7 +3,7 @@ import type { LapLog, ResultRow, SessionConfig } from '@/features/race';
 import { TRACKS } from '@/features/tracks';
 import type { LineItem } from './types';
 
-export type BadgeId = 'pole' | 'electric' | 'nitro' | 'medium' | 'hard' | 'from-back' | 'photo' | 'fastest' | 'untouched' | 'metronome' | 'stop' | 'tour' | 'helping-hand' | 'hundred' | 'both-ways' | 'twice-round' | 'yard';
+export type BadgeId = 'pole' | 'electric' | 'nitro' | 'medium' | 'hard' | 'from-back' | 'photo' | 'fastest' | 'untouched' | 'metronome' | 'stop' | 'tour' | 'helping-hand' | 'hundred' | 'both-ways' | 'twice-round' | 'yard' | 'quick-thumb' | 'strip';
 
 /** What the club hands out once for a piece of good racing. */
 export interface Badge {
@@ -14,7 +14,7 @@ export interface Badge {
   readonly mark: string;
   readonly prize: number;
   /** Where it is won, if not in a race. */
-  readonly at?: 'duty' | 'freestyle';
+  readonly at?: 'duty' | 'freestyle' | 'drag';
 }
 
 /** A win counts against this many rivals or more. */
@@ -41,6 +41,8 @@ export const BADGES: readonly Badge[] = [
   { id: 'hundred', name: 'Friend of the beginners', how: 'As marshal, put a hundred cars back', mark: '100', prize: 300, at: 'duty' },
   { id: 'both-ways', name: 'Both ways up', how: 'In freestyle, land a backflip and a front flip in one run', mark: '360', prize: 100, at: 'freestyle' },
   { id: 'twice-round', name: 'Twice round', how: 'In freestyle, land a double flip', mark: '720', prize: 200, at: 'freestyle' },
+  { id: 'quick-thumb', name: 'Quick thumb', how: 'On a drag night, leave within 0.03 s of the green light', mark: '.03', prize: 150, at: 'drag' },
+  { id: 'strip', name: 'Last one standing', how: 'Win a drag night against the regulars', mark: '132', prize: 400, at: 'drag' },
   { id: 'yard', name: 'Talk of the yard', how: 'Win a freestyle evening against the regulars', mark: 'Y', prize: 400, at: 'freestyle' },
 ];
 

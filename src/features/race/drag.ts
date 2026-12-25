@@ -10,13 +10,14 @@ import type { VehicleBody } from '@/features/vehicle-dynamics';
 import { collideVehicles } from '@/features/vehicle-dynamics';
 import type { PlayerControl } from './session';
 import type { Competitor, DragPass, EntryConfig, Lane, ResultRow, Session, SessionConfig, SessionPhase } from './types';
-import { CarContact, CarFinished, CarReleased, SessionFinished, StartTone } from './types';
+import { CarContact, CarFinished, SessionFinished, TreeLight } from './types';
 
 // One pass down a drag strip, for two cars. Rules in docs/RC-RACING.md: a tree with three amber lights half a second apart,
 // red for whoever leaves early, and a head start for the slower car, so that any two cars can meet.
 
 /** Seconds before the green light at which each amber comes on. */
 export const LANE_LIGHTS = [1.5, 1, 0.5] as const;
+const SIGNALS = [...LANE_LIGHTS, 0] as const;
 /** For the cars to settle and the engines to catch before the first light. */
 const STAGING = 2.2;
 /** How far a car rolls out of the light beam at the start line before the clock starts, m. */
@@ -85,6 +86,8 @@ export const idealPass = (track: Track, carId: string, power: PowerType, setup: 
   throw new Error(`${carId} never reaches the end of the strip`);
 };
 
+/** How often a rival leaves too soon. */
+const EAGER = 0.04;
 /** How a rival handles the tree and the trigger. */
 interface Nerve {
   /** Seconds from the green light to leaving the line. */
@@ -95,8 +98,9 @@ interface Nerve {
 const nerveOf = (entry: EntryConfig, level: number, rng: Rng): Nerve => {
   // 0 for a first evening .. 1 for the best of the club.
   const skill = clamp(level + entry.skill * 0.3, 0, 1);
-  const spread = 0.09 - skill * 0.055;
-  return { reaction: 0.27 - skill * 0.2 + rng.range(-spread, spread), squeeze: (1 - skill) * rng.range(0.1, 0.5) };
+  const spread = 0.14 - skill * 0.065;
+  const eager = rng.next() < EAGER;
+  return { reaction: eager ? -rng.range(0.005, 0.05) : 0.28 - skill * 0.16 + rng.range(-spread, spread), squeeze: (1 - skill) * rng.range(0.1, 0.5) };
 };
 const LEVEL = { easy: 0, medium: 0.4, hard: 0.7 } as const;
 
@@ -189,7 +193,10 @@ export const createDragSession = (config: SessionConfig, bus: EventBus, control:
     if (left !== null) {
       start.at = left;
       lane.reaction = left - lane.green;
-      if (lane.reaction < 0) lane.foul = 'red';
+      if (lane.reaction < 0) {
+        lane.foul = 'red';
+        bus.emit(TreeLight, { session, index: r.index, light: 'red' });
+      }
     }
     if (r.finished) return;
     const sixty = passed(ROLL_OUT + EARLY);
@@ -210,10 +217,7 @@ export const createDragSession = (config: SessionConfig, bus: EventBus, control:
     if (phase === 'grid') phase = 'countdown';
     if (phase === 'countdown') {
       countdown = Math.max(0, countdown - dt);
-      if (countdown === 0) {
-        phase = 'racing';
-        bus.emit(StartTone, { session });
-      }
+      if (countdown === 0) phase = 'racing';
     } else time += dt;
     const now = clockNow();
     for (const r of racers) {
@@ -224,10 +228,8 @@ export const createDragSession = (config: SessionConfig, bus: EventBus, control:
       if (!lane || !start || !nerve) continue;
       if (phase === 'racing') r.clock = time;
       // From its first amber light on nothing but the driver's patience holds a car.
-      if (car.held && now >= lane.green - LANE_LIGHTS[0]) {
-        car.held = false;
-        bus.emit(CarReleased, { session, index: r.index });
-      }
+      if (car.held && now >= lane.green - LANE_LIGHTS[0]) car.held = false;
+      for (const before of SIGNALS) if (now >= lane.green - before && now - dt < lane.green - before) bus.emit(TreeLight, { session, index: r.index, light: before === 0 ? 'green' : 'amber' });
       if (r.finished) {
         car.input.throttle = 0;
         // Held at a standstill, the brake would become reverse.

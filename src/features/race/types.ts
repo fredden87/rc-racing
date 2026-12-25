@@ -227,6 +227,8 @@ export const LapCompleted = defineEvent<{ session: Session; index: number; lap: 
 export const GatePassed = defineEvent<{ session: Session; index: number; gate: number }>('race.gate');
 export const CarContact = defineEvent<{ session: Session; index: number; kind: ContactKind; speed: number; point: Readonly<Vec3> }>('race.contact');
 export const StartTone = defineEvent<{ session: Session }>('race.tone');
+/** A lamp of the start tree comes on for this lane. */
+export const TreeLight = defineEvent<{ session: Session; index: number; light: 'amber' | 'green' | 'red' }>('race.treeLight');
 /** A staggered start calls this car. */
 export const CarReleased = defineEvent<{ session: Session; index: number }>('race.released');
 export const PenaltyGiven = defineEvent<{ session: Session; index: number; seconds: number; reason: 'jump-start' }>('race.penalty');
