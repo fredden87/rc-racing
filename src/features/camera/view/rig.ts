@@ -152,10 +152,13 @@ export const registerCamera = (ctx: SliceContext): void => {
               const speed = clamp(moving / 18, 0, 1);
               // A narrow picture shows little to the sides: stand further back as well.
               const narrow = clamp((1 - cam.aspect) * 0.8, 0, 0.4);
-              const back = k.back * (1 + speed * 0.12 + narrow + room);
+              // On a drag strip the other lane belongs in the picture: from further back, and from nearer the middle.
+              const wide = session.drag ? 0.45 : 0;
+              const aside = session.drag ? -c.offset * 0.7 : 0;
+              const back = k.back * (1 + speed * 0.12 + narrow + room + wide);
               const sx = Math.sin(heading);
               const sz = Math.cos(heading);
-              eye.set(p.x - sx * back, height + k.up * (1 + narrow), p.z - sz * back);
+              eye.set(p.x - sx * back + sz * aside, height + k.up * (1 + narrow), p.z - sz * back - sx * aside);
               const ground = session.track.ground.heightAt(eye.x, eye.z) + 0.1;
               eye.y = Math.max(eye.y, ground);
               const cornered = stayInside(walls, p, eye);

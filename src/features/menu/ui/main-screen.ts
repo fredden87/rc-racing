@@ -59,6 +59,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
             entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
             entry('How to drive', 'Short guided laps', () => flow.leaveTo('tutorial')),
             entry('Freestyle', 'Flips in the jump yard', () => ctx.nav.go('freestyle')),
+            entry('Drag night', 'Two lanes, one light', () => ctx.nav.go('drag')),
             entry('Marshal duty', 'Help the beginners', () => ctx.nav.go('setup', { mode: 'duty' })),
           ),
           group(

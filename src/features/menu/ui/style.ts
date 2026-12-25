@@ -251,7 +251,7 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 }
 /* Upright phones */
 @media (max-width: 700px) {
-  .menu-side { top: auto; right: 0; width: 100%; max-height: 78%; border-right: 0; border-top: 3px solid var(--signal); padding-top: 14px; gap: 10px; }
+  .menu-side { top: auto; right: 0; width: 100%; max-height: 84%; border-right: 0; border-top: 3px solid var(--signal); padding-top: 14px; gap: 10px; }
   .wordmark h1 { font-size: 54px; }
   .menu-group .menu-entry-note { display: none; }
   .menu-group .btn.menu-entry { min-height: 44px; }
@@ -277,18 +277,40 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .foot-note { flex-basis: 100%; }
 }
 /* Windows with room to spare */
-@media (min-height: 800px) and (min-width: 701px) {
+@media (min-height: 880px) and (min-width: 701px) {
   .menu-side { gap: 18px; padding-top: 28px; }
   .btn.menu-entry { min-height: 54px; }
   .menu-group { margin-top: 18px; }
   .menu-group .btn.menu-entry { min-height: 58px; }
+}
+/* A laptop's window: all the entries without scrolling */
+@media (max-height: 760px) and (min-width: 701px) {
+  .wordmark h1 { font-size: 78px; }
+  .btn.menu-entry { min-height: 43px; padding-block: 4px; }
+  .menu-group { margin-top: 9px; }
+  .menu-group .btn.menu-entry { min-height: 44px; padding-block: 2px; }
 }
 /* Low windows */
 @media (max-height: 700px) {
   .wordmark h1 { font-size: 60px; }
   .menu-group { margin-top: 8px; }
   .menu-group .menu-entry-note { display: none; }
-  .menu-group .btn.menu-entry { min-height: 40px; }
+  .btn.menu-entry { min-height: 40px; }
+  .menu-group .btn.menu-entry { min-height: 36px; }
+}
+/* The lowest windows */
+@media (max-height: 600px) {
+  /* The name beside the car, and the entries two abreast, so that all of them are on the screen. */
+  .menu-side { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: start; column-gap: 14px; }
+  .menu-list { grid-column: 1 / -1; }
+  .menu-side .wordmark h1 { font-size: 34px; }
+  .wordmark p { display: none; }
+  .menu-side { top: 0; right: auto; width: 420px; max-height: none; border-top: 0; border-right: 3px solid var(--signal); }
+  .menu-list .btn.menu-entry { min-height: 40px; padding-block: 1px; }
+  .menu-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+  .menu-group { display: contents; }
+  .menu-group-name { display: none; }
+  .menu-group .btn.menu-entry { min-height: 40px; padding-block: 1px; }
 }
 /* Phones on their side */
 @media (max-height: 500px) {
@@ -299,19 +321,8 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .ride { padding: 5px 0; }
   .ride-number { font-size: 26px; min-width: 42px; }
   .ride-name b { font-size: 19px; }
-  .btn.menu-entry { min-height: 42px; padding-block: 2px; }
   .menu-entry-name { font-size: 20px; }
   .menu-entry-note { display: none; }
-  /* The name beside the car, and the entries two abreast, so that all of them are on the screen. */
-  .menu-side { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: start; column-gap: 14px; }
-  .menu-list { grid-column: 1 / -1; }
-  .menu-side .wordmark h1 { font-size: 34px; }
-  .wordmark p { display: none; }
-  .menu-side { top: 0; right: auto; width: 420px; max-height: none; border-top: 0; border-right: 3px solid var(--signal); }
-  .menu-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
-  .menu-group { display: contents; }
-  .menu-group-name { display: none; }
-  .menu-group .btn.menu-entry { min-height: 42px; padding-block: 2px; }
   .page-head, .page-foot { padding-block: 5px; }
   .page-body { padding-block: 8px; }
   .plan svg { height: 170px; }

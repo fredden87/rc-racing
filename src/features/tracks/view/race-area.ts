@@ -73,6 +73,18 @@ export const startArea = (k: Kit): void => {
     stencil(sets.stencils, stencilRect(i + 1), nx, nz, fx, fz, 0.17, 0.19, h, line);
   });
 
+  if (track.def.strip) {
+    // The paint between the lanes, and a chequered finish.
+    const middle = (from: number, to: number): [number, number][] => between(...[from, to].flatMap((d) => { const p = site.beside(track.startS + d, 0); return [p.x, p.z]; }) as [number, number, number, number]);
+    ribbon(sets.paint, line, middle(-1, track.def.strip + 14), 0.05, h);
+    const cells = Math.round((widthAt(k, track.startS) * 2) / 0.125);
+    for (const row of [0, 1])
+      for (let i = 0; i < cells; i++) {
+        const p = site.beside(track.startS + track.def.strip + row * 0.125, widthAt(k, track.startS) - (i + 0.5) * 0.125);
+        ribbon(sets.paint, (i + row) % 2 === 0 ? line : '#101012', [[p.x, p.z], [p.x + p.tx * 0.125, p.z + p.tz * 0.125]], 0.125, h);
+      }
+  }
+
   // The gantry hangs over the track from one mast on the far side: a second leg would stand right before the drivers' eyes.
   const reach = widthAt(k, track.startS);
   const a = site.beside(track.startS, pitSide * reach);

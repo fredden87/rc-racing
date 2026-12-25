@@ -114,7 +114,7 @@ export const createBoard = (
   const edges = { left: el('i', { class: 'hud-beside is-left' }), right: el('i', { class: 'hud-beside is-right' }) };
   const touch = createTouchControls(input);
   // A lesson has its own panel: the race boards would only crowd it.
-  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' ? `hud is-jam${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, edges.left, edges.right, map.node, gauge.node, onAir, touch.node);
+  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' || mode === 'drag' ? `hud ${mode === 'drag' ? 'is-strip' : 'is-jam'}${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, edges.left, edges.right, map.node, gauge.node, onAir, touch.node);
   root.hidden = true;
   document.body.append(root);
 

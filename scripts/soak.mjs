@@ -1,5 +1,5 @@
 /* global window, document, gc */
-// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, wins every other one, marshals after every fourth and jumps in the yard after every other fourth.
+// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, wins every other one, marshals after every fourth jumps in the yard after every other fourth and drives a drag pass after the others.
 // node scripts/soak.mjs [--url http://localhost:5199] [--races 20]
 // Prints memory after each and fails on an error, a lost car or anything that keeps growing.
 import { chromium } from '@playwright/test';
@@ -24,6 +24,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     const { planEvent, DEFAULT_CHOICES } = await import('/src/features/menu/event.ts');
     const { beginnersHeat } = await import('/src/features/marshal-duty/index.ts');
     const { freestyleRun } = await import('/src/features/freestyle/index.ts');
+    const { DragNightService } = await import('/src/features/drag-night/index.ts');
     const { PodiumService } = await import('/src/features/podium/index.ts');
     const wait = (ms) => new Promise((r) => window.setTimeout(r, ms));
     const control = ctx.services.get(RaceControlService);
@@ -91,6 +92,19 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
       ctx.nav.go('race');
       await wait(1200);
       if (!document.querySelector('.jam:not([hidden])')) after = 'no freestyle';
+    }
+    if (i % 4 === 2) {
+      // A pass down the drag strip, with its tree, its boards and the slip that comes after it.
+      const night = ctx.services.get(DragNightService);
+      const entry = control.session.config.entries.find((e) => e.driver === 'player');
+      night.open(entry, 0, 'dusk', i);
+      control.start(night.next(entry, { steering: 0.5, stability: 0.5 }));
+      ctx.nav.go('race');
+      await wait(1200);
+      const { session } = control;
+      while (session.phase !== 'finished') session.step(1 / 240);
+      await wait(200);
+      if (!night.last?.evening) after = 'no drag night';
     }
     ctx.nav.go('menu');
     // The menu drives a race of its own on any of the tracks, and those differ by 25 MB. The garage has none.

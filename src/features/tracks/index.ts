@@ -25,6 +25,8 @@ export { podiumOf } from './furniture';
 export type { Winner } from './view/winners';
 export type { MarshalFigure } from './view/marshal';
 export { createMarshalFigure } from './view/marshal';
+export type { LaneSign, StripLights } from './view/strip';
+export { createStripLights } from './view/strip';
 export type { JudgesTables } from './view/judges';
 export { createJudgesTables } from './view/judges';
 export type { TrackView } from './view/track-view';

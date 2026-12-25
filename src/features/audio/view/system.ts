@@ -20,6 +20,7 @@ import {
   SessionFinished,
   SessionLayers,
   StartTone,
+  TreeLight,
 } from '@/features/race';
 import { PodiumOpened } from '@/features/podium';
 import { ReplayContact, ReplayService } from '@/features/replay';
@@ -121,6 +122,10 @@ export const registerAudio = (ctx: SliceContext): void => {
   ctx.bus.on(CountdownTick, () => play(sfx.countdownBeep));
   ctx.bus.on(StartTone, () => play(sfx.startTone));
   ctx.bus.on(CarReleased, (e) => play((d) => sfx.callTone(d, mine(e))));
+  ctx.bus.on(TreeLight, (e) => {
+    // Each driver goes by the lamps of their own lane; the other lane's would only lure them away.
+    if (mine(e)) play(e.light === 'green' ? sfx.startTone : e.light === 'red' ? sfx.buzzer : sfx.countdownBeep);
+  });
   ctx.bus.on(PenaltyGiven, () => play(sfx.buzzer));
   ctx.bus.on(GatePassed, (e) => {
     if (e.gate === 0) play((d) => sfx.loopBeep(d, mine(e), trackside?.place(e.index).pan ?? 0));
