@@ -47,6 +47,35 @@ void main() {
   gl_FragColor = vec4(uColor * a, a);
 }`;
 
+const HOUSES = 26;
+
+/** A terraced house seen from its garden: two rows of windows, somebody at home behind some of them. */
+const house = (kit: Kit, x: number, y: number, z: number, yaw: number, night: boolean): void => {
+  const { sets, shapes, rng } = kit;
+  const { shell, glow } = sets;
+  const wide = rng.range(6, 9);
+  const [half, eaves, ridge, deep] = [wide / 2, 5, rng.range(6.9, 7.7), 3.4];
+  const wall = rng.pick(['#7c4a3a', '#8a6a55', '#9a9184', '#6b4438']);
+  shell.frame(x, y, z, yaw);
+  shell.part(shapes.box, wall, 0, eaves / 2 - 0.4, 0, wide, eaves + 0.8, deep * 2);
+  for (const side of [-1, 1]) shell.triangle(wall, side < 0 ? [-half, eaves, -deep, -half, eaves, deep, -half, ridge, 0] : [half, eaves, deep, half, eaves, -deep, half, ridge, 0]);
+  const [out, low] = [half + 0.25, eaves - 0.15];
+  shell.quad('#3a3437', [-out, low, deep + 0.3, out, low, deep + 0.3, out, ridge, 0, -out, ridge, 0]);
+  shell.quad('#332e31', [out, low, -deep - 0.3, -out, low, -deep - 0.3, -out, ridge, 0, out, ridge, 0]);
+  shell.part(shapes.box, '#5e3a30', half - 1, ridge + 0.1, 0, 0.7, 1.5, 0.6);
+  const columns = Math.floor(wide / 2);
+  for (const up of [1.45, 3.75])
+    for (let c = 0; c < columns; c++) {
+      const at = ((c + 0.5) / columns - 0.5) * (wide - 0.6);
+      shell.part(shapes.box, '#d9d4c8', at, up, deep + 0.02, 1.2, 1.35, 0.06);
+      // By day the glass is dark, by night people are at home behind some of it.
+      const lit = rng.next() < (night ? 0.45 : 0.15);
+      if (lit) glow.frame(x, y, z, yaw).part(shapes.box, new THREE.Color(rng.pick(['#ffcb7a', '#ffd79a', '#ffb964', '#c9dcff'])).multiplyScalar(night ? rng.range(0.7, 1.5) : 0.45), at, up, deep + 0.06, 1.02, 1.17, 0.03);
+      else shell.part(shapes.box, '#1d2530', at, up, deep + 0.05, 1.02, 1.17, 0.03);
+      shell.part(shapes.box, '#d9d4c8', at, up, deep + 0.09, 0.06, 1.17, 0.02);
+    }
+};
+
 /** The allotments under six masts, with haze in the light. */
 export const floodlit = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object3D): VenueLife => {
   const { site, sets, shapes, rng, cloth } = kit;
@@ -127,18 +156,13 @@ export const floodlit = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE
       sets.glow.part(shapes.bead, bulbs, ax + 4.5 * t, ay + 2.87 - 0.35 * 4 * t * (1 - t), poleZ, 0.028, 0.038, 0.028);
     }
   }
-  // Windows of the houses across the allotments.
-  for (let i = 0; i < 70; i++) {
-    const a = rng.range(0, Math.PI * 2);
-    const r = rng.range(38, 62);
+  // The houses across the allotments, round the whole field.
+  for (let i = 0; i < HOUSES; i++) {
+    const a = ((i + rng.range(-0.3, 0.3)) / HOUSES) * Math.PI * 2;
+    const r = rng.range(40, 58);
     const x = centre.x + Math.cos(a) * r;
     const z = centre.z + Math.sin(a) * r;
-    const y = ground(x, z);
-    const towards = Math.atan2(centre.x - x, centre.z - z);
-    sets.shell.frame(x, y, z, towards);
-    if (i % 3 === 0) sets.shell.part(shapes.box, '#141722', 0, 1.8, 0, 4, 3.6, 3);
-    sets.glow.frame(x, y, z, towards);
-    sets.glow.part(shapes.box, new THREE.Color(rng.pick(['#ffcb7a', '#ffe0a8', '#bcd4ff'])).multiplyScalar(night ? 1.7 : 0.5), rng.range(-1.4, 1.4), rng.range(0.9, 3.4), 1.55, 0.4, 0.5, 0.02);
+    house(kit, x, ground(x, z), z, Math.atan2(centre.x - x, centre.z - z), night);
   }
   paddock(kit);
   loose(kit);
