@@ -1,7 +1,7 @@
 /* global window, document, KeyboardEvent */
 // Drives whole laps in the dev server with the keyboard, as a fair club driver would, and saves a strip of screenshots.
 // node scripts/drive.mjs <name> [--url http://localhost:5199] [--track foxhole] [--power nitro] [--field easy] [--time noon] [--weather dry] [--camera chase]
-//   [--car skitter] [--pace 5.5] [--seconds 30] [--every 3] [--size 1280x720]
+//   [--mode quick|trial|practice] [--car skitter] [--pace 5.5] [--seconds 30] [--every 3] [--size 1280x720]
 // Prints what happened: laps, places, calls for a marshal, contacts and the longest frame.
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -19,7 +19,7 @@ page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 await page.goto(opt('url', 'http://localhost:5199'));
 await page.waitForFunction(() => window.tenths);
 await page.evaluate(
-  async ({ track, power, field, time, weather, camera, car, pace }) => {
+  async ({ mode, track, power, field, time, weather, camera, car, pace }) => {
     const { ctx } = window.tenths;
     const { RaceControlService, CarContact, CarReset, LapCompleted } = await import('/src/features/race/index.ts');
     const { carById, defaultSetup } = await import('/src/features/cars/index.ts');
@@ -27,7 +27,7 @@ await page.evaluate(
     ctx.settings.set('camera.mode', camera);
     const control = ctx.services.get(RaceControlService);
     const ride = { carId: car, power, setup: defaultSetup(carById(car)), look: { livery: carById(car).liveries[0].id, custom: null, number: 7 } };
-    const plan = planEvent('quick', { ...DEFAULT_CHOICES, trackId: track, difficulty: field, time, weather }, ride, { steering: 0.5, stability: 0.5 }, 11);
+    const plan = planEvent(mode, { ...DEFAULT_CHOICES, trackId: track, difficulty: field, time, weather }, ride, { steering: 0.5, stability: 0.5 }, 11);
     control.start(plan.first);
     ctx.nav.go('race');
     const log = (window.driven = { laps: [], marshals: 0, places: [], contacts: 0, longest: 0 });
@@ -74,7 +74,7 @@ await page.evaluate(
     window.requestAnimationFrame(tick);
   },
   {
-    track: opt('track', 'foxhole'), power: opt('power', 'electric'), field: opt('field', 'easy'), time: opt('time', 'noon'), weather: opt('weather', 'dry'),
+    mode: opt('mode', 'quick'), track: opt('track', 'foxhole'), power: opt('power', 'electric'), field: opt('field', 'easy'), time: opt('time', 'noon'), weather: opt('weather', 'dry'),
     camera: opt('camera', 'chase'), car: opt('car', 'skitter'), pace: Number(opt('pace', '5.5')),
   },
 );

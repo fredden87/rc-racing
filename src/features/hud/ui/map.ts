@@ -5,8 +5,8 @@ import { trackPlan } from '../plan';
 
 export interface MiniMap {
   readonly node: HTMLElement;
-  /** `pitCalled` lights the pit lane up: the driver has to go there. */
-  update(pitCalled: boolean): void;
+  /** `pitCalled` lights the pit lane up: the driver has to go there. `splits` colour the lap by the time lost to a ghost in each part. */
+  update(pitCalled: boolean, splits?: readonly (number | null)[] | null): void;
 }
 
 const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Readonly<Record<string, string | number>>): SVGElementTagNameMap[K] => {
@@ -21,6 +21,11 @@ const isLight = (hex: string): boolean => {
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 128;
 };
 
+/** Less than this in one part is neither gained nor lost, s. */
+const EVEN = 0.015;
+/** Time won or lost in one part that shows in full colour, s. */
+const FULL = 0.12;
+
 /** The whole track with every car: rivals by paint and place, the player as an arrow on top. */
 export const createMiniMap = (session: Session, me: Competitor): MiniMap => {
   const { track } = session;
@@ -30,6 +35,7 @@ export const createMiniMap = (session: Session, me: Competitor): MiniMap => {
   const { x, y, width, height } = plan.viewBox;
   const root = svg('svg', { viewBox: `${x} ${y} ${width} ${height}`, 'aria-hidden': 'true' });
   const lap = svg('path', { class: 'lap', d: plan.line, pathLength: 1, 'stroke-dasharray': '0 2' });
+  const gains = svg('g', { class: 'gains' });
   const pit = svg('path', { class: 'pit', d: plan.pit });
   root.append(
     svg('path', { class: 'edge', d: plan.line, 'stroke-width': road + 0.7 }),
@@ -37,6 +43,7 @@ export const createMiniMap = (session: Session, me: Competitor): MiniMap => {
     svg('path', { class: 'track', d: plan.line, 'stroke-width': road - 0.1 }),
     svg('path', { class: 'jump', d: plan.jumps }),
     lap,
+    gains,
     svg('path', { class: 'line', d: plan.startLine }),
     svg('path', { class: 'arrow', d: plan.arrow }),
     svg('rect', { class: 'stand', x: plan.stand.x - 2, y: plan.stand.y - 0.45, width: 4, height: 0.9 }),
@@ -65,12 +72,31 @@ export const createMiniMap = (session: Session, me: Competitor): MiniMap => {
   node.style.setProperty('--ratio', (width / height).toFixed(3));
   node.append(root);
 
+  /** One piece of the lap for each split, and what it shows. */
+  let pieces: { readonly node: SVGPathElement; shown: number | null }[] = [];
+  const colour = (splits: readonly (number | null)[] | null): void => {
+    root.classList.toggle('has-gains', splits !== null);
+    if (!splits) return;
+    if (pieces.length !== splits.length) {
+      pieces = splits.map((_, i) => ({ node: svg('path', { d: plan.line, pathLength: 1, 'stroke-dasharray': `${1 / splits.length} 2`, 'stroke-dashoffset': -i / splits.length }), shown: null }));
+      gains.replaceChildren(...pieces.map((p) => p.node));
+    }
+    pieces.forEach((p, i) => {
+      const lost = splits[i] ?? null;
+      if (lost === p.shown) return;
+      p.shown = lost;
+      p.node.setAttribute('class', lost === null ? '' : lost > EVEN ? 'is-slower' : lost < -EVEN ? 'is-faster' : 'is-even');
+      p.node.style.opacity = lost === null || Math.abs(lost) <= EVEN ? '' : (0.45 + 0.55 * clamp01(Math.abs(lost) / FULL)).toFixed(2);
+    });
+  };
+
   let at = '';
   let driven = -1;
   let called = false;
   return {
     node,
-    update: (pitCalled) => {
+    update: (pitCalled, splits = null) => {
+      colour(splits);
       for (const d of dots) {
         const u = d.c.car.position.x * plan.flip;
         const v = d.c.car.position.z * plan.flip;

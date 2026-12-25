@@ -12,6 +12,7 @@ import { tryOut } from '../own-marks';
 import { openLap, packLap } from '../challenge';
 import { createLapRecorder } from '../recorder';
 import { createRecordStore, migrateRecords, RECORDS_VERSION } from '../records';
+import { createSplits } from '../splits';
 import { TimeTrialService, TrialRecordSet } from '../types';
 import { createGhostCar, type GhostCar, type GhostLook } from './model';
 
@@ -23,6 +24,7 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
   const friends = createRecordStore();
   let delta: number | null = null;
   let chasing: number | null = null;
+  const splits = createSplits();
   ctx.settings.add({ id: 'trial.ghost', kind: 'choice', group: 'Driving', label: 'Time trial ghost', hint: 'Without a mark left to beat, or a best lap yet, the other one drives', initial: 'mark',
     options: [{ value: 'mark', label: 'Next mark' }, { value: 'best', label: 'Your best' }, { value: 'friend', label: 'A friend' }, { value: 'off', label: 'None' }] });
 
@@ -44,6 +46,9 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
     },
     get delta() {
       return delta;
+    },
+    get splits() {
+      return chasing === null ? null : splits.parts;
     },
   });
   ctx.saves.add({ id: 'time-trial', version: RECORDS_VERSION, migrate: migrateRecords, dump: store.dump, load: store.load, reset: store.reset });
@@ -115,6 +120,7 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
       });
 
       const recorder = createLapRecorder(session, (time, poses, count) => {
+        if (ghost) splits.finish(time - ghost.time);
         const previous = store.get(trackId, power)?.time ?? null;
         const { carId, look } = me.entry;
         const better = store.offer(trackId, power, { time, carId, livery: look.livery, number: look.number, ghost: encodeGhost(poses, count) });
@@ -124,6 +130,8 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
         ctx.bus.emit(TrialRecordSet, { trackId, power, time, previous });
       });
       delta = null;
+      splits.clear();
+      let lap = -1;
       // While everything else loads there is time to drive the first one at once.
       rebuild();
       while (pacer && !(pacer as Pacer).done) (pacer as Pacer).work(AT_ONCE);
@@ -151,6 +159,11 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
           }
           const into = clamp(me.progress - me.lap * track.center.length, 0, track.center.length);
           delta = me.missedGate || into < 0.5 ? null : t - ghost.timeAt(into);
+          if (me.lap !== lap) {
+            lap = me.lap;
+            splits.start();
+          }
+          splits.follow(into / track.center.length, delta);
           if (t > ghost.time + 1) {
             shell.hide();
             return;

@@ -194,7 +194,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
             ctx.settings.set('trial.ghost', v);
             redraw(env, root, render);
           }),
-          marks.length > 0 ? 'The next mark is driven by a club member in the car named on the board.' : undefined,
+          `${marks.length > 0 ? 'The next mark is driven by a club member in the car named on the board. ' : ''}On the map the lap turns green where you gain on the ghost and red where you lose.`,
         ),
       mode === 'trial' && challenge(),
       kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time')), time === 'dusk' ? 'The light goes while you race: after nine minutes the first stars are out.' : undefined),
