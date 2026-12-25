@@ -62,6 +62,17 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
       await wait(200);
     }
     if (i % 4 === 3) {
+      // Home before the others: the cameras show their race, and a button winds it on.
+      const { session } = control;
+      for (const c of [session.player, session.guest]) if (c) c.finished = true;
+      await wait(2400);
+      const button = document.querySelector('[data-key="skip"]');
+      button?.click();
+      const from = session.time;
+      await wait(800);
+      if (!button || session.time - from < 2) after = 'no way past the rest of the race';
+    }
+    if (i % 4 === 3) {
       // Whoever has raced marshals the next heat: a car is off, and the player holds it.
       control.start(beginnersHeat(trackById(trackId), 'noon', weather, i));
       ctx.nav.go('race');
