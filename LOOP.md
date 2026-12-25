@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 163 · Status: baseline playable, independent review approved · Last push: iteration 163
+Iteration: 164 · Status: baseline playable, independent review approved · Last push: iteration 163
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 163 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-154. The nine minute main of the Lantern Endurance is run on a drying track, and rain comes in the finale of the Five Grounds Season. A heat has the weather with which its main starts (`beforeTheChange` in surfaces, `roundWeather` in championship), and rivals and the tyre advice of the current session go by that. Seen in the browser.
 155. Health. The soak goes through all four kinds of weather, with the rain falling: heap level at 74 to 80 MB, nothing leaks. A frame at the quay costs the same dry, wet and in a shower (36 to 37 ms on the laptop at high). The kinds of weather stand in one list instead of four, and AGENTS.md says how to add one. No dead exports. 154 passed Firefox and WebKit.
 156. **Grip on the driven line.** A drying track had one grip everywhere, while the picture and race control spoke of a dry line. Now the
 water goes first where the cars drive: halfway a car on the line has about 10% more grip than one beside it, none once the track is dry.
@@ -58,6 +57,7 @@ Slicks pay off from a third of a drying race on. Over 48 races in four weathers:
 161. Quality started at Medium, so whoever never opened the settings on a fast MacBook never saw the game at its best. "Auto" is the new default (`camera/tier.ts`): it takes the median time between frames of every session, the race behind the menu included, and goes a step up or down between two races, never during one. What proved too much is not tried again until Auto is chosen anew; Medium is only given up below 22 pictures a second. Saves from before keep the quality they had. Tried in the browser: up to High in a small window, back to Medium when slowed down to 31 a second.
 162. Eight patterns existed, but each was tied to one livery: own colours went on, the pattern stayed. The paint tab has masks now (`garage/masks.ts`): a player who owns a livery can use its mask on every car, in any colours, and a plain body needs none. A mask not owned can be held up to the car, with a note which livery brings it. That gives liveries of other cars a use too. Saves from before load as they were.
 163. The plans of the tracks had a dash and a dotted line that nothing explained. Large plans say DRIVERS and PITS now, as the drawing board does, and the small ones in the calendar and the series use their room for the lap alone. Before that, the whole way from the menu through a race in the snow to the result sheet, the series and the club night was looked at in the browser: no errors.
+164. At night a car driving towards a floodlight went nearly black. The ground is lit by pools of its own, but the surroundings that light the cars had black soil below: nothing came back up from a bright track. Under floodlights and in the hall at night the ground throws its light up now (`LIT_GROUND` in `sky.ts`), so flanks, tail and the dark side of the boards can be read; surfaces that face up look as before. Compared before and after at the same moments of a race, dry and wet.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

@@ -208,13 +208,16 @@ const softbox = (scene: THREE.Scene, color: string, power: number, x: number, y:
   scene.add(mesh);
 };
 
+/** What a track under floodlights throws back up at the cars. The ground is lit on its own, so the sky knows nothing of it. */
+const LIT_GROUND = '#6b5648';
+
 const environmentScene = (mood: Mood, venue: VenueStyle, night: boolean): THREE.Scene => {
   const scene = new THREE.Scene();
   if (venue === 'hall') {
     const room = new THREE.Mesh(new THREE.BoxGeometry(60, 24, 44), new THREE.MeshBasicMaterial({ color: night ? '#14161f' : '#7d7a74', side: THREE.BackSide }));
     room.position.y = 9;
     scene.add(room);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 44), new THREE.MeshBasicMaterial({ color: night ? '#0b0d14' : '#3f4148' }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 44), new THREE.MeshBasicMaterial({ color: night ? '#34384a' : '#3f4148' }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -2.5;
     scene.add(floor);
@@ -223,7 +226,7 @@ const environmentScene = (mood: Mood, venue: VenueStyle, night: boolean): THREE.
     softbox(scene, '#3f7fc4', night ? 1.5 : 0.5, 28, 4, 0, 30, 2);
     return scene;
   }
-  scene.add(createDome(domeUniforms(mood), 80));
+  scene.add(createDome(domeUniforms(night && venue === 'floodlit' ? { ...mood, soil: LIT_GROUND } : mood), 80));
   if (night) for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) softbox(scene, '#eef3ff', 9, x * 24, 17, z * 18, 3.4, 2);
   return scene;
 };
