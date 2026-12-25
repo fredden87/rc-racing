@@ -69,6 +69,7 @@ export const createSpectators = (shapes: Shapes): Spectators => {
       if (builder.empty) return;
       const geometry = builder.geometry();
       geometry.setAttribute('aFan', new THREE.Float32BufferAttribute(fans, 3));
+      fans.length = 0;
       const mesh = new THREE.Mesh(geometry, moving(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 }), 'tenths-fans'));
       mesh.customDepthMaterial = moving(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'tenths-fans-depth');
       mesh.castShadow = true;

@@ -263,6 +263,7 @@ export class Builder {
     return this;
   }
 
+  /** What was put together, as typed arrays. The builder lets go of its own numbers: a venue has millions of them. */
   geometry(): THREE.BufferGeometry {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3));
@@ -271,6 +272,7 @@ export class Builder {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uvs, 2));
     geo.setIndex(this.indices);
     geo.computeBoundingSphere();
+    for (const list of [this.positions, this.normals, this.colors, this.uvs, this.indices]) list.length = 0;
     return geo;
   }
 }
