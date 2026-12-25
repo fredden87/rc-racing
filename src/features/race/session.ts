@@ -11,6 +11,7 @@ import { collideVehicles } from '@/features/vehicle-dynamics';
 import { createTyreCare } from './tyres';
 import type { Competitor, EntryConfig, ResultRow, Seat, Session, SessionConfig, SessionPhase } from './types';
 import { createGapBook } from './gaps';
+import { createRunUp } from './run-up';
 import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, HelpWanted, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
 
 const COUNTDOWN = 3.8;
@@ -104,6 +105,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   /** Race time used up. A penalty counts at once, so ten seconds can never cost less than ten seconds of racing. */
   const used = (r: Competitor): number => (freestyle ? time : (r.clock ?? 0) + r.penalty);
   const gaps = createGapBook(gates);
+  const runUp = createRunUp(track);
   /** In a staggered heat every car is timed on its own clock, which starts at its first gate. */
   const clockOf = (r: Competitor | undefined): number => (staggered ? (r?.clock ?? 0) : time);
   const signed = (a: number): number => a - length * Math.round(a / length);
@@ -534,7 +536,11 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         car.input.brake = Math.max(car.input.brake, Math.min(1, (car.speed - PIT_SPEED) * 0.8));
       }
       if (r.pit.servicing) car.held = true;
+      // The help turns the wheels, not the wheel in the driver's hand: what they ask for stays as it is.
+      const asked = car.input.steer;
+      if (live && !freestyle && driver !== 'ai' && !r.finished && !r.pit.inLane && r.resetting === 0) car.input.steer = runUp.steer(car, r.s, r.offset, asked);
       if (!r.carried) car.step(dt);
+      car.input.steer = asked;
     }
     collideVehicles(loose);
     if (!live) {

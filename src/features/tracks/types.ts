@@ -95,6 +95,12 @@ export interface RacingLine {
   curvatureAt(s: number): number;
 }
 
+/** A piece of the lap, as distances along the centre line. */
+export interface Stretch {
+  readonly from: number;
+  readonly to: number;
+}
+
 export interface JumpInfo {
   /** Take-off and landing distance along the centre line. */
   readonly takeoff: number;
@@ -142,6 +148,8 @@ export interface Track {
   readonly center: CenterLine;
   readonly racing: RacingLine;
   readonly jumps: readonly JumpInfo[];
+  /** Rows of rollers, where a quick car hops from crest to crest. */
+  readonly rollers: readonly Stretch[];
   /** Distances of the timing gates. The first is the start line. */
   readonly checkpoints: readonly number[];
   readonly startS: number;

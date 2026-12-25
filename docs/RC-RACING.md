@@ -132,7 +132,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
 
 ## Driving aids
 - **House rule:** the driving assists brake without locking a wheel, damp spins and line a flying car up with its course. A real driver does part of that with a
-  proportional trigger and years of practice; a keyboard is on or off. Tyres grip about a fifth more than the ground would give. The assists can be turned off.
+  proportional trigger and years of practice; a keyboard is on or off. On the run-up to a jump and between rollers the steering help lines the car up with the landing, and the stability help catches a car that a
+  bump tips onto its nose. Tyres grip about a fifth more than the ground would give. The assists can be turned off.
 
 ## Classes and sound of the event
 - Real: 2WD buggy, 4WD buggy, trucks and touring cars race in separate classes [E3 6; R 1-2].
