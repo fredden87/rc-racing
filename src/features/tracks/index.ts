@@ -22,6 +22,8 @@ export { DESIGN_LIMITS, roomFor, survey } from './design';
 export { drawLayout } from './sketches';
 export { podiumOf } from './furniture';
 export type { Winner } from './view/winners';
+export type { MarshalFigure } from './view/marshal';
+export { createMarshalFigure } from './view/marshal';
 export type { TrackView } from './view/track-view';
 export { createTrackView } from './view/track-view';
 export { standEyes } from './sight';

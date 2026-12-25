@@ -2,6 +2,7 @@ import { clamp, el, filePicker, formatTime, saveFile } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import { carById, CARS } from '@/features/cars';
 import { GarageService } from '@/features/garage';
+import { MarshalDutyService } from '@/features/marshal-duty';
 import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime } from '@/features/race';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { marksOf, TimeTrialService, tryOut } from '@/features/time-trial';
@@ -17,6 +18,12 @@ import { drawPlan } from './plan';
 import { swapTires, tireName } from './tyres';
 
 const TITLES: Record<EventMode, string> = { quick: 'Quick race', trial: 'Time trial', practice: 'Free practice' };
+const DUTY_RULES = [
+  'Beginners race for two and a half minutes. Whoever is upside down, stuck or lost needs you.',
+  'Run to the car: you pick it up by yourself. Take it to the ring where it left the track.',
+  'Running cars have right of way. Look before you step in, and never stand on the track.',
+  'After ten seconds the nearest post sees to the car, and you get nothing for it.',
+];
 const WEATHER_NOTES: Readonly<Record<Weather, string | undefined>> = {
   dry: undefined,
   wet: 'Slicks float and clay turns greasy, but wet sand packs down hard. Rivals change their tyres: check yours.',
@@ -49,7 +56,9 @@ const TUNES = {
 
 export const setupScreen: ScreenBuilder = (env, root, params) => {
   const { ctx, kit, flow } = env;
-  const mode: EventMode = params['mode'] === 'trial' || params['mode'] === 'practice' ? params['mode'] : 'quick';
+  /** Marshal duty only needs a place and its weather: on foot nobody asks for the car. */
+  const duty = params['mode'] === 'duty';
+  const mode: EventMode = duty ? 'practice' : params['mode'] === 'trial' || params['mode'] === 'practice' ? params['mode'] : 'quick';
   const back = (): void => ctx.nav.go(params['from'] === 'records' ? 'records' : 'menu');
 
   /** What came of the last file opened here. */
@@ -101,6 +110,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         el('dd', { text: record ? `${formatTime(record.time)}  ${carById(record.carId).name}` : 'No time yet' }),
       ];
     };
+    const shifts = ctx.services.get(MarshalDutyService);
     const ghost = ctx.settings.choice('trial.ghost');
     if (mode === 'trial') tryOut(plan.track, ride.power);
     const marks = marksOf(track.id, ride.power);
@@ -170,16 +180,20 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         el('dd', { text: surfaceAt(surfaceIndex(track.surface)).name }),
         el('dt', { text: 'Lap' }),
         el('dd', { text: `${Math.round(plan.length)} m` }),
-        el('dt', { text: 'Quickest tyre' }),
-        el('dd', { text: fitted === suited ? `${tireName(suited)}, fitted` : `${tireName(suited)}. You run ${tireName(fitted)}.` }),
-        el('dt', { text: 'Chassis' }),
-        el('dd', { text: bestChassis(track) }),
-        el('dt', { text: ride.power === 'nitro' ? 'Needle' : 'Motor timing' }),
-        el('dd', { text: `${TUNES[ride.power][tune]}${mine === tune ? ', set' : ''}` }),
+        ...(duty
+          ? [el('dt', { text: 'Best shift' }), el('dd', { text: shifts.best > 0 ? `${shifts.best} points` : 'None yet' }), el('dt', { text: 'Cars put back' }), el('dd', { text: String(shifts.cars) })]
+          : [
+              el('dt', { text: 'Quickest tyre' }),
+              el('dd', { text: fitted === suited ? `${tireName(suited)}, fitted` : `${tireName(suited)}. You run ${tireName(fitted)}.` }),
+              el('dt', { text: 'Chassis' }),
+              el('dd', { text: bestChassis(track) }),
+              el('dt', { text: ride.power === 'nitro' ? 'Needle' : 'Motor timing' }),
+              el('dd', { text: `${TUNES[ride.power][tune]}${mine === tune ? ', set' : ''}` }),
+            ]),
         ...(local ? [el('dt', { text: 'Home track of' }), el('dd', { text: local })] : []),
-        ...(mode === 'trial' ? [] : [...best('electric', 'Best electric'), ...best('nitro', 'Best nitro')]),
+        ...(mode === 'trial' || duty ? [] : [...best('electric', 'Best electric'), ...best('nitro', 'Best nitro')]),
       ),
-      swapTires(env, suited, () => redraw(env, root, render)),
+      !duty && swapTires(env, suited, () => redraw(env, root, render)),
     );
 
     const lengths: { value: Length; label: string }[] = [
@@ -200,6 +214,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const options = el(
       'section',
       { class: 'setup-options' },
+      duty && kit.field('What a marshal does', el('ul', { class: 'rules' }, ...DUTY_RULES.map((text) => el('li', { text })))),
       mode === 'trial' && board(),
       mode === 'trial' &&
         kit.field(
@@ -217,7 +232,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         kit.field(
           'Track',
           kit.segmented('weather', weatherOptions(track), weather, pick('weather')),
-          weather === 'shower' && snows(track) ? SNOW_NOTE : WEATHER_NOTES[weather],
+          duty ? undefined : weather === 'shower' && snows(track) ? SNOW_NOTE : WEATHER_NOTES[weather],
         ),
       mode === 'quick' &&
         kit.field(
@@ -276,7 +291,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           kit.segmented('class', [{ value: false, label: 'Class race' }, { value: true, label: 'Open class' }], choices.openClass, pick('openClass')),
           choices.openClass ? 'Any car that suits the track.' : `Everyone drives a ${car.className.toLowerCase()}.`,
         ),
-      kit.field(
+      !duty && kit.field(
         `${car.name} power`,
         kit.segmented(
           'power',
@@ -290,12 +305,14 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         ride.power === 'nitro' ? 'Higher top speed, heavier, lag off the corner, refuels.' : 'Instant punch, lighter, lower top speed, swaps packs.',
       ),
       mode !== 'trial' &&
+        !duty &&
         kit.field(
           'Second driver',
           kit.segmented('guest', [{ value: 'none' as const, label: 'Nobody' }, { value: 'electric' as const, label: 'Electric' }, { value: 'nitro' as const, label: 'Nitro' }], choices.guest, pick('guest')),
           choices.guest === 'none' ? undefined : GUEST_NOTE,
         ),
       mode !== 'trial' &&
+        !duty &&
         choices.guest !== 'none' &&
         kit.field(
           "Player 2's car",
@@ -308,7 +325,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           ),
           `Lent by the club, on the quickest tyres for the day.${mode === 'quick' ? ' Any of them, also in a class race.' : ''}`,
         ),
-      kit.field(
+      !duty && kit.field(
         'Driving assists',
         kit.segmented('assists', ASSISTS, assistLevel, (v) => {
           ctx.settings.set('driving.steering', v);
@@ -320,9 +337,9 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     );
 
     const start = kit.button(
-      mode === 'quick' ? (ladder ? 'Start the C main' : format === 'heat' ? 'Start the heat' : 'Start race') : mode === 'trial' ? 'Start time trial' : 'Go practise',
+      duty ? 'Take your post' : mode === 'quick' ? (ladder ? 'Start the C main' : format === 'heat' ? 'Start the heat' : 'Start race') : mode === 'trial' ? 'Start time trial' : 'Go practise',
       // The track shown, even when the saved pick no longer exists.
-      () => flow.startEvent(planEvent(mode, { ...env.choices(), trackId: track.id }, flow.ride(), flow.assists(), Math.floor(Math.random() * 1e9) + 1)),
+      () => duty ? flow.startDuty(track, time, weather) : flow.startEvent(planEvent(mode, { ...env.choices(), trackId: track.id }, flow.ride(), flow.assists(), Math.floor(Math.random() * 1e9) + 1)),
       { class: 'btn-primary', key: 'start' },
     );
     start.dataset['main'] = '';
@@ -335,15 +352,15 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           'header',
           { class: 'page-head' },
           kit.button('Back', back, { class: 'btn-quiet', key: 'back', sound: 'back' }),
-          el('h2', { text: TITLES[mode] }),
-          el('span', { class: `tag tag-${ride.power}`, text: `${car.name} / ${ride.power === 'nitro' ? 'Nitro' : 'Electric'}` }),
+          el('h2', { text: duty ? 'Marshal duty' : TITLES[mode] }),
+          !duty && el('span', { class: `tag tag-${ride.power}`, text: `${car.name} / ${ride.power === 'nitro' ? 'Nitro' : 'Electric'}` }),
         ),
         el('div', { class: 'page-body setup-body', attrs: { 'data-scroll': '' } }, trackList, preview, options),
         el(
           'footer',
           { class: 'page-foot' },
           el('span', { class: 'foot-note', text: mode === 'quick' ? `${track.name}. ${pitHint}` : track.name }),
-          kit.button('Garage', () => flow.leaveTo('garage'), { class: 'btn-quiet', key: 'garage' }),
+          !duty && kit.button('Garage', () => flow.leaveTo('garage'), { class: 'btn-quiet', key: 'garage' }),
           start,
         ),
       ),

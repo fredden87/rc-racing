@@ -42,6 +42,9 @@ marked **House rule** with the reason. Things we could not source are marked *co
   Rivals need them too: club racers look away at a turn-in now and then and run straight on, newcomers about every third lap, regulars
   every fifth, finalists hardly ever. That costs from a few tenths to five seconds. Alone on the track they take care (*convention*).
   Marshals also come unasked, as real ones do: to a car at rest on its roof after 0.5 s, to one over the edging after 1.5 s.
+  **Marshal duty** is a mode: whoever has raced turns cars over in the next heat, a beginners' heat of 2:30. The player runs to a car, carries it
+  to where it left the track and steps in when nobody comes; standing in the way of a running car costs points [R 8.6.4]. *House rule:* after ten
+  seconds the nearest post takes over. Beginners steer the wrong way when the car comes towards them, and shout for help when they hit something.
   Race control calls out every car that is off, and warns a driver who comes up to one that stands still.
 
 ## Penalties

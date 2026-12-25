@@ -13,7 +13,7 @@ export interface LayerFrame {
 /** What a slice shows, plays or records while a session runs. */
 export interface SessionLayer {
   update(frame: LayerFrame): void;
-  /** Runs after every fixed physics step, for recorders. Must not change the session. */
+  /** Runs after every fixed physics step, for recorders and the person on marshal duty. Changes the session through its own methods only. */
   afterStep?(dt: number): void;
   dispose(): void;
 }

@@ -25,6 +25,8 @@ export interface AiOptions {
   readonly box: number;
   /** Cars that leave one by one each race their own clock, so nobody fights. False for a handicap, where they race each other. */
   readonly ownClock?: boolean;
+  /** Somebody with a transmitter in hand for the first time: hardly a lap goes by without a mistake. */
+  readonly novice?: boolean;
   /** All other cars. */
   readonly rivals: readonly Rival[];
 }

@@ -86,7 +86,7 @@ Hard constraints:
 - Dependencies point one way:
   surfaces -> powertrain -> vehicle-dynamics -> cars; surfaces -> tracks; then pit-stop,
   ai-drivers, input -> race -> camera -> podium -> audio, effects, championship, time-trial, replay -> racing-line, progression ->
-  garage, hud, save-load -> track-builder, tutorial, menu.
+  garage, hud, save-load -> track-builder, tutorial, marshal-duty, menu.
 - Slice anatomy: `index.ts` (public API), data and simulation files at the slice root, `view/` for
   Three.js, `ui/` for DOM, `*.test.ts` next to the code. Small slices skip what they do not need.
 - Only view/ and ui/ may use Three.js, the DOM or unseeded randomness. ESLint enforces this, deep
@@ -112,6 +112,7 @@ Hard constraints:
 - Weather: the kinds and what they do to the ground are in `surfaces` (`WEATHER_KINDS`, `wetnessAt`, `rainAt`); a new kind needs its name and note in `menu` (the type checker
   points there), its sky in `tracks/view/sky.ts` and its calls in the HUD. Views ask `session.weatherAt(time)`, so that a replay shows the weather of its moment.
   Where `snows(track)` holds, a shower is snowfall: wetness is then the depth of fresh snow, and nothing may splash, patter or put up an umbrella.
+- Marshal duty (`marshal-duty`): `SessionConfig.duty` makes the drivers beginners (`novice` in ai-drivers) and leaves cars that need help to the person on duty (`lift`, `carry`, `setDown`).
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`, `garden.ts`), called from `dressVenue` in `venues.ts`; the type checker
   points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand. Onlookers go through `kit.spectators`, so that they cheer. `createShapes(fine, true)` dresses everybody for winter.
 

@@ -3,7 +3,7 @@ import type { Difficulty } from '@/features/ai-drivers';
 import type { PitStatus } from '@/features/pit-stop';
 import type { PowerType } from '@/features/powertrain';
 import type { TireId, Weather } from '@/features/surfaces';
-import type { TimeOfDay, Track } from '@/features/tracks';
+import type { LinePoint, TimeOfDay, Track } from '@/features/tracks';
 import type { Assists, ContactKind, VehicleBody } from '@/features/vehicle-dynamics';
 import type { Vec3 } from '@/shared';
 import { defineEvent } from '@/shared';
@@ -53,6 +53,8 @@ export interface SessionConfig {
   /** A handicap: how many seconds after the tone each entry is let go, in grid order. All race the clock that starts at the tone. */
   readonly headStarts?: readonly number[];
   readonly difficulty: Difficulty;
+  /** A beginners' heat with a person on duty as marshal: a car that needs help waits for them before the posts see to it. */
+  readonly duty?: boolean;
   readonly seed: number;
   readonly assists: Readonly<Assists>;
   /** At most 6, in grid order. */
@@ -99,8 +101,11 @@ export interface Competitor {
   /** Drove past a gate without passing it: laps stop counting until it returns there. */
   missedGate: boolean;
   offTrack: boolean;
-  /** Seconds until the marshal has put the car back, 0 when it needs no help. */
+  /** Seconds until the marshal has put the car back, 0 when it needs no help, Infinity while it waits for the person on duty. */
   resetting: number;
+  /** How long it has been waiting for the person on duty, and whether they have it in their hands. */
+  waited: number;
+  carried: boolean;
   resets: number;
   /** The tyres on the car now, and those the crew is putting on. */
   tire: TireId;
@@ -152,6 +157,16 @@ export interface Session {
   step(dt: number): void;
   /** Calls a marshal, who puts the car back where it left the track. */
   requestReset(index: number): void;
+  /** For the person on duty. Picks up a car that waits for them; false if it does not. */
+  lift(index: number): boolean;
+  /** Where the car in their hands is. */
+  carry(index: number, x: number, z: number, yaw: number): void;
+  /** Where a car has to go back on the track. */
+  spotOf(index: number, out: LinePoint): void;
+  /** Puts the car in their hands back there. */
+  setDown(index: number): void;
+  /** A running car has hit their boots, and loses most of its speed. */
+  trip(index: number): void;
   /** Current order, or the final one once finished. */
   results(): ResultRow[];
 }
@@ -165,6 +180,8 @@ export const StartTone = defineEvent<{ session: Session }>('race.tone');
 /** A staggered start calls this car. */
 export const CarReleased = defineEvent<{ session: Session; index: number }>('race.released');
 export const PenaltyGiven = defineEvent<{ session: Session; index: number; seconds: number; reason: 'jump-start' }>('race.penalty');
+/** This car waits for the person on duty. */
+export const HelpWanted = defineEvent<{ session: Session; index: number }>('race.helpWanted');
 /** A marshal is on the way to this car. `post` indexes track.marshals. */
 export const CarReset = defineEvent<{ session: Session; index: number; post: number; seconds: number }>('race.reset');
 export const PitService = defineEvent<{ session: Session; index: number; state: 'start' | 'done' }>('race.pit');

@@ -53,6 +53,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
           entry('Club night', club.best(today) ? `Tonight: ${ordinal(club.best(today)?.place ?? 0)}` : `Tonight: ${clubNight(today).name.toLowerCase()}`, () => ctx.nav.go('club')),
           entry('Championship', 'Heats, mains, prizes', () => ctx.nav.go('championship')),
           entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
+          entry('Marshal duty', 'Turn over the beginners\' cars', () => ctx.nav.go('setup', { mode: 'duty' })),
           entry('Garage', 'Cars, paint, setup', () => flow.leaveTo('garage')),
           entry('Drawing board', 'Lay out your own track', () => flow.leaveTo('track-builder')),
           entry('How to drive', 'Short guided laps', () => flow.leaveTo('tutorial')),

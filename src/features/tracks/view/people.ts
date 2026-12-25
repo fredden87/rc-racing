@@ -3,7 +3,7 @@ import type { Rng } from '@/shared';
 import type { Builder, Shapes } from './kit';
 
 /** Grown-ups at their real height, about 1.75 m, next to cars of 40 cm. */
-export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer' | 'run' | 'fuel' | 'pack' | 'win' | 'clap' | 'shelter';
+export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer' | 'run' | 'fuel' | 'pack' | 'win' | 'clap' | 'shelter' | 'hold' | 'haul';
 
 /** The stick of an umbrella in the hand of a figure one unit tall in scale: from the grip to the tip. */
 export const STICK = [[0.17, 1.2, 0.27], [0.06, 2.14, 0.08]] as const;
@@ -78,6 +78,10 @@ const cupLift = (phase: number): number => 0.05 * Math.sin(phase * Math.PI * 2);
 /** Where the hands of somebody in the 'win' pose hold the cup: height above the feet and distance ahead of them, m. */
 export const cupAt = (phase: number): readonly [number, number] => [1.83 + cupLift(phase), 0.14];
 
+/** Height of a car's floor in the hands of somebody in the 'hold' pose, and how far ahead of them it is, m. */
+export const HELD_AT = 1.12;
+export const HELD_AHEAD = 0.4;
+
 /** One person standing with their feet at x, y, z, facing `yaw`. */
 export const figure = (
   b: Builder,
@@ -93,6 +97,9 @@ export const figure = (
   phase = 0,
 ): void => {
   b.frame(x, y, z, yaw);
+  /** A car in both hands, standing or on the run. */
+  const holds = pose === 'hold' || pose === 'haul';
+  const runs = pose === 'run' || pose === 'haul';
   const k = scale;
   const part = (g: Parameters<Builder['part']>[0], c: string, px: number, py: number, pz: number, sx: number, sy: number, sz: number, rx = 0, ry = 0, rz = 0): void => {
     b.part(g, c, px * k, py * k, pz * k, sx * k, sy * k, sz * k, rx, ry, rz);
@@ -131,9 +138,9 @@ export const figure = (
   // A runner's hips ride on the leg that carries: the foot is on the ground, but for a short flight between steps.
   /** Leaning far over the pit wall to a car. */
   const reach = pose === 'fuel' || pose === 'pack';
-  const hipY = reach ? 0.84 : pose === 'kneel' ? 0.52 : pose === 'sit' ? 0.55 : pose === 'run' ? Math.max(0.85, 0.09 + Math.max(drop(swing(1)), drop(swing(-1)))) : 0.93;
+  const hipY = reach ? 0.84 : pose === 'kneel' ? 0.52 : pose === 'sit' ? 0.55 : runs ? Math.max(0.85, 0.09 + Math.max(drop(swing(1)), drop(swing(-1)))) : 0.93;
   const chestY = hipY + (reach ? 0.16 : pose === 'kneel' ? 0.38 : 0.47);
-  const lean = reach ? 0.5 : pose === 'run' ? 0.1 : pose === 'kneel' ? 0.36 : pose === 'sit' ? -0.04 : 0;
+  const lean = reach ? 0.5 : runs ? 0.1 : pose === 'kneel' ? 0.36 : pose === 'sit' ? -0.04 : 0;
 
   for (const side of [1, -1]) {
     let knee: number[] = [side * 0.11, 0.5, 0.01];
@@ -152,7 +159,7 @@ export const figure = (
       knee = side > 0 ? [0.12, 0.49, 0.08] : [-0.12, 0.49, -0.12];
       ankle = side > 0 ? [0.13, 0.09, 0.02] : [-0.13, 0.12, -0.34];
       if (side < 0) toes = 0.4;
-    } else if (pose === 'run') {
+    } else if (runs) {
       const [thigh, shin] = swing(side);
       knee = [side * 0.1, hipY - THIGH * Math.cos(thigh), THIGH * Math.sin(thigh)];
       ankle = [side * 0.1, (knee[1] ?? 0) - SHIN * Math.cos(shin), (knee[2] ?? 0) + SHIN * Math.sin(shin)];
@@ -229,6 +236,9 @@ export const figure = (
       const sway = 0.12 * Math.sin(phase * Math.PI * 2);
       elbow = [0.36 + sway * 0.4, chestY + 0.16, 0];
       hand = [0.33 + sway, chestY + 0.45, 0.04];
+    } else if (holds) {
+      elbow = [side * 0.26, chestY - 0.27, lean + 0.06];
+      hand = [side * 0.17, HELD_AT + hipY - 0.93, lean + 0.3];
     } else if (pose === 'run') {
       const arm = -0.8 * Math.sin(cycle(side));
       elbow = [side * 0.27, chestY - 0.27 * Math.cos(arm), lean + 0.27 * Math.sin(arm)];

@@ -5,7 +5,7 @@ import {
   CarContact,
   CarFinished,
   CarReleased,
-  CarReset,
+  CarReset, HelpWanted,
   CountdownTick,
   CrowdRoused,
   GatePassed,
@@ -187,7 +187,7 @@ export const registerAudio = (ctx: SliceContext): void => {
       session = next;
       const replay = ctx.services.get(ReplayService);
       let built: Trackside | null = null;
-      const caller = next.config.mode !== 'tutorial' && next.player ? createCaller(next) : null;
+      const caller = next.config.mode !== 'tutorial' && (next.player || next.config.duty) ? createCaller(next) : null;
       if (caller && ctx.settings.number('audio.voice') > 0) voice.prepare();
       const here = (e: { session: Session }): boolean => e.session === next;
       const offs = caller && [
@@ -195,6 +195,7 @@ export const registerAudio = (ctx: SliceContext): void => {
         ctx.bus.on(CarFinished, (e) => here(e) && caller.finished(e.index, e.place)),
         ctx.bus.on(PenaltyGiven, (e) => here(e) && caller.jumpStart(e.index, e.seconds)),
         ctx.bus.on(CarReset, (e) => here(e) && caller.marshal(e.index)),
+        ctx.bus.on(HelpWanted, (e) => here(e) && caller.help(e.index)),
         ctx.bus.on(SessionFinished, (e) => here(e) && caller.closed(e.results)),
         ctx.bus.on(PodiumOpened, (e) => here(e) && caller.podium(e.order, e.series)),
       ];
