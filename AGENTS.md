@@ -163,6 +163,8 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 - Changing motors, brakes, tyres or AI moves the nitro/electric balance: run `src/features/championship/balance.test.ts`.
 - One simulated drive proves little: a 0.005% change in grip makes another race of it. Compare means over several seeds or
   drivers, before and after, and never tune to a single run.
+- Gaps come from the race: `session.gap`, `session.chase` (with the trend of a lap) and `session.lappedBy`. Do not measure them again in a view.
+  The HUD's advice (`hud/advisor.ts`) shows one thing at a time, most urgent first: a new warning takes its place in that order.
 - With a second driver the window shows two pictures: `stage` is the player's `View`, `stage.guest` the friend's. Whatever follows "the" driver has to do it
   for `session.player` and `session.guest`; what looks different in each picture asks `stage.drawing` in `onBeforeRender`. The HUD sizes itself with container units.
 - Quality is "Auto" by default and may change at the start of any session (`camera/tier.ts`). Scripts that compare pictures or frame times set `camera.quality` themselves.

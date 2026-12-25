@@ -1,10 +1,8 @@
 import type { Competitor, Session } from '@/features/race';
 import { paintOf } from '@/features/cars';
 import { el, formatTime } from '@/shared';
-import { byBestLap } from '../timing';
+import { byBestLap, shortName } from '../timing';
 import { text } from './text';
-
-export const shortName = ({ entry: { name, driver } }: Competitor): string => (driver === 'ai' ? name.slice(name.lastIndexOf(' ') + 1) : name);
 
 export interface OrderBoard {
   readonly node: HTMLElement;

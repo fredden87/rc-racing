@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 189 · Status: baseline playable, independent review approved · Last push: iteration 187
+Iteration: 190 · Status: baseline playable, independent review approved · Last push: iteration 190
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 189 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-180. Health. Twenty races in a row with marshal duty and freestyle for one and two: nothing leaks (heap 73 to 81 MB). No unused exports; three still waits for postprocessing. The browser test now takes a friend into the jump yard and checks that each half has its own board and its own controls. The house rules of freestyle are written down in full.
 181. A fourth camera, on board: on a short mast over the roof, with the bonnet, the front wheels and the springs at work in the picture. It takes over six tenths of the car's lean and nod, and turns right over with it in a flip. The car's own aerial is left out while somebody rides on it. Works on every car, looking back and on a split screen; C or X on the pad goes round chase, low, on board and the stand.
 182. The on-board camera takes turns with the others in replays, where every third long flight is seen from the car itself, and can be picked by hand for any car. The race behind the menu rides on the roof of the car behind in the closest fight. Known and next: at 1280x720 the main menu does not fit any more.
 183. The main menu fits a 1280x720 window again: the four ways to race stand on top as full rows, the other eight below in two labelled groups, two abreast. Higher windows get more air, low ones drop the small notes. Text audit clean.
@@ -55,6 +54,7 @@ Iteration: 189 · Status: baseline playable, independent review approved · Last
 187. Whoever is about to be lapped is told so: 'Marsh is lapping you: leave room' on the board while the car is right behind, and one call from the voice for a whole train of cars. The AI has always made way for faster cars; the player never knew they were coming. session.lappedBy says who. Watched with a slow driver in a hard field.
 188. Under the headline of a result now stands the race in one sentence: the margin to the car behind or ahead, a photo finish when it was under 0.3 s, and what cost the place if one thing did: a penalty, a stop, a marshal or one bad lap that was dearer than the gap. Heats and duels keep their own line.
 189. On board nobody could see who drew alongside: now the edge of the picture lights up on that side, brighter the closer the other car is, for both halves of a split screen. Cars that are in the picture, straight behind or more than 1.2 m to the side do not count. Watched through a crowded first lap.
+190. Health. The one thing a driver should know right now was worked out inside the drawing of the board; it is now hud/advisor.ts, without a DOM, and its order of urgency, the way into the box and the call for a stuck car have tests for the first time. board.ts went from 463 to 388 lines. Twenty races in a row leak nothing (81 MB), the frame costs what it did (20 ms here), and AGENTS.md says where gaps come from.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

@@ -1,6 +1,6 @@
 import { el } from '@/shared';
 import type { Competitor, Session } from '@/features/race';
-import { shortName } from './order';
+import { shortName } from '../timing';
 import { text } from './text';
 
 export interface DuelBoard {
