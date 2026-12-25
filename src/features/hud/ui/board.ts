@@ -10,7 +10,7 @@ import type { Obstacle } from '../hazard';
 import { hazardAhead } from '../hazard';
 import { keyLabel } from '../keys';
 import { startNote } from '../start';
-import { createEnergyBook, createGapBook, formatClock, fillState, needsStop } from '../timing';
+import { byBestLap, createEnergyBook, createGapBook, formatClock, fillState, needsStop } from '../timing';
 import { createMiniMap } from './map';
 import { createTouchControls } from './touch';
 
@@ -48,6 +48,8 @@ export const createBoard = (
   const solo = field === 1;
   const heat = config.start === 'staggered';
   const trial = mode === 'trial';
+  /** With company but without an end nobody is ahead on the road: the quickest lap leads. */
+  const practice = limit.kind === 'open' && !solo;
   const nitro = me.entry.power === 'nitro';
   const length = track.center.length;
   const number = (c: Competitor): number => c.entry.look.number;
@@ -56,7 +58,7 @@ export const createBoard = (
   const posPlace = text('');
   const posField = el('small', { text: solo ? '' : `/${field}` });
   const posNumber = el('div', { class: 'hud-pos-n' }, posPlace.node, posField);
-  posNumber.hidden = solo;
+  posNumber.hidden = solo || practice;
   const lapText = text('', 'div');
   const sessionName = el('span', { class: 'hud-label', text: session.guest ? me.entry.name : mode === 'trial' ? 'Time trial' : mode === 'practice' ? 'Practice' : mode === 'tutorial' ? 'How to drive' : heat ? 'Heat' : mode === 'championship' ? 'Championship' : 'Main' });
   const penalty = text('hud-penalty');
@@ -297,7 +299,7 @@ export const createBoard = (
   };
 
   const boards = (): void => {
-    posPlace.set(`P${me.place}`);
+    if (!practice) posPlace.set(`P${me.place}`);
     if (me.finished) lapText.set(`${me.lap} laps`);
     else if (limit.kind === 'laps') lapText.set(`Lap ${Math.min(me.lap + 1, limit.laps)}/${limit.laps}`);
     else lapText.set(`Lap ${me.lap + 1}`);
@@ -336,20 +338,24 @@ export const createBoard = (
   };
 
   const runningOrder = (): void => {
-    sorted.sort((a, b) => a.place - b.place);
+    sorted.sort(practice ? byBestLap : (a, b) => a.place - b.place);
+    if (practice) {
+      posPlace.set(`P${sorted.indexOf(me) + 1}`);
+      posNumber.hidden = me.bestLap === null;
+    }
     const leader = sorted[0] as Competitor;
     above = 0;
     rows.forEach((row, i) => {
       const car = sorted[i] as Competitor;
       row.node.classList.toggle('is-me', car === me);
-      row.place.set(String(car.place));
+      row.place.set(String(practice ? i + 1 : car.place));
       row.paint.style.background = paintOf(car.spec, car.entry.look).base;
       row.name.set(shortName(car));
       // Who has stopped and who has yet to: without it the order of a long race says little.
       const { stops, inLane } = car.pit;
       row.stops.node.hidden = stops === 0;
       row.stops.set(`${stops} ${stops === 1 ? 'stop' : 'stops'}`);
-      const gap = gapTo(car, leader);
+      const gap = practice ? (car.bestLap === null ? 'No lap' : formatTime(car.bestLap)) : gapTo(car, leader);
       row.gap.set(car.finished ? gap : inLane ? 'Pit' : car.resetting > 0 ? 'Off' : gap);
     });
   };
@@ -451,7 +457,7 @@ export const createBoard = (
     if (tickerLeft <= 0) ticker.hidden = true;
     if (me.lastLapCalled && !lastLap && !solo && !me.finished) say('Last lap', 'is-go', 3, 3);
     lastLap = me.lastLapCalled;
-    if (session.phase !== 'racing' || solo) return;
+    if (session.phase !== 'racing' || solo || practice) return;
     if (session.time >= nextCall) {
       const leaders = [...competitors].sort((a, b) => a.place - b.place).slice(0, 3);
       announce(`${Math.round(nextCall / 60)} minutes gone. ${leaders.map((c, i) => `${i + 1} ${shortName(c)}`).join(', ')}`, 6);

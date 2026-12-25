@@ -255,13 +255,13 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         ),
         ride.power === 'nitro' ? 'Higher top speed, heavier, lag off the corner, refuels.' : 'Instant punch, lighter, lower top speed, swaps packs.',
       ),
-      mode === 'quick' &&
+      mode !== 'trial' &&
         kit.field(
           'Second driver',
           kit.segmented('guest', [{ value: 'none' as const, label: 'Nobody' }, { value: 'electric' as const, label: 'Electric' }, { value: 'nitro' as const, label: 'Nitro' }], choices.guest, pick('guest')),
           choices.guest === 'none' ? undefined : GUEST_NOTE,
         ),
-      mode === 'quick' &&
+      mode !== 'trial' &&
         choices.guest !== 'none' &&
         kit.field(
           "Player 2's car",
@@ -272,7 +272,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
               kit.segmented(i === 0 ? 'guest-car' : 'guest-car-more', row.map((c) => ({ value: c.id, label: c.name })), choices.guestCar ?? car.id, pick('guestCar')),
             ),
           ),
-          'Lent by the club, on the quickest tyres for the day. Any of them, also in a class race.',
+          `Lent by the club, on the quickest tyres for the day.${mode === 'quick' ? ' Any of them, also in a class race.' : ''}`,
         ),
       kit.field(
         'Driving assists',
