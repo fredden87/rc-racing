@@ -24,7 +24,9 @@ const CSS = `
 /* A car that waits: its number, and how long it has. */
 .duty-tag { position: absolute; left: 0; top: 0; width: 46px; margin: -52px 0 0 -23px; padding: 1px 0 3px; pointer-events: none; will-change: transform; text-align: center; background: var(--paper); color: var(--ink); font-size: 20px; font-weight: 800; line-height: 1.15; border-radius: 2px; }
 .duty-tag::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -7px; border: 7px solid transparent; border-top-color: var(--paper); border-bottom: 0; }
-.duty-tag.is-edge::after { display: none; }
+/* Out of the picture: the point goes round the tag to the side where to run. */
+.duty-tag.is-edge::after { top: 50%; margin-top: -4px; transform: rotate(var(--turn)) translateY(34px); }
+.duty-tag.is-spot.is-edge::after { transform: rotate(var(--turn)) translateY(calc(26px + 30px * var(--aside))); }
 .duty-tag i { display: block; height: 4px; margin: 1px 5px 0; background: rgb(0 0 0 / 0.18); }
 .duty-tag i::before { content: ''; display: block; height: 100%; width: 100%; background: var(--ink); transform: scaleX(var(--left)); transform-origin: left; }
 .duty-tag.is-urgent { background: var(--signal); }
@@ -116,7 +118,14 @@ export const createDisplay = (session: Session, scene: DutyScene, wish: Wish, pa
     const wantY = (0.5 - seen.y / 2) * h;
     const x = clamp(wantX, 56, w - 56);
     const y = clamp(wantY, 122, h - 56);
-    tag.classList.toggle('is-edge', !seen.ahead || Math.abs(x - wantX) > 1 || Math.abs(y - wantY) > 1);
+    const edge = !seen.ahead || Math.abs(x - wantX) > 1 || Math.abs(y - wantY) > 1;
+    tag.classList.toggle('is-edge', edge);
+    if (edge) {
+      // From the middle of the tag, which hangs above its place.
+      const turn = Math.atan2(x - wantX, wantY - y + 32);
+      tag.style.setProperty('--turn', `${turn.toFixed(2)}rad`);
+      tag.style.setProperty('--aside', Math.abs(Math.sin(turn)).toFixed(2));
+    }
     tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   };
   const write = (target: HTMLElement, value: string): void => {
