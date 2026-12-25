@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 97 · Status: baseline playable, independent review approved · Last push: iteration 96
+Iteration: 98 · Status: baseline playable, independent review approved · Last push: iteration 96
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 97 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-88. In Safari's engine on Linux medium quality was black: 504 triangles of plain paint lay on a single point of the livery, its texture filter
-    returned NaN there and bloom spread that over the picture. Macs were never affected. Every such triangle has an area now, and a test keeps it so.
 89. The clumsy keyboard driver only ever drove the Skitter. In the other five cars the garden cost 2 to 5 marshal calls a race, the salt pan 1.5 to 5:
     ramps stood right behind a bend, so cars took off sideways. They stand further down a straighter run now and are lower in the garden: 1.9
     and 0.5 calls (garden laps are 2 s quicker). Every car is tested on every track, with the ramp of the real keys. A limit on lock at speed was tried and brought nothing. `scripts/drive.mjs` is new.
@@ -77,6 +75,8 @@ Iteration: 97 · Status: baseline playable, independent review approved · Last 
     out. The track owns one now (`Track.venue`, `venue.ts`), drawn and driven against alike, and `camera/walls.ts` keeps the lens on the car's side, higher
     and looking down the closer it stands. Before that, three attempts at the drivers' learning (a limit for S-bends, caution that wears off, smaller or
     bigger steps; 13 variants over all cars and tracks) came out within 0.2% on average: reverted, they are on a plateau.
+98. The hedges were a dark box with a few tufts on it. `Canopy.clipped` covers them in leaves, front and top, and in the garden a car stops at the hedge now, in the hall
+    at the seats, instead of at the wall behind them (`farEnd` in `venue.ts`). Next: tyre stacks, bales and crates beside the track are air to a car.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

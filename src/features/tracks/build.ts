@@ -2,7 +2,7 @@ import type { Barrier } from '@/shared';
 import { clamp, createBarrierField, createHeightGrid, fbm2, lerp, noise2, smoothstep, wrap } from '@/shared';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import type { CenterLine, GridSlot, JumpInfo, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef, TrackFeature } from './types';
-import { venueOf } from './venue';
+import { farEnd, venueOf } from './venue';
 
 const STEP = 0.1;
 const CELL = 0.0625;
@@ -478,7 +478,7 @@ export const buildTrack = (def: TrackDef): Track => {
   const bx0 = Math.max(x0 + 0.5, venue.x0 + FENCE_POST);
   const bz0 = Math.max(z0 + 0.5, venue.z0 + FENCE_POST);
   const bx1 = Math.min(x0 + (cols - 1) * CELL - 0.5, venue.x1 - FENCE_POST);
-  const bz1 = Math.min(z0 + (rows - 1) * CELL - 0.5, venue.z1 - FENCE_POST);
+  const bz1 = Math.min(z0 + (rows - 1) * CELL - 0.5, venue.z1 - Math.max(FENCE_POST, farEnd(def.venue)));
   const fence = (ax: number, az: number, bx: number, bz: number): void => {
     barriers.push({ ax, az, bx, bz, top: 50 });
   };
