@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 114 · Status: baseline playable, independent review approved · Last push: iteration 114
+Iteration: 115 · Status: baseline playable, independent review approved · Last push: iteration 114
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 114 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-105. Health. 12 races in a row leak nothing, now with a win and the podium in every other one (`scripts/soak.mjs`), alone and with a second driver. The ceremony
-    builds its people in 33 ms at the camera cut and compiles nothing. No unused locals.
 106. Club night: one event per date, the same for everybody (`menu/club-night.ts`: tracks and formats go round without repeats, the club lends a car on the right
     tyres). It pays a purse once a night on top of the normal credits, a better result pays the difference, and the menu shows tonight's place. A strip of the
     five nights to come under it. No streaks to lose. Saved in its own section, so older saves load as they are.
@@ -65,6 +63,9 @@ Iteration: 114 · Status: baseline playable, independent review approved · Last
     Same frame time and loading time. 823 tests, Chrome 9/9.
 114. Free practice with a friend: the second driver joins there as in a quick race, on half the screen in a car of their own. The board of a practice goes by best
     laps instead of places on the road, without calls for places. The lap board of the time trial stays for one. 825 tests, all three browsers 9/9.
+115. Health. The HUD board had grown past 520 lines: order, gauge and text helpers have files of their own now. The soak test covers the ceremony of a series and
+    measures memory in the garage: it cried wolf over the race behind the menu, which takes 25 MB more when it happens to be at Touchline Park. Nothing grows
+    over 26 races. No unused locals or code. 825 tests, Chrome 9/9.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

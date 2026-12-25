@@ -22,12 +22,16 @@ for (let i = 0; i < Number(opt('races', 12)); i++) {
     const { CARS, defaultSetup } = await import('/src/features/cars/index.ts');
     const { TRACKS } = await import('/src/features/tracks/index.ts');
     const { planEvent, DEFAULT_CHOICES } = await import('/src/features/menu/event.ts');
+    const { PodiumService } = await import('/src/features/podium/index.ts');
     const wait = (ms) => new Promise((r) => window.setTimeout(r, ms));
     const control = ctx.services.get(RaceControlService);
     const car = CARS[i % CARS.length];
     const ride = { carId: car.id, power: i % 2 ? 'nitro' : 'electric', setup: defaultSetup(car), look: { livery: car.liveries[0].id, custom: null, number: 7 } };
     const choices = { ...DEFAULT_CHOICES, trackId: TRACKS[i % TRACKS.length].id, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', weather: i % 4 === 2 ? 'wet' : 'dry' };
-    control.start(planEvent('quick', choices, ride, { steering: 0.5, stability: 0.5 }, i).first);
+    // Every fourth race ends a series, for the ceremony with the paper cannons.
+    const last = i % 4 === 0;
+    const race = planEvent('quick', choices, ride, { steering: 0.5, stability: 0.5 }, i).first;
+    control.start(last ? { ...race, mode: 'championship' } : race);
     ctx.nav.go('race');
     await wait(4000);
     const lost = control.session.competitors.some((c) => !Number.isFinite(c.car.position.x + c.car.position.y + c.car.position.z));
@@ -37,13 +41,17 @@ for (let i = 0; i < Number(opt('races', 12)); i++) {
       const { session } = control;
       const rows = session.results().map((r) => ({ ...r, laps: 5, place: r.isPlayer ? 1 : r.place + 1 }));
       ctx.bus.emit(SessionFinished, { session, results: rows });
+      if (last) ctx.services.get(PodiumService).celebrate('Soak Cup', rows.sort((a, b) => a.place - b.place).map((r) => ({ name: r.name, isPlayer: r.isPlayer, points: 9 - r.place })));
+      if (last) ctx.nav.go('podium');
       await wait(3200);
       after = ctx.nav.current;
       document.querySelector('[data-key="podium-results"]')?.click();
       await wait(200);
     }
     ctx.nav.go('menu');
-    await wait(300);
+    // The menu drives a race of its own on any of the tracks, and those differ by 25 MB. The garage has none.
+    ctx.nav.go('garage');
+    await wait(600);
     gc();
     gc();
     const { geometries, textures } = stage.renderer.info.memory;
