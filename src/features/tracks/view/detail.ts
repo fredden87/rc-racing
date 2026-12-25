@@ -21,8 +21,18 @@ export interface Raster {
   readonly texel: number;
 }
 
-/** Which surface lies where, as two RGBA weight maps with soft borders. */
-export const splatMaps = (site: Site): { first: Raster; second: Raster } => {
+/** The most surfaces the ground can show at one track. */
+export const PALETTE = 8;
+
+/** The surfaces that lie on this track's ground, by index, in the order of the channels of its weight maps. */
+export const surfacesOn = (site: Site): number[] => {
+  const used = SURFACES.map((_, i) => i).filter((i) => site.track.ground.surfaces.includes(i));
+  if (used.length > PALETTE) throw new Error(`${site.track.def.id} has more than ${PALETTE} surfaces`);
+  return used;
+};
+
+/** Where the surfaces of the palette lie, as two RGBA weight maps with soft borders. */
+export const splatMaps = (site: Site, palette: readonly number[]): { first: Raster; second: Raster } => {
   const g = site.track.ground;
   const width = Math.floor((g.cols - 1) / 2) + 1;
   const height = Math.floor((g.rows - 1) / 2) + 1;
@@ -44,8 +54,8 @@ export const splatMaps = (site: Site): { first: Raster; second: Raster } => {
       }
       const q = (y * width + x) * 4;
       for (let i = 0; i < 4; i++) {
-        first[q + i] = Math.round(((counts[i] ?? 0) / total) * 255);
-        second[q + i] = Math.round(((counts[i + 4] ?? 0) / total) * 255);
+        first[q + i] = Math.round(((counts[palette[i] ?? -1] ?? 0) / total) * 255);
+        second[q + i] = Math.round(((counts[palette[i + 4] ?? -1] ?? 0) / total) * 255);
       }
     }
   const frame = { width, height, x: g.originX, z: g.originZ, texel: g.cell * 2 };

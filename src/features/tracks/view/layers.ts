@@ -1,7 +1,7 @@
 import { clamp01, createRng, fbm2, lerp, noise2, smoothstep } from '@/shared';
-import { SURFACES } from '@/features/surfaces';
+import type { SurfaceId } from '@/features/surfaces';
 
-/** The baked, tiling texture of every surface, one array layer per surface index. */
+/** The baked, tiling textures of some surfaces, one array layer each in the order they were asked for. */
 export interface Layers {
   readonly size: number;
   /** sRGB colour, roughness in alpha. */
@@ -197,76 +197,97 @@ const wood: Paint = (n, out) => {
   out.rough = screw ? 0.35 : 0.62 - ring * 0.08;
 };
 
-const PAINTS: Record<(typeof SURFACES)[number]['id'], Paint> = { clay, dirt, grass, carpet, asphalt, sand, gravel, wood };
+const turf: Paint = (n, out) => {
+  // Blue hockey turf: short bristles standing in rows, with the sand it was filled with showing between them.
+  const row = 0.5 + 0.5 * Math.sin((n.u + noise2(n.u * 6, n.v * 6, 83, 6) * 0.004) * Math.PI * 2 * 64);
+  const bristle = noise2(n.u * 256, n.v * 256, 81, 256) * 0.6 + n.grain * 0.4;
+  const bare = smoothstep(-0.5, 0.7, n.broad * 0.8 + n.medium * 0.5 + bristle * 0.7) * 0.2;
+  const k = 1 + n.broad * 0.16 + bristle * 0.55 + (row - 0.5) * 0.24;
+  tone(out, lerp(0.022, 0.25, bare), lerp(0.088, 0.21, bare), lerp(0.2, 0.17, bare), k);
+  out.h = bristle * 1.3 + row * 0.9 - bare * 0.8;
+  out.rough = 0.9;
+};
+
+const PAINTS: Record<SurfaceId, Paint> = { clay, dirt, grass, carpet, asphalt, sand, gravel, wood, turf };
 
 const encode = (v: number): number => {
   const c = clamp01(v);
   return Math.round(255 * (c < 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055));
 };
 
-const cache = new Map<string, Layers>();
+interface Layer {
+  readonly albedo: Uint8Array<ArrayBuffer>;
+  readonly bump: Uint8Array<ArrayBuffer>;
+}
+
+const cache = new Map<string, Layer>();
 let fieldCache: { size: number; fields: Fields } | null = null;
 
-/** Bakes once per size; a hall paints its asphalt as the concrete floor around the carpet. */
-export const bakeLayers = (size: number, hall: boolean): Layers => {
-  const key = `${size}:${hall}`;
-  const done = cache.get(key);
-  if (done) return done;
+/** Bakes a material once per size. */
+const bake = (size: number, paint: Paint): Layer => {
   if (fieldCache?.size !== size) fieldCache = { size, fields: makeFields(size) };
   const f = fieldCache.fields;
-  const count = SURFACES.length;
   const texels = size * size;
-  const albedo = new Uint8Array(texels * 4 * count);
-  const bump = new Uint8Array(texels * 4 * count);
+  const albedo = new Uint8Array(texels * 4);
+  const bump = new Uint8Array(texels * 4);
   const height = new Float32Array(texels);
   const out: Sample = { r: 0, g: 0, b: 0, h: 0, rough: 1 };
   const n: Noise = { u: 0, v: 0, broad: 0, medium: 0, fine: 0, grain: 0, near: 0, stone: 0, smallNear: 0, smallStone: 0 };
   // Heights are in texels, so a smaller texture needs smaller numbers for the same slopes.
   const relief = size / 512;
-  SURFACES.forEach((surface, layer) => {
-    const paint = hall && surface.id === 'asphalt' ? concrete : PAINTS[surface.id];
-    const base = layer * texels * 4;
-    let low = Infinity;
-    let high = -Infinity;
-    for (let y = 0; y < size; y++)
-      for (let x = 0; x < size; x++) {
-        const i = y * size + x;
-        const small = ((y * 2) % size) * size + ((x * 2) % size);
-        n.u = x / size;
-        n.v = y / size;
-        n.broad = f.broad[i] ?? 0;
-        n.medium = f.medium[i] ?? 0;
-        n.fine = f.fine[i] ?? 0;
-        n.grain = f.grain[i] ?? 0;
-        n.near = f.near[i] ?? 0;
-        n.stone = f.stone[i] ?? 0;
-        n.smallNear = f.near[small] ?? 0;
-        n.smallStone = f.stone[small] ?? 0;
-        paint(n, out);
-        const q = base + i * 4;
-        albedo[q] = encode(out.r);
-        albedo[q + 1] = encode(out.g);
-        albedo[q + 2] = encode(out.b);
-        albedo[q + 3] = Math.round(clamp01(out.rough) * 255);
-        height[i] = out.h * relief;
-        low = Math.min(low, out.h);
-        high = Math.max(high, out.h);
-      }
-    const span = Math.max(1e-3, high - low) * relief;
-    for (let y = 0; y < size; y++)
-      for (let x = 0; x < size; x++) {
-        const i = y * size + x;
-        const nx = (height[y * size + ((x + size - 1) % size)] ?? 0) - (height[y * size + ((x + 1) % size)] ?? 0);
-        const ny = (height[((y + size - 1) % size) * size + x] ?? 0) - (height[((y + 1) % size) * size + x] ?? 0);
-        const l = Math.hypot(nx, ny, 2);
-        const q = base + i * 4;
-        bump[q] = Math.round((nx / l) * 127 + 128);
-        bump[q + 1] = Math.round((ny / l) * 127 + 128);
-        bump[q + 2] = 255;
-        bump[q + 3] = Math.round(clamp01(((height[i] ?? 0) - low * relief) / span) * 255);
-      }
+  let low = Infinity;
+  let high = -Infinity;
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const small = ((y * 2) % size) * size + ((x * 2) % size);
+      n.u = x / size;
+      n.v = y / size;
+      n.broad = f.broad[i] ?? 0;
+      n.medium = f.medium[i] ?? 0;
+      n.fine = f.fine[i] ?? 0;
+      n.grain = f.grain[i] ?? 0;
+      n.near = f.near[i] ?? 0;
+      n.stone = f.stone[i] ?? 0;
+      n.smallNear = f.near[small] ?? 0;
+      n.smallStone = f.stone[small] ?? 0;
+      paint(n, out);
+      const q = i * 4;
+      albedo[q] = encode(out.r);
+      albedo[q + 1] = encode(out.g);
+      albedo[q + 2] = encode(out.b);
+      albedo[q + 3] = Math.round(clamp01(out.rough) * 255);
+      height[i] = out.h * relief;
+      low = Math.min(low, out.h);
+      high = Math.max(high, out.h);
+    }
+  const span = Math.max(1e-3, high - low) * relief;
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const nx = (height[y * size + ((x + size - 1) % size)] ?? 0) - (height[y * size + ((x + 1) % size)] ?? 0);
+      const ny = (height[((y + size - 1) % size) * size + x] ?? 0) - (height[((y + 1) % size) * size + x] ?? 0);
+      const l = Math.hypot(nx, ny, 2);
+      const q = i * 4;
+      bump[q] = Math.round((nx / l) * 127 + 128);
+      bump[q + 1] = Math.round((ny / l) * 127 + 128);
+      bump[q + 2] = 255;
+      bump[q + 3] = Math.round(clamp01(((height[i] ?? 0) - low * relief) / span) * 255);
+    }
+  return { albedo, bump };
+};
+
+/** The textures of these surfaces; a hall paints its asphalt as the concrete floor around the carpet. */
+export const bakeLayers = (size: number, hall: boolean, surfaces: readonly SurfaceId[]): Layers => {
+  const albedo = new Uint8Array(size * size * 4 * surfaces.length);
+  const bump = new Uint8Array(size * size * 4 * surfaces.length);
+  surfaces.forEach((id, layer) => {
+    const floor = hall && id === 'asphalt';
+    const key = `${size}:${floor ? 'concrete' : id}`;
+    const done = cache.get(key) ?? bake(size, floor ? concrete : PAINTS[id]);
+    cache.set(key, done);
+    albedo.set(done.albedo, done.albedo.length * layer);
+    bump.set(done.bump, done.bump.length * layer);
   });
-  const layers = { size, albedo, bump };
-  cache.set(key, layers);
-  return layers;
+  return { size, albedo, bump };
 };

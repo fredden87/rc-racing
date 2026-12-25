@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { carById, CARS, defaultSetup } from '@/features/cars';
 import type { ResultRow } from '@/features/race';
+import { TRACKS } from '@/features/tracks';
 import { marksOf, newlyBeaten } from '@/features/time-trial';
 import { badgesFor, BADGES } from './badges';
 import { markAwards, prizeAward, raceAwards, trialAward } from './awards';
@@ -153,7 +154,7 @@ describe('club badges', () => {
     // The first lap starts from rest, so it is not one of the six.
     expect(race(field(3, { lapLog: laps(20.2, 20.1, 20.3, 20, 20.4, 20.2) }))).toEqual([]);
     expect(race(field(1), { config: { difficulty: 'easy', start: 'staggered' } })).toEqual(['pole']);
-    expect(race(field(4), { tracks: 6 })).toEqual(['tour']);
+    expect(race(field(4), { tracks: TRACKS.length })).toEqual(['tour']);
   });
 
   it('are handed out once, and kept', () => {

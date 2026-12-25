@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { createRng, fbm2, lerp, smoothstep } from '@/shared';
-import type { Weather } from '@/features/surfaces';
-import { SURFACES } from '@/features/surfaces';
+import type { SurfaceId, Weather } from '@/features/surfaces';
+import { surfaceAt } from '@/features/surfaces';
 import type { Raster, Pool } from './detail';
-import { detailMap, splatMaps } from './detail';
+import { detailMap, PALETTE, splatMaps, surfacesOn } from './detail';
 import type { Site } from './kit';
 import { bakeLayers } from './layers';
 
@@ -28,7 +28,7 @@ interface Finish {
 
 const f = (v: Partial<Finish>): Finish => ({ tile: 1.2, mix: 1, tint: [0.8, 0.8, 0.8], polish: 0.7, flat: 0.5, marks: 0.2, marbles: 0, damp: 0, ripple: 0, seam: 0, ...v });
 
-const FINISHES: Record<(typeof SURFACES)[number]['id'], Finish> = {
+const FINISHES: Record<SurfaceId, Finish> = {
   clay: f({ tile: 1.15, tint: [0.6, 0.56, 0.66], polish: 0.36, flat: 0.8, marks: 0.34, marbles: 1, damp: 0.24 }),
   dirt: f({ tile: 1.1, tint: [0.8, 0.74, 0.7], polish: 0.78, flat: 0.65, marks: 0.24, marbles: 0.8 }),
   grass: f({ tile: 1.25, tint: [2.3, 1.2, 1.6], polish: 0.9, flat: 0.45, marks: 0.2 }),
@@ -37,10 +37,11 @@ const FINISHES: Record<(typeof SURFACES)[number]['id'], Finish> = {
   sand: f({ tile: 1.5, tint: [0.74, 0.69, 0.66], polish: 0.86, flat: 0.8, marks: 0.2, marbles: 0.5, ripple: 1 }),
   gravel: f({ tile: 0.6, tint: [1.12, 1.04, 0.94], polish: 0.82, flat: 0.72, marks: 0.2, marbles: 0.9 }),
   wood: f({ tile: 1.2, mix: 0, tint: [0.74, 0.72, 0.7], polish: 0.45, flat: 0, marks: 0.36 }),
+  turf: f({ tile: 0.7, mix: 0, tint: [0.86, 0.84, 0.82], polish: 0.8, flat: 0.45, marks: 0.24, marbles: 0.35, seam: 0.45 }),
 };
 
 /** After rain: how dark and shiny a surface soaks, and how readily water stands on it. */
-const WATER: Record<(typeof SURFACES)[number]['id'], readonly [number, number]> = {
+const WATER: Record<SurfaceId, readonly [number, number]> = {
   clay: [0.85, 0.9],
   dirt: [0.9, 0.8],
   grass: [0.55, 0.12],
@@ -49,6 +50,7 @@ const WATER: Record<(typeof SURFACES)[number]['id'], readonly [number, number]> 
   sand: [0.75, 0.2],
   gravel: [0.85, 0.55],
   wood: [0.9, 0.5],
+  turf: [0.7, 0.45],
 };
 
 const noiseTexture = (): THREE.DataTexture => {
@@ -82,8 +84,8 @@ const mapTexture = (r: Raster): THREE.DataTexture => {
   return t;
 };
 
-const arrayTexture = (data: Uint8Array<ArrayBuffer>, size: number, srgb: boolean): THREE.DataArrayTexture => {
-  const t = new THREE.DataArrayTexture(data, size, size, SURFACES.length);
+const arrayTexture = (data: Uint8Array<ArrayBuffer>, size: number, layers: number, srgb: boolean): THREE.DataArrayTexture => {
+  const t = new THREE.DataArrayTexture(data, size, size, layers);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -106,10 +108,11 @@ uniform sampler2D uDetail;
 uniform sampler2D uNoise;
 uniform vec4 uSplatAt;
 uniform vec4 uDetailAt;
-uniform vec4 uShape[8];
-uniform vec4 uGroove[8];
-uniform vec4 uExtra[8];
-uniform vec2 uWater[8];
+uniform vec4 uShape[${PALETTE}];
+uniform vec4 uGroove[${PALETTE}];
+uniform vec4 uExtra[${PALETTE}];
+uniform vec2 uWater[${PALETTE}];
+uniform vec2 uMown[${PALETTE}];
 uniform vec3 uLamp;
 varying vec3 vGround;
 varying vec3 vUpward;
@@ -140,12 +143,12 @@ vec4 nNear = texture(uNoise, gp * 2.3);
 vec2 splatUv = (gp + (vec2(nMid.g, nMid.b) - 0.5) * 0.34 + (vec2(nNear.r, nNear.g) - 0.5) * 0.09 - uSplatAt.xy) * uSplatAt.zw;
 vec4 wa = texture(uSplatA, splatUv);
 vec4 wb = texture(uSplatB, splatUv);
-float weight[8] = float[8](wa.r, wa.g, wa.b, wa.a, wb.r, wb.g, wb.b, wb.a);
+float weight[${PALETTE}] = float[${PALETTE}](wa.r, wa.g, wa.b, wa.a, wb.r, wb.g, wb.b, wb.a);
 int i0 = 0;
 int i1 = 0;
 float w0 = -1.0;
 float w1 = -1.0;
-for (int i = 0; i < 8; i++) {
+for (int i = 0; i < ${PALETTE}; i++) {
   if (weight[i] > w0) { i1 = i0; w1 = w0; i0 = i; w0 = weight[i]; }
   else if (weight[i] > w1) { i1 = i; w1 = weight[i]; }
 }
@@ -181,6 +184,11 @@ rough = clamp(rough - damp * 1.3, 0.05, 1.0);
 base *= 1.0 - det.g * extra.y;
 rough = mix(rough, rough * 0.8, det.g * extra.y);
 
+// Stripes of a mown lawn: blades bent towards you are darker.
+vec2 mown = mix(uMown[i0], uMown[i1], share);
+mown.x *= smoothstep(-0.02, 0.0, min(min(splatUv.x, splatUv.y), min(1.0 - splatUv.x, 1.0 - splatUv.y)));
+if (mown.x > 0.0) base *= 1.0 + mown.x * clamp(sin((gp.x + (nMid.r - 0.5) * 0.2) * 3.14159 / mown.y) * 9.0, -1.0, 1.0);
+
 // Loose crumbs thrown off the line.
 float crumb = smoothstep(0.6, 0.74, texture(uNoise, gp * 3.7).a) * det.b * extra.z;
 base = mix(base, base * 1.8 + 0.012, crumb);
@@ -200,7 +208,7 @@ if (ripple > 0.001) {
   slope += across * cos(phase) * 0.3 * ripple;
   base *= 1.0 + sin(phase) * 0.07 * ripple;
 }
-// Carpet is laid in two metre strips and taped at the joints.
+// Carpet and turf are laid in two metre strips and taped at the joints.
 float seam = shape.z * step(abs(fract(gp.y / 2.0 + 0.27) - 0.5), 0.0125);
 base = mix(base, vec3(0.085, 0.09, 0.1) * (0.9 + 0.3 * nNear.a), seam);
 rough = mix(rough, 0.5, seam);
@@ -233,22 +241,26 @@ export interface GroundWork {
 export const createGround = (site: Site, root: THREE.Object3D, pools: readonly Pool[], lamp: THREE.Color, horizon: Horizon, weather: Weather): GroundWork => {
   const { track, step, quality } = site;
   const g = track.ground;
-  const layers = bakeLayers(quality === 'low' ? 256 : 512, track.def.venue === 'hall');
-  const splat = splatMaps(site);
+  const palette = surfacesOn(site);
+  const surfaces = palette.map((i) => surfaceAt(i).id);
+  const layers = bakeLayers(quality === 'low' ? 256 : 512, track.def.venue === 'hall', surfaces);
+  const splat = splatMaps(site, palette);
   const detail = detailMap(site, pools);
   const textures = {
-    uAlbedo: arrayTexture(layers.albedo, layers.size, true),
-    uBump: arrayTexture(layers.bump, layers.size, false),
+    uAlbedo: arrayTexture(layers.albedo, layers.size, surfaces.length, true),
+    uBump: arrayTexture(layers.bump, layers.size, surfaces.length, false),
     uSplatA: mapTexture(splat.first),
     uSplatB: mapTexture(splat.second),
     uDetail: mapTexture(detail),
     uNoise: noiseTexture(),
   };
-  const finishes = SURFACES.map((s) => {
+  const channels = Array.from({ length: PALETTE }, (_, i) => surfaces[i]);
+  const finishes = channels.map((id) => {
+    if (!id) return f({});
     // Indoors the asphalt layer is the bare concrete round the carpet: nobody has raced on it.
-    if (track.def.venue === 'hall' && s.id === 'asphalt') return f({ tile: 2.2, flat: 0, marks: 0 });
+    if (track.def.venue === 'hall' && id === 'asphalt') return f({ tile: 2.2, flat: 0, marks: 0 });
     // The rain takes the crumbs along and most of the rubber.
-    return weather === 'wet' ? { ...FINISHES[s.id], marbles: 0, damp: 0, marks: FINISHES[s.id].marks * 0.5 } : FINISHES[s.id];
+    return weather === 'wet' ? { ...FINISHES[id], marbles: 0, damp: 0, marks: FINISHES[id].marks * 0.5 } : FINISHES[id];
   });
   const uniforms = {
     uAlbedo: { value: textures.uAlbedo },
@@ -262,7 +274,9 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
     uShape: { value: finishes.map((v) => new THREE.Vector4(v.tile, v.mix, v.seam, v.flat)) },
     uGroove: { value: finishes.map((v) => new THREE.Vector4(v.tint[0], v.tint[1], v.tint[2], v.polish)) },
     uExtra: { value: finishes.map((v) => new THREE.Vector4(v.damp, v.marks, v.marbles, v.ripple)) },
-    uWater: { value: SURFACES.map((s) => new THREE.Vector2(...(weather === 'wet' ? WATER[s.id] : ([0, 0] as const)))) },
+    uWater: { value: channels.map((id) => new THREE.Vector2(...(id && weather === 'wet' ? WATER[id] : ([0, 0] as const)))) },
+    // A football pitch is mown up and down in stripes.
+    uMown: { value: channels.map((id) => new THREE.Vector2(id === 'grass' && track.def.venue === 'pitch' ? 0.2 : 0, 1.9)) },
     uLamp: { value: new THREE.Vector3(lamp.r, lamp.g, lamp.b) },
   };
   const material = new THREE.MeshStandardMaterial({ metalness: 0 });

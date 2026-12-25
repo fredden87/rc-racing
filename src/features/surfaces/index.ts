@@ -1,6 +1,6 @@
 /** Ground materials and tyre compounds: how much they grip, drag, and throw around. Pure data. */
 
-export type SurfaceId = 'clay' | 'dirt' | 'grass' | 'carpet' | 'asphalt' | 'sand' | 'gravel' | 'wood';
+export type SurfaceId = 'clay' | 'dirt' | 'grass' | 'carpet' | 'asphalt' | 'sand' | 'gravel' | 'wood' | 'turf';
 
 export interface Surface {
   readonly id: SurfaceId;
@@ -33,6 +33,7 @@ export const SURFACES: readonly Surface[] = [
   s({ id: 'sand', name: 'Sand', grip: 0.86, slide: 0.92, peakSlip: 0.28, rolling: 0.075, bumps: 0.008, loose: 1, dust: [0.62, 0.48, 0.3] }),
   s({ id: 'gravel', name: 'Gravel', grip: 0.94, slide: 0.88, peakSlip: 0.24, rolling: 0.05, bumps: 0.007, loose: 0.75, dust: [0.45, 0.42, 0.37] }),
   s({ id: 'wood', name: 'Plywood', grip: 1.15, slide: 0.84, peakSlip: 0.15, rolling: 0.016, bumps: 0, loose: 0, dust: [0.45, 0.33, 0.2] }),
+  s({ id: 'turf', name: 'Artificial turf', grip: 1.48, slide: 0.83, peakSlip: 0.14, rolling: 0.034, bumps: 0.0012, loose: 0.1, dust: [0.42, 0.37, 0.28] }),
 ];
 
 export const surfaceIndex = (id: SurfaceId): number => SURFACES.findIndex((x) => x.id === id);
@@ -56,20 +57,20 @@ export const TIRES: readonly Tire[] = [
   {
     id: 'pin',
     name: 'Mini pin',
-    note: 'Short dense pins. Best on packed clay and carpet.',
-    grip: { clay: 1, dirt: 0.93, grass: 0.93, carpet: 1, asphalt: 0.84, sand: 0.88, gravel: 0.9, wood: 1 },
+    note: 'Short dense pins. Best on packed clay, carpet and turf.',
+    grip: { clay: 1, dirt: 0.93, grass: 0.93, carpet: 1, asphalt: 0.84, sand: 0.88, gravel: 0.9, wood: 1, turf: 1 },
   },
   {
     id: 'block',
     name: 'Step block',
     note: 'Tall open blocks that dig in. Best on dirt, grass, sand and gravel.',
-    grip: { clay: 0.92, dirt: 1.05, grass: 1.1, carpet: 0.84, asphalt: 0.8, sand: 1.12, gravel: 1.08, wood: 0.93 },
+    grip: { clay: 0.92, dirt: 1.05, grass: 1.1, carpet: 0.84, asphalt: 0.8, sand: 1.12, gravel: 1.08, wood: 0.93, turf: 0.91 },
   },
   {
     id: 'slick',
     name: 'Slick',
     note: 'Smooth soft rubber. Best on asphalt, useless in the loose.',
-    grip: { clay: 0.88, dirt: 0.68, grass: 0.62, carpet: 0.98, asphalt: 1.1, sand: 0.6, gravel: 0.64, wood: 1.02 },
+    grip: { clay: 0.88, dirt: 0.68, grass: 0.62, carpet: 0.98, asphalt: 1.1, sand: 0.6, gravel: 0.64, wood: 1.02, turf: 0.79 },
   },
 ];
 
@@ -87,9 +88,9 @@ export type Weather = 'dry' | 'wet';
  * and wet sand packs down and holds better than dry.
  */
 const WET: Readonly<Record<TireId, Readonly<Record<SurfaceId, number>>>> = {
-  pin: { clay: 0.8, dirt: 0.86, grass: 0.82, carpet: 1, asphalt: 0.92, sand: 1.12, gravel: 0.97, wood: 0.7 },
-  block: { clay: 0.92, dirt: 0.93, grass: 0.92, carpet: 1, asphalt: 0.9, sand: 1.14, gravel: 1, wood: 0.72 },
-  slick: { clay: 0.6, dirt: 0.68, grass: 0.62, carpet: 1, asphalt: 0.64, sand: 1.08, gravel: 0.9, wood: 0.5 },
+  pin: { clay: 0.8, dirt: 0.86, grass: 0.82, carpet: 1, asphalt: 0.92, sand: 1.12, gravel: 0.97, wood: 0.7, turf: 0.9 },
+  block: { clay: 0.92, dirt: 0.93, grass: 0.92, carpet: 1, asphalt: 0.9, sand: 1.14, gravel: 1, wood: 0.72, turf: 0.93 },
+  slick: { clay: 0.6, dirt: 0.68, grass: 0.62, carpet: 1, asphalt: 0.64, sand: 1.08, gravel: 0.9, wood: 0.5, turf: 0.62 },
 };
 
 /** Grip of a tyre on a surface as the weather left it. */

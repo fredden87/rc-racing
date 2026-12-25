@@ -89,7 +89,7 @@ const moodOf = (venue: VenueStyle, time: TimeOfDay): Mood => (venue === 'hall' ?
 
 /** How much the air over the ground shimmers in the noon sun. Watered clay and lawn stay cooler than gravel. */
 export const heatOf = (venue: VenueStyle, time: TimeOfDay): number =>
-  time === 'noon' ? { beach: 1, claypark: 0.45, backyard: 0.45, floodlit: 0.45, harbour: 0.8, hall: 0 }[venue] : 0;
+  time === 'noon' ? { beach: 1, claypark: 0.45, backyard: 0.45, floodlit: 0.45, harbour: 0.8, pitch: 0.35, hall: 0 }[venue] : 0;
 
 const VERTEX = /* glsl */ `
 varying vec3 vDirection;

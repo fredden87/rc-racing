@@ -20,6 +20,7 @@ const RECORD_CARS: Readonly<Record<string, Readonly<Record<PowerType, string>>>>
   saltpan: { electric: 'brackish', nitro: 'brackish' },
   lanternfield: { electric: 'quadrel', nitro: 'quadrel' },
   quayside: { electric: 'needle', nitro: 'needle' },
+  touchline: { electric: 'quadrel', nitro: 'quadrel' },
 };
 
 /**
@@ -33,6 +34,7 @@ const TIMES: Readonly<Record<string, Readonly<Record<PowerType, readonly [number
   saltpan: { electric: [24.5, 20.6, 18.3], nitro: [25.2, 20.6, 18.3] },
   lanternfield: { electric: [20.6, 17.5, 15.4], nitro: [20.6, 17.5, 15.5] },
   quayside: { electric: [22.2, 18.5, 15.2], nitro: [22.4, 18.4, 15.1] },
+  touchline: { electric: [26, 22, 18.8], nitro: [26.4, 22, 18.8] },
 };
 
 /** Slowest first. Empty for a track without a board. */

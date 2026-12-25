@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 106 · Status: baseline playable, independent review approved · Last push: iteration 105
+Iteration: 107 · Status: baseline playable, independent review approved · Last push: iteration 105
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,10 +45,6 @@ Iteration: 106 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-97. Off the track cars drove through the garden fence and the hall's walls, and the chase camera looked at planks from behind: the physics had its own rectangle, 6 m
-    out. The track owns one now (`Track.venue`, `venue.ts`), drawn and driven against alike, and `camera/walls.ts` keeps the lens on the car's side, higher
-    and looking down the closer it stands. Before that, three attempts at the drivers' learning (a limit for S-bends, caution that wears off, smaller or
-    bigger steps; 13 variants over all cars and tracks) came out within 0.2% on average: reverted, they are on a plateau.
 98. The hedges were a dark box with a few tufts on it. `Canopy.clipped` covers them in leaves, front and top, and in the garden a car stops at the hedge now, in the hall
     at the seats, instead of at the wall behind them (`farEnd` in `venue.ts`). Next: tyre stacks, bales and crates beside the track are air to a car.
 99. Bales, tyre stacks, crates, flower pots and rocks were pictures that cars drove through. The track places them now (`furniture.ts`, seeded, clear of the
@@ -72,6 +68,7 @@ Iteration: 106 · Status: baseline playable, independent review approved · Last
 106. Club night: one event per date, the same for everybody (`menu/club-night.ts`: tracks and formats go round without repeats, the club lends a car on the right
     tyres). It pays a purse once a night on top of the normal credits, a better result pays the difference, and the menu shows tonight's place. A strip of the
     five nights to come under it. No streaks to lose. Saved in its own section, so older saves load as they are.
+107. A seventh track: Touchline Park, blue second-hand hockey turf over an old football ground, with a new surface (artificial turf: nearly carpet's grip, pins lead wet or dry) and a venue of its own: main stand with supporters, goals, chalk, dugouts, pylons, mown stripes. The ground now loads only the surfaces a track uses (at most 8), so new surfaces cost the others nothing. The beginner tests caught the first layout: a double straight into a tight banked hairpin; corners widened, banks eased, calls for a marshal down by a third. A sixth series, Grass Roots League. 814 tests, Chrome 9/9.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
