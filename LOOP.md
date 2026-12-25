@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 170 · Status: baseline playable, independent review approved · Last push: iteration 169
+Iteration: 171 · Status: baseline playable, independent review approved · Last push: iteration 169
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 170 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-161. Quality started at Medium, so whoever never opened the settings on a fast MacBook never saw the game at its best. "Auto" is the new default (`camera/tier.ts`): it takes the median time between frames of every session, the race behind the menu included, and goes a step up or down between two races, never during one. What proved too much is not tried again until Auto is chosen anew; Medium is only given up below 22 pictures a second. Saves from before keep the quality they had. Tried in the browser: up to High in a small window, back to Medium when slowed down to 31 a second.
 162. Eight patterns existed, but each was tied to one livery: own colours went on, the pattern stayed. The paint tab has masks now (`garage/masks.ts`): a player who owns a livery can use its mask on every car, in any colours, and a plain body needs none. A mask not owned can be held up to the car, with a note which livery brings it. That gives liveries of other cars a use too. Saves from before load as they were.
 163. The plans of the tracks had a dash and a dotted line that nothing explained. Large plans say DRIVERS and PITS now, as the drawing board does, and the small ones in the calendar and the series use their room for the lap alone. Before that, the whole way from the menu through a race in the snow to the result sheet, the series and the club night was looked at in the browser: no errors.
 164. At night a car driving towards a floodlight went nearly black. The ground is lit by pools of its own, but the surroundings that light the cars had black soil below: nothing came back up from a bright track. Under floodlights and in the hall at night the ground throws its light up now (`LIT_GROUND` in `sky.ts`), so flanks, tail and the dark side of the boards can be read; surfaces that face up look as before. Compared before and after at the same moments of a race, dry and wet.
@@ -55,6 +54,7 @@ Iteration: 170 · Status: baseline playable, independent review approved · Last
 168. A marshal hears what the hands do: a click when a car is picked up, two tones for one put back, a buzz for a fault; race control calls the car that needs help. Two club badges for it: ten cars back in one heat without a fault, and a hundred cars in all. The sheet after a shift lists the credits like that of a race.
 169. A replay showed the last set of tyres from the first second, also when the crew had changed them on the way. The set on the car is part of the recording now. Seen in the browser: pins at the start of the replay, slicks from the moment they went on.
 170. Health. The soak now marshals after every fourth race, with a car in the player's hands when the heat is left: twenty rounds, nothing leaks (heap 73 to 80 MB, 135 geometries, 60 textures throughout). npm audit finds nothing, no dead exports.
+171. On marshal duty the number of a car outside the picture only stuck to the edge. It has a point now that turns to the side where to run, also when the car is behind or right under the edge. Seen on a desktop and on a phone lying down.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
