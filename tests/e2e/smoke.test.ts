@@ -223,3 +223,35 @@ test('counts the driver back in after a pause on the move', async ({ page }) => 
   await expect(page.locator('.hud-clock-v')).not.toHaveText(clock);
   expect(problems).toEqual([]);
 });
+
+test('draws a layout, bends it and drives it', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /drawing board/i);
+  const drive = page.getByRole('button', { name: 'Test drive' });
+  await expect(drive).toBeEnabled();
+  const points = page.locator('.tb-board .point');
+  const box = async (i: number): Promise<{ x: number; y: number }> => {
+    const b = await points.nth(i).boundingBox();
+    if (!b) throw new Error('no point');
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  // One point dropped on another ties the track in a knot.
+  const from = await box(8);
+  const to = await box(1);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y - 20, { steps: 5 });
+  await page.mouse.up();
+  await expect(drive).toBeDisabled();
+  await expect(page.locator('.tb-state li').first()).toBeVisible();
+  await page.keyboard.press('Control+z');
+  await expect(drive).toBeEnabled();
+  await press(page, 'Test drive');
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => speed(page), { timeout: 20_000 }).toBeGreaterThan(15);
+  await page.keyboard.up('KeyW');
+  await page.keyboard.press('Escape');
+  await press(page, 'Drawing board');
+  await expect(page.getByLabel('Name of the layout')).toHaveValue('Layout 1');
+  expect(problems).toEqual([]);
+});

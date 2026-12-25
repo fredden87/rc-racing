@@ -54,6 +54,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
           entry('Championship', 'Heats, mains, prizes', () => ctx.nav.go('championship')),
           entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
           entry('Garage', 'Cars, paint, setup', () => flow.leaveTo('garage')),
+          entry('Drawing board', 'Lay out your own track', () => flow.leaveTo('track-builder')),
           entry('How to drive', 'Short guided laps', () => flow.leaveTo('tutorial')),
           entry('Records', ranking.races > 0 ? `${ordinal(ranking.table.findIndex((r) => r.isPlayer) + 1)} in the club ranking` : 'Your laps and cups', () => ctx.nav.go('records')),
           entry('Settings', 'Controls, sound, save', () => ctx.nav.go('settings')),

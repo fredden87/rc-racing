@@ -2,6 +2,7 @@ import { el } from '@/shared';
 import { ActionPressed, GuestReset } from '@/features/input';
 import { PauseChanged, RaceControlService } from '@/features/race';
 import { ReplayService } from '@/features/replay';
+import { ownTracks } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
 
 /** The in-race root: nothing on screen until the pause menu. */
@@ -43,6 +44,7 @@ export const raceScreen: ScreenBuilder = (env, root) => {
           (mode === 'practice' || mode === 'trial') &&
             ctx.services.get(ReplayService).available &&
             item('Replay', 'replay', () => ctx.nav.go('replay', { from: 'race' })),
+          mode === 'practice' && ownTracks().some((t) => t.id === session.track.def.id) && item('Drawing board', 'board', () => flow.leaveTo('track-builder', { layout: session.track.def.id })),
           item('Settings', 'settings', () => ctx.nav.go('settings', { from: 'race' })),
           item(mode === 'tutorial' ? 'Leave the lesson' : 'Quit to menu', 'quit', () => flow.leaveTo('menu')),
           mode === 'championship' && !finished && el('p', { class: 'field-note', text: 'Quitting now: this session does not count.' }),

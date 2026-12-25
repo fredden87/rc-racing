@@ -33,6 +33,19 @@ export interface Survey {
   readonly def: TrackDef;
   readonly length: number;
   readonly faults: readonly DesignFault[];
+  readonly sketch: Sketch;
+}
+/** What to draw of a design, everything where it was drawn. */
+export interface Sketch {
+  /** The centre line in the direction of travel. */
+  readonly line: readonly DesignPoint[];
+  readonly start: DesignPoint & { readonly tx: number; readonly tz: number };
+  readonly pit: readonly DesignPoint[];
+  readonly stand: DesignPoint;
+  /** The middle of the track under each obstacle of the design, from its beginning to its end. */
+  readonly obstacles: readonly (readonly DesignPoint[])[];
+  /** The place on the track nearest to a point, counted in points of the design, and how far it is. */
+  nearest(p: DesignPoint): { readonly at: number; readonly away: number };
 }
 
 export const DESIGN_LIMITS = { points: [6, 48], length: [90, 200], wide: 46, deep: 34, obstacles: 6 } as const;
@@ -230,7 +243,51 @@ export const survey = (drawn: TrackDesign): Survey => {
     if (next && next !== span && wrap(next.from - span.from, length) < span.length + (span.kind === 'rollers' ? 0.8 : 2)) return fault('These two obstacles are too close together.', next.from);
     for (let d = -1; d < span.length + flat; d += 0.4) if (Math.abs(k(line, span.from + d)) > 0.22) return fault('A jump needs a straight run and a straight landing.', span.from + span.length / 2);
   });
-  return { def, length, faults };
+
+  const stretch = (from: number, metres: number): DesignPoint[] => Array.from({ length: Math.max(2, Math.ceil(metres / 0.3) + 1) }, (_, n, all = Math.max(1, Math.ceil(metres / 0.3))) => spot(from + (n / all) * metres));
+  const q = wrap(Math.round(start / line.step), line.n);
+  const away = top - STAND;
+  const sketch: Sketch = {
+    line: stretch(0, length).slice(0, -1),
+    start: { ...spot(start), tx: line.tx[q] ?? 1, tz: line.tz[q] ?? 0 },
+    pit: Array.from({ length: Math.ceil(pitLength / 0.5) + 1 }, (_, n, all = Math.ceil(pitLength / 0.5)) => {
+      const m = wrap(Math.round((pitFrom + (n / all) * pitLength) / line.step), line.n);
+      const out = (def.width / 2 + 1.3) * clamp(Math.min(n, all - n) / (all * 0.22), 0, 1);
+      return { x: (line.x[m] ?? 0) + (line.tz[m] ?? 0) * out, z: (line.z[m] ?? 0) - (line.tx[m] ?? 0) * out };
+    }),
+    stand: { x: ox - away * s, z: oz + away * c },
+    obstacles: featureSpans({ ...def, features }).map((span) => stretch(span.from, span.length)),
+    nearest: (p) => {
+      let best = 0;
+      let least = Infinity;
+      for (let n = 0; n < line.n; n++) {
+        const d = Math.hypot((line.x[n] ?? 0) - p.x, (line.z[n] ?? 0) - p.z);
+        if (d < least) {
+          least = d;
+          best = n;
+        }
+      }
+      const at = line.nodeAt(best * line.step);
+      return { at: design === drawn ? at : wrap(drawn.points.length - 1 - at, drawn.points.length), away: least };
+    },
+  };
+  return { def, length, faults, sketch };
+};
+
+/** Where another obstacle fits: the middle of the longest stretch that takes it, or null when there is none. */
+export const roomFor = (design: TrackDesign, kind: ObstacleKind): number | null => {
+  const n = design.points.length;
+  const had = survey(design).faults.length;
+  const every = n * 4;
+  const fits = Array.from({ length: every }, (_, i) => survey({ ...design, obstacles: [...design.obstacles, { kind, at: i / 4 }] }).faults.length <= had);
+  let best: { readonly from: number; readonly count: number } | null = null;
+  for (let i = 0; i < every; i++) {
+    if (!fits[i] || (fits[wrap(i - 1, every)] && !fits.every(Boolean))) continue;
+    let count = 1;
+    while (count < every && fits[(i + count) % every]) count++;
+    if (!best || count > best.count) best = { from: i, count };
+  }
+  return best && wrap((best.from + Math.floor((best.count - 1) / 2)) / 4, n);
 };
 
 /** Fits a new layout somebody could have drawn on this ground: a straight along the drivers and the infield in folds. */
@@ -269,7 +326,9 @@ export const drawLayout = (id: string, name: string, ground: string, seed: numbe
       from = to;
     }
     const plain: TrackDesign = { id, name, ground, points, obstacles: [] };
-    if (survey(plain).faults.length > 0) continue;
+    const { faults, sketch } = survey(plain);
+    // The start goes on the straight in front, not on a longer one at the side.
+    if (faults.length > 0 || sketch.start.tx < 0.95) continue;
     found = plain;
     // Whatever is straight enough gets something to jump.
     const kinds: readonly ObstacleKind[] = ['tabletop', 'double', 'rollers', 'kicker'];

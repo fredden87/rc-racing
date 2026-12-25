@@ -13,6 +13,7 @@ import { racingLineSlice } from '@/features/racing-line';
 import { replaySlice } from '@/features/replay';
 import { saveLoadSlice } from '@/features/save-load';
 import { timeTrialSlice } from '@/features/time-trial';
+import { trackBuilderSlice } from '@/features/track-builder';
 import { tutorialSlice } from '@/features/tutorial';
 import type { Slice } from '@/shared';
 
@@ -31,6 +32,7 @@ export const SLICES: readonly Slice[] = [
   replaySlice,
   racingLineSlice,
   hudSlice,
+  trackBuilderSlice,
   tutorialSlice,
   menuSlice,
   saveLoadSlice,
