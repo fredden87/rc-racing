@@ -7,7 +7,7 @@ import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { marksOf, TimeTrialService, tryOut } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
 import type { Weather } from '@/features/surfaces';
-import { ownTracks, TRACKS, weathersOf } from '@/features/tracks';
+import { ownTracks, snows, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
 import { formatFor, opponentRange, HEAT_SECONDS, planEvent, raceLimit, weatherFor, weatherOptions } from '../event';
 import { MOVE_UP, RUNGS } from '../ladder';
@@ -23,6 +23,7 @@ const WEATHER_NOTES: Readonly<Record<Weather, string | undefined>> = {
   drying: 'It starts soaked and ends dry. The line you all drive dries first, beside it there is less grip. The tyres advised are the best over the whole race, and at a pit stop your crew fits better ones.',
   shower: 'Dry at the start, until the rain comes after a third of the race. The tyres advised are the best over the whole race, and at a pit stop your crew fits better ones.',
 };
+const SNOW_NOTE = 'It starts on rolled snow. After a third of the race it begins to snow, and fresh snow buries the polished line: less grip, longer braking.';
 
 /** In the order of the day. A track lists the time it looks best at first. */
 const TIMES: readonly TimeOfDay[] = ['morning', 'noon', 'dusk', 'night'];
@@ -216,7 +217,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         kit.field(
           'Track',
           kit.segmented('weather', weatherOptions(track), weather, pick('weather')),
-          WEATHER_NOTES[weather],
+          weather === 'shower' && snows(track) ? SNOW_NOTE : WEATHER_NOTES[weather],
         ),
       mode === 'quick' &&
         kit.field(

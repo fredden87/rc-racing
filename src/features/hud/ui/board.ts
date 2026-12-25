@@ -5,6 +5,7 @@ import type { View } from '@/shared/render';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
 import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone } from '@/features/race';
 import { tireById } from '@/features/surfaces';
+import { snows } from '@/features/tracks';
 import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
 import type { Obstacle } from '../hazard';
 import { hazardAhead } from '../hazard';
@@ -207,7 +208,9 @@ export const createBoard = (
     config.weather === 'drying'
       ? [{ when: () => session.wetness < 0.7, text: 'A dry line is coming up. Stay out of the wet beside it.' }, { when: () => session.wetness < 0.01, text: 'The track is dry.' }]
       : config.weather === 'shower'
-        ? [{ when: () => session.rain > 0, text: 'Here comes the rain. The race goes on.' }, { when: () => session.wetness > 0.99, text: 'The track is soaked.' }]
+        ? snows(session.track.def)
+          ? [{ when: () => session.rain > 0, text: 'Here comes the snow. The race goes on.' }, { when: () => session.wetness > 0.99, text: 'Fresh snow on the whole track. Brake early.' }]
+          : [{ when: () => session.rain > 0, text: 'Here comes the rain. The race goes on.' }, { when: () => session.wetness > 0.99, text: 'The track is soaked.' }]
         : [];
   if (config.headStarts) announce('Handicap. The slowest car leaves first: wait for your number.', 5);
   if (heat) announce(`Qualifying heat. Cars are called off one by one. You are car ${number(me)}.`, 4);

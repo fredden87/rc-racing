@@ -84,7 +84,7 @@ export const tireById = (id: TireId): Tire => {
   return t;
 };
 
-/** Dry, raced on after rain, the sun coming out over a soaked track, or a shower in mid-race. */
+/** Dry, raced on after rain, the sun coming out over a soaked track, or a shower in mid-race. In the cold a shower is snow. */
 export const WEATHER_KINDS = ['dry', 'wet', 'drying', 'shower'] as const;
 export type Weather = (typeof WEATHER_KINDS)[number];
 
@@ -115,12 +115,12 @@ const RECKONED: Readonly<Record<Weather, number>> = { dry: 0, wet: 1, drying: DR
 
 /**
  * What a soaking leaves of a tyre's grip. Water lifts a slick off anything hard, open blocks push it aside,
- * and wet sand packs down and holds better than dry. It never rains on snow.
+ * and wet sand packs down and holds better than dry. Where it snows instead, this is what fresh snow does: it hides the polished line.
  */
 const WET: Readonly<Record<TireId, Readonly<Record<SurfaceId, number>>>> = {
-  pin: { clay: 0.8, dirt: 0.86, grass: 0.82, carpet: 1, asphalt: 0.92, sand: 1.12, gravel: 0.97, wood: 0.7, turf: 0.9, snow: 1, ice: 1, powder: 1 },
-  block: { clay: 0.92, dirt: 0.93, grass: 0.92, carpet: 1, asphalt: 0.9, sand: 1.14, gravel: 1, wood: 0.72, turf: 0.93, snow: 1, ice: 1, powder: 1 },
-  slick: { clay: 0.6, dirt: 0.68, grass: 0.62, carpet: 1, asphalt: 0.64, sand: 1.08, gravel: 0.9, wood: 0.5, turf: 0.62, snow: 1, ice: 1, powder: 1 },
+  pin: { clay: 0.8, dirt: 0.86, grass: 0.82, carpet: 1, asphalt: 0.92, sand: 1.12, gravel: 0.97, wood: 0.7, turf: 0.9, snow: 0.86, ice: 0.92, powder: 0.95 },
+  block: { clay: 0.92, dirt: 0.93, grass: 0.92, carpet: 1, asphalt: 0.9, sand: 1.14, gravel: 1, wood: 0.72, turf: 0.93, snow: 0.92, ice: 0.97, powder: 0.98 },
+  slick: { clay: 0.6, dirt: 0.68, grass: 0.62, carpet: 1, asphalt: 0.64, sand: 1.08, gravel: 0.9, wood: 0.5, turf: 0.62, snow: 0.8, ice: 0.84, powder: 0.9 },
 };
 
 const gripIn = (tire: Tire, surface: SurfaceId, wetness: number): number => tire.grip[surface] * (1 + (WET[tire.id][surface] - 1) * wetness);

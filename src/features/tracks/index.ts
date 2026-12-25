@@ -14,7 +14,7 @@ export type {
   TrackNode,
   VenueStyle,
 } from './types';
-export { findTrack, ownTracks, setOwnTracks, TRACKS, trackById, weathersOf } from './catalog';
+export { findTrack, ownTracks, setOwnTracks, snows, TRACKS, trackById, weathersOf } from './catalog';
 export { buildTrack } from './build';
 export { EDGE_GAP } from './clearance';
 export type { DesignFault, DesignPoint, ObstacleKind, Sketch, Survey, TrackDesign } from './design';

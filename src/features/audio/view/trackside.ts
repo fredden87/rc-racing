@@ -1,6 +1,7 @@
 /** What a running session sounds like: every car from where the camera is, and the venue around them. */
 import type { Session } from '@/features/race';
 import type { Replay } from '@/features/replay';
+import { snows } from '@/features/tracks';
 import type { Vehicle } from '@/features/vehicle-dynamics';
 import { clamp, damp } from '@/shared';
 import type { Vec3 } from '@/shared';
@@ -16,6 +17,8 @@ import type { Desk } from './desk';
 import { gainTo, glide } from './desk';
 import type { EngineFactory, EngineVoice } from './engines';
 import { bodyHit, crowd, thump, wallHit } from './sfx';
+
+const SILENT = { wetness: 0, rain: 0 } as const;
 
 interface Car {
   readonly voice: EngineVoice;
@@ -88,7 +91,8 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
       const jumped = (replay.revision ?? 0) !== revision;
       revision = replay.revision ?? 0;
       age += carDt;
-      const { wetness, rain } = session.weatherAt(session.time - (replay.ago ?? 0));
+      // Snow falls without a sound.
+      const { wetness, rain } = snows(session.track.def) ? SILENT : session.weatherAt(session.time - (replay.ago ?? 0));
       ambience.update(realDt, rain);
 
       for (const ear of ears) {

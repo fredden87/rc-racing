@@ -5,7 +5,7 @@ import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { expectedStops } from '@/features/race';
 import { trackById } from '@/features/tracks';
 import { clubNight, dayOf, lentRide, purse } from '../club-night';
-import { planEvent, raceLimit, WEATHERS } from '../event';
+import { planEvent, raceLimit, weatherName } from '../event';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { drawPlan, planSoon } from './plan';
@@ -76,7 +76,7 @@ export const clubScreen: ScreenBuilder = (env, root) => {
               { class: 'facts' },
               ...row('Track', `${track.name}, ${surfaceAt(surfaceIndex(track.surface)).name.toLowerCase()}`),
               ...row('Race', [night.format === 'heat' && 'Heat and main', night.format === 'handicap' && 'Handicap', length, stops > 0 && `${stops === 1 ? 'a pit stop' : `${stops} pit stops`} to plan`].filter(Boolean).join(', ')),
-              ...row('Conditions', `${night.time.charAt(0).toUpperCase()}${night.time.slice(1)}, ${WEATHERS[night.weather].toLowerCase()}`),
+              ...row('Conditions', `${night.time.charAt(0).toUpperCase()}${night.time.slice(1)}, ${weatherName(track, night.weather).toLowerCase()}`),
               ...row('Lent car', `${car.name} on ${tireName(ride.setup.tire).toLowerCase()} tyres`),
             ),
             kit.field('Field', kit.segmented<Difficulty>('field', FIELDS, difficulty, (value) => {

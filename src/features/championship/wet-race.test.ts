@@ -38,6 +38,23 @@ describe('a race after rain', () => {
     if (wet !== dry) expect(lapOf(id, 'electric', dry, 'wet')).toBeGreaterThan(lap.electric);
   });
 
+  it('is a snow shower in the wood: slower laps, and everybody gets home', () => {
+    const track = trackFor('larchhollow');
+    const field = [0, 1, 2, 3].map((i) => entry(track, 'haulaway', i % 2 ? 'nitro' : 'electric', i));
+    const s = race(track, field, { kind: 'time', seconds: 180 }, 'medium', 21, 'shower');
+    run(s, 260);
+    const of = (from: number, to?: number): number => {
+      const laps = s.competitors.flatMap((c) => c.lapTimes.slice(from, to));
+      return laps.reduce((sum, t) => sum + t, 0) / laps.length;
+    };
+    if (REPORT) console.log('snow shower', s.competitors.map((c) => c.lapTimes.map((t) => t.toFixed(1)).join(' ')).join(' | '));
+    expect(s.wetness).toBe(1);
+    const slower = of(-3) / of(1, 3) - 1;
+    expect(slower).toBeGreaterThan(0.01);
+    expect(slower).toBeLessThan(0.15);
+    expect(s.competitors.every((c) => c.finished)).toBe(true);
+  });
+
   it('brings a full field home', () => {
     const track = trackFor('foxhole');
     const field = [0, 1, 2, 3, 4, 5].map((i): EntryConfig => ({ ...entry(track, 'skitter', i % 2 ? 'nitro' : 'electric', i), setup: { ...defaultSetup(carById('skitter')), tire: bestTire(track.def, 'wet') } }));

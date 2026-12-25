@@ -390,7 +390,8 @@ const strawTexture = (): THREE.CanvasTexture =>
     }
   });
 
-export const meshSets = (sets: Sets, atlas: THREE.Texture, root: THREE.Object3D): void => {
+/** Returns what fresh snow, 0..1, does to the paint on the ground. */
+export const meshSets = (sets: Sets, atlas: THREE.Texture, root: THREE.Object3D, snowy = false): ((fresh: number) => void) => {
   const add = (builder: Builder, material: THREE.Material, cast: boolean, receive: boolean): void => {
     if (builder.empty) {
       material.dispose();
@@ -410,9 +411,17 @@ export const meshSets = (sets: Sets, atlas: THREE.Texture, root: THREE.Object3D)
   add(sets.glow, new THREE.MeshBasicMaterial({ vertexColors: true }), false, false);
   add(sets.shell, standard({ roughness: 0.9 }), false, true);
   if (!sets.straw.empty) add(sets.straw, standard({ roughness: 0.95, map: strawTexture() }), true, true);
-  add(sets.paint, standard({ roughness: 0.6, ...offset }), false, true);
+  const paint = standard({ roughness: 0.6, transparent: snowy, ...offset });
+  const stencils = standard({ roughness: 0.6, map: atlas, alphaTest: 0.5, transparent: snowy, ...offset });
+  add(sets.paint, paint, false, true);
   add(sets.signs, standard({ roughness: 0.7, map: atlas, alphaTest: 0.5 }), false, true);
-  add(sets.stencils, standard({ roughness: 0.6, map: atlas, alphaTest: 0.5, ...offset }), false, true);
+  add(sets.stencils, stencils, false, true);
+  return (fresh) => {
+    if (!snowy) return;
+    // Never all of it: the line that ends a lap has to be found.
+    paint.opacity = stencils.opacity = 1 - 0.78 * fresh;
+    stencils.alphaTest = 0.5 * stencils.opacity;
+  };
 };
 
 /** Free ground for a prop of radius r: outside the edging, away from the drivers' stand and off the podium. */

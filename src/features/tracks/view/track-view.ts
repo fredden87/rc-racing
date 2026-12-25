@@ -3,6 +3,7 @@ import type { Vec3 } from '@/shared';
 import { createRng, damp, wrapAngle } from '@/shared';
 import type { Stage } from '@/shared/render';
 import { castInstanced, disposeTree } from '@/shared/render';
+import { snows } from '../catalog';
 import { podiumOf } from '../furniture';
 import { createMarshalRun } from '../marshal-run';
 import type { Weather } from '@/features/surfaces';
@@ -23,6 +24,7 @@ import { figure, randomLook } from './people';
 import { driversStand, pitLane, startArea } from './race-area';
 import { rainfall } from './rainfall';
 import { createSky, heatOf } from './sky';
+import { SHOWER_FLAKES, snowfall } from './snowfall';
 import { facingTrack } from './surroundings';
 import { dressVenue, venueTerrain } from './venues';
 import type { Kit } from './props';
@@ -210,7 +212,10 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
   const { def } = track;
   const site = createSite(track, time, stage.quality);
   const sky = createSky(root, stage, def.venue, time, weather);
-  const drops = weather === 'shower' ? rainfall(root) : null;
+  const shower = weather === 'shower';
+  const cold = snows(def);
+  const drops = shower && !cold ? rainfall(root) : null;
+  const flakes = shower && cold ? snowfall(root, SHOWER_FLAKES, time === 'dusk' || time === 'night' ? '#efe9ee' : '#ffffff', 0) : null;
   stage.setHeat(weather !== 'dry' ? 0 : heatOf(def.venue, time));
   const terrain = venueTerrain(site);
   const ground = createGround(site, root, terrain.pools, terrain.lamp, terrain.horizon, weather);
@@ -218,7 +223,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
 
   const sets = createSets();
   const shapes = createShapes(1, track.def.venue === 'winter');
-  const kit: Kit = { site, sets, shapes, cloth: new Cloth(), spectators: createSpectators(shapes, weather === 'shower'), rng: site.rng };
+  const kit: Kit = { site, sets, shapes, cloth: new Cloth(), spectators: createSpectators(shapes, shower && !cold), rng: site.rng };
   const canopy = createCanopy(createRng(def.seed + 77));
   startArea(kit);
   pitLane(kit);
@@ -233,7 +238,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
   const marshals = createMarshals(site, kit, shapes, root);
   const crew = createCrew(site, shapes, root);
   meadow(site, root, wind, MEADOWS[def.venue]);
-  meshSets(sets, createAtlas(def.name), root);
+  const bury = meshSets(sets, createAtlas(def.name), root, shower && cold);
   kit.spectators.finish(root);
   canopy.finish(root, wind);
   const cloth = kit.cloth.mesh(wind);
@@ -251,7 +256,9 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
       sky.follow(eye.x, eye.y, eye.z);
       sky.advance(raced, wetness, rain);
       drops?.update(wind.uTime.value, rain, sky.haze);
+      flakes?.update(wind.uTime.value, rain);
       ground.soak(wetness);
+      bury(wetness);
       ground.rain(rain, wind.uTime.value);
       venue.update(wind.uTime.value);
       marshals.update(dt, eye);
@@ -266,6 +273,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
       venue.dispose();
       ground.dispose();
       drops?.dispose();
+      flakes?.dispose();
       disposeTree(root);
     },
   };

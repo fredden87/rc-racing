@@ -20,6 +20,13 @@ describe('rain', () => {
     expect(grip('pin', 'asphalt', 'wet')).toBeGreaterThan(grip('slick', 'asphalt', 'wet'));
   });
 
+  it('hides the polished line under fresh snow, which blocks dig through best', () => {
+    for (const tire of ['pin', 'block', 'slick'] as const) for (const surface of ['snow', 'ice', 'powder'] as const) expect(grip(tire, surface, 'wet')).toBeLessThan(grip(tire, surface, 'dry'));
+    const left = (tire: 'pin' | 'block' | 'slick'): number => grip(tire, 'snow', 'wet') / grip(tire, 'snow', 'dry');
+    expect(left('block')).toBeGreaterThan(left('pin'));
+    expect(left('pin')).toBeGreaterThan(left('slick'));
+  });
+
   it('packs sand down', () => {
     for (const tire of ['pin', 'block'] as const) expect(grip(tire, 'sand', 'wet')).toBeGreaterThan(grip(tire, 'sand', 'dry'));
   });

@@ -9,7 +9,7 @@ import type { Terrain, VenueLife } from './outskirts';
 import { figure, randomLook } from './people';
 import type { Kit } from './props';
 import { crowd, dressing, facingTrack, loose, occupied, paddock, spots } from './surroundings';
-import { snowfall } from './snowfall';
+import { flakesAt, snowfall } from './snowfall';
 import type { Rect } from '../types';
 
 const SNOW = '#e9eff7';
@@ -208,5 +208,5 @@ export const winterWood = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THR
     sets.matte.frame(x, site.height(x, z) - 0.05, z, rng.range(0, 3)).part(shapes.dome, '#e2e9f2', 0, 0, 0, size * 1.5, size * 0.55, size);
   }
   wood(kit, canopy, rect, height, (x, z) => Math.hypot(x - hx, z - hz) > 6);
-  return snowfall(root, site.time, lit ? '#efe9ee' : '#ffffff');
+  return snowfall(root, flakesAt(site.time), lit ? '#efe9ee' : '#ffffff');
 };

@@ -5,6 +5,7 @@ import type { Session, SessionLayer } from '@/features/race';
 import { CarContact, CarModelsService } from '@/features/race';
 import { ReplayContact, ReplayService } from '@/features/replay';
 import { surfaceAt, SURFACES } from '@/features/surfaces';
+import { snows } from '@/features/tracks';
 import type { ContactKind, Vehicle, WheelState } from '@/features/vehicle-dynamics';
 import type { Rng, SliceContext, Vec3 } from '@/shared';
 import { clamp, createRng, rotate, set3, vec3 } from '@/shared';
@@ -57,7 +58,13 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
   let thrown = dusty;
   /** How much flies of either: a track that is only damp still throws no dust and hardly any water. */
   let plenty = 1;
+  const cold = snows(session.track.def);
   const feelWater = (wetness: number): void => {
+    if (cold) {
+      // Fresh snow is loose, and flies all the more.
+      plenty = 1 + 0.8 * wetness;
+      return;
+    }
     wet = wetness > DAMP;
     thrown = wet ? soaked : dusty;
     plenty = wet ? (wetness - DAMP) / (1 - DAMP) : 1 - wetness / DAMP;

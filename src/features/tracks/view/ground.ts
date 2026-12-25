@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createRng, fbm2, lerp, smoothstep } from '@/shared';
 import type { SurfaceId, Weather } from '@/features/surfaces';
 import { surfaceAt } from '@/features/surfaces';
+import { snows } from '../catalog';
 import type { Raster, Pool } from './detail';
 import { detailMap, PALETTE, splatMaps, surfacesOn } from './detail';
 import type { Site } from './kit';
@@ -121,6 +122,7 @@ uniform vec4 uGroove[${PALETTE}];
 uniform vec4 uExtra[${PALETTE}];
 uniform vec2 uWater[${PALETTE}];
 uniform float uSoak;
+uniform float uFresh;
 uniform float uRain;
 uniform float uClock;
 uniform vec2 uMown[${PALETTE}];
@@ -270,6 +272,16 @@ if (water.x > 0.0) {
   }
 }
 
+// Fresh snow: it catches in the hollows first, evens out and whitens everything, and where the cars go it is soon pressed again.
+if (uFresh > 0.0) {
+  float worn = clamp(wear, 0.0, 1.0);
+  float fallen = clamp(uFresh - (1.0 - uFresh) * worn, 0.0, 1.0);
+  float cover = smoothstep(0.0, 0.6, fallen * 1.25 - 0.45 * nMid.b * (1.0 - fallen)) * (1.0 - 0.4 * worn);
+  base = mix(base, vec3(0.78, 0.83, 0.9) * (0.94 + 0.12 * nNear.a), cover);
+  rough = mix(rough, 0.95, cover);
+  slope *= 1.0 - 0.45 * cover;
+}
+
 diffuseColor.rgb = base;
 `;
 
@@ -322,6 +334,7 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
     uExtra: { value: finishes.map((v) => new THREE.Vector4(v.damp, v.marks, v.marbles, v.ripple)) },
     uWater: { value: channels.map((id) => new THREE.Vector2(...(id && weather !== 'dry' ? WATER[id] : ([0, 0] as const)))) },
     uSoak: { value: 0 },
+    uFresh: { value: 0 },
     uRain: { value: 0 },
     uClock: { value: 0 },
     // A football pitch is mown up and down in stripes.
@@ -393,6 +406,7 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
         v.set(damp * (1 - washed), marks * (1 - 0.5 * washed), marbles * (1 - washed), v.w);
       });
       uniforms.uSoak.value = wetness;
+      uniforms.uFresh.value = snows(track.def) ? wetness : 0;
     },
     dispose: () => {
       for (const t of Object.values(textures)) t.dispose();
