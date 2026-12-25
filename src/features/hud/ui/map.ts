@@ -26,7 +26,7 @@ export const createMiniMap = (session: Session, me: Competitor): MiniMap => {
   const { length } = track.center;
   const { width: road } = track.def;
   const plan = trackPlan(track);
-  const { x, y, width, height } = plan.viewBox;
+  const { x, y, width, height } = plan.lapBox;
   const root = svg('svg', { viewBox: `${x} ${y} ${width} ${height}`, 'aria-hidden': 'true' });
   const lap = svg('path', { class: 'lap', d: plan.line, pathLength: 1, 'stroke-dasharray': '0 2' });
   const gains = svg('g', { class: 'gains' });
@@ -40,7 +40,6 @@ export const createMiniMap = (session: Session, me: Competitor): MiniMap => {
     gains,
     svg('path', { class: 'line', d: plan.startLine }),
     svg('path', { class: 'arrow', d: plan.arrow }),
-    svg('rect', { class: 'stand', x: plan.stand.x - 2, y: plan.stand.y - 0.45, width: 4, height: 0.9 }),
   );
 
   // Cars keep one size on screen, whatever the size of the track.
