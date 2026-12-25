@@ -112,7 +112,7 @@ describe('what race control says', () => {
     caller.jump('Backflip', 205);
     expect(caller.next()?.text).toBe('Backflip, 205. Thirty seconds.');
     caller.jump('Big air', 0);
-    expect(caller.next()?.text).toBe('Not landed.');
+    expect(caller.next()?.text).toBe('No points.');
     caller.run(1420, 2);
     expect(caller.next()).toEqual({ text: 'Time. 1420 points, second place.', urgent: true });
   });

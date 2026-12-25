@@ -114,7 +114,7 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
       if (c) lines.push(`Marshal, ${name(c)}`);
     },
     jump: (what, points) => {
-      lines.push(points > 0 ? `${what}, ${points}` : 'Not landed');
+      lines.push(points > 0 ? `${what}, ${points}` : 'No points');
     },
     run: (score, place) => {
       lines = [`Time. ${score} points, ${placeName(place).toLowerCase()} place`];

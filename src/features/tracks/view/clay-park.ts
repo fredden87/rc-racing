@@ -11,7 +11,8 @@ export const clayPark = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife 
   const taken = occupied(kit);
   paddock(kit);
   loose(kit);
-  crowd(kit, rect, 12, taken);
+  // A show draws more people than a race.
+  crowd(kit, rect, site.track.def.judges ? 34 : 12, taken);
   dressing(kit, rect, true);
   postAndRail(kit, rect, '#8b6b46');
   // The water bowser that keeps the clay damp between rounds, parked well off the track.

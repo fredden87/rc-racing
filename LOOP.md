@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 173 · Status: baseline playable, independent review approved · Last push: iteration 172
+Iteration: 174 · Status: baseline playable, independent review approved · Last push: iteration 172
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 173 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-164. At night a car driving towards a floodlight went nearly black. The ground is lit by pools of its own, but the surroundings that light the cars had black soil below: nothing came back up from a bright track. Under floodlights and in the hall at night the ground throws its light up now (`LIT_GROUND` in `sky.ts`), so flanks, tail and the dark side of the boards can be read; surfaces that face up look as before. Compared before and after at the same moments of a race, dry and wet.
 165. Health. The garage screen had grown to 581 lines; liveries, colours, masks and number live in `garage/ui/paint.ts` now. That showed a fault from 162: a mask held up to the car stayed on it when changing tabs. It is put down like a livery now. The paint tab was gone through in the browser: hold up, change tabs, buy, mask, back to the livery. Soak clean, no dead exports, npm audit 0.
 166. **Marshal duty**, a mode of its own: whoever has raced stands at a post in the next heat. Six beginners race for two and a half minutes; the player runs to a car that is off, carries it back to where it left the track and steps in when nobody comes. Points by how long the car stood, minus five for standing in the way or setting a car down in front of another; after ten seconds the nearest post does it. Beginners (`novice`) freeze or steer the wrong way about every 110 m and shout for help when they hit something: 11 to 31 calls a shift on every track, never more than 37 s without one. Keys, stick, or hold mouse or finger where to go. New slice `marshal-duty`; the race gives it `lift`, `carry` and `setDown`. Played with a script that only sees the screen on five tracks, wide, upright and on its side.
 167. The result sheet of a quick race offers "Marshal the next heat", as every club asks of its drivers: same track, light and weather. After two whole shifts in the browser: the display counted a car more than the report, as work after the flag still scored; the books close with the flag now. A car is judged by the time that is shown, the third mark is called "Slow", and the player no longer runs through the other marshals.
@@ -55,6 +54,7 @@ Iteration: 173 · Status: baseline playable, independent review approved · Last
 171. On marshal duty the number of a car outside the picture only stuck to the edge. It has a point now that turns to the side where to run, also when the car is behind or right under the edge. Seen on a desktop and on a phone lying down.
 172. **Freestyle**, a mode of its own: a minute and a half alone in the jump yard behind the clay park, with judges. In the air the trigger turns the car right over (throttle backwards, brake forwards) and letting go brings the wheels down. Two turns need full speed on nitro, a trick seen before pays less, a row of landings more, a crash nothing. Five club members to beat, in three classes that follow the player's best run. The camera and the map used to swing round when a car was upside down: they follow its flight now. 21 tests drive all six cars on both powers through the yard.
 173. The judges have a voice: race control reads out every trick with its points, says when it was not landed, calls the clock and the score at the end. Three club badges for freestyle: both flips in one run, a double, and an evening won against the regulars; on the records page they lead to the yard. A full run driven with the keyboard: 2545 points, both ways up, 190 credits.
+174. Judges sit at a table past each landing in the jump yard and hold up score cards from 0 to 10, and the crowd there is larger; the trick call moved up under the clock so that it no longer hides them (on small phones it still does). Playing it showed that a jump that came down beside the track got no answer at all: it is now called wide, pays nothing and ends the row. Race control says 'No points' for both kinds of miss.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

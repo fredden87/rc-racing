@@ -46,6 +46,11 @@ export const yard: TrackDef = {
   pit: { at: 18.2, to: 1.3, side: 1 },
   start: 0.5,
   stand: { x: 1, z: -9, height: 2.3 },
+  // Straight ahead of whoever has just landed, outside the bends.
+  judges: [
+    { x: 27.6, z: 0.9, yaw: -1.52 },
+    { x: -27.6, z: 12.7, yaw: 1.62 },
+  ],
   times: ['dusk', 'noon', 'morning'],
   laps: { short: 3, normal: 5, long: 9 },
   draw: 1,

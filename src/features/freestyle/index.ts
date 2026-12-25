@@ -1,14 +1,15 @@
 import type { Slice } from '@/shared';
-import { defineService, UiSound } from '@/shared';
+import { createRng, defineService, UiSound } from '@/shared';
 import type { LineItem } from '@/features/progression';
 import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { Session } from '@/features/race';
 import { CrowdRoused, JumpJudged, RaceControlService, RunJudged, SessionFinished, SessionLayers } from '@/features/race';
+import { createJudgesTables } from '@/features/tracks';
 import { createTrickBook } from './book';
 import type { Level, Rival } from './contest';
 import { LEVELS, levelFor, rivalsOf } from './contest';
 import type { JumpNote } from './tricks';
-import { createJudge } from './tricks';
+import { cardsFor, createJudge } from './tricks';
 import { createJamDisplay } from './ui/display';
 
 export type { Level, Rival } from './contest';
@@ -65,13 +66,15 @@ export const freestyleSlice: Slice = {
     ctx.services.get(SessionLayers).add({
       id: 'freestyle',
       order: 40,
-      create: (session) => {
+      create: (session, stage) => {
         const me = session.player;
         if (session.config.mode !== 'freestyle' || !me) return null;
         const judge = createJudge(me, session.track);
         const level = levelFor(book.best);
         const rivals = rivalsOf(level, session.config.seed);
         const display = createJamDisplay(judge, rivals);
+        const tables = createJudgesTables(session.track, stage);
+        const taste = createRng(session.config.seed);
         let told = 0;
         const off = ctx.bus.on(SessionFinished, (e) => {
           if (e.session !== session) return;
@@ -100,14 +103,17 @@ export const freestyleSlice: Slice = {
             const news = judge.notes.length > told ? judge.notes[judge.notes.length - 1] : undefined;
             told = judge.notes.length;
             if (news) {
+              tables.show(news.ramp, cardsFor(news, taste));
               ctx.bus.emit(JumpJudged, { session, name: news.name, points: news.points });
               ctx.bus.emit(UiSound, news.kind === 'landed' ? 'accept' : 'deny');
               ctx.bus.emit(CrowdRoused, { session, strength: news.kind === 'landed' ? Math.min(1, 0.25 + news.points / 300) : 0.5 });
             }
+            tables.update(dt);
             display.update(dt, ctx.nav.current === 'race' && !race.paused);
           },
           dispose: () => {
             off();
+            tables.dispose();
             display.dispose();
           },
         };

@@ -11,7 +11,7 @@ const CSS = `
 .jam-score > b { display: block; font-size: 34px; font-weight: 800; line-height: 1.05; }
 .jam-next { display: flex; justify-content: space-between; gap: 14px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 700; }
 .jam-next span:first-child { color: var(--muted); }
-.jam-call { position: absolute; top: clamp(76px, 17vh, 190px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 5px 20px 7px; width: max-content; max-width: 92vw; background: var(--panel); border-radius: 2px; text-align: center; }
+.jam-call { position: absolute; top: clamp(76px, 10.8vh, 130px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 5px 20px 7px; width: max-content; max-width: 92vw; background: var(--panel); border-radius: 2px; text-align: center; }
 .jam-call b { font-size: clamp(20px, 4.4vh, 36px); font-weight: 800; letter-spacing: 0.03em; line-height: 1.1; }
 .jam-call b i { margin-left: 0.5em; font-style: normal; color: var(--good); }
 .jam-call small { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
@@ -26,7 +26,7 @@ export interface JamDisplay {
 
 /** What made a jump worth more or less than the trick alone. */
 const why = (n: JumpNote): string => {
-  if (n.kind === 'crashed') return `${n.name} not landed. Nothing for it, and your row starts again.`;
+  if (n.kind === 'crashed') return `${n.name} ${n.wide ? 'beside the track' : 'not landed'}. Nothing for it, and your row starts again.`;
   return [
     `${n.air.toFixed(1)} s in the air`,
     n.clean ? 'clean' : 'rough landing',
@@ -72,7 +72,7 @@ export const createJamDisplay = (judge: Judge, rivals: readonly Rival[]): JamDis
         told = judge.notes.length;
         left = 2.6;
         call.classList.toggle('is-crash', last.kind === 'crashed');
-        head.replaceChildren(last.kind === 'crashed' ? 'Crash' : last.name, ...(last.kind === 'landed' ? [el('i', { text: `+${last.points}` })] : []));
+        head.replaceChildren(last.kind === 'crashed' ? (last.wide ? 'Wide' : 'Crash') : last.name, ...(last.kind === 'landed' ? [el('i', { text: `+${last.points}` })] : []));
         note.textContent = why(last);
       }
       call.hidden = left <= 0;
