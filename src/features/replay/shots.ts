@@ -1,7 +1,7 @@
 import { createRng } from '@/shared';
 import type { Moment } from './moments';
 
-export type ShotKind = 'stand' | 'trackside' | 'post' | 'flyby' | 'orbit';
+export type ShotKind = 'stand' | 'trackside' | 'post' | 'flyby' | 'orbit' | 'onboard';
 
 export interface Shot {
   readonly start: number;
@@ -41,6 +41,8 @@ const TAIL = 1.4;
 const MIN_SHOT = 2.5;
 const MAX_FILL = 6;
 const SLOW_AIR = 0.45;
+/** Long flights in turn: from beside, from the stand, and from the car itself. */
+const FLIGHTS: readonly ShotKind[] = ['flyby', 'stand', 'onboard'];
 /** Seconds in the air from which one place at the landing no longer sees the whole jump. */
 const LONG_AIR = 0.9;
 const SLOW_RATE = 0.35;
@@ -49,7 +51,7 @@ const SLOW_EVERY = 10;
 const HIGHLIGHTS = 12;
 /** Seconds round a moment in which it counts as going on. */
 const AROUND = 1.2;
-const FILLERS: readonly ShotKind[] = ['stand', 'trackside', 'post', 'orbit', 'trackside', 'stand', 'post'];
+const FILLERS: readonly ShotKind[] = ['stand', 'trackside', 'onboard', 'post', 'orbit', 'trackside', 'stand', 'post', 'onboard'];
 
 const score = (m: Moment, hero: number): number => {
   const weight = m.kind === 'jump' ? 1 + m.strength * 3 : m.kind === 'overtake' ? 2 + m.strength : 1 + m.strength * 0.5;
@@ -74,6 +76,7 @@ export const planShots = (duration: number, moments: readonly Moment[], { cars, 
   const shots: { start: number; end: number; car: number; kind: ShotKind; anchor: number; from?: number }[] = [];
   let filler = rng.int(0, FILLERS.length - 1);
   let jumpKind: ShotKind = 'flyby';
+  let flights = 0;
   const previous = (): ShotKind | undefined => shots[shots.length - 1]?.kind;
   const nextFiller = (): ShotKind => {
     let kind = FILLERS[filler++ % FILLERS.length] ?? 'stand';
@@ -108,8 +111,11 @@ export const planShots = (duration: number, moments: readonly Moment[], { cars, 
     let kind: ShotKind;
     const long = p.m.kind === 'jump' && p.m.strength >= LONG_AIR;
     if (p.m.kind === 'jump') {
-      kind = long && jumpKind === 'trackside' ? 'stand' : jumpKind;
-      jumpKind = jumpKind === 'flyby' ? 'trackside' : 'flyby';
+      if (long) kind = FLIGHTS[flights++ % FLIGHTS.length] ?? 'flyby';
+      else {
+        kind = jumpKind;
+        jumpKind = jumpKind === 'flyby' ? 'trackside' : 'flyby';
+      }
     } else if (p.m.kind === 'overtake') kind = previous() === 'post' ? 'stand' : 'post';
     else kind = previous() === 'trackside' ? 'post' : 'trackside';
     shots.push({ start: from, end: p.to, car: p.m.car, kind, anchor: p.m.kind === 'jump' ? p.m.end : p.m.time, ...(long && kind === 'flyby' ? { from: p.m.time } : {}) });

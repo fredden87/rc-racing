@@ -27,7 +27,7 @@ export const ReplayContact = defineEvent<{ index: number; kind: ContactKind; spe
 /** Seconds a press of left or right jumps. */
 export const SEEK = 5;
 
-export type CameraChoice = 'auto' | 'stand' | 'trackside' | 'post' | 'flyby' | 'orbit' | 'free';
+export type CameraChoice = 'auto' | 'stand' | 'trackside' | 'post' | 'flyby' | 'orbit' | 'onboard' | 'free';
 
 export interface Highlight {
   readonly kind: MomentKind;

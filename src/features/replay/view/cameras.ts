@@ -3,12 +3,15 @@ import type { LinePoint, Projection, Track } from '@/features/tracks';
 import { postBoard, standEyes } from '@/features/tracks';
 import type { Vec3 } from '@/shared';
 import { clamp, damp, smoothstep, wrap } from '@/shared';
+import { createOnBoard, ONBOARD_FOV } from '@/features/camera';
+import type { Pose, Vehicle } from '@/features/vehicle-dynamics';
+import { courseOf, inTrick } from '@/features/vehicle-dynamics';
 import type { CarSample } from '../recorder';
 import type { ShotKind } from '../shots';
+import { inSight } from '../sight';
 
 /** The edit never picks 'free': that camera is in the viewer's hands. */
 export type CameraKind = ShotKind | 'free';
-import { inSight } from '../sight';
 
 /** Half the height of the picture at the car, and the lens limits in degrees, per kind of shot. */
 const LENS: Readonly<Record<CameraKind, { half: number; min: number; max: number; follow: number; lead: number }>> = {
@@ -17,13 +20,14 @@ const LENS: Readonly<Record<CameraKind, { half: number; min: number; max: number
   post: { half: 0.7, min: 11, max: 46, follow: 11, lead: 0.08 },
   flyby: { half: 0.62, min: 14, max: 58, follow: 18, lead: 0.02 },
   orbit: { half: 0.36, min: 30, max: 48, follow: 30, lead: 0 },
+  onboard: { half: 1, min: ONBOARD_FOV, max: ONBOARD_FOV, follow: 30, lead: 0 },
   free: { half: 1, min: 38, max: 38, follow: 30, lead: 0 },
 };
 /** From the stand the picture opens wide, to tell where on the track it is, and closes in on the car. */
 const WIDE = 0.9;
 const CLOSING = 2.2;
 /** Beyond this a car is a speck even through the lens, and the camera moves on. */
-const REACH: Readonly<Record<CameraKind, number>> = { stand: Infinity, trackside: 8, post: 13, flyby: 9, orbit: Infinity, free: Infinity };
+const REACH: Readonly<Record<CameraKind, number>> = { stand: Infinity, trackside: 8, post: 13, flyby: 9, orbit: Infinity, onboard: Infinity, free: Infinity };
 /** A camera beside a long flight stands further back, and has the run-up and the landing to follow. */
 const LONG_REACH = 13;
 const RUN_UP = 8;
@@ -48,6 +52,10 @@ export interface ReplayCamera {
   look(turn: number, tilt: number, zoom: number): void;
   /** Aims at the car. `elapsed` is the time since the shot began. */
   frame(dt: number, position: Readonly<Vec3>, velocity: Readonly<Vec3>, elapsed: number): void;
+  /** Rides on the car instead, after a cut to 'onboard'. */
+  ride(dt: number, pose: Pose, car: Vehicle): void;
+  /** Where the picture is sharp, null for the car itself. */
+  readonly sharp: Readonly<Vec3> | null;
   /** True when the car is leaving a fixed camera far behind, or is hidden from it. */
   lost(): boolean;
 }
@@ -57,6 +65,7 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
   const aim = new THREE.Vector3();
   const want = new THREE.Vector3();
   const drift = new THREE.Vector3();
+  const mast = createOnBoard();
   const point: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
   const projection: Projection = { s: 0, offset: 0, distance: 0 };
   const length = track.center.length;
@@ -231,7 +240,8 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
       } else if (kind === 'trackside') {
         spot(projection.s + 0.8, out, 0.38, 0.15, projection.s);
         label = 'Trackside';
-      } else {
+      } else if (kind === 'onboard') label = 'On board';
+      else {
         turn = (side * 2.4) % (Math.PI * 2);
         label = 'Orbit';
       }
@@ -281,6 +291,19 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
       const next = fresh ? fov : camera.fov + (fov - camera.fov) * damp(3.5, dt);
       if (Math.abs(camera.fov - next) > 0.01) {
         camera.fov = next;
+        camera.updateProjectionMatrix();
+      }
+      fresh = false;
+    },
+    get sharp() {
+      return kind === 'onboard' ? mast.sharp : null;
+    },
+    ride: (dt, pose, car) => {
+      mast.update(dt, pose, { course: courseOf(car), hull: car.params.hull, trick: inTrick(car), back: false, fresh }, ground);
+      camera.position.copy(mast.eye);
+      camera.quaternion.copy(mast.turn);
+      if (fresh) {
+        camera.fov = ONBOARD_FOV;
         camera.updateProjectionMatrix();
       }
       fresh = false;

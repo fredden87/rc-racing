@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { SliceContext } from '@/shared';
+import type { SliceContext, Vec3 } from '@/shared';
 import { clamp, damp, defineService, lerp, wrapAngle } from '@/shared';
 import type { View } from '@/shared/render';
 import { StageService } from '@/shared/render';
@@ -20,6 +20,8 @@ const MODES: readonly CameraMode[] = ['chase', 'low', 'onboard', 'stand'];
 export interface CameraRig {
   /** While set, the rig leaves the camera alone (replay, garage). */
   override: boolean;
+  /** Where the picture is sharp while overridden. Null for the car itself. */
+  sharp: Readonly<Vec3> | null;
   /** Competitor to follow. Null follows the player, or the leader when nobody plays. */
   target: number | null;
 }
@@ -32,7 +34,7 @@ const CHASE = {
 } as const;
 
 export const registerCamera = (ctx: SliceContext): void => {
-  const rig: CameraRig = { override: false, target: null };
+  const rig: CameraRig = { override: false, sharp: null, target: null };
   ctx.services.provide(CameraRigService, rig);
   ctx.settings.add({
     id: 'camera.mode', kind: 'choice', group: 'Driving', label: 'Camera', initial: 'chase',
@@ -103,7 +105,7 @@ export const registerCamera = (ctx: SliceContext): void => {
             const pose = cars.poses[who()];
             const c = session.competitors[who()];
             if (!pose || !c) return;
-            view.focus(pose.position);
+            view.focus((rig.override && rig.sharp) || pose.position);
             strip(!rig.override && ctx.settings.choice('camera.mode') === 'onboard' ? who() : null);
             if (rig.override) {
               fresh = true;

@@ -83,7 +83,11 @@ export const createDemo = (ctx: SliceContext): Demo => {
           const vehicle = session.competitors[shot.car]?.car;
           if (!pose || !vehicle) return;
           rig.target = shot.car;
-          director.frame(dt, pose.position, vehicle.velocity, elapsed);
+          const { kind, car } = shot;
+          if (kind === 'onboard') director.ride(dt, pose, vehicle);
+          else director.frame(dt, pose.position, vehicle.velocity, elapsed);
+          rig.sharp = director.sharp;
+          cars.models.forEach((m, i) => m.showAerial(kind !== 'onboard' || i !== car));
           // Turn off target so that the cars sit in the middle of the part the panel leaves free.
           const { camera } = stage;
           const half = Math.tan((camera.fov * Math.PI) / 360);
@@ -93,6 +97,7 @@ export const createDemo = (ctx: SliceContext): Demo => {
         },
         dispose: () => {
           rig.override = false;
+          rig.sharp = null;
           rig.target = null;
         },
       };
