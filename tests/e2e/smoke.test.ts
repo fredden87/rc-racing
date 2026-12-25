@@ -75,6 +75,8 @@ test('starts a race from disk, renders it and drives', async ({ page }) => {
 test('splits the screen for two drivers, each with their own keys', async ({ page }) => {
   const problems = await open(page);
   await press(page, /quick race/i);
+  // With rain on the way, so that its shaders are compiled in every browser too.
+  await press(page, /^shower$/i);
   await page.locator('[data-key="guest:electric"]').click();
   await page.locator('[data-key="opponents:0"]').click();
   await press(page, /start race/i);

@@ -3,7 +3,10 @@ import type { Rng } from '@/shared';
 import type { Builder, Shapes } from './kit';
 
 /** Grown-ups at their real height, about 1.75 m, next to cars of 40 cm. */
-export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer' | 'run' | 'fuel' | 'pack' | 'win' | 'clap';
+export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer' | 'run' | 'fuel' | 'pack' | 'win' | 'clap' | 'shelter';
+
+/** The stick of an umbrella in the hand of a figure one unit tall in scale: from the grip to the tip. */
+export const STICK = [[0.17, 1.2, 0.27], [0.06, 2.14, 0.08]] as const;
 
 export interface Look {
   readonly shirt: string;
@@ -246,6 +249,9 @@ export const figure = (
       // Down to the car in front.
       elbow = [side * 0.27, chestY - 0.27, lean + 0.12];
       hand = [side * 0.13, 0.32, lean + 0.3];
+    } else if (pose === 'shelter' && side > 0) {
+      elbow = [0.25, chestY - 0.28, 0.05];
+      hand = [STICK[0][0], chestY - 0.15, STICK[0][2]];
     } else if (pose === 'sit') {
       elbow = [side * 0.25, chestY - 0.29, 0.05];
       hand = [side * 0.14, hipY + 0.1, 0.28];
@@ -259,6 +265,7 @@ export const figure = (
     part(s.bead, glove, (hand[0] ?? 0) - side * 0.034, (hand[1] ?? 0) + 0.004, (hand[2] ?? 0) + 0.014, 0.014, 0.026, 0.013, 0, 0, side * 0.5);
   }
 
+  if (pose === 'shelter') link(s.rod, '#2a2c30', STICK[0], STICK[1], 0.009);
   if (pose === 'fuel') {
     // A fuel gun: the bottle in both hands, the long spout to the tank.
     link(s.rod, '#e9e4d6', [0, 0.58, lean + 0.3], [0, 0.4, lean + 0.46], 0.048);
