@@ -58,7 +58,7 @@ export const dressVenue = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THR
   if (venue === 'beach') return beach(kit, canopy, terrain, root);
   if (venue === 'harbour') return harbour(kit, root);
   if (venue === 'pitch') return footballGround(kit, canopy, terrain);
-  if (venue === 'winter') return winterWood(kit, canopy, terrain);
+  if (venue === 'winter') return winterWood(kit, canopy, terrain, root);
   if (venue === 'floodlit') return floodlit(kit, canopy, terrain, root);
   return clayPark(kit, canopy, terrain);
 };
