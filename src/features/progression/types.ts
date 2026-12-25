@@ -35,3 +35,31 @@ export interface LineItem {
 }
 /** Credits were paid out, with the reasons, for the results screen. */
 export const CreditsEarned = defineEvent<{ items: readonly LineItem[]; total: number; balance: number }>('progression.earned');
+
+/** A driver on the club ranking. */
+export interface Ranked {
+  readonly name: string;
+  readonly number: number | null;
+  readonly isPlayer: boolean;
+  readonly points: number;
+  /** Mains against the player, and how many of those the player finished ahead of them. For the player: all mains. */
+  readonly met: number;
+  readonly beaten: number;
+}
+/** What the last race did to the player's place. */
+export interface RankingMove {
+  readonly from: number;
+  readonly to: number;
+  readonly points: number;
+  readonly passed: readonly string[];
+  readonly lostTo: readonly string[];
+}
+export interface ClubRanking {
+  /** Best first. */
+  readonly table: readonly Ranked[];
+  /** Mains that counted. */
+  readonly races: number;
+  /** Null when the last race did not count. */
+  readonly last: RankingMove | null;
+}
+export const RankingService = defineService<ClubRanking>('ranking');

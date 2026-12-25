@@ -5,7 +5,7 @@ import { GarageService } from '@/features/garage';
 import type { PowerType } from '@/features/powertrain';
 import { beaten, marksOf, nextMark, TimeTrialService } from '@/features/time-trial';
 import type { Badge } from '@/features/progression';
-import { BADGES, ProgressionService } from '@/features/progression';
+import { BADGES, ProgressionService, RankingService } from '@/features/progression';
 import type { TrackDef } from '@/features/tracks';
 import { TRACKS } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
@@ -23,6 +23,7 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
   const trials = ctx.services.get(TimeTrialService);
   const garage = ctx.services.get(GarageService);
   const series = ctx.services.get(ChampionshipService);
+  const ranking = ctx.services.get(RankingService);
   const club = ctx.services.get(ProgressionService);
   const back = (): void => ctx.nav.go('menu');
 
@@ -66,6 +67,33 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
     );
   };
 
+  const standings = (): HTMLElement =>
+    el(
+      'section',
+      {},
+      el('h3', { text: 'Club ranking' }),
+      el(
+        'table',
+        { class: 'sheet' },
+        el('thead', {}, el('tr', {}, el('th', { text: 'Pos' }), el('th', { class: 'grow', text: 'Driver' }), el('th', { text: 'You beat' }), el('th', { text: 'Points' }))),
+        el(
+          'tbody',
+          {},
+          ...ranking.table.map((r, i) =>
+            el(
+              'tr',
+              { class: r.isPlayer ? 'is-me' : '' },
+              el('td', { text: String(i + 1) }),
+              el('td', { class: 'grow', text: r.name }),
+              el('td', { text: r.isPlayer || r.met === 0 ? '' : `${r.beaten} of ${r.met}` }),
+              el('td', { text: String(r.points) }),
+            ),
+          ),
+        ),
+      ),
+      el('p', { class: 'field-note', text: 'Every main counts. Finish ahead of somebody to take points from them: more from a stronger driver, and more in a harder field.' }),
+    );
+
   const render = (): Node[] => {
     const boards = TRACKS.flatMap((t) => POWERS.map((p) => ({ marks: marksOf(t.id, p.id), time: trials.record(t.id, p.id)?.time ?? null })));
     const total = boards.reduce((sum, b) => sum + b.marks.length, 0);
@@ -85,8 +113,9 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
           { class: 'page-body records', attrs: { 'data-scroll': '' } },
           el('section', {}, el('h3', { text: `Lap boards: ${got} of ${total} marks beaten` }), ...rows),
           el(
-            'section',
+            'div',
             {},
+            standings(),
             el('h3', { text: 'Cups' }),
             ...series.defs.map((def) => {
               const place = series.best(def.id);

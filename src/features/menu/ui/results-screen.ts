@@ -1,5 +1,6 @@
 import { el, formatTime, ordinal } from '@/shared';
-import { nextGoal, ProgressionService } from '@/features/progression';
+import type { ClubRanking, RankingMove } from '@/features/progression';
+import { nextGoal, ProgressionService, RankingService } from '@/features/progression';
 import type { LapLog, ResultRow } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import { betterField, gapText, outpaced } from '../event';
@@ -61,6 +62,23 @@ const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
   );
 };
 
+const names = (list: readonly string[]): string => (list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
+
+/** What the race did to the player's place on the club ranking. */
+const rankingLine = ({ from, to, points, passed, lostTo }: RankingMove, table: ClubRanking['table']): HTMLElement => {
+  const next = table[to - 2];
+  const mine = table[to - 1];
+  const goal = next && mine ? `${next.points - mine.points} behind ${next.name}.` : 'Everybody is behind you.';
+  const news = to < from ? `You pass ${names(passed)}.` : to > from ? `${names(lostTo)} ${lostTo.length > 1 ? 'pass' : 'passes'} you.` : goal;
+  return el(
+    'p',
+    { class: `ranking-move ${to < from ? 'is-up' : to > from ? 'is-down' : ''}` },
+    el('span', { text: 'Club ranking' }),
+    el('b', { text: ordinal(to) }),
+    el('span', { text: `${points >= 0 ? '+' : ''}${points} points. ${news}` }),
+  );
+};
+
 const REASON: Readonly<Record<LapLog['note'], string>> = { clean: '', stop: ', with the pit stop', marshal: ', waiting for a marshal' };
 const NOTE: Readonly<Record<LapLog['note'], string>> = { clean: '', stop: 'Pit', marshal: 'Marshal' };
 
@@ -113,6 +131,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
   const total = earned.reduce((sum, i) => sum + i.amount, 0);
   const wallet = ctx.services.get(ProgressionService);
   const goal = nextGoal(wallet);
+  const move = ctx.services.get(RankingService).last;
   const pay = el(
     'section',
     { class: 'pay' },
@@ -187,6 +206,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
         el('p', { class: 'headline', text: headline }),
         heat && el('p', { class: 'field-note', text: 'This order is the grid for the main.' }),
         !heat && !guest && me && me.time === null && me.laps > 0 && el('p', { class: 'field-note', text: 'The race closed before you were round again. Every lap you completed counts.' }),
+        move && rankingLine(move, ctx.services.get(RankingService).table),
         advice,
         coaching,
         table(sheet, rows),

@@ -1,7 +1,7 @@
 import { el, ordinal } from '@/shared';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
-import { ProgressionService } from '@/features/progression';
+import { ProgressionService, RankingService } from '@/features/progression';
 import { clubNight, dayOf } from '../club-night';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
@@ -10,6 +10,8 @@ export const mainScreen: ScreenBuilder = (env, root) => {
   const { ctx, kit, flow, club } = env;
   const garage = ctx.services.get(GarageService);
   const progression = ctx.services.get(ProgressionService);
+
+  const ranking = ctx.services.get(RankingService);
 
   const entry = (label: string, note: string, go: () => void, main = false): HTMLElement => {
     const button = kit.button(
@@ -53,7 +55,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
           entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
           entry('Garage', 'Cars, paint, setup', () => flow.leaveTo('garage')),
           entry('How to drive', 'Short guided laps', () => flow.leaveTo('tutorial')),
-          entry('Records', 'Your laps and cups', () => ctx.nav.go('records')),
+          entry('Records', ranking.races > 0 ? `${ordinal(ranking.table.findIndex((r) => r.isPlayer) + 1)} in the club ranking` : 'Your laps and cups', () => ctx.nav.go('records')),
           entry('Settings', 'Controls, sound, save', () => ctx.nav.go('settings')),
         ),
       ),

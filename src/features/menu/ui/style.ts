@@ -148,6 +148,11 @@ export const MENU_CSS = `
 .cup-shelf:empty { border: 1px dashed var(--line); border-radius: 2px; }
 
 /* Tables */
+.ranking-move { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 10px; font-size: 15px; }
+.ranking-move span:first-child { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.ranking-move b { font-size: 22px; font-weight: 800; line-height: 1; }
+.ranking-move.is-up b { color: var(--good); }
+.ranking-move.is-down b { color: var(--signal); }
 .sheet { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sheet th { padding: 4px 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); text-align: right; border-bottom: 2px solid var(--paper); white-space: nowrap; }
 .sheet td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); font-weight: 700; white-space: nowrap; }
