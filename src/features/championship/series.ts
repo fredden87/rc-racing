@@ -10,12 +10,12 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
   {
     id: 'club-cup',
     name: 'Harvest Club Cup',
-    blurb: 'Three short club nights. Qualify, start where you earned it, and collect points.',
+    blurb: 'Three short club days on loose ground. Qualify, start where you earned it, and collect points.',
     difficulty: 'easy',
     scoring: 'points',
     rounds: [
       { trackId: 'foxhole', time: 'noon', qualifying: minutes(1), limit: minutes(2) },
-      { trackId: 'boxwood', time: 'noon', qualifying: minutes(1), limit: minutes(2) },
+      { trackId: 'saltpan', time: 'noon', qualifying: minutes(1), limit: minutes(2) },
       { trackId: 'backyard', time: 'dusk', qualifying: minutes(1), limit: minutes(2) },
     ],
     prizes: [900, 500, 250],

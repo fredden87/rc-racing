@@ -30,6 +30,8 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
   const { center, racing, ground } = track;
   const length = center.length;
   const jumps = planJumps(track, style.overshoot);
+  // Beginners in a marshal's care get lost in ways of their own.
+  const lineShare = style.line * (novice ? 1 : 1 - style.astray * (1 - standing));
   const profile = createSpeedProfile(track, car, style, skill, jumps, 1 - style.spread * (1 - standing));
   const pit = createPitPlanner(track, car, box, rivals);
   const traffic = createTraffic(car, rivals, length, style);
@@ -205,7 +207,7 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
       if (enough) car.input.throttle = 1;
       return;
     }
-    const lineNow = racing.offsetAt(now.s) * style.line;
+    const lineNow = racing.offsetAt(now.s) * lineShare;
     if (fresh) {
       fresh = false;
       launchOffset = now.offset;
@@ -331,7 +333,7 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
       const to = signed(j.lip - now.s);
       if (to < SQUARE_UP && to > -j.flight) at = j.lip - SQUARE_UP;
     }
-    const off = pit.busy ? lineNow + shift : clamp(racing.offsetAt(at) * style.line + shift, -edge, edge);
+    const off = pit.busy ? lineNow + shift : clamp(racing.offsetAt(at) * lineShare + shift, -edge, edge);
     const dx = ahead.x + ahead.tz * off - car.position.x;
     const dz = ahead.z - ahead.tx * off - car.position.z;
     const alpha = wrapAngle(Math.atan2(dx, dz) - yaw);
