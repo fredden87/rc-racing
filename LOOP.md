@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 210 · Status: baseline playable, independent review approved · Last push: iteration 210
+Iteration: 211 · Status: baseline playable, independent review approved · Last push: iteration 210
 
 ## Backlog (in priority order)
-1. Race screen: name the quickest cars for the track, now that every ground has its own, and let a player with several cars switch there instead of
-   in the garage. The holders of the track records (`time-trial/board.ts`) are within one percent of the quickest.
+(empty: play critically and add what is weak)
 
 ## Blocked
 (nothing)
@@ -52,7 +51,6 @@ Iteration: 210 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-201. On the quick race screen the difficulty lay below the edge of a 720p window, under the weather and the format. Now it comes first, then length, format and opponents, then daylight and weather; a browser test keeps it in sight. Tried and left alone: more lead for the run-up help (0.6, 0.9 and 1.2 s, dry and wet) makes no difference beyond noise.
 202. Can anybody race with the assists off? Measured: a keyboard driver laps once in two minutes, a careful one on a gamepad two thirds of the usual laps with one call for a marshal, mostly from jumps. The car itself is sound: brakes hold well up to some 60% of the pedal, only a stamped one in a bend swings the tail round, and corners are clean. So it stays raw, but the race screen now says what each level does instead of one line for all three. (A first probe claimed any braking spun the car: it had measured cars that were already reversing.)
 203. Whoever scrolled down to the class or the assists on the race screen of a small laptop lost the track list and the plan, and two thirds of the screen went empty. Both now stay in sight from a window height of 620 px up (was 760), and below 700 px the plan is a little smaller, so that the best laps fit under it on every track.
 204. After the easy first cup came four medium series, and in a medium field a newcomer is always last (measured in 199). The Grass Roots League is now the second step: an easy field, longer mains and one in the wet, for a prize between its neighbours. From there series only get harder and better paid. A random player also clicked some 900 times through all screens, resizing and pausing as it went: no error and no dead end.
@@ -62,6 +60,7 @@ Iteration: 210 · Status: baseline playable, independent review approved · Last
 208. A seventh car, the first new one since the start: the Whippet, a formula car with open wheels, a wing at each end, a helmet in the cockpit and drive to the rear only, for 4200 credits. Over a lap it is level with the Needle at the Quay and Lanternfield (nitro a tenth quicker, electric a tenth slower) and the slowest of all in the garden and the gravel. Like the Needle it enters on asphalt and carpet only (`isRoadCar` in cars). The nitro record at the Quay is held with it now; no times on the boards had to move.
 209. Measuring the Whippet showed that the Needle was the quickest car on six tracks of nine, clay parks and the football ground among them, so whoever had bought it needed no other. Low floors now cost road cars grip on everything coarser than asphalt (see decisions), and a test holds that road cars lead on asphalt and carpet and nowhere else. The record at Touchline moved by a tenth, as the quickest car there had been the Needle. The Whippet in nitro turned out to drop its nose into the gap of the double at Larch Hollow, and to stay there, whenever it came out of the bend before it too slowly: its hull sits higher now and the front holds better, with less downforce to keep it level with the Needle.
 210. Health. All three browsers pass, twenty races in a row leak nothing (84 MB), frames a steady 33 ms on this laptop, and the Whippet draws with fewer triangles than the buggies. The cars that hold the track records dated from before the road cars lost their grip on clay: five changed hands, and a test now keeps every holder within one percent of the quickest car.
+211. Nobody told the player that every ground has its own cars, and trying another one meant a walk to the garage and back. The race screen names the two quickest for the track and the motor, also for own layouts (by their ground), and whoever has more than one car changes there with one press. A test holds that both are within one percent of the best, or next in line.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

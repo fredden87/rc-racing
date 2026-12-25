@@ -1,6 +1,7 @@
 import type { PowerType } from '@/features/powertrain';
 import { DRIVERS, localAt } from '@/features/race';
-import { findTrack } from '@/features/tracks';
+import type { TrackDef } from '@/features/tracks';
+import { findTrack, TRACKS } from '@/features/tracks';
 
 /** A time on the club's lap board, and what the club pays whoever gets under it first time. */
 export interface Mark {
@@ -14,18 +15,22 @@ export interface Mark {
   readonly number: number;
 }
 
-/** The car the track record was set in: among the quickest there, within one percent of the best. */
-const RECORD_CARS: Readonly<Record<string, Readonly<Record<PowerType, string>>>> = {
-  foxhole: { electric: 'quadrel', nitro: 'quadrel' },
-  boxwood: { electric: 'needle', nitro: 'whippet' },
-  backyard: { electric: 'haulaway', nitro: 'haulaway' },
-  saltpan: { electric: 'thunderbox', nitro: 'brackish' },
-  lanternfield: { electric: 'needle', nitro: 'quadrel' },
-  quayside: { electric: 'needle', nitro: 'whippet' },
-  touchline: { electric: 'quadrel', nitro: 'quadrel' },
-  kettledrum: { electric: 'quadrel', nitro: 'quadrel' },
-  larchhollow: { electric: 'thunderbox', nitro: 'haulaway' },
+/** The two quickest cars of the garage on every ground, the one that holds the track record first. Measured like the times below. */
+const QUICKEST: Readonly<Record<string, Readonly<Record<PowerType, readonly [string, string]>>>> = {
+  foxhole: { electric: ['quadrel', 'brackish'], nitro: ['quadrel', 'haulaway'] },
+  boxwood: { electric: ['needle', 'whippet'], nitro: ['whippet', 'needle'] },
+  backyard: { electric: ['haulaway', 'brackish'], nitro: ['haulaway', 'brackish'] },
+  saltpan: { electric: ['thunderbox', 'brackish'], nitro: ['brackish', 'thunderbox'] },
+  lanternfield: { electric: ['needle', 'whippet'], nitro: ['quadrel', 'whippet'] },
+  quayside: { electric: ['needle', 'whippet'], nitro: ['whippet', 'needle'] },
+  touchline: { electric: ['quadrel', 'brackish'], nitro: ['quadrel', 'haulaway'] },
+  kettledrum: { electric: ['quadrel', 'brackish'], nitro: ['quadrel', 'brackish'] },
+  larchhollow: { electric: ['thunderbox', 'brackish'], nitro: ['haulaway', 'brackish'] },
 };
+
+/** The cars to have at a track. A layout of the player's own lies on the ground of one of the club's. */
+export const quickestCars = (track: Pick<TrackDef, 'venue'>, power: PowerType): readonly string[] =>
+  QUICKEST[TRACKS.find((t) => t.venue === track.venue)?.id ?? '']?.[power] ?? [];
 
 /**
  * Newcomers' and regulars' times are what they lap in a kit Skitter. The track record takes a better car than that, or
@@ -67,7 +72,7 @@ export const marksOf = (trackId: string, power: PowerType): Mark[] => {
   return [
     { id: 'newcomer', name: 'Newcomers', time: times[0], prize: 100, carId: 'skitter', number: 52 },
     { id: 'regular', name: 'Club regulars', time: times[1], prize: 250, carId: 'skitter', number: 36 },
-    { id: 'record', name: local ? `Track record, ${local}` : 'Track record', time: times[2], prize: 600, carId: RECORD_CARS[trackId]?.[power] ?? 'skitter', number: DRIVERS.find((d) => d.name === local)?.number ?? 1 },
+    { id: 'record', name: local ? `Track record, ${local}` : 'Track record', time: times[2], prize: 600, carId: QUICKEST[trackId]?.[power][0] ?? 'skitter', number: DRIVERS.find((d) => d.name === local)?.number ?? 1 },
   ];
 };
 
