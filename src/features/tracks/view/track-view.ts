@@ -222,7 +222,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
   const sets = createSets();
   const shapes = createShapes(1, track.def.venue === 'winter');
   const kit: Kit = { site, sets, shapes, cloth: new Cloth(), spectators: createSpectators(shapes, shower && !cold, def.venue !== 'arena'), rng: site.rng };
-  const canopy = createCanopy(createRng(def.seed + 77));
+  const canopy = createCanopy(createRng(def.seed + 77), def.venue === 'winter' ? 'needles' : 'broad');
   startArea(kit);
   pitLane(kit);
   driversStand(kit);
