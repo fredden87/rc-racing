@@ -58,7 +58,7 @@ export const registerAudio = (ctx: SliceContext): void => {
   for (const v of VOLUMES)
     ctx.settings.add({ id: v.id, kind: 'slider', group: 'Audio', label: v.label, min: 0, max: 1, step: 0.05, initial: v.initial });
 
-  ctx.settings.add({ id: 'audio.voice', kind: 'slider', group: 'Audio', label: 'Race control voice', hint: "Calls laps, places and the clock in your computer's own English voice", min: 0, max: 1, step: 0.05, initial: 0.7 });
+  ctx.settings.add({ id: 'audio.voice', kind: 'slider', group: 'Audio', label: 'Race control voice', hint: "Calls laps, places, gaps and the clock in your computer's own English voice", min: 0, max: 1, step: 0.05, initial: 0.7 });
 
   const race = ctx.services.get(RaceControlService);
   const voice = createVoice();

@@ -11,11 +11,13 @@ const race = (changes: { mode?: Session['config']['mode']; start?: 'grid' | 'sta
   const [me, friend] = cars;
   if (!me) throw new Error('no car');
   const clock = { left: 120 };
+  /** Seconds between two cars by "rear front", and what the last lap did to them. */
+  const gaps = new Map<string, { laps: number; seconds: number; trend: number | null }>();
   const session = {
     config: { mode: changes.mode ?? 'quick', start: changes.start ?? 'grid', limit: changes.limit ?? { kind: 'time', seconds: 120 } },
-    competitors: cars, player: me, guest: changes.two ? friend : null, remaining: () => clock.left,
+    competitors: cars, player: me, guest: changes.two ? friend : null, remaining: () => clock.left, chase: (rear: number, front: number) => gaps.get(`${rear} ${front}`) ?? null,
   } as unknown as Session;
-  return { me, cars, clock, caller: createCaller(session) };
+  return { me, cars, clock, gaps, caller: createCaller(session) };
 };
 
 describe('what race control says', () => {
@@ -44,6 +46,30 @@ describe('what race control says', () => {
     if (cars[1]) cars[1].bestLap = 20;
     caller.lap(0, 20.8, true);
     expect(caller.next()?.text).toBe('First. Best lap, 20.8.');
+  });
+
+  it('calls the nearest fight at the end of a lap, and nobody who is far away', () => {
+    const { me, cars, gaps, caller } = race();
+    const [, front, rear] = cars;
+    if (!front || !rear) throw new Error('no rivals');
+    [front.place, me.place, rear.place] = [1, 2, 3];
+    const lap = (): string | undefined => {
+      caller.lap(0, 23, false);
+      return caller.next()?.text;
+    };
+    gaps.set('0 1', { laps: 0, seconds: 1.52, trend: -0.3 });
+    gaps.set('2 0', { laps: 0, seconds: 1.8, trend: -0.4 });
+    me.lap = 1;
+    expect(lap()).toBe('Second. 23.0.');
+    me.lap = 2;
+    expect(lap()).toBe('Second. 23.0. Park 1.5 ahead, and the gap is closing.');
+    gaps.set('0 1', { laps: 0, seconds: 1.5, trend: 0.02 });
+    expect(lap()).toBe('Second. 23.0. Park 1.5 ahead.');
+    gaps.set('2 0', { laps: 0, seconds: 0.4, trend: -0.4 });
+    expect(lap()).toBe('Second. 23.0. Dass 0.4 behind, and closing.');
+    gaps.set('0 1', { laps: 1, seconds: 0.2, trend: null });
+    gaps.set('2 0', { laps: 0, seconds: 6, trend: -2 });
+    expect(lap()).toBe('Second. 23.0.');
   });
 
   it('counts the time down, each mark once', () => {
