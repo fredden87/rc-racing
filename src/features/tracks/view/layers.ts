@@ -150,17 +150,19 @@ const carpet: Paint = (n, out) => {
   out.rough = 0.98;
 };
 
-/** Rolled flat and driven smooth: level stones of two sizes with a little dark tar between them, some a hair higher than others. */
+/** Rolled flat and driven smooth: fine grit of every shape in dark tar, which shows between it, and rarely a larger stone. All of it is level, or low sun makes cobbles of it. */
 const asphalt: Paint = (n, out) => {
-  const large = n.stone > 0.72 ? smoothstep(0.42, 0.3, n.near) : 0;
-  const small = smoothstep(0.56, 0.44, n.smallNear);
+  const uneven = n.grain * 0.16 + n.fine * 0.08;
+  const large = n.stone > 0.93 ? smoothstep(0.34, 0.24, n.near + uneven) : 0;
+  const reach = 0.24 + n.smallStone * 0.24;
+  const small = n.smallStone > 0.3 ? smoothstep(reach, reach - 0.12, n.smallNear + uneven) : 0;
   const stone = Math.max(large, small);
-  const shade = large > small ? n.stone * 3 - 2 : n.smallStone;
-  const k = 1 + n.broad * 0.16 + n.grain * 0.22;
-  // Most stones are as dark as the tar they lie in; a few are pale.
-  const pale = shade > 0.86 ? 0.75 : 0;
-  tone(out, 0.066, 0.063, 0.06, k * (0.7 + stone * (0.1 + shade * 0.4 + pale)));
-  out.h = stone * (0.55 + shade * 0.5) + n.fine * 0.25 + n.grain * 0.5;
+  // Every stone has a shade of its own. Most are as dark as the tar they lie in; a few are pale.
+  const shade = ((large > small ? n.stone : n.smallStone) * 23.7) % 1;
+  const k = 1 + n.broad * 0.16 + n.medium * 0.1 + n.grain * 0.26;
+  const pale = shade > 0.88 ? 0.5 : 0;
+  tone(out, 0.066, 0.063, 0.06, k * (0.76 + stone * (0.08 + shade * 0.42 + pale)));
+  out.h = stone * (0.2 + shade * 0.25) + n.fine * 0.2 + n.grain * 0.55;
   out.rough = 0.88 - stone * shade * 0.12;
 };
 
