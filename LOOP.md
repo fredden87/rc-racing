@@ -65,6 +65,7 @@ Iteration: 111 · Status: baseline playable, independent review approved · Last
 110. Health. The soak test failed on a growing heap: every session kept the numbers its scenery was put together from, and the crowd of iteration 108 made that worse. Builders now let go of them: 10 to 50% less memory, flat over 12 races. No unused exports. Touchline Park draws as fast as Foxhole (1.7M triangles, 155 calls). 820 tests, Chrome 9/9.
 111. Challenge a friend: your best trial lap leaves the game as a small file and a friend's file becomes the ghost, a line on the lap board and a word when you beat
     it (`time-trial/challenge.ts`). A file that is no lap, damaged, from a newer version or from a track laid out since says so in plain words.
+     The voice of race control is first looked up when a race loads: Firefox on a Linux without speech put a bar over the menu, and clicks missed.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
