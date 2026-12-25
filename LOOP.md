@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 112 · Status: baseline playable, independent review approved · Last push: iteration 111
+Iteration: 113 · Status: baseline playable, independent review approved · Last push: iteration 111
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 112 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-103. A race ended flat: 2.5 s of waiting, then a table. Every track has a podium now (`furniture.ts`, the free spot nearest the finish), and when a driver at the
-    controls has earned a place on it the first three stand there with their cars, the winner lifting the cup, for 8 s or until a key. New slice `podium`
-    with its own screen between race and result sheet. `camera/walls.ts` takes tall barriers for endless lines, so nothing but the fence may be taller than 1 m.
 104. Race control has a voice: laps with place and time, best and fastest laps, a minute, thirty and ten seconds to go, last lap, marshals, jump starts, the winner
     and the podium. `audio/caller.ts` decides the words (one sentence per frame, the last lap cuts in), `view/voice.ts` speaks them with an English voice
     installed on the computer, never one from the network; without any it stays silent. A slider under Audio. This laptop has no voices, so it was
@@ -67,6 +64,9 @@ Iteration: 112 · Status: baseline playable, independent review approved · Last
 112. A series ends with a ceremony of its own: when the player is among the first three overall, those stand on the podium (`PodiumService.celebrate`), the winner
     with the big cup, paper cannons go off three times (`podium/view/confetti.ts`, one mesh moved in the shader) and race control names the champion. At night
     and in the hall a lamp is turned on the podium, which stood in the dark there. 823 tests, Chrome 9/9.
+113. People instead of dummies, now that the podium shows them from close by: bodies, legs and arms are smooth skins over rings (`Builder.loft`) that bend at the
+    joints, heads have the proportions of a head, hands have thumbs, and by their look people differ in build, shorts, sleeves and hair (`tracks/view/people.ts`).
+    Same frame time and loading time. 823 tests, Chrome 9/9.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

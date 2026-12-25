@@ -227,6 +227,55 @@ export class Builder {
     return this;
   }
 
+  /**
+   * A smooth skin over rings along a path of local points, for bodies and limbs. A ring is x, y, z and its half width and
+   * half depth. The ends stay open: close them with a small last ring. `sides` is how many faces go round.
+   */
+  loft(color: THREE.ColorRepresentation, sides: number, rings: readonly (readonly [number, number, number, number, number])[]): this {
+    const start = this.positions.length / 3;
+    const count = rings.length;
+    this.c.set(color);
+    const at = (i: number): THREE.Vector3 => {
+      const r = rings[Math.max(0, Math.min(count - 1, i))] ?? [0, 0, 0, 0, 0];
+      return new THREE.Vector3(r[0], r[1], r[2]);
+    };
+    // Every ring stands across the path. Its width starts out sideways and is carried along the bends.
+    const wide = new THREE.Vector3(1, 0, 0);
+    const skin: THREE.Vector3[] = [];
+    const round: THREE.Vector3[] = [];
+    rings.forEach(([, , , rx, rz], i) => {
+      const along = at(i + 1).sub(at(i - 1)).normalize();
+      wide.addScaledVector(along, -wide.dot(along));
+      if (wide.lengthSq() < 0.05) wide.set(0, 0, 1).addScaledVector(along, -along.z);
+      wide.normalize();
+      const deep = new THREE.Vector3().crossVectors(wide, along);
+      for (let j = 0; j <= sides; j++) {
+        const angle = (j / sides) * Math.PI * 2;
+        const c = Math.cos(angle);
+        const n = Math.sin(angle);
+        skin.push(at(i).addScaledVector(wide, rx * c).addScaledVector(deep, rz * n));
+        round.push(new THREE.Vector3().addScaledVector(wide, -rx * n).addScaledVector(deep, rz * c));
+      }
+    });
+    const row = sides + 1;
+    for (let i = 0; i < count; i++)
+      for (let j = 0; j < row; j++) {
+        const v = i * row + j;
+        const here = skin[v] as THREE.Vector3;
+        const up = (skin[Math.min(count - 1, i + 1) * row + j] as THREE.Vector3).clone().sub(skin[Math.max(0, i - 1) * row + j] as THREE.Vector3);
+        const normal = up.cross(round[v] as THREE.Vector3).transformDirection(this.base);
+        const q = here.clone().applyMatrix4(this.base);
+        this.positions.push(q.x, q.y, q.z);
+        this.normals.push(normal.x, normal.y, normal.z);
+        this.colors.push(this.c.r, this.c.g, this.c.b);
+        this.uvs.push(j / sides, i / (count - 1));
+        if (i === count - 1 || j === sides) continue;
+        const k = start + v;
+        this.indices.push(k, k + row, k + 1, k + 1, k + row, k + row + 1);
+      }
+    return this;
+  }
+
   /** A triangle given by local points, lit on the side from which they run counter-clockwise. */
   triangle(color: THREE.ColorRepresentation, p: readonly number[]): this {
     const v = [0, 3, 6].map((i) => new THREE.Vector3(p[i], p[i + 1], p[i + 2]).applyMatrix4(this.base));
