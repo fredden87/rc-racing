@@ -173,6 +173,7 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
   at every switch, every frame. Cast shadows from instanced meshes with `castInstanced`.
 - Ribs and edges thinner than a pixel sparkle in the sun from across the track. Far relief is flat quads in two tones, not boxes.
 - Firefox in the tests has a real window here: when every click misses, take a picture of the whole Xvfb screen, a bar of the browser may have pushed the page down.
+- Full screen (`menu/ui/fullscreen.ts`) cannot be tested in Firefox under Xvfb: without a window manager it never answers. Headless it does, but has no WebGL.
 - A black picture with bloom on, and none without, means one NaN pixel somewhere. Never put a whole triangle on one texture coordinate:
   some drivers cannot filter it.
 - three stays below 0.188 until `postprocessing` supports it; TypeScript below 6.1 for typescript-eslint.

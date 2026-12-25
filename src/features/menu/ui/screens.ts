@@ -12,6 +12,7 @@ import { clubScreen } from './club-screen';
 import { createDemo } from './demo';
 import type { Env, ScreenBuilder, ScreenView } from './env';
 import { createFlow } from './flow';
+import { watchFullscreen } from './fullscreen';
 import { createKit } from './kit';
 import { mainScreen } from './main-screen';
 import { raceScreen } from './race-screen';
@@ -68,6 +69,7 @@ export const registerMenu = (ctx: SliceContext): void => {
     },
   };
 
+  watchFullscreen(ctx);
   let view: ScreenView | null = null;
   const add = (id: string, build: ScreenBuilder): void =>
     ctx.screens.add({
