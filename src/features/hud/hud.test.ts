@@ -71,6 +71,10 @@ describe('hud timing', () => {
       expect(plan.line.includes('NaN') || plan.pit.includes('NaN')).toBe(false);
       const ys = plan.line.slice(1, -1).split('L').map((point) => Number(point.split(' ')[1]));
       expect(plan.stand.y).toBeGreaterThanOrEqual(ys.reduce((a, b) => a + b, 0) / ys.length - 0.1);
+      // The word for the pits stands clear of the lane and of the road.
+      const lane = plan.pit.slice(1).split('L').map((point) => point.split(' ').map(Number));
+      const gap = Math.min(...lane.map(([u = 0, v = 0]) => Math.hypot(u - plan.pitSign.x, v - plan.pitSign.y)));
+      expect(gap, def.id).toBeGreaterThan(1);
       // The map of the race shows the whole lap, but not the empty ground in front of the stand.
       const { lapBox: lap, viewBox: whole } = plan;
       expect(lap.y).toBeLessThan(Math.min(...ys));

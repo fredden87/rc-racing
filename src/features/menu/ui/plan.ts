@@ -12,11 +12,12 @@ export interface PlanDrawing {
   readonly length: number;
 }
 
-export const drawPlan = (def: TrackDef): PlanDrawing => {
+/** `small` leaves out what cannot be read at that size: the signs, and the ground between the track and the drivers' stand. */
+export const drawPlan = (def: TrackDef, small = false): PlanDrawing => {
   let track = built.get(def);
   if (!track) built.set(def, (track = buildTrack(def)));
   const plan = trackPlan(track);
-  const { x, y, width, height } = plan.viewBox;
+  const { x, y, width, height } = small ? plan.lapBox : plan.viewBox;
   const node = document.createElement('figure');
   node.className = 'plan';
   // Every value below is a number or comes from the plan builder, never from the player.
@@ -27,7 +28,9 @@ export const drawPlan = (def: TrackDef): PlanDrawing => {
     <path class="pit" d="${plan.pit}"/>
     <path class="line" d="${plan.startLine}"/>
     <path class="arrow" d="${plan.arrow}"/>
-    <rect class="stand" x="${plan.stand.x - 2}" y="${plan.stand.y - 0.4}" width="4" height="0.8"/>
+    ${small ? '' : `<rect class="stand" x="${plan.stand.x - 3}" y="${plan.stand.y - 0.75}" width="6" height="1.5"/>
+    <text class="sign" x="${plan.stand.x}" y="${plan.stand.y + 0.43}">DRIVERS</text>
+    <text class="sign is-pit" x="${plan.pitSign.x}" y="${plan.pitSign.y + 0.43}">PITS</text>`}
   </svg>`;
   node.querySelector('svg')?.setAttribute('aria-label', `Plan of ${def.name}`);
   return { node, track, length: track.center.length };
@@ -38,13 +41,13 @@ const drawNext = (): void => {
   const next = waiting.shift();
   if (!next) return;
   // Pages left in the meantime need nothing any more.
-  if (next.figure.isConnected) next.figure.replaceWith(drawPlan(next.def).node);
+  if (next.figure.isConnected) next.figure.replaceWith(drawPlan(next.def, true).node);
   if (waiting.length > 0) window.setTimeout(drawNext, 20);
 };
 
 /** For a page with many plans: it opens at once, and tracks not built yet are drawn into it one after the other. */
 export const planSoon = (def: TrackDef): HTMLElement => {
-  if (built.has(def)) return drawPlan(def).node;
+  if (built.has(def)) return drawPlan(def, true).node;
   const figure = document.createElement('figure');
   figure.className = 'plan';
   figure.innerHTML = '<svg aria-hidden="true"></svg>';

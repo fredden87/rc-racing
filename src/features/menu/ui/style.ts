@@ -73,7 +73,9 @@ export const MENU_CSS = `
 .plan .pit { fill: none; stroke: var(--muted); stroke-width: 0.4; stroke-dasharray: 0.8 0.6; }
 .plan .line { stroke: var(--paper); stroke-width: 0.45; }
 .plan .arrow { fill: var(--signal); }
-.plan .stand { fill: var(--signal); }
+.plan .stand { fill: var(--paper); }
+.plan .sign { font-size: 1.2px; font-weight: 800; letter-spacing: 0.08em; text-anchor: middle; fill: var(--ink); }
+.plan .sign.is-pit { fill: var(--muted); }
 .blurb { margin: 10px 0; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 0; font-variant-numeric: tabular-nums; }
 .facts dt { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
@@ -99,7 +101,7 @@ export const MENU_CSS = `
 .series-rounds span { color: var(--muted); }
 /* Small plans show the shape of the lap and leave the rest out. */
 .series-rounds .plan svg, .rounds .plan svg { height: 84px; padding: 5px; box-sizing: border-box; }
-:is(.series-rounds, .rounds) .plan :is(.pit, .stand, .arrow) { display: none; }
+:is(.series-rounds, .rounds) .plan :is(.pit, .arrow) { display: none; }
 .series h3 { margin: 0 0 4px; font-size: 22px; color: var(--paper); }
 .series p { margin: 2px 0; }
 .series .btn { margin-top: 10px; }
