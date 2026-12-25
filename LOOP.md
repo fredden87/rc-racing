@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 123 · Status: baseline playable, independent review approved · Last push: iteration 123
+Iteration: 124 · Status: baseline playable, independent review approved · Last push: iteration 123
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 123 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-114. Free practice with a friend: the second driver joins there as in a quick race, on half the screen in a car of their own. The board of a practice goes by best
-    laps instead of places on the road, without calls for places. The lap board of the time trial stays for one. 825 tests, all three browsers 9/9.
 115. Health. The HUD board had grown past 520 lines: order, gauge and text helpers have files of their own now. The soak test covers the ceremony of a series and
     measures memory in the garage: it cried wolf over the race behind the menu, which takes 25 MB more when it happens to be at Touchline Park. Nothing grows
     over 26 races. No unused locals or code. 825 tests, Chrome 9/9.
@@ -73,6 +71,8 @@ Iteration: 123 · Status: baseline playable, independent review approved · Last
 123. TUNING DECISION. Rivals set their motors up for the race (`race/forecast.ts`, moved there from the menu): finalists as the setup screen advises, regulars half as
     far, newcomers not at all. Worth 0.2 to 0.3% a lap over two minutes, for electric and nitro alike. It showed that the advice itself was wrong: advanced timing
     draws 7% more, so half advance in five minutes at Cordage Quay cost a pack change of 11 s. The forecast counts that now, and the advice never buys a stop.
+124. The asphalt looked like leather in low sun: every stone was a dome. It is rolled flat now, level stones of two sizes in dark tar with a few pale ones
+    (`asphalt` in `tracks/view/layers.ts`). Compared before and after at dusk and noon, and driven at night and in the wet.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
