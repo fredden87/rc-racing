@@ -56,6 +56,9 @@ export const HUD_CSS = `
 .hud-beside.is-left { left: 0; clip-path: polygon(0 0, 100% 22%, 100% 78%, 0 100%); }
 .hud-beside.is-right { right: 0; clip-path: polygon(100% 0, 0 22%, 0 78%, 100% 100%); }
 
+.hud-onair { position: absolute; right: var(--edge-r); bottom: var(--edge-b); display: flex; align-items: baseline; gap: 10px; padding: 5px 14px 6px; border-left: 3px solid var(--signal); font-size: 20px; font-weight: 700; }
+.hud-onair b { font-size: 26px; font-weight: 900; font-style: italic; }
+
 .hud-calls { position: absolute; top: clamp(100px, 18cqh, 190px); left: 50%; transform: translateX(-50%); width: min(460px, 92cqw);
   display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .hud-call { padding: 4px 18px 6px; font-size: clamp(22px, 4.6cqh, 36px); font-weight: 800; letter-spacing: 0.04em; background: var(--panel); border-radius: 2px; }
@@ -138,6 +141,7 @@ export const HUD_CSS = `
 .hud.has-touch .hud-map { --tall: 116px; position: static; width: min(150px, var(--tall) * var(--ratio)); }
 /* Too small there to read a number. */
 .hud.has-touch .hud-map text { display: none; }
+.hud.has-touch .hud-onair { bottom: calc(var(--edge-b) + clamp(120px, 28cqh, 170px) + 54px); }
 .hud.has-touch .hud-gauge { position: static; width: 156px; padding: 4px 10px 6px; }
 .hud.has-touch .hud-dial { height: 74px; }
 .hud.has-touch .hud-dial path { stroke-width: 11; }

@@ -57,3 +57,13 @@ export const nextShot = (n: number, previous: ShotKind | null, cars: readonly On
   if (kind === previous) kind = ORDER[(n + 1) % ORDER.length] as ShotKind;
   return { kind, car: chaser?.index ?? first, hold: HOLD[kind], ahead: (chaser?.speed ?? 0) * APPROACH };
 };
+
+/** Seconds after the flag that belong to the player's own car. */
+const OWN = 4;
+
+/** The cars to show once the player is home: their own on its way through the line, then whoever still races, and all of them when nobody does. */
+export const afterFlag = (since: number, player: number, cars: readonly OnAir[], finished: (index: number) => boolean): OnAir[] => {
+  if (since < OWN) return cars.filter((c) => c.index === player);
+  const racing = cars.filter((c) => !finished(c.index));
+  return racing.length > 0 ? racing : [...cars];
+};
