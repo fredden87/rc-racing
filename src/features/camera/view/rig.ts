@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { SliceContext } from '@/shared';
 import { clamp, damp, defineService, lerp, wrapAngle } from '@/shared';
-import type { Quality, View } from '@/shared/render';
+import type { View } from '@/shared/render';
 import { StageService } from '@/shared/render';
 import { ActionPressed, PlayerInputService } from '@/features/input';
 import type { Hands } from '@/features/input';
@@ -10,6 +10,7 @@ import { CarContact, CarModelsService, SessionLayers } from '@/features/race';
 import { standEyes } from '@/features/tracks';
 import { gazeInto, lensFor } from '../gaze';
 import { stayInside, tallWalls } from '../walls';
+import { registerQuality } from './quality';
 
 export type CameraMode = 'chase' | 'low' | 'stand';
 const MODES: readonly CameraMode[] = ['chase', 'low', 'stand'];
@@ -37,13 +38,11 @@ export const registerCamera = (ctx: SliceContext): void => {
   });
   ctx.settings.add({ id: 'camera.gaze', kind: 'slider', group: 'Driving', label: 'Look into bends', hint: 'How far the chase cameras turn to where the track goes', min: 0, max: 1, step: 0.05, initial: 0.7 });
   ctx.settings.add({ id: 'camera.shake', kind: 'slider', group: 'Graphics', label: 'Camera shake', min: 0, max: 1, step: 0.05, initial: 0.6 });
-  ctx.settings.add({ id: 'camera.quality', kind: 'choice', group: 'Graphics', label: 'Quality', initial: 'medium',
-    options: [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }] });
+  registerQuality(ctx);
   ctx.settings.add({ id: 'camera.dof', kind: 'toggle', group: 'Graphics', label: 'Depth of field', hint: 'Medium and high quality', initial: true });
   ctx.settings.add({ id: 'camera.blur', kind: 'toggle', group: 'Graphics', label: 'Motion blur', hint: 'Medium and high quality', initial: true });
   const stage = ctx.services.get(StageService);
   const apply = (id: string): void => {
-    if (id === 'camera.quality') stage.setQuality(ctx.settings.choice(id) as Quality);
     if (id === 'camera.dof') stage.setDepthOfField(ctx.settings.toggle(id));
     if (id === 'camera.blur') stage.setMotionBlur(ctx.settings.toggle(id));
     if (id === 'camera.mode') {
