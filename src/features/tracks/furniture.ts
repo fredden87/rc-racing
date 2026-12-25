@@ -56,6 +56,11 @@ const STOCK: Readonly<Record<VenueStyle, readonly Batch[]>> = {
     { kind: 'tyres', count: 8, room: 0.55, size: [2, 3] },
     { kind: 'crate', count: 8, room: 0.6, size: [0.4, 0.65] },
   ],
+  rooftop: [
+    { kind: 'tent', count: 3, room: 2.3, size: [1, 1] },
+    { kind: 'crate', count: 7, room: 0.6, size: [0.4, 0.65] },
+    { kind: 'tyres', count: 9, room: 0.55, size: [2, 4] },
+  ],
   harbour: [
     { kind: 'tent', count: 4, room: 2.3, size: [1, 1] },
     { kind: 'crate', count: 12, room: 0.6, size: [0.5, 0.8] },

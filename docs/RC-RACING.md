@@ -106,6 +106,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   track has them; they show in easy races and free practice only, and the setting turns them on everywhere or off.
 - Cordage Quay is an on-road circuit: flat asphalt without jumps, as 1/10 touring and formula cars race. **House rule:** off-road classes may enter
   there too, on slicks.
+- Level Nine is the roof of a car park: clubs without ground of their own do race on them on Sundays and evenings (*convention*). **House rule:** the bays stay
+  painted, the slabs have joints, and the club brings painted curbs.
 - Touchline Park is an artificial turf track, as many off-road clubs in Europe race on. **House rule:** its turf is blue and second-hand from a
   hockey pitch, with timber jumps, and grips nearly as well as carpet; mini pins lead on it, wet or dry. Touring and formula cars stay on asphalt and carpet.
 - Larch Hollow is raced on rolled snow. Clubs do hold winter meetings on snow and ice (*convention*); the rulebooks above say nothing about

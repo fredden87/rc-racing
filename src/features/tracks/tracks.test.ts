@@ -42,8 +42,8 @@ const segmentDistance = (x: number, z: number, ax: number, az: number, bx: numbe
 };
 
 describe('track catalog', () => {
-  it('holds the nine venues under their ids', () => {
-    expect(TRACKS.map((t) => t.id).sort()).toEqual(['backyard', 'boxwood', 'foxhole', 'kettledrum', 'lanternfield', 'larchhollow', 'quayside', 'saltpan', 'touchline']);
+  it('holds the ten venues under their ids', () => {
+    expect(TRACKS.map((t) => t.id).sort()).toEqual(['backyard', 'boxwood', 'foxhole', 'kettledrum', 'lanternfield', 'larchhollow', 'levelnine', 'quayside', 'saltpan', 'touchline']);
     for (const def of TRACKS) expect(trackById(def.id)).toBe(def);
     expect(() => trackById('nowhere')).toThrow();
   });
