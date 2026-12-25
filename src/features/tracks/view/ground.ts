@@ -24,20 +24,22 @@ interface Finish {
   ripple: number;
   /** Taped carpet joints. */
   seam: number;
+  /** 1 for what is cut from a roll or a sheet: its border is a clean line, where loose ground spills over. */
+  cut: number;
 }
 
-const f = (v: Partial<Finish>): Finish => ({ tile: 1.2, mix: 1, tint: [0.8, 0.8, 0.8], polish: 0.7, flat: 0.5, marks: 0.2, marbles: 0, damp: 0, ripple: 0, seam: 0, ...v });
+const f = (v: Partial<Finish>): Finish => ({ tile: 1.2, mix: 1, tint: [0.8, 0.8, 0.8], polish: 0.7, flat: 0.5, marks: 0.2, marbles: 0, damp: 0, ripple: 0, seam: 0, cut: 0, ...v });
 
 const FINISHES: Record<SurfaceId, Finish> = {
   clay: f({ tile: 1.15, tint: [0.6, 0.56, 0.66], polish: 0.58, flat: 0.8, marks: 0.34, marbles: 1, damp: 0.24 }),
   dirt: f({ tile: 1.1, tint: [0.8, 0.74, 0.7], polish: 0.78, flat: 0.65, marks: 0.24, marbles: 0.8 }),
   grass: f({ tile: 1.25, tint: [2.3, 1.2, 1.6], polish: 0.9, flat: 0.45, marks: 0.2 }),
-  carpet: f({ tile: 0.55, mix: 0, tint: [0.78, 0.78, 0.84], polish: 0.8, flat: 0.3, marks: 0.22, seam: 1 }),
+  carpet: f({ tile: 0.55, mix: 0, tint: [0.78, 0.78, 0.84], polish: 0.8, flat: 0.3, marks: 0.22, seam: 1, cut: 1 }),
   asphalt: f({ tile: 0.48, tint: [0.66, 0.66, 0.7], polish: 0.52, flat: 0.55, marks: 0.45, marbles: 0.2 }),
   sand: f({ tile: 1.5, tint: [0.74, 0.69, 0.66], polish: 0.86, flat: 0.8, marks: 0.2, marbles: 0.5, ripple: 1 }),
   gravel: f({ tile: 0.6, tint: [1.12, 1.04, 0.94], polish: 0.82, flat: 0.72, marks: 0.2, marbles: 0.9 }),
-  wood: f({ tile: 1.2, mix: 0, tint: [0.74, 0.72, 0.7], polish: 0.45, flat: 0, marks: 0.36 }),
-  turf: f({ tile: 0.7, mix: 0, tint: [0.86, 0.84, 0.82], polish: 0.8, flat: 0.45, marks: 0.24, marbles: 0.35, seam: 0.45 }),
+  wood: f({ tile: 1.2, mix: 0, tint: [0.74, 0.72, 0.7], polish: 0.45, flat: 0, marks: 0.36, cut: 1 }),
+  turf: f({ tile: 0.7, mix: 0, tint: [0.86, 0.84, 0.82], polish: 0.8, flat: 0.45, marks: 0.24, marbles: 0.35, seam: 0.45, cut: 1 }),
 };
 
 /** After rain: how dark and shiny a surface soaks, and how readily water stands on it. */
@@ -113,6 +115,7 @@ uniform vec4 uGroove[${PALETTE}];
 uniform vec4 uExtra[${PALETTE}];
 uniform vec2 uWater[${PALETTE}];
 uniform vec2 uMown[${PALETTE}];
+uniform float uCut[${PALETTE}];
 uniform vec3 uLamp;
 varying vec3 vGround;
 varying vec3 vUpward;
@@ -140,7 +143,13 @@ vec2 gp = vGround.xz;
 vec4 nBroad = texture(uNoise, gp * 0.046);
 vec4 nMid = texture(uNoise, gp * 0.43);
 vec4 nNear = texture(uNoise, gp * 2.3);
-vec2 splatUv = (gp + (vec2(nMid.g, nMid.b) - 0.5) * 0.34 + (vec2(nNear.r, nNear.g) - 0.5) * 0.09 - uSplatAt.xy) * uSplatAt.zw;
+// Loose ground has a ragged border. Near a sheet or a roll it runs straight.
+vec2 plainUv = (gp - uSplatAt.xy) * uSplatAt.zw;
+vec4 pa = texture(uSplatA, plainUv);
+vec4 pb = texture(uSplatB, plainUv);
+float cut = pa.r * uCut[0] + pa.g * uCut[1] + pa.b * uCut[2] + pa.a * uCut[3] + pb.r * uCut[4] + pb.g * uCut[5] + pb.b * uCut[6] + pb.a * uCut[7];
+float loose = 1.0 - smoothstep(0.0, 0.2, cut);
+vec2 splatUv = plainUv + ((vec2(nMid.g, nMid.b) - 0.5) * 0.34 + (vec2(nNear.r, nNear.g) - 0.5) * 0.09) * loose * uSplatAt.zw;
 vec4 wa = texture(uSplatA, splatUv);
 vec4 wb = texture(uSplatB, splatUv);
 float weight[${PALETTE}] = float[${PALETTE}](wa.r, wa.g, wa.b, wa.a, wb.r, wb.g, wb.b, wb.a);
@@ -157,9 +166,10 @@ vec4 c0; vec4 c1; vec2 s0; vec2 s1; float r0; float r1;
 groundLayer(i0, gp, turn, c0, s0, r0);
 groundLayer(i1, gp, turn, c1, s1, r1);
 // The taller grain wins at the border, so one material spills into the other instead of fading.
-float h0 = r0 * 0.6 + w0 * 1.5;
-float h1 = r1 * 0.6 + w1 * 1.5;
-float lip = max(h0, h1) - 0.22;
+float spill = max(1.0 - uCut[i0] - uCut[i1], 0.0);
+float h0 = r0 * 0.6 * spill + w0 * 1.5;
+float h1 = r1 * 0.6 * spill + w1 * 1.5;
+float lip = max(h0, h1) - mix(0.06, 0.22, spill);
 float b0 = max(h0 - lip, 0.0);
 float b1 = max(h1 - lip, 0.0) * smoothstep(0.0, 0.08, w1);
 float share = b1 / max(b0 + b1, 1e-4);
@@ -278,6 +288,7 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
     uWater: { value: channels.map((id) => new THREE.Vector2(...(id && weather === 'wet' ? WATER[id] : ([0, 0] as const)))) },
     // A football pitch is mown up and down in stripes.
     uMown: { value: channels.map((id) => new THREE.Vector2(id === 'grass' && track.def.venue === 'pitch' ? 0.2 : 0, 1.9)) },
+    uCut: { value: finishes.map((v) => v.cut) },
     uLamp: { value: new THREE.Vector3(lamp.r, lamp.g, lamp.b) },
   };
   const material = new THREE.MeshStandardMaterial({ metalness: 0 });

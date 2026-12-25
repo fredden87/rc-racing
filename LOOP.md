@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 128 · Status: baseline playable, independent review approved · Last push: iteration 126
+Iteration: 129 · Status: baseline playable, independent review approved · Last push: iteration 129
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 128 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-119. Own layouts in the rest of the game: in the track list of quick race, practice and time trial (with a way to the drawing board), on the records page, and as
-    files to send to a friend. A lap counts for the shape it was driven on (`TrackDef.shape`), so records fall when the track is changed, and a friend's lap finds
-    its layout by shape. The club pays no lap board money and gives no Grand tour for own layouts. Races on them do count for the ranking.
 120. Health. Looked for dead code: none, only types that are exported without need. The hand on the drawing board got a file of its own (`ui/hand.ts`). The soak races
     every fifth time on a layout drawn that moment; twelve races are steady at 55 to 71 MB with the same number of geometries and textures.
 121. The start line of an own layout goes where the player drags it (`TrackDesign.start`), to the nearest straight with room for the grid, and stays there when the
@@ -70,6 +67,8 @@ Iteration: 128 · Status: baseline playable, independent review approved · Last
     Compared before and after at night, dusk and noon, and looked at in the wet.
 128. Against a low sun the trees had bleached, cream blotches: at a grazing angle every leaf was a mirror. Leaves and blades of grass let the light through now, warm and
     green, most at the rim of a crown (`swaying` in `tracks/view/foliage.ts`). Compared at three grounds, morning and dusk.
+129. Plywood, carpet and turf end in a clean line. They had the ragged border of loose ground, as if boards had been poured (`cut` in `tracks/view/ground.ts`).
+    865 tests, all three browsers 10/10.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
