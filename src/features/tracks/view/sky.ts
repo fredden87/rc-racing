@@ -11,6 +11,8 @@ export interface Mood {
   readonly sun: string;
   readonly sunIntensity: number;
   readonly zenith: string;
+  /** The sky between the two, which is most of what a driver sees. Warm and blue mixed would only be grey. */
+  readonly middle: string;
   readonly horizon: string;
   readonly soil: string;
   readonly cloud: string;
@@ -27,26 +29,26 @@ export interface Mood {
 
 const DAY: Record<TimeOfDay, Mood> = {
   morning: {
-    sunDirection: [0.68, 0.42, -0.45], sun: '#ffd4a6', sunIntensity: 3.1, zenith: '#5b8ec6', horizon: '#f0d8bc', soil: '#6d5a46', cloud: '#fff0e0', cover: 0.5,
-    stars: 0, disc: 1, fog: '#dccdbd', fogNear: 24, fogFar: 105, exposure: 1.02, bloom: 0.36, environment: 0.8,
+    sunDirection: [0.68, 0.42, -0.45], sun: '#ffd4a6', sunIntensity: 3.1, zenith: '#3f79bd', middle: '#9cc3e2', horizon: '#f6d9b4', soil: '#6d5a46', cloud: '#fff0e0', cover: 0.5,
+    stars: 0, disc: 1, fog: '#dccdbd', fogNear: 24, fogFar: 105, exposure: 1.02, bloom: 0.36, environment: 0.93,
   },
   noon: {
-    sunDirection: [0.34, 0.84, -0.42], sun: '#fff0da', sunIntensity: 3.3, zenith: '#3a78bd', horizon: '#c9dbe6', soil: '#6f6250', cloud: '#ffffff', cover: 0.54,
-    stars: 0, disc: 1, fog: '#c6d4dc', fogNear: 30, fogFar: 125, exposure: 0.96, bloom: 0.26, environment: 0.72,
+    sunDirection: [0.34, 0.84, -0.42], sun: '#fff0da', sunIntensity: 3.3, zenith: '#2f6db6', middle: '#86b6de', horizon: '#c9dbe6', soil: '#6f6250', cloud: '#ffffff', cover: 0.54,
+    stars: 0, disc: 1, fog: '#c6d4dc', fogNear: 30, fogFar: 125, exposure: 0.96, bloom: 0.26, environment: 0.75,
   },
   dusk: {
-    sunDirection: [-0.78, 0.28, -0.4], sun: '#ffb47c', sunIntensity: 3.7, zenith: '#3f68b4', horizon: '#e9b694', soil: '#46464f', cloud: '#ffc3a0', cover: 0.46,
-    stars: 0, disc: 1.3, fog: '#b3a09f', fogNear: 22, fogFar: 98, exposure: 1.32, bloom: 0.42, environment: 0.95,
+    sunDirection: [-0.78, 0.28, -0.4], sun: '#ffb47c', sunIntensity: 3.7, zenith: '#3a5fae', middle: '#9fa9d4', horizon: '#e9b694', soil: '#46464f', cloud: '#ffc3a0', cover: 0.46,
+    stars: 0, disc: 1.3, fog: '#b3a09f', fogNear: 22, fogFar: 98, exposure: 1.32, bloom: 0.42, environment: 1.02,
   },
   night: {
-    sunDirection: [-0.34, 0.82, -0.46], sun: '#dce6ff', sunIntensity: 1.7, zenith: '#03060f', horizon: '#1b2442', soil: '#0a0b0f', cloud: '#232b45', cover: 0.62,
+    sunDirection: [-0.34, 0.82, -0.46], sun: '#dce6ff', sunIntensity: 1.7, zenith: '#03060f', middle: '#0b1226', horizon: '#1b2442', soil: '#0a0b0f', cloud: '#232b45', cover: 0.62,
     stars: 1, disc: 0, fog: '#141c30', fogNear: 18, fogFar: 85, exposure: 1.42, bloom: 0.62, environment: 0.85,
   },
 };
 
 /** What a race that starts at dusk ends in: the sun on the hedges, the first stars out, still light enough to drive. */
 const LAST_LIGHT: Mood = {
-  sunDirection: [-0.86, 0.15, -0.3], sun: '#ff935c', sunIntensity: 2.4, zenith: '#101a48', horizon: '#a8747e', soil: '#23232e', cloud: '#c4757a', cover: 0.46,
+  sunDirection: [-0.86, 0.15, -0.3], sun: '#ff935c', sunIntensity: 2.4, zenith: '#101a48', middle: '#5a4f80', horizon: '#a8747e', soil: '#23232e', cloud: '#c4757a', cover: 0.46,
   stars: 0.5, disc: 1.1, fog: '#565272', fogNear: 20, fogFar: 92, exposure: 1.42, bloom: 0.55, environment: 0.62,
 };
 /** Seconds from dusk to last light. */
@@ -82,6 +84,7 @@ const afterRain = (m: Mood): Mood => ({
   sun: washed(m.sun, 0.75),
   sunIntensity: m.sunIntensity * 0.6,
   zenith: washed(m.zenith, 0.4),
+  middle: washed(m.middle, 0.4),
   horizon: washed(m.horizon, 0.5),
   cloud: washed(m.cloud, 0.5),
   cover: m.cover - 0.2,
@@ -98,6 +101,7 @@ const winter = (m: Mood): Mood => ({
   sunDirection: [m.sunDirection[0], m.sunDirection[1] * 0.62, m.sunDirection[2]],
   sun: washed(m.sun, 0.8),
   zenith: washed(m.zenith, 0.75),
+  middle: washed(m.middle, 0.8),
   horizon: washed(m.horizon, 0.6),
   cloud: washed(m.cloud, 0.6),
   fog: washed(m.fog, 0.5),
@@ -108,7 +112,7 @@ const winter = (m: Mood): Mood => ({
 });
 
 /** Over a city the night is never black: its own light hangs in the haze behind the towers. */
-const CITY_NIGHT: Mood = { ...DAY.night, zenith: '#060a18', horizon: '#4a3f58', cloud: '#3a3650', stars: 0.35, fog: '#2f2d42', fogNear: 26, fogFar: 115 };
+const CITY_NIGHT: Mood = { ...DAY.night, zenith: '#060a18', middle: '#1c1c36', horizon: '#4a3f58', cloud: '#3a3650', stars: 0.35, fog: '#2f2d42', fogNear: 26, fogFar: 115 };
 
 const moodOf = (venue: VenueStyle, time: TimeOfDay): Mood =>
   venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : venue === 'arena' ? ARENA[time === 'night' ? 'night' : 'day'] : venue === 'rooftop' && time === 'night' ? CITY_NIGHT : venue === 'winter' ? winter(DAY[time]) : DAY[time];
@@ -126,6 +130,7 @@ void main() {
 
 const FRAGMENT = /* glsl */ `
 uniform vec3 uZenith;
+uniform vec3 uMiddle;
 uniform vec3 uHorizon;
 uniform vec3 uSoil;
 uniform vec3 uCloud;
@@ -161,14 +166,20 @@ float clouds(vec2 p) {
 void main() {
   vec3 d = normalize(vDirection);
   float h = d.y;
-  vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.55));
+  float up = clamp(h, 0.0, 1.0);
   float s = max(dot(d, uSunDirection), 0.0);
+  vec3 col = mix(uMiddle, uZenith, pow(up, 0.75));
+  // The warm band hugs the horizon, and climbs higher on the side of the sun.
+  col = mix(col, uHorizon, exp(-up * mix(11.0, 5.0, s * s)));
   col += uSunColor * uDisc * (pow(s, 1400.0) * 14.0 + pow(s, 40.0) * 0.22 + pow(s, 5.0) * 0.12 * (1.0 - clamp(h, 0.0, 1.0)));
   if (h > 0.01) {
     vec2 p = d.xz / (h + 0.16) * 1.5;
-    float c = smoothstep(uCover, uCover + 0.28, clouds(p)) * smoothstep(0.01, 0.2, h);
-    vec3 lit = uCloud * (0.82 + 0.35 * clouds(p * 2.0 + 3.0)) + uSunColor * pow(s, 8.0) * 0.25 * uDisc;
-    col = mix(col, lit, c * 0.82);
+    float thick = clouds(p);
+    float c = smoothstep(uCover, uCover + 0.2, thick) * smoothstep(0.015, 0.11, h);
+    // Thinner towards the sun means light from there: bright edges on that side, a soft grey belly on the other.
+    float shade = clamp(0.5 + (thick - clouds(p + uSunDirection.xz * 0.22)) * 3.2, 0.0, 1.0);
+    vec3 lit = uCloud * mix(0.72, 1.12, shade) + uSunColor * pow(s, 8.0) * 0.25 * uDisc;
+    col = mix(col, lit, c * 0.88);
     if (uStars > 0.0) {
       vec3 cell = floor(d * 300.0);
       float glow = 1.0 - smoothstep(0.04, 0.3, length(fract(d * 300.0) - 0.5));
@@ -184,6 +195,7 @@ const domeUniforms = (mood: Mood) => {
   const color = (v: string): THREE.Uniform<THREE.Color> => new THREE.Uniform(new THREE.Color(v));
   return {
     uZenith: color(mood.zenith),
+    uMiddle: color(mood.middle),
     uHorizon: color(mood.horizon),
     uSoil: color(mood.soil),
     uCloud: color(mood.cloud),
@@ -259,7 +271,7 @@ const createChange = (stage: Stage, uniforms: DomeUniforms, from: Mood, to: Mood
   return (k) => {
     if (k === shown) return;
     shown = k;
-    for (const key of ['uZenith', 'uHorizon', 'uSoil', 'uCloud', 'uSunColor'] as const) uniforms[key].value.lerpColors(a[key].value, b[key].value, k);
+    for (const key of ['uZenith', 'uMiddle', 'uHorizon', 'uSoil', 'uCloud', 'uSunColor'] as const) uniforms[key].value.lerpColors(a[key].value, b[key].value, k);
     for (const key of ['uCover', 'uStars', 'uDisc'] as const) uniforms[key].value = lerp(a[key].value, b[key].value, k);
     uniforms.uSunDirection.value.lerpVectors(a.uSunDirection.value, b.uSunDirection.value, k).normalize();
     stage.sunDirection.copy(uniforms.uSunDirection.value);
