@@ -182,6 +182,17 @@ export const MENU_CSS = `
 .laps .is-best { border-color: var(--good); }
 .laps .is-best b { color: var(--good); }
 .laps .is-slow { border-color: var(--signal); }
+.lap-chart { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; }
+.lap-chart ol { list-style: none; margin: 0; padding: 0; }
+.lap-chart li { height: 24px; line-height: 24px; font-size: 14px; white-space: nowrap; }
+.lap-chart li.is-me { color: var(--signal); font-weight: 800; }
+.lap-chart li i { display: inline-block; width: 8px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+.lap-chart svg { width: 100%; background: var(--ink-2); overflow: visible; }
+.lap-chart polyline { fill: none; stroke-width: 3; stroke-linejoin: round; }
+.lap-chart .is-me { stroke-width: 6; }
+.lap-chart .grid { stroke: var(--line); stroke-width: 1; }
+.lap-chart .stop { stroke: var(--paper); stroke-width: 9; stroke-linecap: round; }
+.lap-chart .laps-axis { grid-column: 2; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
 .pay ul { list-style: none; margin: 0; padding: 0; }
 .pay li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .pay .pay-total { border-bottom: 2px solid var(--paper); font-size: 19px; font-weight: 800; }

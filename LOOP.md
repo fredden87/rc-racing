@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 135 · Status: baseline playable, independent review approved · Last push: iteration 135
+Iteration: 136 · Status: baseline playable, independent review approved · Last push: iteration 135
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 135 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-126. Own layouts have a lap board. A newcomer, a club regular and a finalist go round it in a kit Skitter the first time its time trial is opened
-    (`time-trial/own-marks.ts`, 0.15 s per layout and power), so there is a ghost to chase from the first lap. The times belong to the shape, and pay nothing.
-    865 tests, all three browsers 10/10.
 127. Clay under the floodlights glistened like cling film: a damp patch in the groove came down to the roughness of a mirror. Damp clay has a soft sheen now and is
     pressed smoother (`tracks/view/ground.ts`). Dirt looked like crocodile leather for the same reason as the asphalt: it is trodden flat with loose crumbs now.
     Compared before and after at night, dusk and noon, and looked at in the wet.
@@ -71,6 +68,8 @@ Iteration: 135 · Status: baseline playable, independent review approved · Last
 135. Health: twelve races leak nothing, no dead code, no vulnerable packages. Driving the Needle showed "TEN UB" on its tail: the club's name ran over the lamps, white
     on white. Tail, hood and wing lettering takes dark ink on light paint now (`isLight` in `shared/colour.ts`, used by the map too) and stays between the lamps.
     Compared on all 18 liveries. 903 tests, all three browsers 10/10.
+136. A lap chart on the result sheet of every main: a line per car in its colours from the grid to its place at the end of each lap, dots for pit stops, and a line that
+    names the lap that won or cost the player the most places (`lapChart` in `menu/laps.ts`, `menu/ui/lap-chart.ts`). Looked at with a real seven minute race in three sizes.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
