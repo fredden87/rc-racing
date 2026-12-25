@@ -202,8 +202,13 @@ export const createBoard = (
   ];
 
   if (!solo && !heat) say('On the grid', '', 0.8, 0);
-  /** What race control says about a drying track, and below how much water. */
-  const dryingCalls = config.weather === 'drying' ? [{ below: 0.55, text: 'The track is drying: there is more grip every lap.' }, { below: 0.01, text: 'The track is dry.' }] : [];
+  /** What race control says about the weather, and when. */
+  const weatherCalls =
+    config.weather === 'drying'
+      ? [{ when: () => session.wetness < 0.55, text: 'The track is drying: there is more grip every lap.' }, { when: () => session.wetness < 0.01, text: 'The track is dry.' }]
+      : config.weather === 'shower'
+        ? [{ when: () => session.rain > 0, text: 'Here comes the rain. The race goes on.' }, { when: () => session.wetness > 0.99, text: 'The track is soaked.' }]
+        : [];
   if (config.headStarts) announce('Handicap. The slowest car leaves first: wait for your number.', 5);
   if (heat) announce(`Qualifying heat. Cars are called off one by one. You are car ${number(me)}.`, 4);
 
@@ -420,10 +425,10 @@ export const createBoard = (
       if (orderSince >= 0.25 && !solo) {
         orderSince = 0;
         order.update();
-        const [next] = dryingCalls;
-        if (next && session.wetness < next.below) {
+        const [next] = weatherCalls;
+        if (next?.when()) {
           announce(next.text, 4);
-          dryingCalls.shift();
+          weatherCalls.shift();
         }
         if (practice) {
           posPlace.set(`P${order.place()}`);

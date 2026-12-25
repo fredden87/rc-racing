@@ -5,7 +5,7 @@ import { freshTire } from '@/features/race';
 import type { TireId } from '@/features/surfaces';
 import { entry, race, REPORT, run, trackFor } from './race.testkit';
 
-// The sun comes out over a soaked track: every lap is quicker than the last, and the tyres for the start are not those for the end.
+// The weather turns during a race. The sun comes out over a soaked track: every lap is quicker than the last, and the tyres for the start are not those for the end.
 
 /** Lap times of cars alone on a drying track, one per tyre. */
 const lapsOn = (id: string, tire: TireId): readonly number[] => {
@@ -77,5 +77,24 @@ describe('a race on a drying track', () => {
     run(s, 220);
     expect(s.competitors.every((c) => c.finished)).toBe(true);
     expect(s.competitors.reduce((sum, c) => sum + c.resets, 0)).toBeLessThanOrEqual(4);
+  });
+
+  it('starts dry and ends soaked when a shower comes', () => {
+    const track = trackFor('foxhole');
+    const s = race(track, [0, 1, 2, 3].map((i) => entry(track, 'skitter', i % 2 ? 'nitro' : 'electric', i)), { kind: 'time', seconds: 120 }, 'medium', 21, 'shower');
+    run(s, 30);
+    expect([s.wetness, s.rain]).toEqual([0, 0]);
+    let first = 0;
+    for (let i = 0; i < 60 * 240 && s.wetness === 0; i++) {
+      s.step(1 / 240);
+      if (s.rain > 0) first ||= s.time;
+    }
+    // Drops fall before the ground is wet.
+    expect(first).toBeGreaterThan(30);
+    expect(first).toBeLessThan(s.time);
+    run(s, 140);
+    expect(s.wetness).toBe(1);
+    expect(s.competitors.every((c) => c.finished)).toBe(true);
+    for (const c of s.competitors) expect(c.lapTimes.at(-1)).toBeGreaterThan(c.bestLap ?? Infinity);
   });
 });

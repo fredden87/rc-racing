@@ -58,7 +58,7 @@ export const clubNight = (day: number): ClubNight => {
     day,
     trackId: track.id,
     time: rng.pick(track.times),
-    weather: sky < 0.18 ? 'wet' : sky < 0.32 ? 'drying' : 'dry',
+    weather: sky < 0.14 ? 'wet' : sky < 0.26 ? 'drying' : sky < 0.36 ? 'shower' : 'dry',
     carId: rng.pick(CARS.filter((c) => suits(c, track))).id,
     power: rng.next() < 0.5 ? 'electric' : 'nitro',
     seed: rng.int(1, 1e9),

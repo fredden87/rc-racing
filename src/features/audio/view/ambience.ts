@@ -5,7 +5,8 @@ import { filter, gainTo, glide, loop } from './desk';
 import { hiss, tone } from './sfx';
 
 export interface Ambience {
-  update(dt: number): void;
+  /** `rain` is 0..1 how hard it comes down. */
+  update(dt: number, rain: number): void;
   dispose(): void;
 }
 
@@ -53,6 +54,18 @@ export const createAmbience = (desk: Desk, plan: AmbiencePlan): Ambience => {
     drone(74.6, 'square', 130, plan.generator * 0.012);
   }
 
+  /** Rain: the rush of it all round, and the patter on tents and boxes near by. */
+  let rush: GainNode | null = null;
+  let patter: GainNode | null = null;
+  const drizzle = (rain: number): void => {
+    if (rain > 0 && !rush) {
+      rush = bed('highpass', 1900, 0.4, 0).gain;
+      patter = bed('bandpass', 850, 0.7, 0).gain;
+    }
+    if (rush) glide(desk, rush.gain, 0.055 * rain, 1.5);
+    if (patter) glide(desk, patter.gain, 0.05 * rain, 1.5);
+  };
+
   let birds = between(0.5, 3);
   let crickets = between(0.5, 2);
   let compressor = between(8, 25);
@@ -97,18 +110,19 @@ export const createAmbience = (desk: Desk, plan: AmbiencePlan): Ambience => {
   };
 
   return {
-    update: (dt) => {
+    update: (dt, rain) => {
+      drizzle(rain);
       for (const b of beds) {
         b.bed.next -= dt;
         if (b.bed.next > 0) continue;
         b.bed.next = between(b.lo, b.hi);
         glide(desk, b.bed.gain.gain, b.bed.level * between(1 - b.swing * 0.7, 1 + b.swing * 0.5), b.bed.next * 0.4);
       }
-      if (plan.birds > 0 && (birds -= dt) <= 0) {
+      if (plan.birds > 0 && rain === 0 && (birds -= dt) <= 0) {
         birds = between(1.5, 7) / plan.birds;
         bird();
       }
-      if (plan.crickets > 0 && (crickets -= dt) <= 0) {
+      if (plan.crickets > 0 && rain === 0 && (crickets -= dt) <= 0) {
         crickets = between(0.5, 2.5) / plan.crickets;
         cricket();
       }

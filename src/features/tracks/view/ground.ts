@@ -121,11 +121,27 @@ uniform vec4 uGroove[${PALETTE}];
 uniform vec4 uExtra[${PALETTE}];
 uniform vec2 uWater[${PALETTE}];
 uniform float uSoak;
+uniform float uRain;
+uniform float uClock;
 uniform vec2 uMown[${PALETTE}];
 uniform float uCut[${PALETTE}];
 uniform vec3 uLamp;
 varying vec3 vGround;
 varying vec3 vUpward;
+
+// Rings of the drops that fall into standing water: one drop at a time in every cell of a grid, at a place of its own.
+vec2 rings(vec2 p, float cell) {
+  vec2 id = floor(p / cell);
+  float seed = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
+  float beat = uClock * 1.6 + seed * 7.0;
+  float age = fract(beat);
+  vec2 shift = fract(vec2(seed * 57.3, seed * 113.9) + floor(beat) * vec2(0.37, 0.71)) - 0.5;
+  vec2 d = (p / cell - id - 0.5 - shift * 0.4) * cell;
+  float far = length(d);
+  float wave = far - age * cell * 0.3;
+  float there = step(seed, uRain) * (1.0 - age) * smoothstep(0.012, 0.0, abs(wave));
+  return d / max(far, 0.001) * there * sign(wave);
+}
 
 void groundLayer(int l, vec2 p, float turn, out vec4 colour, out vec2 slope, out float rise) {
   float tile = uShape[l].x;
@@ -247,6 +263,11 @@ if (water.x > 0.0) {
   base *= 1.0 - 0.35 * puddle;
   rough = mix(rough, 0.05, puddle);
   slope *= 1.0 - 0.94 * puddle;
+  if (uRain > 0.0 && puddle > 0.0) {
+    // Far off the rings are finer than the picture.
+    float seen = 1.0 - smoothstep(3.0, 9.0, length(cameraPosition - vGround));
+    if (seen > 0.0) slope += (rings(vGround.xz, 0.11) + rings(vGround.zx + 5.3, 0.16)) * 0.3 * puddle * seen;
+  }
 }
 
 diffuseColor.rgb = base;
@@ -258,6 +279,8 @@ export type Horizon = (x: number, z: number, beyond: number) => number;
 export interface GroundWork {
   /** 0..1 how much of the rain is still on it. */
   soak(wetness: number): void;
+  /** `rain` 0..1 drops rings into the puddles at the time `now`. */
+  rain(rain: number, now: number): void;
   /** Frees what the materials hold in uniforms, which the scene tree cannot see. */
   dispose(): void;
 }
@@ -283,8 +306,7 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
     if (!id) return f({});
     // Indoors the asphalt layer is the bare concrete round the carpet: nobody has raced on it.
     if (track.def.venue === 'hall' && id === 'asphalt') return f({ tile: 2.2, flat: 0, marks: 0 });
-    // The rain takes the crumbs along and most of the rubber.
-    return weather !== 'dry' ? { ...FINISHES[id], marbles: 0, damp: 0, marks: FINISHES[id].marks * 0.5 } : FINISHES[id];
+    return FINISHES[id];
   });
   const uniforms = {
     uAlbedo: { value: textures.uAlbedo },
@@ -299,7 +321,9 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
     uGroove: { value: finishes.map((v) => new THREE.Vector4(v.tint[0], v.tint[1], v.tint[2], v.polish)) },
     uExtra: { value: finishes.map((v) => new THREE.Vector4(v.damp, v.marks, v.marbles, v.ripple)) },
     uWater: { value: channels.map((id) => new THREE.Vector2(...(id && weather !== 'dry' ? WATER[id] : ([0, 0] as const)))) },
-    uSoak: { value: 1 },
+    uSoak: { value: 0 },
+    uRain: { value: 0 },
+    uClock: { value: 0 },
     // A football pitch is mown up and down in stripes.
     uMown: { value: channels.map((id) => new THREE.Vector2(id === 'grass' && track.def.venue === 'pitch' ? 0.2 : 0, 1.9)) },
     uCut: { value: finishes.map((v) => v.cut) },
@@ -357,7 +381,17 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
 
   root.add(skirt(site, material, heightOf, lastC, lastR, horizon));
   return {
+    rain: (rain, now) => {
+      uniforms.uRain.value = rain;
+      uniforms.uClock.value = now;
+    },
     soak: (wetness) => {
+      // The rain takes the crumbs along and most of the rubber, and they do not come back in this race.
+      const washed = weather === 'dry' ? 0 : weather === 'shower' ? wetness : 1;
+      uniforms.uExtra.value.forEach((v, i) => {
+        const { damp, marks, marbles } = finishes[i] ?? f({});
+        v.set(damp * (1 - washed), marks * (1 - 0.5 * washed), marbles * (1 - washed), v.w);
+      });
       uniforms.uSoak.value = wetness;
     },
     dispose: () => {

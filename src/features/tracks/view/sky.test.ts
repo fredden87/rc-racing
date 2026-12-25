@@ -17,7 +17,7 @@ const light = (venue: VenueStyle, time: TimeOfDay, seconds: number, weather: Wea
     setExposure: () => undefined,
     setBloom: () => undefined,
   } as unknown as Stage;
-  createSky(new THREE.Group(), stage, venue, time, weather).advance(seconds, wetness);
+  createSky(new THREE.Group(), stage, venue, time, weather).advance(seconds, wetness, 0);
   return { height: stage.sunDirection.y, sun: stage.sun.intensity, sky: scene.environmentIntensity, haze: (scene.fog as THREE.Fog).color.getHex(), back: (scene.background as THREE.Color).getHex() };
 };
 

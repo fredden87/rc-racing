@@ -28,4 +28,4 @@ export const trackById = (id: string): TrackDef => {
 };
 
 /** The weather a track can have: no rain gets into the hall, and in the winter wood it freezes. */
-export const weathersOf = (track: TrackDef): readonly Weather[] => (track.venue === 'hall' || track.venue === 'winter' ? ['dry'] : ['dry', 'wet', 'drying']);
+export const weathersOf = (track: TrackDef): readonly Weather[] => (track.venue === 'hall' || track.venue === 'winter' ? ['dry'] : ['dry', 'wet', 'drying', 'shower']);

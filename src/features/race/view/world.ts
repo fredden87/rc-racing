@@ -85,7 +85,7 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
         const watched = scenery.clock === null && session.phase === 'racing' && session.time > 8 ? (session.player?.place ?? null) : null;
         const roused = applause.update(scenery.clock ?? dt, heights, watched);
         if (roused > 0) rouse(roused);
-        trackView.update(scenery.clock ?? dt, stage.camera.position, session.time, session.wetness);
+        trackView.update(scenery.clock ?? dt, stage.camera.position, session.time, session.wetness, session.rain);
       },
       dispose: () => {
         called();

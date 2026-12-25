@@ -1,4 +1,5 @@
 /** Ground materials and tyre compounds: how much they grip, drag, and throw around. Pure data. */
+import { clamp01 } from '@/shared';
 
 export type SurfaceId = 'clay' | 'dirt' | 'grass' | 'carpet' | 'asphalt' | 'sand' | 'gravel' | 'wood' | 'turf' | 'snow' | 'ice' | 'powder';
 
@@ -83,17 +84,27 @@ export const tireById = (id: TireId): Tire => {
   return t;
 };
 
-/** Dry, raced on after a shower, or the sun coming out over a soaked track. */
-export type Weather = 'dry' | 'wet' | 'drying';
+/** Dry, raced on after rain, the sun coming out over a soaked track, or a shower in mid-race. */
+export type Weather = 'dry' | 'wet' | 'drying' | 'shower';
 
 /** The share of a race after which a drying track is dry. */
 const DRY_BY = 0.85;
+/** The share of a race after which a shower wets the track, and how long it takes to soak it. */
+const RAIN_FROM = 0.32;
+const SOAKED_AFTER = 0.3;
 
 /** 0..1 how much water lies on the track after this share of the race. */
-export const wetnessAt = (weather: Weather, share: number): number => (weather === 'drying' ? Math.min(1, Math.max(0, 1 - share / DRY_BY)) : weather === 'wet' ? 1 : 0);
+export const wetnessAt = (weather: Weather, share: number): number => {
+  if (weather === 'drying') return clamp01(1 - share / DRY_BY);
+  if (weather === 'shower') return clamp01((share - RAIN_FROM) / SOAKED_AFTER);
+  return weather === 'wet' ? 1 : 0;
+};
+
+/** 0..1 how hard it rains after this share of the race: the first drops fall a little before the ground gives in. */
+export const rainAt = (weather: Weather, share: number): number => (weather === 'shower' ? clamp01((share - RAIN_FROM) / 0.08 + 0.4) : 0);
 
 /** What a plan for the whole race reckons with: the water at the average. */
-const RECKONED: Readonly<Record<Weather, number>> = { dry: 0, wet: 1, drying: DRY_BY / 2 };
+const RECKONED: Readonly<Record<Weather, number>> = { dry: 0, wet: 1, drying: DRY_BY / 2, shower: 1 - RAIN_FROM - SOAKED_AFTER / 2 };
 
 /**
  * What a soaking leaves of a tyre's grip. Water lifts a slick off anything hard, open blocks push it aside,

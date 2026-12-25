@@ -6,6 +6,7 @@ import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime } from
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { marksOf, TimeTrialService, tryOut } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
+import type { Weather } from '@/features/surfaces';
 import { ownTracks, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
 import { formatFor, opponentRange, HEAT_SECONDS, planEvent, raceLimit, weatherFor, weatherOptions } from '../event';
@@ -16,6 +17,13 @@ import { drawPlan } from './plan';
 import { swapTires, tireName } from './tyres';
 
 const TITLES: Record<EventMode, string> = { quick: 'Quick race', trial: 'Time trial', practice: 'Free practice' };
+const WEATHER_NOTES: Readonly<Record<Weather, string | undefined>> = {
+  dry: undefined,
+  wet: 'Slicks float and clay turns greasy, but wet sand packs down hard. Rivals change their tyres: check yours.',
+  drying: 'It starts soaked and ends dry, with more grip every lap. The tyres advised are the best over the whole race, and at a pit stop your crew fits better ones.',
+  shower: 'Dry at the start, until the rain comes after a third of the race. The tyres advised are the best over the whole race, and at a pit stop your crew fits better ones.',
+};
+
 /** In the order of the day. A track lists the time it looks best at first. */
 const TIMES: readonly TimeOfDay[] = ['morning', 'noon', 'dusk', 'night'];
 const TIME_NAMES: Record<TimeOfDay, string> = { morning: 'Morning', noon: 'Noon', dusk: 'Dusk', night: 'Night' };
@@ -208,7 +216,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         kit.field(
           'Track',
           kit.segmented('weather', weatherOptions(track), weather, pick('weather')),
-          weather === 'wet' ? 'Slicks float and clay turns greasy, but wet sand packs down hard. Rivals change their tyres: check yours.' : weather === 'drying' ? 'It starts soaked and ends dry, with more grip every lap. The tyres advised are the best over the whole race, and at a pit stop your crew fits better ones.' : undefined,
+          WEATHER_NOTES[weather],
         ),
       mode === 'quick' &&
         kit.field(

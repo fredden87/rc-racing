@@ -21,6 +21,7 @@ import type { Shapes, Site } from './kit';
 import type { Pose } from './people';
 import { figure, randomLook } from './people';
 import { driversStand, pitLane, startArea } from './race-area';
+import { rainfall } from './rainfall';
 import { createSky, heatOf } from './sky';
 import { facingTrack } from './surroundings';
 import { dressVenue, venueTerrain } from './venues';
@@ -47,8 +48,8 @@ export interface TrackView {
   crown(winners: readonly Winner[], champion?: boolean): void;
   /** The onlookers get up and cheer, the more and the longer the stronger, 0..1. */
   cheer(strength: number): void;
-  /** `raced` is the race clock: at dusk the light goes with it. `wetness` is what a drying track has left of its water. */
-  update(dt: number, cameraPosition: Readonly<Vec3>, raced: number, wetness: number): void;
+  /** `raced` is the race clock: at dusk the light goes with it. `wetness` is the water on the track, `rain` how hard it comes down. */
+  update(dt: number, cameraPosition: Readonly<Vec3>, raced: number, wetness: number, rain: number): void;
   dispose(): void;
 }
 
@@ -199,7 +200,7 @@ interface World {
   crown(winners: readonly Winner[], champion?: boolean): void;
   /** The onlookers get up and cheer, the more and the longer the stronger, 0..1. */
   cheer(strength: number): void;
-  update(dt: number, eye: Readonly<Vec3>, raced: number, wetness: number): void;
+  update(dt: number, eye: Readonly<Vec3>, raced: number, wetness: number, rain: number): void;
   dispose(): void;
 }
 
@@ -209,6 +210,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
   const { def } = track;
   const site = createSite(track, time, stage.quality);
   const sky = createSky(root, stage, def.venue, time, weather);
+  const drops = weather === 'shower' ? rainfall(root) : null;
   stage.setHeat(weather !== 'dry' ? 0 : heatOf(def.venue, time));
   const terrain = venueTerrain(site);
   const ground = createGround(site, root, terrain.pools, terrain.lamp, terrain.horizon, weather);
@@ -245,10 +247,12 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
     serve: crew.serve,
     crown: winners.crown,
     cheer: kit.spectators.cheer,
-    update: (dt, eye, raced, wetness) => {
+    update: (dt, eye, raced, wetness, rain) => {
       sky.follow(eye.x, eye.y, eye.z);
-      sky.advance(raced, wetness);
+      sky.advance(raced, wetness, rain);
+      drops?.update(wind.uTime.value, rain, sky.haze);
       ground.soak(wetness);
+      ground.rain(rain, wind.uTime.value);
       venue.update(wind.uTime.value);
       marshals.update(dt, eye);
       crew.update(dt);
@@ -261,6 +265,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
       winners.dispose();
       venue.dispose();
       ground.dispose();
+      drops?.dispose();
       disposeTree(root);
     },
   };
@@ -281,9 +286,9 @@ export const createTrackView = (track: Track, time: TimeOfDay, weather: Weather,
     serve: (box, service) => world.serve(box, service),
     crown: (winners, champion) => world.crown(winners, champion),
     cheer: (strength) => world.cheer(strength),
-    update: (dt, cameraPosition, raced, wetness) => {
+    update: (dt, cameraPosition, raced, wetness, rain) => {
       wind.uTime.value += dt;
-      world.update(dt, cameraPosition, raced, wetness);
+      world.update(dt, cameraPosition, raced, wetness, rain);
     },
     dispose: () => {
       unsubscribe();
