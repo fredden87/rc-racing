@@ -91,7 +91,7 @@ const clayPark = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
   dressing(kit, rect, true);
   postAndRail(kit, rect, '#8b6b46');
   // The water bowser that keeps the clay damp between rounds, parked well off the track.
-  for (const [x, z] of spots(kit, rect, 1, 1.4, taken)) {
+  for (const [x, z] of spots(kit, rect, 1, 1.4, taken, 1.25)) {
     const y = site.height(x, z);
     sets.gloss.frame(x, y, z, 0.6);
     sets.gloss.part(shapes.wheel, '#2f6f9e', 0, 0.75, 0, 0.45, 1.3, 0.45, 0, 0, Math.PI / 2);
@@ -217,8 +217,8 @@ const hall = (kit: Kit, night: boolean): VenueLife => {
   const taken = occupied(kit);
   loose(kit);
   const floor = groundsAround(site.core, site.track.def.stand, 4.1);
-  for (const [x, z] of spots(kit, floor, 8, 0.95, taken)) pitTable(kit, x, site.height(x, z), z, Math.round(facingTrack(kit, x, z) / (Math.PI / 2)) * (Math.PI / 2));
-  for (const [x, z] of spots(kit, floor, 10, 0.5, taken)) {
+  for (const [x, z] of spots(kit, floor, 8, 0.95, taken, 1.3)) pitTable(kit, x, site.height(x, z), z, Math.round(facingTrack(kit, x, z) / (Math.PI / 2)) * (Math.PI / 2));
+  for (const [x, z] of spots(kit, floor, 10, 0.5, taken, 1.35)) {
     const yaw = facingTrack(kit, x, z);
     chair(sets.matte, shapes, x, site.height(x, z), z, yaw, rng.pick(BRIGHT));
     if (rng.next() < 0.7) figure(sets.matte, shapes, x, site.height(x, z), z, yaw, randomLook(rng), 'sit');
@@ -303,7 +303,7 @@ const garden = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
   panel(yard.x1, yard.z1, yard.x1, yard.z0);
 
   // Garden tables under parasols.
-  spots(kit, yard, 3, 1.5, taken).forEach(([x, z], i) => {
+  spots(kit, yard, 3, 1.5, taken, 2.3).forEach(([x, z], i) => {
     const y = site.height(x, z);
     metal.frame(x, y, z);
     metal.link(shapes.rod, '#d8d8d4', 0, 0, 0, 0, 2.25, 0, 0.025);
@@ -326,7 +326,7 @@ const garden = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
     }
   });
   // Shed, coiled hose, the sprinkler (switched off for race day) and a watering can.
-  for (const [x, z] of spots(kit, yard, 1, 2, taken)) {
+  for (const [x, z] of spots(kit, yard, 1, 2, taken, 2.55)) {
     const y = site.height(x, z);
     const yaw = Math.round(facingTrack(kit, x, z) / (Math.PI / 2)) * (Math.PI / 2);
     shell.frame(x, y, z, yaw);
@@ -397,7 +397,7 @@ const beach = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object3D)
     sets.matte.link(shapes.taper, '#b5a992', 0, 0.1, -0.2, -0.3, 0.2, 0.05, 0.035);
   }
   // Striped windbreaks and a couple of parasols.
-  spots(kit, rect, 4, 1.6, taken).forEach(([x, z], i) => {
+  spots(kit, rect, 4, 1.6, taken, 1.35).forEach(([x, z], i) => {
     const yaw = facingTrack(kit, x, z);
     const y = site.height(x, z);
     sets.matte.frame(x, y, z, yaw);
@@ -514,7 +514,7 @@ const floodlit = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object
   });
   const taken: [number, number, number][] = mastSpots(site).map((m) => [m.x, m.z, 0.5]);
   // The clubhouse: a site cabin with lit windows.
-  for (const [x, z] of spots(kit, rect, 1, 2.8, taken, true)) {
+  for (const [x, z] of spots(kit, rect, 1, 2.8, taken, 2.75, true)) {
     const y = site.height(x, z);
     const yaw = Math.round(facingTrack(kit, x, z) / (Math.PI / 2)) * (Math.PI / 2);
     sets.shell.frame(x, y, z, yaw);

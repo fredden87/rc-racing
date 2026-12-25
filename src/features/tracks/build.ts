@@ -4,6 +4,7 @@ import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import type { CenterLine, GridSlot, JumpInfo, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef } from './types';
 import { at, layLine } from './line';
 import type { Line } from './line';
+import { createSight, IN_SIGHT } from './sight';
 import { createClearance, EDGE_GAP, PIT_WIDTH } from './clearance';
 import { furnish, outlines } from './furniture';
 import { farEnd, venueOf } from './venue';
@@ -397,21 +398,27 @@ export const buildTrack = (def: TrackDef): Track => {
       return { ...slot(s, laneOffset(s)), s };
     }),
   };
-  // One marshal for about every 25 m, on whichever side has room, never in the pit lane or on another section.
+  // One marshal for about every 25 m, on whichever side has room, never in the pit lane or on another section,
+  // and where they hide the least of the track from the drivers.
+  const hides = createSight({ def, center, ground: grid });
   const posts = Math.max(5, Math.round(line.length / 25));
   const marshals = Array.from({ length: posts }, (_, i) => {
     const s = wrap(startS + ((i + 0.5) * line.length) / posts, line.length);
+    let best: { x: number; z: number; s: number; hidden: number } | null = null;
     for (const shift of [0, 1.5, -1.5, 3, -3, 4.5, -4.5])
       for (const side of [-def.pit.side, def.pit.side]) {
         const at2 = wrap(s + shift, line.length);
         const spot = slot(at2, side * (halfAt(at2) + 0.75 + (side === def.pit.side ? pitShare(at2) * PIT_WIDTH : 0)));
         center.project(spot.x, spot.z, probe);
-        if (probe.distance > halfAt(probe.s) + 0.55) return { x: spot.x, z: spot.z, s: at2 };
+        if (probe.distance <= halfAt(probe.s) + 0.55) continue;
+        const hidden = Math.max(IN_SIGHT, hides(spot.x, spot.z, 0.25, 1.75));
+        if (!best || hidden < best.hidden) best = { x: spot.x, z: spot.z, s: at2, hidden };
       }
+    if (best) return { x: best.x, z: best.z, s: best.s };
     const spot = slot(s, -def.pit.side * (halfAt(s) + 0.75));
     return { x: spot.x, z: spot.z, s };
   });
-  const furniture = furnish({ def, center, core, reach: { x0: bx0, z0: bz0, x1: bx1, z1: bz1 }, clearance: createClearance(center, pit), marshals, boxes: pit.boxes, startS, ground: grid }, createRng(def.seed * 977 + 11));
+  const furniture = furnish({ def, center, core, reach: { x0: bx0, z0: bz0, x1: bx1, z1: bz1 }, clearance: createClearance(center, pit), hides, marshals, boxes: pit.boxes, startS, ground: grid }, createRng(def.seed * 977 + 11));
   barriers.push(...outlines(furniture, grid));
   const gates = Math.max(8, Math.round(line.length / 9));
   return {
