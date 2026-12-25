@@ -223,13 +223,18 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           `${marks.length > 0 ? 'The next mark is driven by a club member in the car named on the board. ' : ''}On the map the lap turns green where you gain on the ghost and red where you lose.`,
         ),
       mode === 'trial' && challenge(),
-      kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time')), time === 'dusk' ? 'The light goes while you race: after nine minutes the first stars are out.' : undefined),
-      mode !== 'trial' &&
-        weathersOf(track).length > 1 &&
+      // What decides whether a race is any fun comes first: the rest may lie below the edge of a small window.
+      mode === 'quick' &&
+        !ladder &&
         kit.field(
-          'Track',
-          kit.segmented('weather', weatherOptions(track), weather, pick('weather')),
-          duty ? undefined : weather === 'shower' && snows(track) ? SNOW_NOTE : WEATHER_NOTES[weather],
+          'Difficulty',
+          kit.segmented<Difficulty>(
+            'difficulty',
+            [{ value: 'easy', label: 'Easy' }, { value: 'medium', label: 'Medium' }, { value: 'hard', label: 'Hard' }],
+            choices.difficulty,
+            pick('difficulty'),
+          ),
+          FIELD_NOTES[choices.difficulty],
         ),
       mode === 'quick' &&
         kit.field(
@@ -270,17 +275,13 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
             pick('opponents'),
           ),
         ),
-      mode === 'quick' &&
-        !ladder &&
+      kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time')), time === 'dusk' ? 'The light goes while you race: after nine minutes the first stars are out.' : undefined),
+      mode !== 'trial' &&
+        weathersOf(track).length > 1 &&
         kit.field(
-          'Difficulty',
-          kit.segmented<Difficulty>(
-            'difficulty',
-            [{ value: 'easy', label: 'Easy' }, { value: 'medium', label: 'Medium' }, { value: 'hard', label: 'Hard' }],
-            choices.difficulty,
-            pick('difficulty'),
-          ),
-          FIELD_NOTES[choices.difficulty],
+          'Track',
+          kit.segmented('weather', weatherOptions(track), weather, pick('weather')),
+          duty ? undefined : weather === 'shower' && snows(track) ? SNOW_NOTE : WEATHER_NOTES[weather],
         ),
       mode === 'quick' &&
         kit.field(

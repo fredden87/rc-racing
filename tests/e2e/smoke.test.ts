@@ -50,6 +50,8 @@ test.beforeAll(() => {
 test('starts a race from disk, renders it and drives', async ({ page }) => {
   const problems = await open(page);
   await press(page, /quick race/i);
+  // How hard it will be is the first choice, in sight without scrolling.
+  await expect(page.getByRole('button', { name: /^hard$/i })).toBeInViewport({ ratio: 1 });
   await press(page, /^nitro$/i);
   await press(page, /start race/i);
   await expect(page.locator('.hud')).toBeVisible();
