@@ -99,7 +99,7 @@ export const createBoard = (
   const map = createMiniMap(session, me);
   const touch = createTouchControls(input);
   // A lesson has its own panel: the race boards would only crowd it.
-  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' ? 'hud is-jam' : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, map.node, gauge.node, touch.node);
+  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' ? `hud is-jam${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, map.node, gauge.node, touch.node);
   root.hidden = true;
   document.body.append(root);
 

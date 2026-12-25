@@ -25,6 +25,8 @@ export interface RunReport {
   readonly notes: readonly JumpNote[];
   readonly level: Level;
   readonly rivals: readonly Rival[];
+  /** The friend who jumped at the same time, if there was one: then nobody else counts. */
+  readonly duel: { readonly name: string; readonly score: number; readonly notes: readonly JumpNote[] } | null;
   /** 1 = won. */
   readonly place: number;
   readonly record: boolean;
@@ -41,7 +43,7 @@ export interface Freestyle {
 }
 export const FreestyleService = defineService<Freestyle>('freestyle');
 
-/** A minute and a half alone in the jump yard, with judges. */
+/** A minute and a half in the jump yard, with judges: alone against a list, or side by side with a friend. */
 export const freestyleSlice: Slice = {
   id: 'freestyle',
   register: (ctx) => {
@@ -70,59 +72,94 @@ export const freestyleSlice: Slice = {
       create: (session, stage) => {
         const me = session.player;
         if (session.config.mode !== 'freestyle' || !me) return null;
-        const judge = createJudge(me, session.track);
+        const friend = session.guest;
         const level = levelFor(book.best);
-        const rivals = rivalsOf(level, session.config.seed);
-        const display = createJamDisplay(judge, rivals);
+        // Two friends jump for each other: nobody else is on the list, and nothing goes into the book.
+        const rivals = friend ? [] : rivalsOf(level, session.config.seed);
         const tables = createJudgesTables(session.track, stage);
         const replay = ctx.services.get(ReplayService);
         const taste = createRng(session.config.seed);
-        let told = 0;
-        /** Turns of this jump that have been heard to count. */
-        let heard = 0;
+        const seats = [{ car: me, view: stage as typeof stage.guest }, ...(friend ? [{ car: friend, view: stage.guest }] : [])].map(({ car, view }) => ({
+          car,
+          view,
+          judge: createJudge(car, session.track),
+          told: 0,
+          /** Turns of this jump that have been heard to count. */
+          heard: 0,
+        }));
+        const displays = seats.map((seat) => {
+          const other = seats.find((s) => s !== seat);
+          const { entry } = seat.car;
+          return createJamDisplay(
+            seat.judge,
+            seat.view,
+            friend ? entry.name : 'Freestyle',
+            other
+              ? [
+                  {
+                    name: other.car.entry.name,
+                    get score() {
+                      return other.judge.score;
+                    },
+                  },
+                ]
+              : rivals,
+          );
+        });
+        const [mine, theirs] = seats;
         const off = ctx.bus.on(SessionFinished, (e) => {
-          if (e.session !== session) return;
-          const { score } = judge;
+          if (e.session !== session || !mine) return;
+          const { score, notes } = mine.judge;
+          if (theirs) {
+            const duel = { name: theirs.car.entry.name, score: theirs.judge.score, notes: [...theirs.judge.notes] };
+            const place = duel.score > score ? 2 : 1;
+            last = { session, score, notes: [...notes], level, rivals, duel, place, record: false, earned: [] };
+            ctx.bus.emit(RunJudged, { session, score, place, friend: duel.score });
+            return;
+          }
           const place = 1 + rivals.filter((r) => r.score >= score).length;
           const earned: LineItem[] = [];
           const deaf = ctx.bus.on(CreditsEarned, ({ items }) => earned.push(...items));
           const prize = score > 0 ? (level.purse[place - 1] ?? 0) : 0;
           const club = ctx.services.get(ProgressionService);
           if (prize > 0) club.award(prize, `Freestyle, ${level.name.toLowerCase()}`);
-          const landed = new Set(judge.notes.flatMap((n) => (n.kind === 'landed' ? [n.name] : [])));
+          const landed = new Set(notes.flatMap((n) => (n.kind === 'landed' ? [n.name] : [])));
           if (landed.has('Backflip') && landed.has('Front flip')) club.honour('both-ways');
           if (landed.has('Double backflip') || landed.has('Double front flip')) club.honour('twice-round');
           if (level === LEVELS.at(-1) && place === 1) club.honour('yard');
           deaf();
-          last = { session, score, notes: [...judge.notes], level, rivals, place, record: book.book(score, judge.notes), earned };
-          ctx.bus.emit(RunJudged, { session, score, place });
+          last = { session, score, notes: [...notes], level, rivals, duel: null, place, record: book.book(score, notes), earned };
+          ctx.bus.emit(RunJudged, { session, score, place, friend: null });
           ctx.requestSave();
         });
         return {
           afterStep: (dt) => {
-            // The horn has gone: what the car does now is for nobody.
-            if (session.phase === 'racing') judge.step(dt);
+            // The horn has gone: what the cars do now is for nobody.
+            if (session.phase === 'racing') for (const { judge } of seats) judge.step(dt);
           },
           update: ({ dt }) => {
-            const news = judge.notes.length > told ? judge.notes[judge.notes.length - 1] : undefined;
-            told = judge.notes.length;
-            if (news) {
-              tables.show(news.ramp, cardsFor(news, taste), session.time);
-              ctx.bus.emit(JumpJudged, { session, name: news.name, points: news.points });
-              ctx.bus.emit(UiSound, news.kind === 'landed' ? 'accept' : 'deny');
-              ctx.bus.emit(CrowdRoused, { session, strength: news.kind === 'landed' ? Math.min(1, 0.25 + news.points / 300) : 0.5 });
+            for (const seat of seats) {
+              const { notes, flight } = seat.judge;
+              const news = notes.length > seat.told ? notes[notes.length - 1] : undefined;
+              seat.told = notes.length;
+              if (news) {
+                tables.show(news.ramp, cardsFor(news, taste), session.time);
+                ctx.bus.emit(JumpJudged, { session, index: seat.car.index, name: news.name, points: news.points });
+                ctx.bus.emit(UiSound, news.kind === 'landed' ? 'accept' : 'deny');
+                ctx.bus.emit(CrowdRoused, { session, strength: news.kind === 'landed' ? Math.min(1, 0.25 + news.points / 300) : 0.5 });
+              }
+              // A click for every turn that is there: whoever hears it can let go, with the eyes on the car.
+              const counted = flight?.counted ?? 0;
+              if (counted > seat.heard) ctx.bus.emit(UiSound, 'move');
+              seat.heard = flight ? Math.max(seat.heard, counted) : 0;
             }
-            // A click for every turn that is there: whoever hears it can let go, with the eyes on the car.
-            const counted = judge.flight?.counted ?? 0;
-            if (counted > heard) ctx.bus.emit(UiSound, 'move');
-            heard = judge.flight ? Math.max(heard, counted) : 0;
             tables.update(session.time - (replay.ago ?? 0));
-            display.update(dt, ctx.nav.current === 'race' && !race.paused);
+            for (const d of displays) d.update(dt, ctx.nav.current === 'race' && !race.paused);
           },
           dispose: () => {
             off();
             tables.dispose();
-            display.dispose();
+            for (const d of displays) d.dispose();
           },
         };
       },

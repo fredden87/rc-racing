@@ -9,7 +9,7 @@ import { bestTire, createField, gridFromResults } from '@/features/race';
 import type { TireId, Weather } from '@/features/surfaces';
 import { beforeTheChange, WEATHER_KINDS } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
-import { snows, trackById, weathersOf } from '@/features/tracks';
+import { JUMP_YARD, snows, trackById, weathersOf } from '@/features/tracks';
 import type { ClubNight } from './club-night';
 import type { Rung } from './ladder';
 import { MOVE_UP, RUNGS } from './ladder';
@@ -136,6 +136,10 @@ const twoOf = (choices: Choices, power: PowerType, ride: Ride, tire: TireId): En
   { ...playerEntry(ride), name: 'Player 1' },
   guestEntry(ride, choices.guestCar ?? ride.carId, power, tire),
 ];
+
+/** Who goes into the jump yard: the player, and the friend if there is one. */
+export const yardEntries = (choices: Choices, ride: Ride): EntryConfig[] =>
+  choices.guest === 'none' ? [playerEntry(ride)] : twoOf(choices, choices.guest, ride, bestTire(JUMP_YARD, 'dry'));
 
 const fieldFor = (track: TrackDef, choices: Choices, ride: Ride, seed: number, weather: Weather): EntryConfig[] => {
   const range = opponentRange(choices.guest);

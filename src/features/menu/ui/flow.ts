@@ -17,8 +17,8 @@ import { beginnersHeat } from '@/features/marshal-duty';
 import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
 import type { ClubBook, ClubNight } from '../club-night';
-import type { EventPlan, Ride } from '../event';
-import { mainAfter, playerEntry } from '../event';
+import type { Choices, EventPlan, Ride } from '../event';
+import { mainAfter, playerEntry, yardEntries } from '../event';
 import { moveUp, RUNGS } from '../ladder';
 import type { PaceBook } from '../pace';
 import { RACE_PACE } from '../pace';
@@ -52,8 +52,8 @@ export interface Flow {
   startMain(): void;
   /** A beginners' heat with the player as marshal. */
   startDuty(track: TrackDef, time: TimeOfDay, weather: Weather): void;
-  /** The player alone in the jump yard. */
-  startFreestyle(time: TimeOfDay): void;
+  /** Into the jump yard, with whoever goes along. */
+  startFreestyle(time: TimeOfDay, choices: Choices): void;
   startChampionship(): void;
   /** The same event again, from the heat if it had one, or against another field. */
   again(difficulty?: Difficulty): void;
@@ -203,10 +203,10 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
       main = null;
       start(beginnersHeat(track, time, weather, Math.floor(Math.random() * 1e9) + 1));
     },
-    startFreestyle: (time) => {
+    startFreestyle: (time, choices) => {
       plan = null;
       main = null;
-      start(freestyleRun(playerEntry(ride()), time, assists(), Math.floor(Math.random() * 1e9) + 1));
+      start(freestyleRun(yardEntries(choices, ride()), time, assists(), Math.floor(Math.random() * 1e9) + 1));
     },
     startChampionship,
     again: (difficulty = plan?.first.difficulty) => {

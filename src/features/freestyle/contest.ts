@@ -45,8 +45,8 @@ export const rivalsOf = (level: Level, seed: number): Rival[] => {
     .sort((a, b) => b.score - a.score);
 };
 
-/** A minute and a half alone in the yard. */
-export const freestyleRun = (player: EntryConfig, time: TimeOfDay, assists: SessionConfig['assists'], seed: number): SessionConfig => ({
+/** A minute and a half in the yard, alone or with a friend. */
+export const freestyleRun = (entries: readonly EntryConfig[], time: TimeOfDay, assists: SessionConfig['assists'], seed: number): SessionConfig => ({
   mode: 'freestyle',
   title: 'Freestyle',
   trackId: JUMP_YARD.id,
@@ -56,5 +56,5 @@ export const freestyleRun = (player: EntryConfig, time: TimeOfDay, assists: Sess
   difficulty: 'easy',
   seed,
   assists,
-  entries: [player],
+  entries,
 });

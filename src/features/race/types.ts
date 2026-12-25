@@ -8,7 +8,7 @@ import type { Assists, ContactKind, VehicleBody } from '@/features/vehicle-dynam
 import type { Vec3 } from '@/shared';
 import { defineEvent } from '@/shared';
 
-/** 'freestyle' is one car alone in the jump yard: tricks count, and the time limit ends it on the spot. */
+/** 'freestyle' is one car in the jump yard, or two with a friend: tricks count, and the time limit ends it on the spot. */
 export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial' | 'freestyle';
 
 /** Real RC races run on time: when it is up, everyone finishes the lap they are on. */
@@ -187,10 +187,10 @@ export const HelpWanted = defineEvent<{ session: Session; index: number }>('race
 export const CarReset = defineEvent<{ session: Session; index: number; post: number; seconds: number }>('race.reset');
 export const PitService = defineEvent<{ session: Session; index: number; state: 'start' | 'done' }>('race.pit');
 export const CarFinished = defineEvent<{ session: Session; index: number; place: number }>('race.carFinished');
-/** The judges of a freestyle run have marked a jump: its name, and its points, 0 for a crash. */
-export const JumpJudged = defineEvent<{ session: Session; name: string; points: number }>('race.jumpJudged');
-/** The run is over: the score, and the place it takes among everybody's. */
-export const RunJudged = defineEvent<{ session: Session; score: number; place: number }>('race.runJudged');
+/** The judges of a freestyle run have marked a jump: whose, its name, and its points, 0 for a crash. */
+export const JumpJudged = defineEvent<{ session: Session; index: number; name: string; points: number }>('race.jumpJudged');
+/** The run is over: the player's score, and the place it takes among everybody's. With a friend in the yard also the friend's score. */
+export const RunJudged = defineEvent<{ session: Session; score: number; place: number; friend: number | null }>('race.runJudged');
 /** Something the crowd gets up for. 0..1. */
 export const CrowdRoused = defineEvent<{ session: Session; strength: number }>('race.crowd');
 export const SessionFinished = defineEvent<{ session: Session; results: readonly ResultRow[] }>('race.finished');

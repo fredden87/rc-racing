@@ -57,7 +57,7 @@ const run = (carId: string, power: PowerType, plan: Plan): { judge: Judge; sessi
   let ends = 0;
   bus.on(SessionFinished, () => ends++);
   const player = { name: 'You', driver: 'player', carId, power, setup: defaultSetup(spec), look: { livery: '', custom: null, number: 7 }, skill: 0 } as const;
-  const session = createSession(freestyleRun(player, 'noon', { steering: 0.5, stability: 0.5 }, 4), bus, drive, track);
+  const session = createSession(freestyleRun([player], 'noon', { steering: 0.5, stability: 0.5 }, 4), bus, drive, track);
   made.session = session;
   const me = session.player;
   if (!me) throw new Error('nobody drives');
@@ -106,6 +106,22 @@ describe('the jump yard', () => {
     expect(landed.length).toBeGreaterThanOrEqual(10);
     expect(judge.notes.length - landed.length).toBeLessThanOrEqual(1);
     expect(new Set(landed.map((n) => n.name))).toEqual(new Set(['Backflip', 'Front flip']));
+  });
+});
+
+describe('two friends in the yard', () => {
+  it('jump at the same time, and the horn waits for whoever is still in the air', () => {
+    const entry = { name: 'You', driver: 'player', carId: 'skitter', power: 'electric', setup: defaultSetup(carById('skitter')), look: { livery: '', custom: null, number: 7 }, skill: 0 } as const;
+    const session = createSession(freestyleRun([entry, { ...entry, name: 'Player 2', driver: 'guest' }], 'noon', { steering: 0.5, stability: 0.5 }, 4), createEventBus(), () => undefined, track);
+    const { player, guest } = session;
+    if (!player || !guest) throw new Error('somebody is missing');
+    expect(guest.car.assists.tricks).toBe(true);
+    while (session.time < RUN_SECONDS - 0.2) session.step(FIXED_DT);
+    guest.car.position.y += 3;
+    while (session.time < RUN_SECONDS + 0.4) session.step(FIXED_DT);
+    expect(session.phase).toBe('racing');
+    while (session.time < RUN_SECONDS + 5) session.step(FIXED_DT);
+    expect(session.phase).toBe('finished');
   });
 });
 

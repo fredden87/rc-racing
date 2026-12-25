@@ -2,7 +2,7 @@
 // Drives whole laps in the dev server with the keyboard, as a fair club driver would, and saves a strip of screenshots.
 // node scripts/drive.mjs <name> [--url http://localhost:5199] [--track foxhole] [--power nitro] [--field easy] [--time noon] [--weather dry] [--camera chase]
 //   [--mode quick|trial|practice] [--car skitter] [--pace 5.5] [--seconds 30] [--every 3] [--size 1280x720]
-// Prints what happened: laps, places, calls for a marshal, contacts and the longest frame.
+// Prints what happened: laps, places, calls for a marshal, contacts and the longest frame of the race.
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { gpuArgs, gpuEnv } from './gpu.mjs';
@@ -46,9 +46,10 @@ await page.evaluate(
     const p = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
     let last = window.performance.now();
     const tick = (now) => {
-      log.longest = Math.max(log.longest, now - last);
-      last = now;
       const { session } = control;
+      // Shaders compile before the start, which nobody drives through.
+      if (session?.phase === 'racing') log.longest = Math.max(log.longest, now - last);
+      last = now;
       if (!session) return;
       if (session.phase === 'racing') {
         const { center } = session.track;

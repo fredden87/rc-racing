@@ -5,7 +5,7 @@ import { expectedStops } from '@/features/race';
 import { TRACKS, trackById } from '@/features/tracks';
 import type { Choices, Ride } from './event';
 import { moveUp, RUNGS } from './ladder';
-import { betterField, DEFAULT_CHOICES, gapText, formatFor, mainAfter, outpaced, parseChoices, planEvent, raceLimit } from './event';
+import { betterField, DEFAULT_CHOICES, gapText, formatFor, mainAfter, outpaced, parseChoices, planEvent, yardEntries, raceLimit } from './event';
 
 const ride: Ride = {
   carId: 'skitter',
@@ -54,6 +54,13 @@ describe('event planning', () => {
     expect(planEvent('quick', { ...choices, guest: 'nitro', opponents: 0 }, ride, assists, 4).first.entries).toHaveLength(2);
     expect(planEvent('quick', { ...choices, opponents: 0 }, ride, assists, 4).first.entries).toHaveLength(2);
     expect(planEvent('trial', { ...choices, guest: 'nitro' }, ride, assists, 4).first.entries).toHaveLength(1);
+  });
+
+  it('takes a friend along into the jump yard, in the car of their choice', () => {
+    expect(yardEntries(choices, ride).map((e) => e.driver)).toEqual(['player']);
+    const [me, friend] = yardEntries({ ...choices, guest: 'nitro', guestCar: 'thunderbox' }, ride);
+    expect(me).toMatchObject({ driver: 'player', carId: ride.carId });
+    expect(friend).toMatchObject({ driver: 'guest', carId: 'thunderbox', power: 'nitro' });
   });
 
   it('lends the second driver any car, and keeps to the same model when they do not say', () => {

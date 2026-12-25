@@ -75,7 +75,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     if (i % 4 === 1) {
       // A freestyle run in the yard, whose tables, crowd and judges have to go again.
       const { entries } = control.session.config;
-      control.start(freestyleRun(entries.find((e) => e.driver === 'player'), 'noon', { steering: 0.5, stability: 0.5 }, i));
+      control.start(freestyleRun(entries.filter((e) => e.driver !== 'ai'), 'noon', { steering: 0.5, stability: 0.5 }, i));
       ctx.nav.go('race');
       await wait(1200);
       if (!document.querySelector('.jam:not([hidden])')) after = 'no freestyle';
