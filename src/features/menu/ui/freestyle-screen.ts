@@ -20,10 +20,10 @@ const RULES = [
 ];
 
 /** Before a run in the jump yard: what counts, who else jumps, and what they jump for. */
-export const freestyleScreen: ScreenBuilder = (env, root) => {
+export const freestyleScreen: ScreenBuilder = (env, root, params) => {
   const { ctx, kit, flow } = env;
   const jam = ctx.services.get(FreestyleService);
-  const back = (): void => ctx.nav.go('menu');
+  const back = (): void => ctx.nav.go(params['from'] === 'records' ? 'records' : 'menu');
   const render = (): Node[] => {
     const ride = flow.ride();
     const car = carById(ride.carId);

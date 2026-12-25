@@ -3,10 +3,10 @@ import { defineService, UiSound } from '@/shared';
 import type { LineItem } from '@/features/progression';
 import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { Session } from '@/features/race';
-import { CrowdRoused, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
+import { CrowdRoused, JumpJudged, RaceControlService, RunJudged, SessionFinished, SessionLayers } from '@/features/race';
 import { createTrickBook } from './book';
 import type { Level, Rival } from './contest';
-import { levelFor, rivalsOf } from './contest';
+import { LEVELS, levelFor, rivalsOf } from './contest';
 import type { JumpNote } from './tricks';
 import { createJudge } from './tricks';
 import { createJamDisplay } from './ui/display';
@@ -80,9 +80,15 @@ export const freestyleSlice: Slice = {
           const earned: LineItem[] = [];
           const deaf = ctx.bus.on(CreditsEarned, ({ items }) => earned.push(...items));
           const prize = score > 0 ? (level.purse[place - 1] ?? 0) : 0;
-          if (prize > 0) ctx.services.get(ProgressionService).award(prize, `Freestyle, ${level.name.toLowerCase()}`);
+          const club = ctx.services.get(ProgressionService);
+          if (prize > 0) club.award(prize, `Freestyle, ${level.name.toLowerCase()}`);
+          const landed = new Set(judge.notes.flatMap((n) => (n.kind === 'landed' ? [n.name] : [])));
+          if (landed.has('Backflip') && landed.has('Front flip')) club.honour('both-ways');
+          if (landed.has('Double backflip') || landed.has('Double front flip')) club.honour('twice-round');
+          if (level === LEVELS.at(-1) && place === 1) club.honour('yard');
           deaf();
           last = { session, score, notes: [...judge.notes], level, rivals, place, record: book.book(score, judge.notes), earned };
+          ctx.bus.emit(RunJudged, { session, score, place });
           ctx.requestSave();
         });
         return {
@@ -94,6 +100,7 @@ export const freestyleSlice: Slice = {
             const news = judge.notes.length > told ? judge.notes[judge.notes.length - 1] : undefined;
             told = judge.notes.length;
             if (news) {
+              ctx.bus.emit(JumpJudged, { session, name: news.name, points: news.points });
               ctx.bus.emit(UiSound, news.kind === 'landed' ? 'accept' : 'deny');
               ctx.bus.emit(CrowdRoused, { session, strength: news.kind === 'landed' ? Math.min(1, 0.25 + news.points / 300) : 0.5 });
             }

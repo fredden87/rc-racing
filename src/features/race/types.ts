@@ -187,6 +187,10 @@ export const HelpWanted = defineEvent<{ session: Session; index: number }>('race
 export const CarReset = defineEvent<{ session: Session; index: number; post: number; seconds: number }>('race.reset');
 export const PitService = defineEvent<{ session: Session; index: number; state: 'start' | 'done' }>('race.pit');
 export const CarFinished = defineEvent<{ session: Session; index: number; place: number }>('race.carFinished');
+/** The judges of a freestyle run have marked a jump: its name, and its points, 0 for a crash. */
+export const JumpJudged = defineEvent<{ session: Session; name: string; points: number }>('race.jumpJudged');
+/** The run is over: the score, and the place it takes among everybody's. */
+export const RunJudged = defineEvent<{ session: Session; score: number; place: number }>('race.runJudged');
 /** Something the crowd gets up for. 0..1. */
 export const CrowdRoused = defineEvent<{ session: Session; strength: number }>('race.crowd');
 export const SessionFinished = defineEvent<{ session: Session; results: readonly ResultRow[] }>('race.finished');
