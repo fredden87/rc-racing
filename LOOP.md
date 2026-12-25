@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 212 · Status: baseline playable, independent review approved · Last push: iteration 210
+Iteration: 213 · Status: baseline playable, independent review approved · Last push: iteration 213
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -51,7 +51,6 @@ Iteration: 212 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-203. Whoever scrolled down to the class or the assists on the race screen of a small laptop lost the track list and the plan, and two thirds of the screen went empty. Both now stay in sight from a window height of 620 px up (was 760), and below 700 px the plan is a little smaller, so that the best laps fit under it on every track.
 204. After the easy first cup came four medium series, and in a medium field a newcomer is always last (measured in 199). The Grass Roots League is now the second step: an easy field, longer mains and one in the wet, for a prize between its neighbours. From there series only get harder and better paid. A random player also clicked some 900 times through all screens, resizing and pausing as it went: no error and no dead end.
 205. Health. Firefox and Safari's engine, not run since iteration 195, both failed one test: the ones added in 201 and 203 promised a 720p layout in their window of 960 x 540, which has two columns. They now ask for it only where there is room for three. Everything else passes in both. Twenty races in a row leak nothing (82 MB), no dead code, a steady 30 fps on this laptop as before.
 206. Put the simulated newcomer into full easy fields again, now also one who half follows the line on the ground: first in the garden and in the snow, but always last at Boxwood, the second evening of the very first cup. Not for lack of speed: every rival, the first-timer too, cut its chain of hairpins almost straight. Now the further back a rival stands in an easy field, the less of the line they find (`astray`); the quickest is as quick as before, so the step to medium stays. The last lap 5 to 9% slower, and a newcomer gains up to half a place on most tracks. Beginners on marshal duty keep their old ways. The first cup goes to Saltpan Pit instead of Boxwood, which remains the hardest place to start at.
@@ -61,6 +60,7 @@ Iteration: 212 · Status: baseline playable, independent review approved · Last
 210. Health. All three browsers pass, twenty races in a row leak nothing (84 MB), frames a steady 33 ms on this laptop, and the Whippet draws with fewer triangles than the buggies. The cars that hold the track records dated from before the road cars lost their grip on clay: five changed hands, and a test now keeps every holder within one percent of the quickest car.
 211. Nobody told the player that every ground has its own cars, and trying another one meant a walk to the garage and back. The race screen names the two quickest for the track and the motor, also for own layouts (by their ground), and whoever has more than one car changes there with one press. A test holds that both are within one percent of the best, or next in line.
 212. A buyer of a truck or a road car had no event made for it, and in every series the whole field drove the player's kind. Two closed series now: the Big Wheel Cup (Haulaway, Brackish and Thunderbox on gravel, a wet lawn and fresh snow) and the Low Flyers Cup (Needle against Whippet on asphalt and carpet), with all their cars on one grid and each rival in the same one all season (`cars` in `ChampionshipDef`). Whoever owns none of them is shown to the garage. A running series lets the player change cars on its page.
+213. Raced both closed cups over 8 to 12 seeds a round and counted places by car. The three trucks share them evenly over the season. The Whippet was two places ahead of the Needle at the Quay: with more drag, less downforce and its weight further back the lead is one place there, and at Boxwood they are level. The weight also cures what was left of its trouble with the double in the snow, where nitro was up to 6% slower.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
