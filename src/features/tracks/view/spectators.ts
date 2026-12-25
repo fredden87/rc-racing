@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { clamp01 } from '@/shared';
 import { Builder } from './kit';
 import type { Shapes } from './kit';
-import { figure } from './people';
+import { figure, STICK } from './people';
 import type { Look, Pose } from './people';
+import { createUmbrellas } from './umbrellas';
 
 /** The onlookers of a venue. Whoever is roused gets up for a moment, everybody at a time of their own. */
 export interface Spectators {
@@ -12,13 +13,15 @@ export interface Spectators {
   finish(root: THREE.Object3D): void;
   /** 0..1: how many get up, and for how long. */
   cheer(strength: number): void;
-  update(dt: number): void;
+  update(dt: number, rain: number): void;
 }
 
 /** Metres from the middle of a seat to where its owner stands up. */
 const UP_FROM_SEAT = 0.34;
 const RISE = 3.2;
 const SETTLE = 0.42;
+/** Share of the people on their feet who bring an umbrella when rain is forecast. */
+const PREPARED = 0.65;
 
 // x: when this person gets up, below 0 for the figure that is up; y: beat of their own; z: height of their feet.
 const VERTEX = /* glsl */ `
@@ -33,7 +36,11 @@ else if (up) {
 }
 `;
 
-export const createSpectators = (shapes: Shapes): Spectators => {
+export const createSpectators = (shapes: Shapes, rainComing = false): Spectators => {
+  const umbrellas = createUmbrellas();
+  const tip = new THREE.Vector3();
+  const down = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
   const builder = new Builder();
   const fans: number[] = [];
   const uCheer = { value: new THREE.Vector2(0, 0) };
@@ -61,11 +68,21 @@ export const createSpectators = (shapes: Shapes): Spectators => {
       // From the keen ones to those who only get up for a win.
       const when = 0.08 + 0.84 * roll;
       const beat = (roll * 97.31) % 1;
+      // Those who listened to the forecast. With an umbrella in hand nobody jumps about.
+      if (rainComing && !seated && beat < PREPARED) {
+        place(x, y, z, yaw, look, 'shelter', scale, 2, beat);
+        const [grip, top] = STICK;
+        tip.set(...top);
+        down.set(...grip).sub(tip).normalize().applyAxisAngle(up, yaw);
+        umbrellas.add(tip.multiplyScalar(scale).applyAxisAngle(up, yaw).add(down.clone().multiplyScalar(-0.03)).add(new THREE.Vector3(x, y, z)), down, scale, beat / PREPARED);
+        return;
+      }
       place(x, y, z, yaw, look, seated ? 'sit' : 'stand', scale, when, beat);
       const step = seated ? UP_FROM_SEAT : 0;
       place(x + Math.sin(yaw) * step, y, z + Math.cos(yaw) * step, yaw, look, beat < 0.4 ? 'win' : beat < 0.75 ? 'cheer' : 'clap', scale, -when, beat);
     },
     finish: (root) => {
+      umbrellas.finish(root);
       if (builder.empty) return;
       const geometry = builder.geometry();
       geometry.setAttribute('aFan', new THREE.Float32BufferAttribute(fans, 3));
@@ -80,7 +97,8 @@ export const createSpectators = (shapes: Shapes): Spectators => {
       target = Math.max(target, clamp01(strength));
       hold = Math.max(hold, 1 + strength * 2.5);
     },
-    update: (dt) => {
+    update: (dt, rain) => {
+      umbrellas.update(dt, rain);
       hold = Math.max(0, hold - dt);
       if (hold === 0) target = 0;
       level = target > level ? Math.min(target, level + RISE * dt) : Math.max(target, level - SETTLE * dt);

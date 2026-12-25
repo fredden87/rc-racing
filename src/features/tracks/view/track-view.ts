@@ -218,7 +218,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
 
   const sets = createSets();
   const shapes = createShapes(1, track.def.venue === 'winter');
-  const kit: Kit = { site, sets, shapes, cloth: new Cloth(), spectators: createSpectators(shapes), rng: site.rng };
+  const kit: Kit = { site, sets, shapes, cloth: new Cloth(), spectators: createSpectators(shapes, weather === 'shower'), rng: site.rng };
   const canopy = createCanopy(createRng(def.seed + 77));
   startArea(kit);
   pitLane(kit);
@@ -257,7 +257,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
       marshals.update(dt, eye);
       crew.update(dt);
       winners.update(dt);
-      kit.spectators.update(dt);
+      kit.spectators.update(dt, rain);
     },
     dispose: () => {
       marshals.dispose();
