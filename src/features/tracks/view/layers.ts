@@ -230,7 +230,35 @@ const turf: Paint = (n, out) => {
   out.rough = 0.9;
 };
 
-const PAINTS: Record<SurfaceId, Paint> = { clay, dirt, grass, carpet, asphalt, sand, gravel, wood, turf };
+const snow: Paint = (n, out) => {
+  // Rolled hard: smooth, with crumbs of broken crust pressed in and a glaze in the hollows.
+  const crumb = n.smallStone > 0.62 ? pebble(n.smallNear + n.fine * 0.08, 0.16 + (n.smallStone - 0.62) * 0.5) : 0;
+  const k = 1 + n.broad * 0.07 + n.medium * 0.06 + n.grain * 0.03 + crumb * 0.08;
+  tone(out, 0.47, 0.55, 0.66, k);
+  out.h = n.broad * 2 + n.medium * 1.3 + n.fine * 0.4 + n.grain * 0.3 + crumb * 1.6;
+  out.rough = 0.72 + n.medium * 0.1;
+};
+
+const ice: Paint = (n, out) => {
+  // Dark, clear ice with white cracks and frozen bubbles, dusted here and there.
+  const crack = smoothstep(0.035, 0, Math.abs(n.broad + n.fine * 0.03)) * 0.8 + smoothstep(0.03, 0, Math.abs(n.medium * 0.6 - 0.12)) * 0.35;
+  const bubble = n.smallNear < 0.12 && n.smallStone > 0.7 ? 0.5 : 0;
+  const dusted = smoothstep(0.1, 0.5, n.broad * 0.8 + n.fine * 0.25) * 0.5;
+  const white = clamp01(crack + bubble + dusted);
+  tone(out, lerp(0.15, 0.62, white), lerp(0.27, 0.7, white), lerp(0.36, 0.78, white), 1 + n.medium * 0.12);
+  out.h = n.broad * 0.8 + dusted * 0.8 - crack * 0.5;
+  out.rough = lerp(0.14, 0.6, white);
+};
+
+const powder: Paint = (n, out) => {
+  // Fresh and deep: soft hollows, and grains that catch the light.
+  const k = 1 + n.broad * 0.05 + n.medium * 0.04 + n.grain * 0.05;
+  tone(out, 0.71, 0.77, 0.86, k);
+  out.h = n.broad * 5 + n.medium * 2.2 + n.fine * 0.5 + n.grain * 0.5;
+  out.rough = 0.84;
+};
+
+const PAINTS: Record<SurfaceId, Paint> = { clay, dirt, grass, carpet, asphalt, sand, gravel, wood, turf, snow, ice, powder };
 
 const encode = (v: number): number => {
   const c = clamp01(v);

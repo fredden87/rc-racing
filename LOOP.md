@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 138 · Status: baseline playable, independent review approved · Last push: iteration 138
+Iteration: 139 · Status: baseline playable, independent review approved · Last push: iteration 138
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 138 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-129. Plywood, carpet and turf end in a clean line. They had the ragged border of loose ground, as if boards had been poured (`cut` in `tracks/view/ground.ts`).
-    865 tests, all three browsers 10/10.
 130. Health: twelve races leak nothing, no dead code, no vulnerable packages, frame time as before. Then the view from the drivers' stand: a seated onlooker, the race
     control table, marshals (up to 3 m of track) and the wall of the podium could hide the car. `tracks/sight.ts` counts the metres of track a thing hides, and
     whatever is tall now stands elsewhere. Marshal posts moved by a few metres at most, balance and AI tests as before. 893 tests, Chrome 10/10.
@@ -69,6 +67,7 @@ Iteration: 138 · Status: baseline playable, independent review approved · Last
     dark below and straw where it is worn down to the soil (`tracks/view/sward.ts`). Looked at in the garden, Touchline and Foxhole, morning, noon and dusk.
 138. Plywood had evenly spaced waves in relief, like sand at low tide. It shows peeled ply now: wide flames where the year rings were cut flat, fine fibre, two sheets of
     slightly different shade, and no ripples (`wood` in `tracks/view/layers.ts`). Looked at in the garden and the hall. 908 tests, all three browsers 10/10.
+139. A winter ground, Larch Hollow: rolled snow (`snow`, `powder`, `ice` in surfaces), one long bend flooded and frozen, snowed-in spruces and bare larches, a log hut, snowmen, a fire basket, people in padded jackets, gloves and woolly hats (`createShapes(fine, true)`), blue dye for the start line, grid and racing line. New series, the Frost Cup. Snow first had no ruts, which made the touring car quickest; with `bumps` 5.5 mm three kinds of car lie within 0.15 s. The double was too long for a nitro on snow, which then crawled through it at 1.2 s a lap: gap cut to 0.85 m, nitro against electric over a long race went from 6.7% to 2.7%. `draw` 0.7.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

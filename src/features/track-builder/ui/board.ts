@@ -16,6 +16,9 @@ const TONES: Record<SurfaceId, string> = {
   dirt: '#8a6a48',
   sand: '#b59a6a',
   wood: '#a07c50',
+  snow: '#93a4b8',
+  ice: '#7fb0c8',
+  powder: '#c3ccd6',
 };
 
 const xy = (p: DesignPoint): string => `${(-p.x).toFixed(2)} ${(-p.z).toFixed(2)}`;

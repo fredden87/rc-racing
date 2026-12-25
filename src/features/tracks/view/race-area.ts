@@ -42,6 +42,9 @@ const widthAt = (k: Kit, s: number): number => k.site.track.center.at(s, scratch
 /** Is the distance s inside the pit stretch? */
 const inPitRun = (k: Kit, s: number): boolean => Math.abs(k.site.track.pit.laneOffset(s)) > 0.3;
 
+/** On snow lines and numbers are sprayed on with dye: white would not show. */
+const lineColor = (k: Kit): string => (k.site.track.def.surface === 'snow' ? '#1f56b0' : '#f4f2ea');
+
 /** Start line, numbered grid boxes, timing loop, gantry and race control. */
 export const startArea = (k: Kit): void => {
   const { site, sets, shapes, rng } = k;
@@ -49,12 +52,14 @@ export const startArea = (k: Kit): void => {
   const pitSide = track.pit.side;
   const h = site.height;
 
+  const line = lineColor(k);
+
   const across = (s: number): [number, number][] => {
     const wide = site.beside(s, 0);
     const reach = widthAt(k, s);
     return between(wide.x + wide.tz * reach, wide.z - wide.tx * reach, wide.x - wide.tz * reach, wide.z + wide.tx * reach);
   };
-  ribbon(sets.paint, '#f4f2ea', across(track.startS), 0.05, h);
+  ribbon(sets.paint, line, across(track.startS), 0.05, h);
   ribbon(sets.paint, '#101012', across(track.startS - 0.16), 0.022, h);
 
   track.grid.forEach((slot, i) => {
@@ -62,10 +67,10 @@ export const startArea = (k: Kit): void => {
     const fz = Math.cos(slot.yaw);
     const at = (side: number, along: number): [number, number] => [slot.x + fz * side + fx * along, slot.z - fx * side + fz * along];
     const front = 0.27;
-    ribbon(sets.paint, '#f4f2ea', between(...at(0.18, front), ...at(-0.18, front)), 0.022, h);
-    for (const side of [0.18, -0.18]) ribbon(sets.paint, '#f4f2ea', between(...at(side, front), ...at(side, -0.08)), 0.022, h);
+    ribbon(sets.paint, line, between(...at(0.18, front), ...at(-0.18, front)), 0.022, h);
+    for (const side of [0.18, -0.18]) ribbon(sets.paint, line, between(...at(side, front), ...at(side, -0.08)), 0.022, h);
     const [nx, nz] = at(0, -0.36);
-    stencil(sets.stencils, stencilRect(i + 1), nx, nz, fx, fz, 0.17, 0.19, h);
+    stencil(sets.stencils, stencilRect(i + 1), nx, nz, fx, fz, 0.17, 0.19, h, line);
   });
 
   // The gantry hangs over the track from one mast on the far side: a second leg would stand right before the drivers' eyes.
@@ -186,7 +191,7 @@ export const pitLane = (k: Kit): void => {
     const at = (across: number, ahead: number): [number, number] => [box.x + fz * across + fx * ahead, box.z - fx * across + fz * ahead];
     const corners = [at(0.3, 0.34), at(-0.3, 0.34), at(-0.3, -0.34), at(0.3, -0.34), at(0.3, 0.34)];
     for (let c = 1; c < corners.length; c++) ribbon(sets.paint, '#e8bb2a', between(...(corners[c - 1] as [number, number]), ...(corners[c] as [number, number])), 0.025, h);
-    stencil(sets.stencils, stencilRect(i + 1), box.x, box.z, fx, fz, 0.26, 0.3, h);
+    stencil(sets.stencils, stencilRect(i + 1), box.x, box.z, fx, fz, 0.26, 0.3, h, lineColor(k));
 
     const half = widthAt(k, box.s);
     // Towards the track, seen from behind the wall.

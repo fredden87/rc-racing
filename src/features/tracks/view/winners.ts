@@ -3,7 +3,7 @@ import { createRng } from '@/shared';
 import type { podiumOf } from '../furniture';
 import type { Pose } from './people';
 import { cupAt, figure, randomLook } from './people';
-import { Builder, createShapes } from './kit';
+import { Builder, createShapes, dropShapes } from './kit';
 
 /** Somebody on the podium: `face` always gives the same person, `shirt` is a hex colour. */
 export interface Winner {
@@ -35,7 +35,7 @@ const cup = (): THREE.BufferGeometry => {
 };
 
 /** The first three on the podium. They are made when they are called: the podium stays empty in most sessions. */
-export const createWinners = (podium: ReturnType<typeof podiumOf>, root: THREE.Object3D): Winners => {
+export const createWinners = (podium: ReturnType<typeof podiumOf>, root: THREE.Object3D, cold: boolean): Winners => {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const gold = new THREE.MeshStandardMaterial({ color: '#e0ab35', roughness: 0.2, metalness: 0.95 });
   const group = new THREE.Group();
@@ -64,7 +64,7 @@ export const createWinners = (podium: ReturnType<typeof podiumOf>, root: THREE.O
       clear();
       trophy.scale.set(champion ? 1.35 : 1, champion ? 1.7 : 1, champion ? 1.35 : 1);
       if (!podium || winners.length === 0) return;
-      const shapes = createShapes(2);
+      const shapes = createShapes(2, cold);
       people = winners.slice(0, JOY.length).map(({ face, shirt }, i) => {
         const { pose: joy, seconds } = JOY[i] ?? { pose: 'stand' as const, seconds: 1 };
         const step = podium.steps[i] ?? podium;
@@ -82,7 +82,7 @@ export const createWinners = (podium: ReturnType<typeof podiumOf>, root: THREE.O
         group.add(mesh);
         return { mesh, frames, seconds };
       });
-      for (const shape of Object.values(shapes)) shape.dispose();
+      dropShapes(shapes);
       group.add(trophy);
       clock = 0;
       pose();

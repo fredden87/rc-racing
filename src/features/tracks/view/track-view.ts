@@ -16,7 +16,7 @@ import { cornerDots, createEdging } from './edging';
 import { createCanopy, meadow } from './foliage';
 import type { MeadowOptions } from './foliage';
 import { createGround } from './ground';
-import { Builder, createSets, createShapes, createSite, meshSets } from './kit';
+import { Builder, createSets, createShapes, dropShapes, createSite, meshSets } from './kit';
 import type { Shapes, Site } from './kit';
 import type { Pose } from './people';
 import { figure, randomLook } from './people';
@@ -57,6 +57,7 @@ const MEADOWS: Record<VenueStyle, MeadowOptions> = {
   hall: { lawnTrack: false, grass: 'none', clover: 0, leaves: 0, pebbles: 0, crumbs: 0 },
   backyard: { lawnTrack: true, grass: 'lush', clover: 1800, leaves: 700, pebbles: 500, crumbs: 0 },
   beach: { lawnTrack: false, grass: 'dune', clover: 0, leaves: 0, pebbles: 3200, crumbs: 3000 },
+  winter: { lawnTrack: false, grass: 'none', clover: 0, leaves: 0, pebbles: 0, crumbs: 0 },
   harbour: { lawnTrack: false, grass: 'none', clover: 0, leaves: 60, pebbles: 500, crumbs: 0 },
   pitch: { lawnTrack: false, grass: 'mown', clover: 500, leaves: 160, pebbles: 120, crumbs: 0 },
   floodlit: { lawnTrack: false, grass: 'lush', clover: 700, leaves: 250, pebbles: 900, crumbs: 1400 },
@@ -214,7 +215,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
   createEdging(site, root);
 
   const sets = createSets();
-  const shapes = createShapes();
+  const shapes = createShapes(1, track.def.venue === 'winter');
   const kit: Kit = { site, sets, shapes, cloth: new Cloth(), spectators: createSpectators(shapes), rng: site.rng };
   const canopy = createCanopy(createRng(def.seed + 77));
   startArea(kit);
@@ -235,8 +236,8 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
   canopy.finish(root, wind);
   const cloth = kit.cloth.mesh(wind);
   if (cloth) root.add(cloth);
-  const winners = createWinners(steps, root);
-  for (const shape of Object.values(shapes)) shape.dispose();
+  const winners = createWinners(steps, root, shapes.cold);
+  dropShapes(shapes);
 
   return {
     callMarshal: marshals.call,

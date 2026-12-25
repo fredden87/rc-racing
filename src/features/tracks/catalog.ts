@@ -2,13 +2,14 @@ import { backyard } from './data/backyard';
 import { boxwood } from './data/boxwood';
 import { foxhole } from './data/foxhole';
 import { lanternfield } from './data/lanternfield';
+import { larchhollow } from './data/larchhollow';
 import { quayside } from './data/quayside';
 import { saltpan } from './data/saltpan';
 import { touchline } from './data/touchline';
 import type { Weather } from '@/features/surfaces';
 import type { TrackDef } from './types';
 
-export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline];
+export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline, larchhollow];
 
 let own: readonly TrackDef[] = [];
 /** The player's own layouts. They can be raced like the others, but have no part in the club's series, paid lap boards and club nights. */
@@ -26,5 +27,5 @@ export const trackById = (id: string): TrackDef => {
   return t;
 };
 
-/** The weather a track can have: no rain gets into the hall. */
-export const weathersOf = (track: TrackDef): readonly Weather[] => (track.venue === 'hall' ? ['dry'] : ['dry', 'wet']);
+/** The weather a track can have: no rain gets into the hall, and in the winter wood it freezes. */
+export const weathersOf = (track: TrackDef): readonly Weather[] => (track.venue === 'hall' || track.venue === 'winter' ? ['dry'] : ['dry', 'wet']);

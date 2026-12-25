@@ -63,7 +63,7 @@ const PIT_ROOM = 2.9;
 const STAND = 9;
 
 /** How high the outside of a bend is banked on each surface. */
-const BANKS: Partial<Record<SurfaceId, number>> = { clay: 0.26, gravel: 0.24, turf: 0.16, grass: 0.14, carpet: 0.06 };
+const BANKS: Partial<Record<SurfaceId, number>> = { clay: 0.26, gravel: 0.24, turf: 0.16, grass: 0.14, carpet: 0.06, snow: 0.2 };
 
 const groundOf = (id: string): TrackDef => TRACKS.find((t) => t.id === id) ?? (TRACKS[0] as TrackDef);
 
@@ -71,7 +71,7 @@ const obstacle = (kind: ObstacleKind, at: number, ground: TrackDef): TrackFeatur
   // Carpet is for low cars: everything on it is about half the size.
   const small = ground.surface === 'carpet';
   const k = small ? 0.55 : 1;
-  const earth = ground.surface === 'clay' || ground.surface === 'gravel';
+  const earth = ground.surface === 'clay' || ground.surface === 'gravel' || ground.surface === 'snow';
   const cover = earth ? {} : { surface: 'wood' as const };
   if (kind === 'tabletop') return { kind, at, up: 1.7 * k, flat: 2.1 * k, down: 2.1 * k, height: small ? 0.13 : earth ? 0.36 : 0.3, ...cover };
   if (kind === 'double') return { kind, at, up: 1.2 * k, gap: 1.4 * k, down: 1.6 * k, height: small ? 0.09 : 0.18, ...cover };

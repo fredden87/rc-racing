@@ -23,6 +23,7 @@ const RECORD_CARS: Readonly<Record<string, Readonly<Record<PowerType, string>>>>
   lanternfield: { electric: 'quadrel', nitro: 'quadrel' },
   quayside: { electric: 'needle', nitro: 'needle' },
   touchline: { electric: 'quadrel', nitro: 'quadrel' },
+  larchhollow: { electric: 'haulaway', nitro: 'haulaway' },
 };
 
 /**
@@ -37,6 +38,7 @@ const TIMES: Readonly<Record<string, Readonly<Record<PowerType, readonly [number
   lanternfield: { electric: [20.6, 17.5, 15.4], nitro: [20.6, 17.5, 15.5] },
   quayside: { electric: [22.2, 18.5, 15.2], nitro: [22.4, 18.4, 15.1] },
   touchline: { electric: [26, 22, 18.8], nitro: [26.4, 22, 18.8] },
+  larchhollow: { electric: [25.4, 20.8, 18.3], nitro: [25.6, 21, 18.7] },
 };
 
 /** Boards of the player's own layouts, by shape and power: club members have to drive there first, see `own-marks.ts`. */

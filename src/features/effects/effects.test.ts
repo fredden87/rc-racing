@@ -7,11 +7,12 @@ import { createRumble } from './rumble';
 import { SURFACES } from '@/features/surfaces';
 
 describe('wet ground', () => {
-  it('gives water instead of dust, and none indoors', () => {
+  it('gives water instead of dust, and none indoors or where it freezes', () => {
+    const never = ['carpet', 'snow', 'ice', 'powder'];
     for (const surface of SURFACES) {
       const [dry, wet] = [throwOf(surface, 'dry'), throwOf(surface, 'wet')];
       expect(dry.colour).toBe(surface.dust);
-      if (surface.id === 'carpet') expect(wet.dust + wet.grain).toBe(0);
+      if (never.includes(surface.id)) expect(wet.dust + wet.grain).toBe(0);
       else expect(wet.colour[2] - wet.colour[0]).toBeGreaterThan(dry.colour[2] - dry.colour[0]);
     }
   });

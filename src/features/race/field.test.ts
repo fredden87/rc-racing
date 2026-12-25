@@ -83,7 +83,7 @@ describe('easy, medium and hard', () => {
 describe('the tyre for a track', () => {
   it('is another one on clay, in the loose and on asphalt, so that every set is worth its price', () => {
     const picks = Object.fromEntries(TRACKS.map((t) => [t.id, bestTire(t)]));
-    expect(picks).toMatchObject({ foxhole: 'pin', boxwood: 'pin', backyard: 'block', saltpan: 'block', lanternfield: 'slick', quayside: 'slick', touchline: 'pin' });
+    expect(picks).toMatchObject({ foxhole: 'pin', boxwood: 'pin', backyard: 'block', saltpan: 'block', lanternfield: 'slick', quayside: 'slick', touchline: 'pin', larchhollow: 'block' });
   });
 
   it('comes with a chassis: stiff and low on carpet, soft and high in the pit, the kit on clay', () => {
