@@ -112,7 +112,7 @@ saved in the browser and can be exported from the settings.
 | Steer | <kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> | Left stick or d-pad |
 | Call a marshal | <kbd>R</kbd> | Y |
 | Change camera | <kbd>C</kbd> | X |
-| Look back | <kbd>B</kbd> | |
+| Look back | <kbd>B</kbd> | B |
 | Pause | <kbd>Esc</kbd> / <kbd>P</kbd> | Start |
 | Full screen | <kbd>F</kbd> | |
 
