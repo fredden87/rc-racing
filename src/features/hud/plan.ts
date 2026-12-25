@@ -18,6 +18,8 @@ export interface TrackPlan {
   /** The jumps from take-off to landing, as wide as the track. */
   readonly jumps: string;
   readonly pit: string;
+  /** Beside the middle of the pit lane, on the side away from the track. */
+  readonly pitSign: { readonly x: number; readonly y: number };
   readonly startLine: string;
   /** Small arrow just past the line, showing the direction of travel. */
   readonly arrow: string;
@@ -66,6 +68,10 @@ export const trackPlan = (track: Track): TrackPlan => {
     const s = wrap(pit.entry + (i / steps) * pitLength, center.length);
     return at(s, pit.laneOffset(s));
   });
+  const mid = wrap(pit.entry + pitLength / 2, center.length);
+  const beside = pit.laneOffset(mid) + Math.sign(pit.laneOffset(mid)) * 1.5;
+  center.at(mid, p);
+  const pitSign = { x: (p.x + p.tz * beside) * flip, y: (p.z - p.tx * beside) * flip };
   const half = center.at(startS, p).half;
   const across = (s: number, side: 1 | -1): string => at(s, center.at(s, p).half * side);
   const jumps = track.jumps.map((j) => {
@@ -86,6 +92,7 @@ export const trackPlan = (track: Track): TrackPlan => {
     line,
     jumps: jumps.join(''),
     pit: `M${lane.join('L')}`,
+    pitSign,
     startLine,
     arrow,
     stand: { x: stand.x * flip, y: stand.z * flip },
