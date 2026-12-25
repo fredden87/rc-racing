@@ -15,7 +15,8 @@ export interface OrderBoard {
 }
 
 /** The order of the field with the gaps to its leader. `practice` goes by the quickest laps instead. */
-export const createOrderBoard = ({ competitors }: Session, me: Competitor, heat: boolean, practice: boolean, gaps: GapBook, clockOf: (car: Competitor) => number): OrderBoard => {
+export const createOrderBoard = (session: Session, me: Competitor, heat: boolean, practice: boolean, gaps: GapBook, clockOf: (car: Competitor) => number): OrderBoard => {
+  const { competitors } = session;
   const solo = competitors.length === 1;
   const sorted = [...competitors];
   const rows = (solo ? [] : competitors).map(() => {
@@ -60,7 +61,9 @@ export const createOrderBoard = ({ competitors }: Session, me: Competitor, heat:
       row.stops.node.hidden = stops === 0;
       row.stops.set(`${stops} ${stops === 1 ? 'stop' : 'stops'}`);
       const gap = practice ? (car.bestLap === null ? 'No lap' : formatTime(car.bestLap)) : gapTo(car, leader);
-      row.gap.set(car.finished ? gap : inLane ? 'Pit' : car.resetting > 0 ? 'Off' : gap);
+      // In a handicap whoever still stands on the grid has a time to wait, not a gap.
+      const wait = session.startsIn(car.index);
+      row.gap.set(car.finished ? gap : wait > 0 ? `in ${Math.ceil(wait)} s` : inLane ? 'Pit' : car.resetting > 0 ? 'Off' : gap);
     });
   };
 

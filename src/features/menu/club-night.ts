@@ -21,6 +21,7 @@ const KINDS: readonly Kind[] = [
   { name: 'Qualifying night', note: 'A two minute heat sets the grid, then the main over the same time.', length: '2m', format: 'heat' },
   { name: 'Lap race night', note: 'A set number of laps: first one home wins.', length: 'normal', format: 'main' },
   { name: 'Long night', note: 'Five minutes and the lap you are on. Look after the car.', length: '5m', format: 'main' },
+  { name: 'Handicap night', note: 'Cars of every class. The slowest leaves first and the quickest last, so that all of them should meet on the last lap.', length: 'normal', format: 'handicap' },
 ];
 
 export interface ClubNight extends Kind {
