@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { noise2 } from '@/shared';
+import { createRng, noise2 } from '@/shared';
 import { IN_SIGHT } from '../sight';
 import type { Rect } from '../types';
 import { HEDGE_DEEP } from '../venue';
@@ -8,7 +8,7 @@ import { chair, figure, randomLook } from './people';
 import type { Kit } from './props';
 import { bannerStand, BRIGHT, crate, flag, hayBale, pitTable, sponsor, tent, tyreStack } from './props';
 import { tree } from './foliage';
-import type { Canopy } from './foliage';
+import type { Canopy, TreeKind } from './foliage';
 
 /** Yaw that turns something at x, z to look at the nearest part of the track. */
 export const facingTrack = (kit: Kit, x: number, z: number): number => {
@@ -120,8 +120,10 @@ export const treeLine = (
   tint: string,
   height: (x: number, z: number) => number,
   allowed: (x: number, z: number) => boolean,
+  kinds: readonly TreeKind[] = ['broad', 'broad', 'birch', 'broad', 'poplar'],
 ): void => {
-  const { sets, shapes, rng, site } = kit;
+  const { sets, shapes, site } = kit;
+  const rng = createRng(site.track.def.seed * 17 + 3);
   const cx = (rect.x0 + rect.x1) / 2;
   const cz = (rect.z0 + rect.z1) / 2;
   const hx = (rect.x1 - rect.x0) / 2;
@@ -133,7 +135,13 @@ export const treeLine = (
     const x = cx + Math.cos(a) * reach;
     const z = cz + Math.sin(a) * reach;
     if (!allowed(x, z) || site.clearance(x, z) < 3) continue;
-    tree(sets.matte, shapes, canopy, rng, x, height(x, z), z, rng.range(3.5, 7), tint);
+    // Kinds stand in groups, as they seed themselves or are planted in rows.
+    const kind = kinds[Math.floor((noise2(a * 1.6, 3, site.track.def.seed) * 0.5 + 0.5) * kinds.length * 0.999)] ?? 'broad';
+    tree(sets.matte, shapes, canopy, rng, kind, x, height(x, z), z, rng.range(3.5, 7) * (kind === 'poplar' ? 1.35 : kind === 'bush' ? 0.3 : 1), tint);
+    // Something grows in the shade below them.
+    const bx = x + rng.range(-2, 2);
+    const bz = z + rng.range(-2, 2);
+    if (i % 2 === 0 && allowed(bx, bz) && site.clearance(bx, bz) > 3) tree(sets.matte, shapes, canopy, rng, 'bush', bx, height(bx, bz), bz, rng.range(0.6, 1.1), tint);
   }
   const far = Math.hypot(hx, hz);
   const greens = ['#26391f', '#31462a', '#3d5030', '#2c3d2c'];

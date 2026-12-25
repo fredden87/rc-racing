@@ -158,35 +158,54 @@ const swaying = (material: THREE.MeshStandardMaterial, wind: Wind, bend: number)
 };
 
 /** Takes the light from the instance's `aOut` direction instead of the card's own face. */
-const roundLit = (material: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
+const roundLit = (material: THREE.MeshStandardMaterial, leaves: Leaves): THREE.MeshStandardMaterial => {
   const sway = material.onBeforeCompile.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     sway(shader, renderer);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', 'attribute vec3 aOut;\n#include <common>')
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\ntransformedNormal = normalize(normalMatrix * aOut);');
+    // No sun shines through a bough with snow on it.
+    if (leaves === 'needles') shader.fragmentShader = shader.fragmentShader.replace('vec3(0.42, 0.5, 0.16)', 'vec3(0.12)');
   };
-  material.customProgramCacheKey = () => 'tenths-canopy';
+  material.customProgramCacheKey = () => `tenths-canopy-${leaves}`;
   return material;
 };
 
-const leafTexture = (): THREE.CanvasTexture =>
-  canvasTexture(256, 256, (g) => {
-    g.clearRect(0, 0, 256, 256);
+/** What a card shows: sprays of broad leaves, or thick ones of needles, those in grey so that snow can lie on them. */
+export type Leaves = 'broad' | 'needles';
+
+const leafTexture = (leaves: Leaves): THREE.CanvasTexture =>
+  canvasTexture(512, 512, (g) => {
+    g.clearRect(0, 0, 512, 512);
     const rng = createRng(91);
-    // Sprays of leaves on a few twigs, ragged at the rim, dark ones first.
-    const twigs = Array.from({ length: 11 }, () => ({ a: rng.range(0, Math.PI * 2), r: rng.range(20, 78) }));
-    for (let i = 0; i < 300; i++) {
-      const twig = twigs[i % twigs.length] ?? { a: 0, r: 0 };
-      const spray = Math.sqrt(rng.next()) * 40;
-      const turn = rng.range(0, Math.PI * 2);
-      const px = 128 + Math.cos(twig.a) * twig.r + Math.cos(turn) * spray;
-      const py = 128 + Math.sin(twig.a) * twig.r + Math.sin(turn) * spray;
-      const light = 48 + 44 * (i / 300) + rng.range(-8, 12);
-      g.fillStyle = `rgb(${Math.round(light * 2)}, ${Math.round(light * 2.4)}, ${Math.round(light * 1.6)})`;
+    const needles = leaves === 'needles';
+    /** A pointed leaf with a pale rib, `long` from stalk to tip. */
+    const leaf = (x: number, y: number, a: number, long: number, light: number): void => {
+      const cx = Math.cos(a);
+      const cy = Math.sin(a);
+      const wide = long * (needles ? 0.13 : 0.34);
+      g.fillStyle = needles ? `rgb(${Math.round(light * 2.2)}, ${Math.round(light * 2.2)}, ${Math.round(light * 2.2)})` : `rgb(${Math.round(light * 2)}, ${Math.round(light * 2.4)}, ${Math.round(light * 1.6)})`;
       g.beginPath();
-      g.ellipse(px, py, rng.range(7, 11), rng.range(3, 4.6), rng.range(0, Math.PI), 0, Math.PI * 2);
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + cx * long * 0.45 - cy * wide, y + cy * long * 0.45 + cx * wide, x + cx * long, y + cy * long);
+      g.quadraticCurveTo(x + cx * long * 0.45 + cy * wide, y + cy * long * 0.45 - cx * wide, x, y);
       g.fill();
+    };
+    // Twigs that fan out from the middle to unequal lengths, with sky between them: seen from afar a card must not melt into a disc.
+    const twigs = Array.from({ length: needles ? 29 : 17 }, (_, i) => ({ a: (i / (needles ? 29 : 17)) * Math.PI * 2 + rng.range(-0.2, 0.2), r: i % 3 === 0 ? rng.range(215, 240) : rng.range(105, 190), bend: rng.range(-0.5, 0.5) }));
+    for (let layer = 0; layer < 3; layer++) {
+      for (const twig of twigs) {
+        const n = Math.round(twig.r / 7.5);
+        for (let i = 1; i <= n; i++) {
+          const t = i / n;
+          const a = twig.a + twig.bend * t * t;
+          const x = 256 + Math.cos(a) * twig.r * t + rng.range(-9, 9);
+          const y = 256 + Math.sin(a) * twig.r * t + rng.range(-9, 9);
+          const side = (i + layer) % 2 === 0 ? 1 : -1;
+          leaf(x, y, a + side * rng.range(0.35, 1.25), rng.range(17, 27) * (needles ? 1.7 : 1) * (1.1 - 0.3 * t), 60 + 18 * layer + rng.range(-9, 13));
+        }
+      }
     }
   });
 
@@ -199,7 +218,7 @@ export interface Canopy {
   finish(root: THREE.Object3D, wind: Wind): void;
 }
 
-export const createCanopy = (rng: Rng): Canopy => {
+export const createCanopy = (rng: Rng, leaves: Leaves = 'broad'): Canopy => {
   const cards: { m: THREE.Matrix4; c: THREE.Color; out: THREE.Vector3 }[] = [];
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
@@ -245,10 +264,10 @@ export const createCanopy = (rng: Rng): Canopy => {
       // Every card is lit by its place on the crown, so a tree has a sunny and a shaded side.
       geo.setAttribute('aOut', new THREE.InstancedBufferAttribute(new Float32Array(cards.flatMap((c) => c.out.toArray())), 3));
       const material = roundLit(swaying(
-        new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ map: leafTexture(leaves), alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.85 }),
         wind,
         0.12,
-      ));
+      ), leaves);
       const mesh = new THREE.InstancedMesh(geo, material, cards.length);
       cards.forEach((card, i) => {
         mesh.setMatrixAt(i, card.m);
@@ -260,23 +279,72 @@ export const createCanopy = (rng: Rng): Canopy => {
   };
 };
 
+export type TreeKind = 'broad' | 'birch' | 'poplar' | 'bush';
+
 /** A tree with its trunk in the merged wood and its leaves in the canopy. */
-export const tree = (matte: Builder, shapes: Shapes, canopy: Canopy, rng: Rng, x: number, y: number, z: number, height: number, tint: string): void => {
+export const tree = (matte: Builder, shapes: Shapes, canopy: Canopy, rng: Rng, kind: TreeKind, x: number, y: number, z: number, height: number, tint: string): void => {
   matte.frame(x, y, z);
-  const spread = height * rng.range(0.26, 0.36);
+  // No two trees are quite the same green.
+  const green = new THREE.Color(tint).offsetHSL(rng.range(-0.025, 0.02), rng.range(-0.06, 0.06), rng.range(-0.035, 0.035));
+  const hex = (c: THREE.Color): string => `#${c.getHexString()}`;
   // The inside of the crown: leaves in the shade, so gaps between the outer ones never read as holes.
-  const shadowed = `#${new THREE.Color(tint).multiplyScalar(0.42).getHexString()}`;
-  matte.link(shapes.taper, '#4a3524', 0, -0.2, 0, rng.range(-0.15, 0.15), height * 0.55, rng.range(-0.15, 0.15), height * 0.045);
-  for (let i = 0; i < 3; i++) {
-    const a = rng.range(0, Math.PI * 2);
-    const ox = Math.cos(a) * spread * 0.6;
-    const oz = Math.sin(a) * spread * 0.6;
-    const cy = height * rng.range(0.62, 0.8);
-    matte.link(shapes.taper, '#4a3524', 0, height * 0.4, 0, ox, cy, oz, height * 0.018);
-    canopy.crown(x + ox, y + cy, z + oz, spread * 0.5, spread * 0.4, spread * 0.5, 20, shadowed);
-    canopy.crown(x + ox, y + cy, z + oz, spread * 0.8, spread * 0.65, spread * 0.8, 58, tint);
+  const shadowed = hex(green.clone().multiplyScalar(0.55));
+  const lit = hex(green);
+  if (kind === 'broad') {
+    const spread = height * rng.range(0.27, 0.36);
+    const lean = rng.range(-0.15, 0.15);
+    matte.link(shapes.taper, '#4a3b2c', 0, -0.2, 0, lean, height * 0.55, rng.range(-0.15, 0.15), height * 0.036);
+    const boughs = 5;
+    const turn = rng.range(0, Math.PI * 2);
+    for (let i = 0; i < boughs; i++) {
+      const a = turn + (i / boughs) * Math.PI * 2 + rng.range(-0.35, 0.35);
+      const out = spread * rng.range(0.55, 0.9);
+      const ox = Math.cos(a) * out;
+      const oz = Math.sin(a) * out;
+      const cy = height * rng.range(0.5, 0.76);
+      const r = spread * rng.range(0.46, 0.66);
+      matte.link(shapes.taper, '#4a3b2c', lean * 0.7, height * rng.range(0.3, 0.42), 0, ox, cy, oz, height * 0.014);
+      canopy.crown(x + ox, y + cy, z + oz, r * 0.62, r * 0.5, r * 0.62, 12, shadowed, 1.5);
+      canopy.crown(x + ox, y + cy, z + oz, r, r * 0.78, r, 38, lit, 1.15);
+    }
+    canopy.crown(x, y + height * 0.7, z, spread * 0.5, spread * 0.5, spread * 0.5, 14, shadowed, 1.4);
+    canopy.crown(x + rng.range(-0.2, 0.2) * spread, y + height * 0.85, z + rng.range(-0.2, 0.2) * spread, spread * 0.68, spread * 0.55, spread * 0.68, 46, lit);
+  } else if (kind === 'birch') {
+    // A white stem right up through an airy crown, wider in the middle, the lowest twigs hanging.
+    const lx = rng.range(-0.06, 0.06) * height;
+    const lz = rng.range(-0.06, 0.06) * height;
+    matte.link(shapes.taper, '#d8d4c8', 0, -0.2, 0, lx, height * 0.9, lz, height * 0.017);
+    for (let i = 0; i < 7; i++) {
+      const at = rng.range(0.08, 0.5);
+      matte.part(shapes.box, '#3a352f', lx * at, height * at, lz * at, height * 0.026 * (1 - at * 0.5), height * rng.range(0.003, 0.008), height * 0.026 * (1 - at * 0.5), rng.range(0, 1.5));
+    }
+    const pale = hex(green.clone().offsetHSL(-0.02, 0.02, 0.05));
+    for (let i = 0; i < 10; i++) {
+      const t = i / 9;
+      const a = i * 2.4 + rng.range(-0.4, 0.4);
+      const wide = height * (0.17 * Math.sin(Math.PI * (0.22 + 0.7 * t)) + 0.02);
+      const cy = height * (0.38 + 0.56 * t);
+      canopy.crown(x + lx * t + Math.cos(a) * wide * 0.7, y + cy, z + lz * t + Math.sin(a) * wide * 0.7, wide * 0.85, wide * 1.05, wide * 0.85, 24, i % 4 === 1 ? shadowed : pale, 1.25);
+    }
+  } else if (kind === 'poplar') {
+    matte.link(shapes.taper, '#5b5142', 0, -0.2, 0, 0, height * 0.7, 0, height * 0.02);
+    const wide = height * rng.range(0.085, 0.11);
+    for (let i = 0; i < 9; i++) {
+      const t = i / 8;
+      const r = wide * (0.55 + 0.6 * Math.sin(Math.PI * (0.18 + 0.72 * t)));
+      const cy = y + height * (0.14 + 0.78 * t);
+      canopy.crown(x, cy, z, r * 0.6, height * 0.08, r * 0.6, 7, shadowed, 2);
+      canopy.crown(x + rng.range(-0.2, 0.2) * wide, cy, z + rng.range(-0.2, 0.2) * wide, r, height * 0.09, r, 22, lit, 1.5);
+    }
+  } else {
+    for (let i = 0; i < 3; i++) {
+      const r = height * rng.range(0.4, 0.62);
+      const ox = rng.range(-0.6, 0.6) * height;
+      const oz = rng.range(-0.6, 0.6) * height;
+      canopy.crown(x + ox, y + r * 0.6, z + oz, r * 0.7, r * 0.6, r * 0.7, 8, shadowed, 1.4);
+      canopy.crown(x + ox, y + r * 0.7, z + oz, r, r * 0.8, r, 24, lit);
+    }
   }
-  canopy.crown(x, y + height * 0.84, z, spread * 0.75, spread * 0.6, spread * 0.75, 64, tint);
 };
 
 export interface MeadowOptions {

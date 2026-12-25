@@ -87,7 +87,7 @@ export const beach = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Ob
   }
   crowd(kit, rect, 8, taken);
   dressing(kit, rect, true);
-  treeLine(kit, canopy, rect, 12, '#7d8c52', ground, (_x, z) => z < sea - 8);
+  treeLine(kit, canopy, rect, 12, '#7d8c52', ground, (_x, z) => z < sea - 8, ['broad', 'bush']);
   return {
     update: water,
     dispose: () => undefined,

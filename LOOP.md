@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 226 · Status: baseline playable, independent review approved · Last push: iteration 225
+Iteration: 227 · Status: baseline playable, independent review approved · Last push: iteration 225
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -51,7 +51,6 @@ Iteration: 226 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-217. A race takes minutes; the game had nothing for thirty seconds. Drag night: a strip of 132 ft on the quay, a start tree, two lanes and a ladder of eight drivers in three rounds, against newcomers, club members or regulars. The slower car gets the head start it needs, worked out by simulating its best pass, so nitro meets electric and a buggy a road car, and the thumb decides. Every pass ends in a slip that says whether it was won at the light or on the way; the other pairs are really driven. Also as a duel for two friends, with replay, sounds, two badges and records. A decent thumb gets two rounds far among newcomers and one among members. The main menu had grown past the bottom of a 720p window and long before that at 960x540: it now fits everywhere but the lowest phone.
 218. At Lanternfield the clay met the asphalt in a clean, torn edge, as if nobody had ever driven across it. Wheels now drag loose soil onto hard ground: a film along the border and the tracks of single cars that thin out over five metres, in the direction of travel only. The same with snow on the frozen bend at Larch Hollow and on own layouts that mix grounds; rain washes most of it off. It is worked out while a track loads and costs nothing on tracks of one kind of ground.
 219. Everything here was about being quick. Rock crawl is about being slow: three boulder courses beyond the salt pan, a crawler lent by the club (locked axles, soft tyres, walking pace) and a judge. Through numbered gates in order without touching a post; reversing, rolling over, a helping hand and leaving the course cost what crawling clubs charge. The rocks are strewn from a seed and the gates set on a way through that the car can really take: a pilot who reads the rocks gets round all three without a point, one who drives straight on pays 20, 40 and 72. With a card of the club's best, prize money, two badges, records and replay.
 220. Health. All three browsers pass, twenty races in a row leak nothing (98 MB) with a go on the boulders among them, which draw 730 thousand triangles at the usual frame rate. Letting somebody type their way round the rocks found the real trouble: a key asks for the whole trigger, and at that pace a keyboard driver took 74, 460 and 770 points on the three courses. Keys, buttons and glass now walk the crawler and only squeeze on while it is stuck (`race/walk.ts`): 13, 60 and 50 points. Triggers are left alone.
@@ -61,6 +60,7 @@ Iteration: 226 · Status: baseline playable, independent review approved · Last
 224. Whoever was last in a race could coast home with nothing at stake. Last one out, a new format for quick races and club nights: lap 1 is safe, then the last car over the line goes every lap, until one is left. The board marks who would go now and tells the driver when it is them, race control names every car that is out, and a marshal lifts it into its pit box. Six cars take about two minutes. A marshal who runs past a trackside camera no longer fills the picture with a pair of legs.
 225. Health. All three browsers pass, and twenty races in a row leak nothing, now with knockouts among them. A replay shows the marshals who carry off the cars that are out of a knockout, instead of cars that vanish into the pits.
 226. Every sky was one pale wash from top to bottom, whatever the hour. It now has three colours by the hour: deep overhead, clearer halfway down and a warm band of haze that hugs the horizon and climbs towards the sun. Clouds have a lit and a shaded side, and what is in the shade takes on the blue of the sky. New pictures of five tracks in the README.
+227. Every tree was the same lollipop, and from afar its leaves melted into round blobs. Leaves are now pointed and sit on twigs with sky between them, and four kinds grow in groups round the tracks: broad crowns on five boughs, birches with a white stem, poplars and undergrowth, no two quite the same green. The firs of Larch Hollow have needles of their own with white snow on every tier. Frame times as before.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
