@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 127 · Status: baseline playable, independent review approved · Last push: iteration 126
+Iteration: 128 · Status: baseline playable, independent review approved · Last push: iteration 126
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 127 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-118. The drawing board, a slice of its own (`track-builder`), on the main menu: drag points, pull the track to bend it, seven grounds, four obstacles, undo, and
-    everything that keeps a layout from being raced marked on the drawing in plain words. Sliders do the same for keys and gamepad. Up to twelve layouts,
-    kept as they are changed. Test drive, and back to the board from the pause menu. 856 tests, Chrome 10/10, text audit clean with the new screen.
 119. Own layouts in the rest of the game: in the track list of quick race, practice and time trial (with a way to the drawing board), on the records page, and as
     files to send to a friend. A lap counts for the shape it was driven on (`TrackDef.shape`), so records fall when the track is changed, and a friend's lap finds
     its layout by shape. The club pays no lap board money and gives no Grand tour for own layouts. Races on them do count for the ranking.
@@ -71,6 +68,8 @@ Iteration: 127 · Status: baseline playable, independent review approved · Last
 127. Clay under the floodlights glistened like cling film: a damp patch in the groove came down to the roughness of a mirror. Damp clay has a soft sheen now and is
     pressed smoother (`tracks/view/ground.ts`). Dirt looked like crocodile leather for the same reason as the asphalt: it is trodden flat with loose crumbs now.
     Compared before and after at night, dusk and noon, and looked at in the wet.
+128. Against a low sun the trees had bleached, cream blotches: at a grazing angle every leaf was a mirror. Leaves and blades of grass let the light through now, warm and
+    green, most at the rim of a crown (`swaying` in `tracks/view/foliage.ts`). Compared at three grounds, morning and dusk.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

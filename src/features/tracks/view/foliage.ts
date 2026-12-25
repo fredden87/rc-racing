@@ -139,7 +139,19 @@ const swaying = (material: THREE.MeshStandardMaterial, wind: Wind, bend: number)
         #endif`,
       );
     // Blades are lit the same from both sides.
-    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
+      // Against the sun a leaf is no pale mirror: the light comes through it, warm and green, most of all at the rim of a crown.
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = 0.08;')
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+        vec3 sunward = directionalLights[0].direction;
+        float against = pow(max(dot(-normalize(vViewPosition), sunward), 0.0), 3.0);
+        float thin = smoothstep(-0.7, 0.5, dot(normal, sunward));
+        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.42, 0.5, 0.16) * directionalLights[0].color * against * thin;
+        #endif`,
+      );
   };
   material.customProgramCacheKey = () => 'tenths-sway';
   return material;
