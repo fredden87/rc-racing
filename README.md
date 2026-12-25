@@ -84,7 +84,7 @@ Six classes, each in nitro and electric.
 You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```bash
-git clone -b autonomous https://github.com/fredden87/rc-racing.git
+git clone https://github.com/fredden87/rc-racing.git
 cd rc-racing
 npm ci
 npm run dev
