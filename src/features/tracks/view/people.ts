@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { Rng } from '@/shared';
 import type { Builder, Shapes } from './kit';
 
@@ -42,6 +43,28 @@ export const randomLook = (rng: Rng): Look => {
   };
 };
 
+/** What else sets people apart, always the same for the same look: how stout they are, 0 to 1, and what they wear. */
+const habits = (look: Look): { readonly stout: number; readonly shorts: boolean; readonly sleeves: boolean; readonly long: boolean } => {
+  let n = 11;
+  for (const letter of look.pants + look.skin + look.hair + (look.cap ?? '')) n = (n * 31 + (letter.codePointAt(0) ?? 0)) % 100_003;
+  return { stout: ((n % 89) / 88) ** 2, shorts: !look.vest && n % 7 < 2, sleeves: n % 5 === 0, long: n % 3 === 0 };
+};
+
+/** A ring of a limb: how far along the two bones (0 to 1 the first, 1 to 2 the second), half width and half depth. */
+type Ring = readonly [number, number, number];
+const LEG: readonly Ring[] = [[0, 0.082, 0.09], [0.35, 0.082, 0.088], [0.75, 0.067, 0.072], [1, 0.062, 0.066], [1.25, 0.059, 0.066], [1.65, 0.053, 0.058], [1.98, 0.054, 0.06], [2.02, 0.036, 0.04]];
+const SHORTS: readonly Ring[] = [[0, 0.082, 0.09], [0.35, 0.087, 0.092], [0.8, 0.081, 0.086], [0.85, 0.05, 0.055]];
+const CALF: readonly Ring[] = [[0.7, 0.056, 0.06], [1, 0.05, 0.053], [1.25, 0.05, 0.056], [1.6, 0.038, 0.042], [2.05, 0.033, 0.038]];
+const SLEEVE: readonly Ring[] = [[0, 0.06, 0.064], [0.3, 0.058, 0.06], [0.66, 0.058, 0.058], [0.7, 0.036, 0.036]];
+const LONG_SLEEVE: readonly Ring[] = [[0, 0.06, 0.064], [0.4, 0.055, 0.056], [0.8, 0.047, 0.047], [1, 0.046, 0.046], [1.3, 0.044, 0.044], [1.8, 0.035, 0.034], [1.83, 0.02, 0.02]];
+const ARM: readonly Ring[] = [[0.55, 0.043, 0.043], [0.85, 0.038, 0.039], [1, 0.037, 0.038], [1.3, 0.038, 0.037], [1.65, 0.029, 0.026], [1.84, 0.025, 0.021]];
+const HAND: readonly Ring[] = [[1.8, 0.024, 0.02], [1.92, 0.036, 0.021], [2.06, 0.038, 0.021], [2.18, 0.031, 0.017], [2.24, 0.006, 0.004]];
+/** Head, chin to crown: height and depth from its middle, half width, half depth. */
+const HEAD = [[-0.122, 0.03, 0.02, 0.022], [-0.108, 0.026, 0.044, 0.05], [-0.075, 0.013, 0.061, 0.076], [-0.03, 0.004, 0.073, 0.094], [0.02, 0, 0.078, 0.1], [0.06, -0.004, 0.07, 0.09], [0.088, -0.008, 0.045, 0.058], [0.104, -0.01, 0.01, 0.013]] as const;
+const BEARD = [[-0.134, 0.032, 0.02, 0.024], [-0.115, 0.028, 0.049, 0.057], [-0.078, 0.014, 0.066, 0.081], [-0.045, 0.003, 0.069, 0.088]] as const;
+/** Shirt, hem to neck: metres up the back from the hips, half width and half depth; the last is how much a belly adds. */
+const TORSO = [[-0.064, 0.13, 0.09, 0.02], [-0.06, 0.16, 0.115, 0.036], [-0.045, 0.161, 0.116, 0.037], [0, 0.16, 0.116, 0.04], [0.12, 0.149, 0.109, 0.05], [0.25, 0.159, 0.115, 0.03], [0.36, 0.175, 0.121, 0.01], [0.43, 0.178, 0.112, 0], [0.485, 0.152, 0.092, 0], [0.525, 0.102, 0.073, 0], [0.55, 0.066, 0.06, 0]] as const;
+
 /** Lengths of a runner's leg, hip to knee and knee to ankle. */
 const THIGH = 0.43;
 const SHIN = 0.4;
@@ -74,6 +97,18 @@ export const figure = (
     b.link(g, c, (a[0] ?? 0) * k, (a[1] ?? 0) * k, (a[2] ?? 0) * k, (e[0] ?? 0) * k, (e[1] ?? 0) * k, (e[2] ?? 0) * k, r * k, d * k);
   };
   const shoe = '#1b1a19';
+  const { stout, shorts, sleeves, long } = habits(look);
+  const sides = s.rod.parameters.radialSegments;
+  /** Rings given as x, y, z, half width and half depth. */
+  const skin = (c: THREE.ColorRepresentation, rings: readonly (readonly [number, number, number, number, number])[]): void => {
+    b.loft(c, sides, rings.map(([px, py, pz, rx, rz]) => [px * k, py * k, pz * k, rx * k, rz * k] as const));
+  };
+  const limb = (c: string, from: readonly number[], joint: readonly number[], to: readonly number[], rings: readonly Ring[]): void =>
+    skin(c, rings.map(([t, rx, rz]) => {
+      const [a, e, u] = t <= 1 ? [from, joint, t] : [joint, to, t - 1];
+      const mix = (i: number): number => (a[i] ?? 0) + ((e[i] ?? 0) - (a[i] ?? 0)) * u;
+      return [mix(0), mix(1), mix(2), rx, rz] as const;
+    }));
   // Where the hips and chest are depends on the pose; the rest hangs off them.
   /** How far this leg is through its swing; the arm on the same side goes the other way. */
   const cycle = (side: number): number => (phase + (side > 0 ? 0 : 0.5)) * Math.PI * 2;
@@ -113,9 +148,9 @@ export const figure = (
       ankle = [side * 0.1, (knee[1] ?? 0) - SHIN * Math.cos(shin), (knee[2] ?? 0) + SHIN * Math.sin(shin)];
       toes = Math.max(0, -shin * 0.8 - 0.1);
     }
-    link(s.taper, look.pants, [side * 0.095, hipY, 0], knee, 0.085);
-    link(s.taper, look.pants, knee, ankle, 0.066);
-    part(s.ball, look.pants, knee[0] ?? 0, knee[1] ?? 0, knee[2] ?? 0, 0.067, 0.067, 0.067);
+    const hip = [side * 0.088, hipY - 0.01, 0];
+    limb(look.pants, hip, knee, ankle, shorts ? SHORTS : LEG);
+    if (shorts) limb(look.skin, hip, knee, ankle, CALF);
     // The shoe turns about the ankle: a pale sole, a rounded toe and a heel cup.
     const [ax = 0, ay = 0, az = 0] = ankle;
     const tilt = Math.cos(toes);
@@ -126,41 +161,49 @@ export const figure = (
     shoePart(s.ball, shoe, -0.05, 0.095, 0.05, 0.042, 0.09);
     shoePart(s.ball, shoe, -0.032, 0, 0.05, 0.062, 0.075);
   }
-  part(s.ball, look.pants, 0, hipY + 0.02, 0, 0.165, 0.11, 0.12);
-  const shirt = look.vest ?? look.shirt;
-  link(s.taper, shirt, [0, chestY + 0.02, lean], [0, hipY + 0.04, 0], 0.19, 0.125);
-  // The chest rounds off into sloping shoulders.
-  part(s.ball, shirt, 0, chestY + 0.012, lean, 0.186, 0.07, 0.121);
-  part(s.ball, look.shirt, 0, chestY + 0.035, lean, 0.12, 0.088, 0.075);
+  skin(look.pants, [[0, hipY + 0.04, 0, 0.14, 0.1], [0, hipY - 0.02, 0, 0.156, 0.116], [0, hipY - 0.075, 0, 0.15, 0.112], [0, hipY - 0.115, 0, 0.1, 0.08], [0, hipY - 0.135, 0, 0.03, 0.03]]);
+  /** Rings round the back at a distance up from the hips, `more` wider than the shirt. */
+  const back = Math.hypot(chestY - hipY, lean);
+  const round = ([up, rx, rz, belly]: readonly [number, number, number, number], more = 0): readonly [number, number, number, number, number] => {
+    const t = up / 0.47;
+    return [0, hipY + t * (chestY - hipY), t * lean + belly * stout * 0.5, rx + belly * stout * 0.8 + more, rz + belly * stout + more];
+  };
+  skin(look.shirt, TORSO.map((r) => round(r)));
+  // A collar in a darker shade.
+  skin(new THREE.Color(look.shirt).multiplyScalar(0.6), [round([0.528, 0.092, 0.07, 0]), round([0.556, 0.071, 0.066, 0]), round([0.566, 0.055, 0.053, 0])]);
   if (look.vest) {
+    skin(look.vest, TORSO.slice(1, 10).map((r) => round(r, 0.011)));
     // The band leans with the back.
-    const back = chestY - hipY;
-    part(s.tube, '#d9dde0', 0, chestY - 0.22, lean * (1 - 0.22 / back), 0.17, 0.045, 0.118, Math.atan2(lean, back));
-    part(s.ball, look.vest, 0, chestY - 0.02, lean, 0.17, 0.1, 0.132);
+    skin('#d9dde0', [round([0.19, 0.154, 0.112, 0.04], 0.01), round([0.195, 0.154, 0.112, 0.04], 0.017), round([0.235, 0.158, 0.114, 0.032], 0.017), round([0.24, 0.158, 0.114, 0.032], 0.01)]);
   }
   const headY = chestY + (reach ? 0.15 : 0.25);
   const headZ = reach || pose === 'kneel' ? lean + 0.1 : lean * 1.35;
-  link(s.rod, look.skin, [0, chestY + 0.02, lean], [0, headY - 0.07, headZ], 0.05);
-  part(s.ball, look.skin, 0, headY, headZ, 0.103, 0.125, 0.11);
-  part(s.dome, look.cap ?? look.hair, 0, headY + 0.028, headZ - 0.008, 0.112, 0.105, 0.12, -0.12);
-  if (look.cap) part(s.box, look.cap, 0, headY + 0.052, headZ + 0.125, 0.1, 0.014, 0.085);
-  else part(s.ball, look.hair, 0, headY + 0.005, headZ - 0.035, 0.108, 0.11, 0.095);
+  const up = back > 0 ? lean / back : 0;
+  link(s.rod, look.skin, [0, chestY + 0.05, lean + 0.05 * up], [0, headY - 0.08, headZ - 0.006], 0.052);
+  const shell = (rings: readonly (readonly [number, number, number, number])[]): (readonly [number, number, number, number, number])[] =>
+    rings.map(([h, d, rx, rz]) => [0, headY + h, headZ + d, rx, rz] as const);
+  skin(look.skin, shell(HEAD));
+  part(s.dome, look.cap ?? look.hair, 0, headY + 0.03, headZ - 0.008, 0.086, 0.1, 0.108, look.cap ? -0.1 : -0.24);
+  if (look.cap) part(s.ball, look.cap, 0, headY + 0.046, headZ + 0.112, 0.07, 0.007, 0.075, 0.14);
+  part(s.ball, look.hair, 0, headY + 0.004, headZ - 0.034, 0.08, 0.086, 0.076);
+  if (long) part(s.ball, look.hair, 0, headY - 0.07, headZ - 0.058, 0.07, 0.1, 0.046);
   // A face, so nobody at the pit wall is a mannequin: nose, ears, brows and eyes or sunglasses.
-  const face = headZ + 0.1;
-  part(s.bead, look.skin, 0, headY - 0.018, face + 0.008, 0.015, 0.023, 0.02);
-  part(s.box, '#7d4436', 0, headY - 0.062, face - 0.016, 0.044, 0.008, 0.014);
-  if (look.beard) part(s.ball, look.hair, 0, headY - 0.076, headZ + 0.036, 0.074, 0.05, 0.066);
-  if (look.shades) part(s.box, '#111317', 0, headY + 0.012, face - 0.012, 0.142, 0.03, 0.03);
+  const face = headZ + 0.09;
+  part(s.bead, look.skin, 0, headY - 0.02, face + 0.009, 0.013, 0.022, 0.019, -0.25);
+  if (look.beard) skin(look.hair, shell(BEARD));
+  part(s.box, '#7d4436', 0, headY - 0.064, face - (look.beard ? -0.001 : 0.006), 0.038, 0.007, 0.012);
+  if (look.shades) part(s.box, '#111317', 0, headY + 0.012, face - 0.004, 0.128, 0.03, 0.026);
   for (const side of [1, -1]) {
-    part(s.bead, look.skin, side * 0.102, headY - 0.004, headZ, 0.014, 0.03, 0.02);
+    part(s.bead, look.skin, side * 0.078, headY - 0.006, headZ - 0.004, 0.011, 0.028, 0.018);
     if (look.shades) continue;
-    part(s.bead, '#f1ede4', side * 0.037, headY + 0.01, face - 0.016, 0.016, 0.01, 0.012);
-    part(s.bead, '#231a14', side * 0.037, headY + 0.01, face - 0.007, 0.008, 0.009, 0.007);
-    part(s.box, look.hair, side * 0.038, headY + 0.031, face - 0.014, 0.036, 0.007, 0.012);
+    part(s.bead, '#f1ede4', side * 0.031, headY + 0.01, face - 0.002, 0.0135, 0.008, 0.008);
+    part(s.bead, '#231a14', side * 0.031, headY + 0.01, face + 0.004, 0.0065, 0.0075, 0.005);
+    part(s.box, look.hair, side * 0.032, headY + 0.03, face - 0.001, 0.03, 0.006, 0.012, 0, side * 0.3);
   }
 
   for (const side of [1, -1]) {
-    const shoulder = [side * 0.23, chestY - 0.01, lean];
+    const raised = pose === 'win' || (pose === 'cheer' && side > 0) ? 0.025 : 0;
+    const shoulder = [side * 0.178, chestY - 0.018 + raised, lean];
     let elbow = [side * 0.27, chestY - 0.3, lean];
     let hand = [side * 0.28, chestY - 0.56, lean + 0.04];
     if (pose === 'drive') {
@@ -176,9 +219,9 @@ export const figure = (
       hand = [side * 0.21, (elbow[1] ?? 0) + 0.06 + 0.1 * arm, (elbow[2] ?? 0) + 0.23];
     } else if (pose === 'win') {
       // Both hands on the cup, high over the head.
-      const up = cupLift(phase);
-      elbow = [side * 0.3, chestY + 0.17 + up * 0.5, 0.1];
-      hand = [side * 0.13, chestY + 0.43 + up, 0.14];
+      const lift = cupLift(phase);
+      elbow = [side * 0.33, chestY + 0.17 + lift * 0.6, 0.09];
+      hand = [side * 0.1, chestY + 0.41 + lift, 0.14];
     } else if (pose === 'clap') {
       const apart = 0.02 + 0.1 * Math.abs(Math.sin(phase * Math.PI * 2));
       elbow = [side * 0.29, chestY - 0.27, 0.08];
@@ -194,11 +237,12 @@ export const figure = (
       elbow = [side * 0.25, chestY - 0.29, 0.05];
       hand = [side * 0.14, hipY + 0.1, 0.28];
     }
-    part(s.ball, look.shirt, shoulder[0] ?? 0, shoulder[1] ?? 0, shoulder[2] ?? 0, 0.068, 0.066, 0.066);
-    link(s.taper, look.shirt, shoulder, elbow, 0.062, 0.062);
-    part(s.bead, look.skin, elbow[0] ?? 0, elbow[1] ?? 0, elbow[2] ?? 0, 0.041, 0.041, 0.041);
-    link(s.taper, look.skin, elbow, hand, 0.042);
-    part(s.bead, look.skin, hand[0] ?? 0, hand[1] ?? 0, hand[2] ?? 0, 0.036, 0.045, 0.036);
+    part(s.ball, look.shirt, shoulder[0] ?? 0, shoulder[1] ?? 0, shoulder[2] ?? 0, 0.06, 0.06, 0.066);
+    limb(look.shirt, shoulder, elbow, hand, sleeves ? LONG_SLEEVE : SLEEVE);
+    if (!sleeves) limb(look.skin, shoulder, elbow, hand, ARM);
+    limb(look.skin, shoulder, elbow, hand, HAND);
+    // The thumbs point to each other.
+    part(s.bead, look.skin, (hand[0] ?? 0) - side * 0.034, (hand[1] ?? 0) + 0.004, (hand[2] ?? 0) + 0.014, 0.014, 0.026, 0.013, 0, 0, side * 0.5);
   }
 
   if (pose === 'fuel') {
