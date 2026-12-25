@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { clamp, FONT, lerp } from '@/shared';
+import { clamp, FONT, isLight, lerp } from '@/shared';
 import { canvasTexture } from '@/shared/render';
 import type { PowerType } from '@/features/powertrain';
 import type { LiveryPattern } from '../types';
@@ -20,6 +20,8 @@ export interface PaintJob {
 
 const DARK = '#14171a';
 const DECAL_WHITE = '#f4f1e8';
+/** Lettering that can be read on this paint. */
+const inkOn = (paint: string): string => (isLight(paint) ? DARK : DECAL_WHITE);
 
 type Point = readonly [number, number];
 /** Maps a pattern coordinate to canvas pixels. */
@@ -366,7 +368,7 @@ export const paintLivery = (
 
       const hood = lerp(cab.cowl, profile.zMax, shape.arches ? 0.42 : 0.3);
       const hoodWidth = clamp(beltX(hood) * 1300, 30, 62);
-      stamp(g, world(hood, 0), kz, kx, -Math.PI / 2, () => sticker(g, 'TENTHS', hoodWidth, hoodWidth * 0.25, job.trim, DECAL_WHITE));
+      stamp(g, world(hood, 0), kz, kx, -Math.PI / 2, () => sticker(g, 'TENTHS', hoodWidth, hoodWidth * 0.25, job.trim, inkOn(job.trim)));
 
       if (d.style === 'touring' || d.style === 'truggy') {
         const z = profile.zMax - 0.022;
@@ -392,7 +394,7 @@ export const paintLivery = (
       g.fillRect(-2, -2, w + 4, h + 4);
       g.fillStyle = job.accent;
       g.fillRect(-2, h * 0.76, w + 4, h * 0.1);
-      text(g, 'TENTHS', w * 0.42, h * 0.42, h * 0.6, DECAL_WHITE, 'italic 900');
+      text(g, 'TENTHS', w * 0.42, h * 0.42, h * 0.6, inkOn(job.trim), 'italic 900');
       g.fillStyle = DECAL_WHITE;
       g.fillRect(w * 0.77, h * 0.1, w * 0.17, h * 0.62);
       text(g, String(job.number), w * 0.855, h * 0.41, h * 0.58, DARK);
@@ -427,7 +429,8 @@ export const paintLivery = (
             g.fillStyle = '#c4221c';
             g.fillRect(w * (x - 0.09), h * 0.24, w * 0.18, h * 0.26);
           }
-          text(g, 'TENTHS RC CLUB', w / 2, h * 0.38, h * 0.2, DECAL_WHITE);
+          // Between the lamps, however wide the tail is.
+          text(g, 'TENTHS', w / 2, h * 0.38, Math.min(h * 0.3, w * 0.11), inkOn(job.base));
         }
       });
     }

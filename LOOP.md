@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 134 · Status: baseline playable, independent review approved · Last push: iteration 132
+Iteration: 135 · Status: baseline playable, independent review approved · Last push: iteration 135
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -33,7 +33,7 @@ Iteration: 134 · Status: baseline playable, independent review approved · Last
   are quickest on clay and carpet, blocks in the loose, slicks on Lanternfield; the wrong set costs 1 to 8%, slicks in the
   loose far more. `bestTire(track)` reads it from the surfaces of the track.
 - Setup (iteration 33): springs and ride height have an ideal per surface, by its bumps (`setupGrip`); the kit setup is neutral,
-  so handling ranges and balance stay as they are. Rivals always run the kit setup.
+  so handling ranges and balance stay as they are. Rivals keep kit springs, but tune motor and tyres (`tunedFor`, `bestTire`).
 - Classes (iteration 34): `ruggedness`, the garage's rough ground score, decides the grip left in ruts (`ruggedGrip`, 0.22 per
   point); up to clay all are equal. The Thunderbox costs 2800 instead of 4200, as it is slow on smooth tracks.
 - Easy fields are a ladder (iteration 41): `spread` 0.34 takes up to a third of the speed off by standing on the day.
@@ -45,8 +45,6 @@ Iteration: 134 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-125. Health. The checker of own layouts and the hand that draws them are two files now (`tracks/design.ts`, `tracks/sketches.ts`). No vulnerable packages; three 0.188 and
-    TypeScript 7 are out but stay out for the reasons in AGENTS.md. Frame time as before (36 ms on the test laptop, high).
 126. Own layouts have a lap board. A newcomer, a club regular and a finalist go round it in a kit Skitter the first time its time trial is opened
     (`time-trial/own-marks.ts`, 0.15 s per layout and power), so there is a ghost to chase from the first lap. The times belong to the shape, and pay nothing.
     865 tests, all three browsers 10/10.
@@ -70,6 +68,9 @@ Iteration: 134 · Status: baseline playable, independent review approved · Last
 134. A meeting with lower mains: "C, B, A main" in the quick race setup. The first two of each main start the next from the back (`menu/ladder.ts`): newcomers in the C,
     club members in the B, the regulars at their best in the A main, ten new names in all (`race/field.ts`, `Roster`). Moving up pays 50 and 100 credits.
     Checked in the browser from C to A with made-up results. Text audit clean.
+135. Health: twelve races leak nothing, no dead code, no vulnerable packages. Driving the Needle showed "TEN UB" on its tail: the club's name ran over the lamps, white
+    on white. Tail, hood and wing lettering takes dark ink on light paint now (`isLight` in `shared/colour.ts`, used by the map too) and stays between the lamps.
+    Compared on all 18 liveries. 903 tests, all three browsers 10/10.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

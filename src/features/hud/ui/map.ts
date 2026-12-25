@@ -1,4 +1,4 @@
-import { clamp01 } from '@/shared';
+import { clamp01, isLight } from '@/shared';
 import { paintOf } from '@/features/cars';
 import type { Competitor, Session } from '@/features/race';
 import { trackPlan } from '../plan';
@@ -13,12 +13,6 @@ const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Readonly<Recor
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value));
   return node;
-};
-
-/** Dark lettering on light paint and the other way round. */
-const isLight = (hex: string): boolean => {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 128;
 };
 
 /** Less than this in one part is neither gained nor lost, s. */
