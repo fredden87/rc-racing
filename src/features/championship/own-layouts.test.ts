@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEventBus, FIXED_DT } from '@/shared';
-import { CARS } from '@/features/cars';
+import { CARS, isRoadCar } from '@/features/cars';
 import { CarReset, createField, createSession } from '@/features/race';
 import { buildTrack, drawLayout, survey, TRACKS } from '@/features/tracks';
 
@@ -14,7 +14,7 @@ describe.each(TRACKS.map((t, i) => [t.id, i] as const))('a layout drawn on the g
     const bus = createEventBus();
     let calls = 0;
     bus.on(CarReset, () => calls++);
-    const cars = CARS.filter((c) => c.style !== 'touring');
+    const cars = CARS.filter((c) => !isRoadCar(c));
     const session = createSession(
       {
         mode: 'quick', trackId: def.id, time: 'noon', limit: { kind: 'laps', laps: 3 }, start: 'grid', difficulty: i % 2 ? 'hard' : 'medium', seed: 11 + i,

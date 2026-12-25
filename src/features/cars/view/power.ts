@@ -183,7 +183,7 @@ const motorOf = (parts: Parts, d: Dims, profile: Profile, look: PowerLook, backL
   const { rear, front, deck } = d;
   const q = clamp(rear.radius / 0.045, 0.75, 1.15);
   const buggy = d.style === 'buggy2' || d.style === 'buggy4';
-  const touring = d.style === 'touring';
+  const touring = d.style === 'touring' || d.style === 'formula';
 
   // Motor: a finned can lying across the car. Buggies hang it behind the rear axle.
   const r = 0.0178 * q;
@@ -253,7 +253,9 @@ const motorOf = (parts: Parts, d: Dims, profile: Profile, look: PowerLook, backL
 
   const open = (x: number, z: number, hx: number, hz: number): Hole[] => opening(profile, x, z, hx, hz, backLimit);
   // The road car keeps its roof line: cooling slots over the motor and controller instead of windows.
-  const holes: Hole[] = touring
+  const holes: Hole[] = d.style === 'formula'
+    ? []
+    : touring
     ? [0, 1, 2].flatMap((i) => open(-0.012, rear.z + 0.016 + i * 0.017, 0.038, 0.0032))
     : [...open(mx, mz, long / 2 + 0.008, r + 0.008), ...open(ex, ez, 0.019 * q, 0.02 * q), ...(buggy ? [] : open(bx, bz, width / 2 + 0.004, length / 2))];
 

@@ -31,9 +31,11 @@ export const anchorsOf = (d: Dims, profile: Profile): readonly [AxleAnchors, Axl
     const pivot = axle.width / 2 + 0.008;
     const towerX = Math.min(inner * 2.2, axle.half - pivot - 0.006);
     const shockZ = axle.z - (axle.front ? 0.011 : 0.013);
-    let towerY = axle.rest + Math.max(0.046, d.travel * 1.1);
+    // A formula car keeps everything as low as its nose.
+    const formula = d.style === 'formula';
+    let towerY = axle.rest + (formula ? 0.025 : Math.max(0.046, d.travel * 1.1));
     // Under a full body the towers must stay below the paint.
-    if (d.style !== 'buggy2' && d.style !== 'buggy4') {
+    if (!formula && d.style !== 'buggy2' && d.style !== 'buggy4') {
       const roof = profile.topAt(shockZ, towerX);
       // But never so low that the shock has no stroke left.
       const lowest = axle.rest + Math.min(0.044, d.travel * 0.9 + 0.012);

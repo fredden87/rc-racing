@@ -18,8 +18,8 @@ export const guestFields = ({ kit, choices, choose }: Env, ownCar: string, about
     guest === 'none' ? undefined : GUEST_NOTE,
   );
   if (guest === 'none') return [power];
-  const cars = [CARS.slice(0, 3), CARS.slice(3)].map((row, i) =>
-    kit.segmented(i === 0 ? 'guest-car' : 'guest-car-more', row.map((c) => ({ value: c.id, label: c.name })), guestCar ?? ownCar, (v) => pick({ guestCar: v })),
+  const cars = [CARS.slice(0, 3), CARS.slice(3, 5), CARS.slice(5)].map((row, i) =>
+    kit.segmented(`guest-car-${i}`, row.map((c) => ({ value: c.id, label: c.name })), guestCar ?? ownCar, (v) => pick({ guestCar: v })),
   );
   return [power, kit.field("Player 2's car", el('div', { class: 'stack' }, ...cars), about)];
 };

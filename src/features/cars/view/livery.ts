@@ -285,6 +285,8 @@ export const paintLivery = (
   const low = Math.min(...profile.stations.map(sillAt));
   const belt = Math.max(beltY(cab.cowl), beltY(cab.back));
   const length = bounds.zMax - bounds.zMin;
+  // An open cockpit: neither windows nor doors.
+  const open = shape.driver !== undefined;
   const fuel = job.power === 'nitro' ? 'KETTLE FUEL' : 'VOLTA CELLS';
 
   return canvasTexture(size, size, (g) => {
@@ -315,19 +317,21 @@ export const paintLivery = (
           world(rear, beltY(rear) + 0.006),
           world(pillar, beltY(pillar) + 0.005),
         ];
-        glass(g, window, job.trim, px);
-        line(g, world, [[pillar, beltY(pillar) + 0.004], [pillar, edgeY(pillar) - 0.005]], job.trim, 5 * px);
+        if (!open) {
+          glass(g, window, job.trim, px);
+          line(g, world, [[pillar, beltY(pillar) + 0.004], [pillar, edgeY(pillar) - 0.005]], job.trim, 5 * px);
 
-        // Door shut line and catch.
-        const doorFront = cab.cowl - 0.018;
-        const doorRear = pillar - 0.006;
-        line(g, world, [[doorFront, beltY(doorFront) + 0.002], [doorFront, sillAt(doorFront) + 0.012], [doorRear, sillAt(doorRear) + 0.012], [doorRear, beltY(doorRear) + 0.002]], 'rgba(0,0,0,0.45)', 0.9 * px);
-        line(g, world, [[doorRear + 0.008, beltY(doorRear) - 0.004], [doorRear + 0.02, beltY(doorRear) - 0.004]], 'rgba(0,0,0,0.6)', 1.6 * px);
+          // Door shut line and catch.
+          const doorFront = cab.cowl - 0.018;
+          const doorRear = pillar - 0.006;
+          line(g, world, [[doorFront, beltY(doorFront) + 0.002], [doorFront, sillAt(doorFront) + 0.012], [doorRear, sillAt(doorRear) + 0.012], [doorRear, beltY(doorRear) + 0.002]], 'rgba(0,0,0,0.45)', 0.9 * px);
+          line(g, world, [[doorRear + 0.008, beltY(doorRear) - 0.004], [doorRear + 0.02, beltY(doorRear) - 0.004]], 'rgba(0,0,0,0.6)', 1.6 * px);
+        }
 
         const pods = shape.pods;
         const z = shape.door;
-        const y = pods ? pods.top + 0.015 : (sillAt(z) + beltY(z)) / 2;
-        const radius = pods ? 15 : clamp((beltY(z) - sillAt(z)) * 460, 16, 25);
+        const y = pods ? pods.top + (open ? 0.0125 : 0.015) : (sillAt(z) + beltY(z)) / 2;
+        const radius = open ? 8.5 : pods ? 15 : clamp((beltY(z) - sillAt(z)) * 460, 16, 25);
         stamp(g, world(z, y), kz, ky, 0, () => roundel(g, job.number, radius, job.trim));
 
         const lower = (at: number): number => (pods ? d.deck + 0.01 : lerp(sillAt(at), beltY(at), 0.42));
@@ -350,25 +354,39 @@ export const paintLivery = (
     inPanel(g, region, size, () => {
       topPattern(g, (a, b) => world(lerp(bounds.zMin, bounds.zMax, a), lerp(-halfWidth, halfWidth, b)), job, px);
 
-      const screenLow = cab.cowl - 0.005;
-      const screenHigh = cab.roofFront + 0.004;
-      const lowHalf = lerp(edgeX(screenLow), beltX(screenLow), 0.45) * 0.92;
-      const highHalf = edgeX(screenHigh) * 0.9;
-      glass(g, [world(screenLow, lowHalf), world(screenHigh, highHalf), world(screenHigh, -highHalf), world(screenLow, -lowHalf)], job.trim, px);
-      const backHigh = cab.roofRear - 0.004;
-      const backLow = cab.back + 0.005;
-      glass(g, [world(backHigh, edgeX(backHigh) * 0.86), world(backHigh, -edgeX(backHigh) * 0.86), world(backLow, -edgeX(backLow) * 0.9), world(backLow, edgeX(backLow) * 0.9)], job.trim, px);
+      if (open) {
+        // The hole the driver sits in, with a padded rim, and the number on the nose, read from the front.
+        const [from, to] = [cab.roofFront + 0.001, cab.cowl - 0.006];
+        const rim: Point[] = [[from, 0.013], [lerp(from, to, 0.6), 0.0165], [to, 0.009], [to, -0.009], [lerp(from, to, 0.6), -0.0165], [from, -0.013]].map(([z = 0, x = 0]) => world(z, x));
+        path(g, rim);
+        g.fillStyle = DARK;
+        g.fill();
+        g.lineJoin = 'round';
+        g.lineWidth = 3 * px;
+        g.strokeStyle = job.trim;
+        g.stroke();
+        stamp(g, world(d.front.z - 0.054, 0), kz, kx, -Math.PI / 2, () => roundel(g, job.number, 12, job.trim));
+      } else {
+        const screenLow = cab.cowl - 0.005;
+        const screenHigh = cab.roofFront + 0.004;
+        const lowHalf = lerp(edgeX(screenLow), beltX(screenLow), 0.45) * 0.92;
+        const highHalf = edgeX(screenHigh) * 0.9;
+        glass(g, [world(screenLow, lowHalf), world(screenHigh, highHalf), world(screenHigh, -highHalf), world(screenLow, -lowHalf)], job.trim, px);
+        const backHigh = cab.roofRear - 0.004;
+        const backLow = cab.back + 0.005;
+        glass(g, [world(backHigh, edgeX(backHigh) * 0.86), world(backHigh, -edgeX(backHigh) * 0.86), world(backLow, -edgeX(backLow) * 0.9), world(backLow, edgeX(backLow) * 0.9)], job.trim, px);
 
-      // Number at the top of the windscreen, read from the front, and on the roof, read from behind.
-      const screen = lerp(screenHigh, screenLow, 0.34);
-      stamp(g, world(screen, 0), kz, kx, -Math.PI / 2, () => numberPlate(g, job.number, 15));
-      const roof = (cab.roofFront + cab.roofRear) / 2;
-      const roofSize = clamp(Math.min(cab.roofFront - cab.roofRear, edgeX(roof) * 1.6) * 620, 18, 36);
-      stamp(g, world(roof, 0), kz, kx, Math.PI / 2, () => roundel(g, job.number, roofSize * 0.78, job.trim));
+        // Number at the top of the windscreen, read from the front, and on the roof, read from behind.
+        const screen = lerp(screenHigh, screenLow, 0.34);
+        stamp(g, world(screen, 0), kz, kx, -Math.PI / 2, () => numberPlate(g, job.number, 15));
+        const roof = (cab.roofFront + cab.roofRear) / 2;
+        const roofSize = clamp(Math.min(cab.roofFront - cab.roofRear, edgeX(roof) * 1.6) * 620, 18, 36);
+        stamp(g, world(roof, 0), kz, kx, Math.PI / 2, () => roundel(g, job.number, roofSize * 0.78, job.trim));
+      }
 
       const hood = lerp(cab.cowl, profile.zMax, shape.arches ? 0.42 : 0.3);
       const hoodWidth = clamp(beltX(hood) * 1300, 30, 62);
-      stamp(g, world(hood, 0), kz, kx, -Math.PI / 2, () => sticker(g, 'TENTHS', hoodWidth, hoodWidth * 0.25, job.trim, inkOn(job.trim)));
+      if (!open) stamp(g, world(hood, 0), kz, kx, -Math.PI / 2, () => sticker(g, 'TENTHS', hoodWidth, hoodWidth * 0.25, job.trim, inkOn(job.trim)));
 
       if (d.style === 'touring' || d.style === 'truggy') {
         const z = profile.zMax - 0.022;

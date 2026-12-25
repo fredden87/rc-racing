@@ -55,9 +55,10 @@ sounds: everything you see and hear is generated in code.
 
 ## Cars
 
-Six classes, each in nitro and electric.
+Seven classes, each in nitro and electric.
 
-![The six cars on the pit table](docs/images/cars.jpg)
+![Six of the cars on the pit table](docs/images/cars.jpg)
+![The Whippet on the pit table](docs/images/whippet.jpg)
 
 | Car | Class | Character |
 |---|---|---|
@@ -67,6 +68,7 @@ Six classes, each in nitro and electric.
 | **Brackish** | Truggy | Long, wide and unbothered by ground that throws buggies around. |
 | **Needle GT** | Touring car | Millimetres off the ground. Fastest where it is smooth, nervous about dirt. |
 | **Thunderbox** | Monster truck | Balloon tyres, too much power and a high centre of gravity. |
+| **Whippet** | Formula car | All wings and rear tyres. Glued down in fast bends, touchy out of slow ones. |
 
 ## Tracks
 

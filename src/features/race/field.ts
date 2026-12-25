@@ -1,7 +1,7 @@
 import { clamp01, createRng } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import type { CarSpec } from '@/features/cars';
-import { CARS, carById, defaultSetup, setupGrip } from '@/features/cars';
+import { CARS, carById, defaultSetup, isRoadCar, setupGrip } from '@/features/cars';
 import type { Tire, TireId, Weather } from '@/features/surfaces';
 import { surfaceIndex, tireById, tireGrip, TIRES } from '@/features/surfaces';
 import type { TrackDef } from '@/features/tracks';
@@ -60,9 +60,9 @@ const formOf = (drivers: readonly Driver[], track: TrackDef, seed: number): numb
   return drivers.map((d) => clamp01(d.skill + (d.home === track.id ? HOME : 0) + rng.range(-FORM, FORM)));
 };
 
-/** Whether a car can race here at all: a touring car only runs on smooth ground. */
+/** Whether a car can race here at all: road cars only run on smooth ground. */
 export const suits = (spec: CarSpec, track: TrackDef): boolean =>
-  spec.style === 'touring' ? track.surface === 'asphalt' || track.surface === 'carpet' : true;
+  !isRoadCar(spec) || track.surface === 'asphalt' || track.surface === 'carpet';
 
 /** Who races and who stands where when no heat decides it: drawn from a hat, as a club does. */
 const drawLots = (drivers: readonly Driver[], seed: number): number[] => {

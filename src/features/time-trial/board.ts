@@ -21,7 +21,7 @@ const RECORD_CARS: Readonly<Record<string, Readonly<Record<PowerType, string>>>>
   backyard: { electric: 'haulaway', nitro: 'haulaway' },
   saltpan: { electric: 'brackish', nitro: 'brackish' },
   lanternfield: { electric: 'quadrel', nitro: 'quadrel' },
-  quayside: { electric: 'needle', nitro: 'needle' },
+  quayside: { electric: 'needle', nitro: 'whippet' },
   touchline: { electric: 'quadrel', nitro: 'quadrel' },
   kettledrum: { electric: 'quadrel', nitro: 'quadrel' },
   larchhollow: { electric: 'haulaway', nitro: 'haulaway' },

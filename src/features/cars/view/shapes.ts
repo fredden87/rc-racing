@@ -40,6 +40,10 @@ export interface BodyShape {
   /** Wheel arches cut out of the sides, or null when the wheels stand clear of the shell. */
   readonly arches: { readonly radius: number; readonly frontY: number; readonly rearY: number } | null;
   readonly wing: WingShape | null;
+  /** Ahead of the front wheels, on a car with open ones. */
+  readonly frontWing?: WingShape;
+  /** Where the driver's helmet looks out of an open cockpit. */
+  readonly driver?: { readonly y: number; readonly z: number; readonly radius: number };
   /** Buggies carry separate pods beside the cab. */
   readonly pods: { readonly from: number; readonly to: number; readonly inner: number; readonly outer: number; readonly top: number } | null;
   /** A dorsal fin from the roof to the tail. */
@@ -194,6 +198,31 @@ export const bodyShape = (d: Dims): BodyShape => {
         fin: false,
         door: f - 0.135,
         posts: [f - 0.02, r - 0.012],
+      };
+    case 'formula':
+      return {
+        stations: stationsOf([
+          [f + 0.064, -0.015, 0.008, -0.011, 0.01, -0.007, 0.006, -0.006],
+          [f + 0.03, -0.015, 0.013, -0.006, 0.015, 0.001, 0.009, 0.003],
+          [f, -0.016, 0.018, 0, 0.021, 0.01, 0.013, 0.012],
+          [f - 0.045, -0.017, 0.026, 0.006, 0.029, 0.019, 0.019, 0.022],
+          [f - 0.082, -0.018, 0.034, 0.01, 0.036, 0.024, 0.024, 0.026],
+          [f - 0.122, -0.018, 0.039, 0.011, 0.041, 0.026, 0.024, 0.026],
+          [f - 0.134, -0.018, 0.04, 0.012, 0.042, 0.042, 0.011, 0.048],
+          [f - 0.165, -0.018, 0.041, 0.012, 0.042, 0.039, 0.011, 0.045],
+          [f - 0.215, -0.018, 0.039, 0.009, 0.039, 0.024, 0.013, 0.029],
+          [r - 0.004, -0.016, 0.026, 0.004, 0.026, 0.012, 0.011, 0.015],
+          [r - 0.03, -0.012, 0.014, 0, 0.014, 0.006, 0.007, 0.008],
+        ]),
+        greenhouse: { cowl: f - 0.082, roofFront: f - 0.134, roofRear: f - 0.165, back: f - 0.215 },
+        arches: null,
+        wing: { z: r - 0.05, y: 0.043, span: d.rear.half * 1.86, chord: 0.038, plate: 0.05 },
+        frontWing: { z: f + 0.057, y: -0.018, span: d.front.half * 2.1, chord: 0.036, plate: 0.02 },
+        driver: { y: 0.031, z: f - 0.112, radius: 0.0125 },
+        pods: { from: r + 0.058, to: f - 0.084, inner: 0.037, outer: 0.07, top: d.deck + 0.031 },
+        fin: true,
+        door: f - 0.152,
+        posts: [f + 0.014, r + 0.012],
       };
   }
 };

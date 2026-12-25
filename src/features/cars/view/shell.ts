@@ -396,8 +396,8 @@ const BOTTOM: readonly (readonly [number, number])[] = [
 
 const WING_ANGLE = 0.14;
 
-/** A wing with end plates, ready placed. Its upper face has its own space in the paint. */
-export const wingGeometries = (wing: WingShape): THREE.BufferGeometry[] => {
+/** A wing with end plates, ready placed. The upper face of one with lettering has its own space in the paint. */
+export const wingGeometries = (wing: WingShape, lettered = true): THREE.BufferGeometry[] => {
   const { chord, span } = wing;
   const half = (profile: readonly (readonly [number, number])[], top: boolean): THREE.BufferGeometry => {
     const out = surface();
@@ -428,7 +428,7 @@ export const wingGeometries = (wing: WingShape): THREE.BufferGeometry[] => {
     g.translate(x + 0.0011, 0, 0);
     return painted(g, SWATCH.trim);
   };
-  const parts = [half(TOP, true), half(BOTTOM, false), plate(-span / 2), plate(span / 2)];
+  const parts = [half(TOP, lettered), half(BOTTOM, false), plate(-span / 2), plate(span / 2)];
   for (const g of parts) {
     g.rotateX(WING_ANGLE);
     g.translate(0, wing.y, wing.z);
