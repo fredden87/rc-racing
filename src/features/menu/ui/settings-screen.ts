@@ -6,6 +6,7 @@ import { keyLabel } from '@/features/hud';
 import { SaveService } from '@/features/save-load';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
+import { filePicker, saveFile } from './files';
 
 const GROUPS = ['Driving', 'Graphics', 'Audio', 'Controls', 'Interface'] as const;
 type Tab = (typeof GROUPS)[number] | 'Save data';
@@ -126,18 +127,11 @@ export const settingsScreen: ScreenBuilder = (env, root, params) => {
       kit.sound(error ? 'deny' : 'accept');
       refresh();
     };
-    const file = el('input', { type: 'file', attrs: { accept: '.json,application/json', hidden: '' } });
-    file.addEventListener('change', () => {
-      void file.files?.[0]?.text().then(apply, () => {
-        message = 'That file could not be read.';
-        refresh();
-      });
+    const file = filePicker(apply, () => {
+      message = 'That file could not be read.';
+      refresh();
     });
-    const download = (): void => {
-      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-      el('a', { attrs: { href: url, download: 'tenths-save.json' } }).click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    };
+    const download = (): void => saveFile('tenths-save.json', json);
     const copy = (): void => {
       const byHand = (): void => {
         box.select();

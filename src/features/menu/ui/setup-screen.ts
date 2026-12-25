@@ -11,6 +11,7 @@ import type { EventMode, Length } from '../event';
 import { bestTune, expectedStops, opponentRange, HEAT_SECONDS, planEvent, raceLimit, runtime, weatherFor } from '../event';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
+import { filePicker, saveFile } from './files';
 import { drawPlan } from './plan';
 import { swapTires, tireName } from './tyres';
 
@@ -42,6 +43,9 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
   const mode: EventMode = params['mode'] === 'trial' || params['mode'] === 'practice' ? params['mode'] : 'quick';
   const back = (): void => ctx.nav.go(params['from'] === 'records' ? 'records' : 'menu');
 
+  /** What came of the last file opened here. */
+  let news = '';
+
   const render = (): Node[] => {
     const choices = env.choices();
     const track = TRACKS.find((t) => t.id === choices.trackId) ?? TRACKS[0];
@@ -53,6 +57,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const limit = raceLimit(track, choices.length);
     const plan = drawPlan(track);
     const pick = <K extends keyof typeof choices>(key: K) => (value: (typeof choices)[K]): void => {
+      news = '';
       env.choose({ [key]: value });
       redraw(env, root, render);
     };
@@ -77,11 +82,14 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         el('dd', { text: record ? `${formatTime(record.time)}  ${carById(record.carId).name}` : 'No time yet' }),
       ];
     };
+    const ghost = ctx.settings.choice('trial.ghost');
+    const friend = mode === 'trial' ? trials.friend(track.id, ride.power) : null;
     /** The club's lap board for the power chosen, with the player's best among the marks. */
     const board = (): Node => {
       const record = trials.record(track.id, ride.power);
       const marks = marksOf(track.id, ride.power);
       const lines = marks.map((m) => ({ name: m.name, car: carById(m.carId).name, time: m.time, me: false, note: record && record.time < m.time ? 'Beaten' : `${m.prize} credits` }));
+      if (friend) lines.push({ name: 'A friend', car: carById(friend.carId).name, time: friend.time, me: false, note: record && record.time < friend.time ? 'Beaten' : '' });
       if (record) lines.push({ name: 'You', car: carById(record.carId).name, time: record.time, me: true, note: '' });
       lines.sort((a, b) => a.time - b.time);
       return el(
@@ -89,6 +97,39 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         { class: 'sheet lap-board' },
         el('caption', { text: `Lap board, ${ride.power}` }),
         el('tbody', {}, ...lines.map((l) => el('tr', { class: l.me ? 'is-me' : '' }, el('td', { class: 'grow' }, l.name, el('small', { text: l.car })), el('td', { text: l.note }), el('td', { text: formatTime(l.time) })))),
+      );
+    };
+    /** Laps travel between players as small files: this one's best goes out, a friend's comes in as a ghost. */
+    const challenge = (): Node => {
+      const open = filePicker(
+        (text) => {
+          try {
+            const lap = trials.openLap(text);
+            ctx.services.get(GarageService).setPower(ride.carId, lap.power);
+            ctx.settings.set('trial.ghost', 'friend');
+            env.choose({ trackId: lap.trackId });
+            news = 'Your friend is on the board and drives the ghost.';
+            kit.sound('accept');
+          } catch (error) {
+            news = error instanceof Error ? error.message : 'That file holds no lap.';
+            kit.sound('deny');
+          }
+          redraw(env, root, render);
+        },
+        () => {
+          news = 'That file could not be read.';
+          redraw(env, root, render);
+        },
+      );
+      const mine = trials.record(track.id, ride.power);
+      const send = (): void => {
+        const lap = trials.packLap(track.id, ride.power);
+        if (lap && mine) saveFile(`tenths-${track.id}-${ride.power}-${mine.time.toFixed(3)}.json`, lap);
+      };
+      return kit.field(
+        'Challenge a friend',
+        el('div', { class: 'actions' }, mine && kit.button('Save my lap', send, { key: 'lap-save' }), kit.button("Open a friend's lap", () => open.click(), { key: 'lap-open' }), open),
+        news || (mine ? 'Your best lap as a small file to send. Theirs becomes a ghost here.' : 'Drive a lap to have one to send. Theirs becomes a ghost here.'),
       );
     };
     const tune = bestTune(track, limit);
@@ -142,12 +183,13 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       mode === 'trial' &&
         kit.field(
           'Ghost',
-          kit.segmented('ghost', [{ value: 'mark', label: 'Next mark' }, { value: 'best', label: 'Your best' }, { value: 'off', label: 'None' }], ctx.settings.choice('trial.ghost'), (v) => {
+          kit.segmented('ghost', [{ value: 'mark', label: 'Next mark' }, { value: 'best', label: 'Your best' }, ...(friend ? [{ value: 'friend', label: 'A friend' }] : []), { value: 'off', label: 'None' }], ghost === 'friend' && !friend ? 'mark' : ghost, (v) => {
             ctx.settings.set('trial.ghost', v);
             redraw(env, root, render);
           }),
           'The next mark is driven by a club member in the car named on the board.',
         ),
+      mode === 'trial' && challenge(),
       kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time')), time === 'dusk' ? 'The light goes while you race: after nine minutes the first stars are out.' : undefined),
       mode !== 'trial' &&
         weathersOf(track).length > 1 &&

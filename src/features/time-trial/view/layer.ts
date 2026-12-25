@@ -8,6 +8,7 @@ import { decodeGhost, encodeGhost } from '../codec';
 import { createGhost, type Ghost } from '../ghost';
 import type { Pacer } from '../pacer';
 import { createPacer } from '../pacer';
+import { openLap, packLap } from '../challenge';
 import { createLapRecorder } from '../recorder';
 import { createRecordStore, migrateRecords, RECORDS_VERSION } from '../records';
 import { TimeTrialService, TrialRecordSet } from '../types';
@@ -19,13 +20,25 @@ const DRIVING = 160;
 
 export const registerTimeTrial = (ctx: SliceContext): void => {
   const store = createRecordStore();
+  const friends = createRecordStore();
   let delta: number | null = null;
   let chasing: number | null = null;
   ctx.settings.add({ id: 'trial.ghost', kind: 'choice', group: 'Driving', label: 'Time trial ghost', hint: 'Without a mark left to beat, or a best lap yet, the other one drives', initial: 'mark',
-    options: [{ value: 'mark', label: 'Next mark' }, { value: 'best', label: 'Your best' }, { value: 'off', label: 'None' }] });
+    options: [{ value: 'mark', label: 'Next mark' }, { value: 'best', label: 'Your best' }, { value: 'friend', label: 'A friend' }, { value: 'off', label: 'None' }] });
 
   ctx.services.provide(TimeTrialService, {
     record: (trackId, power) => store.get(trackId, power),
+    friend: (trackId, power) => friends.get(trackId, power),
+    packLap: (trackId, power) => {
+      const lap = store.get(trackId, power);
+      return lap && packLap({ trackId, power, lap });
+    },
+    openLap: (text) => {
+      const { trackId, power, lap } = openLap(text);
+      friends.put(trackId, power, lap);
+      ctx.requestSave();
+      return { trackId, power };
+    },
     get chasing() {
       return chasing;
     },
@@ -34,6 +47,7 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
     },
   });
   ctx.saves.add({ id: 'time-trial', version: RECORDS_VERSION, migrate: migrateRecords, dump: store.dump, load: store.load, reset: store.reset });
+  ctx.saves.add({ id: 'friend-laps', version: RECORDS_VERSION, migrate: migrateRecords, dump: friends.dump, load: friends.load, reset: friends.reset });
 
   ctx.services.get(SessionLayers).add({
     id: 'time-trial',
@@ -78,7 +92,9 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
         if (wish === 'off') return;
         const record = store.get(trackId, power);
         const mark = nextMark(marks, record?.time ?? null);
-        if (mark && (wish === 'mark' || !record)) {
+        const friend = wish === 'friend' ? friends.get(trackId, power) : null;
+        const lap = friend ?? record;
+        if (!friend && mark && (wish !== 'best' || !record)) {
           if (paced !== mark.id) {
             pacer = createPacer(track, power, mark);
             paced = mark.id;
@@ -86,10 +102,10 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
           if (!pacer?.done) return;
           ghost = pacer.ghost;
           if (ghost) shell = shellOf(lookOf(mark));
-        } else if (record) {
-          const { poses, count } = decodeGhost(record.ghost);
-          ghost = createGhost(poses, count, record.time, track);
-          shell = shellOf(record);
+        } else if (lap) {
+          const { poses, count } = decodeGhost(lap.ghost);
+          ghost = createGhost(poses, count, lap.time, track);
+          shell = shellOf(lap);
         }
         chasing = ghost?.time ?? null;
       };
@@ -114,7 +130,7 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
       // One good lap can beat several marks at once, or make the player's own car the next ghost.
       if (ctx.settings.choice('trial.ghost') !== 'off') {
         const best = store.get(trackId, power)?.time ?? null;
-        if (ctx.settings.choice('trial.ghost') === 'mark') for (const m of marks) if (best === null || best >= m.time) shellOf(lookOf(m));
+        if (ctx.settings.choice('trial.ghost') !== 'best') for (const m of marks) if (best === null || best >= m.time) shellOf(lookOf(m));
         shellOf(own);
       }
 

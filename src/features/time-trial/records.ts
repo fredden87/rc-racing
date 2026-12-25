@@ -17,6 +17,8 @@ export interface RecordStore {
   get(trackId: string, power: PowerType): StoredRecord | null;
   /** Keeps the lap if it beats the one held. */
   offer(trackId: string, power: PowerType, lap: StoredRecord): boolean;
+  /** Holds this lap whatever was there. */
+  put(trackId: string, power: PowerType, lap: StoredRecord): void;
   dump(): unknown;
   /** Replaces everything with stored data. Throws, changing nothing, if any of it is not valid. */
   load(data: unknown): void;
@@ -29,7 +31,8 @@ const fail = (what: string): never => {
 const object = (v: unknown, what: string): Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : fail(what);
 
-const parseRecord = (value: unknown): StoredRecord => {
+/** Checks a stored lap. Throws if any of it is not valid. */
+export const parseRecord = (value: unknown): StoredRecord => {
   const o = object(value, 'record');
   const { time, carId, livery, number, ghost } = o;
   if (typeof time !== 'number' || !(time > 1 && time <= MAX_LAP_SECONDS)) return fail('time');
@@ -47,6 +50,9 @@ export const RECORDS_VERSION = 7;
 /** The tracks laid anew with each version. */
 const RELAID: Readonly<Record<number, string>> = { 2: 'quayside', 3: 'lanternfield', 4: 'backyard', 5: 'saltpan', 6: 'backyard', 7: 'lanternfield' };
 
+/** Whether a track was laid anew after this version. */
+export const relaidSince = (trackId: string, version: number): boolean => Object.entries(RELAID).some(([v, id]) => id === trackId && Number(v) > version);
+
 /** Takes the laps off a track that changed with the version after `from`. */
 export const migrateRecords = (data: unknown, from: number): unknown => {
   const records = Object.entries(object(object(data, 'data')['records'], 'records'));
@@ -63,6 +69,9 @@ export const createRecordStore = (): RecordStore => {
       if (held && held.time <= lap.time) return false;
       records.set(key(trackId, power), lap);
       return true;
+    },
+    put: (trackId, power, lap) => {
+      records.set(key(trackId, power), lap);
     },
     dump: () => ({ records: Object.fromEntries(records) }),
     load: (data) => {
