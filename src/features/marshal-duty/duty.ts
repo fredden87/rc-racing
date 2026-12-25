@@ -23,6 +23,8 @@ const HASTY = 1.2;
 /** What is lower than this above the ground is stepped over. */
 const STEP = 0.35;
 const BODY = 0.28;
+/** Two people who pass each other. */
+const ELBOWS = 0.5;
 /** Metres from the regular marshal of the post where the player starts. */
 const BESIDE = -1.1;
 /** Metres covered by one full cycle of both legs. */
@@ -32,7 +34,7 @@ const STRIDE = 2.1;
 export const MARKS = [
   { within: 5, points: 10, word: 'Quick' },
   { within: 8, points: 7, word: 'Good' },
-  { within: Infinity, points: 4, word: 'Back' },
+  { within: Infinity, points: 4, word: 'Slow' },
 ] as const;
 export const FAULT = 5;
 
@@ -87,16 +89,16 @@ export const tallyOf = (notes: readonly DutyNote[]): Tally => {
 };
 
 /** Pushes a point out of a wall. */
-const keepOff = (b: Barrier, at: { x: number; z: number }): void => {
+const keepOff = (b: Barrier, at: { x: number; z: number }, body = BODY): void => {
   const dx = b.bx - b.ax;
   const dz = b.bz - b.az;
   const along = clamp(((at.x - b.ax) * dx + (at.z - b.az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
   const ox = at.x - b.ax - dx * along;
   const oz = at.z - b.az - dz * along;
   const d = Math.hypot(ox, oz);
-  if (d >= BODY || d < 1e-6) return;
-  at.x += (ox / d) * (BODY - d);
-  at.z += (oz / d) * (BODY - d);
+  if (d >= body || d < 1e-6) return;
+  at.x += (ox / d) * (body - d);
+  at.z += (oz / d) * (body - d);
 };
 
 /** The player as a turn marshal: runs, picks cars up and puts them back where they left the track. */
@@ -108,8 +110,13 @@ export const createDuty = (session: Session, bus: EventBus): Duty => {
   const midZ = (venue.z0 + venue.z1) / 2;
   const post = track.marshals.reduce((a, b) => (Math.hypot(b.x - midX, b.z - midZ) < Math.hypot(a.x - midX, a.z - midZ) ? b : a), track.marshals[0] ?? { x: midX, z: midZ, s: 0 });
   const tall = track.barriers.all.filter((b) => b.top - ground.heightAt((b.ax + b.bx) / 2, (b.az + b.bz) / 2) > STEP);
+  const posts = track.marshals.map((m): Barrier => ({ ax: m.x, az: m.z, bx: m.x, bz: m.z, top: Infinity }));
   const notes: DutyNote[] = [];
   const spot: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
+  /** The books close with the flag, though cars still roll. */
+  const note = (n: DutyNote): void => {
+    if (session.phase !== 'finished') notes.push(n);
+  };
   const spared = session.competitors.map(() => 0);
   let vx = 0;
   let vz = 0;
@@ -138,10 +145,10 @@ export const createDuty = (session: Session, bus: EventBus): Duty => {
     bus.on(CarContact, (e) => {
       if (e.session !== session || e.kind !== 'car' || e.index !== fresh || freshFor <= 0 || e.speed < 0.8) return;
       freshFor = 0;
-      notes.push({ kind: 'hasty', index: e.index });
+      note({ kind: 'hasty', index: e.index });
     }),
     bus.on(CarReset, (e) => {
-      if (e.session === session) notes.push({ kind: 'late', index: e.index });
+      if (e.session === session) note({ kind: 'late', index: e.index });
     }),
   ];
 
@@ -150,10 +157,11 @@ export const createDuty = (session: Session, bus: EventBus): Duty => {
       const c = session.competitors[me.holding];
       session.spotOf(me.holding, spot);
       if (!c || Math.hypot(spot.x - me.x, spot.z - me.z) > REACH) return;
-      const seconds = c.waited;
+      // Judged by what the display shows.
+      const seconds = Math.round(c.waited * 10) / 10;
       session.setDown(me.holding);
       const mark = MARKS.find((m) => seconds <= m.within) ?? MARKS[2];
-      notes.push({ kind: 'back', index: me.holding, seconds, points: mark.points, word: mark.word });
+      note({ kind: 'back', index: me.holding, seconds, points: mark.points, word: mark.word });
       me.yaw = Math.atan2(spot.x - me.x, spot.z - me.z);
       fresh = me.holding;
       freshFor = HASTY;
@@ -185,7 +193,7 @@ export const createDuty = (session: Session, bus: EventBus): Duty => {
       session.trip(c.index);
       spared[c.index] = AGAIN;
       stumbling = STUMBLE;
-      notes.push({ kind: 'boots', index: c.index });
+      note({ kind: 'boots', index: c.index });
     }
   };
 
@@ -211,6 +219,7 @@ export const createDuty = (session: Session, bus: EventBus): Duty => {
       me.x = clamp(me.x + vx * dt, venue.x0 + BODY, venue.x1 - BODY);
       me.z = clamp(me.z + vz * dt, venue.z0 + BODY, venue.z1 - BODY);
       for (const b of tall) keepOff(b, me);
+      for (const p of posts) keepOff(p, me, ELBOWS);
       if (speed > 0.3) {
         me.yaw = Math.atan2(vx, vz);
         me.phase = (me.phase + (speed * dt) / STRIDE) % 1;
