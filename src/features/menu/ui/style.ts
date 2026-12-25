@@ -1,7 +1,7 @@
 /** A race-day timing board crossed with a hobby shop decal sheet: ink panels, thin rules, one orange. */
 export const MENU_CSS = `
 /* Front page */
-.menu-side { position: absolute; top: 0; bottom: 0; left: 0; width: clamp(300px, 34vw, 440px); overflow-y: auto; overscroll-behavior: contain;
+.menu-side { position: absolute; top: 0; bottom: 0; left: 0; width: clamp(380px, 34vw, 440px); overflow-y: auto; overscroll-behavior: contain;
   display: flex; flex-direction: column; gap: 14px; background: var(--panel); border-right: 3px solid var(--signal);
   padding: max(20px, env(safe-area-inset-top)) 22px max(16px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); }
 .wordmark h1 { margin: 0; font-size: clamp(52px, 7.4vw, 96px); font-weight: 900; font-style: italic; line-height: 0.86; letter-spacing: -0.015em; text-transform: uppercase; }
@@ -22,8 +22,14 @@ export const MENU_CSS = `
 .menu-list { display: flex; flex-direction: column; }
 .btn.menu-entry { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px; padding: 6px 10px;
   background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; }
+/* Below the ways to race: the rest two abreast, so that the whole list fits a small window. */
+.menu-group { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); column-gap: 8px; margin-top: 12px; }
+.menu-group-name { grid-column: 1 / -1; padding: 0 10px 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+.menu-group .btn.menu-entry { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 48px; padding-block: 4px; }
+.menu-group .menu-entry-name { font-size: 20px; line-height: 1.05; }
+.menu-group .menu-entry-note { text-align: left; font-size: 11.5px; letter-spacing: 0.03em; line-height: 1.15; }
 .btn.menu-entry:hover, .btn.menu-entry:focus-visible { background: var(--signal); color: var(--ink); }
-.menu-entry-name { font-size: 26px; font-weight: 800; }
+.menu-entry-name { font-size: 26px; font-weight: 800; white-space: nowrap; }
 .menu-entry-note { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--muted); text-align: right; }
 .menu-entry:hover .menu-entry-note, .menu-entry:focus-visible .menu-entry-note { color: var(--ink); }
 
@@ -241,8 +247,10 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 }
 /* Upright phones */
 @media (max-width: 700px) {
-  .menu-side { top: auto; right: 0; width: 100%; max-height: 74%; border-right: 0; border-top: 3px solid var(--signal); padding-top: 14px; gap: 10px; }
+  .menu-side { top: auto; right: 0; width: 100%; max-height: 78%; border-right: 0; border-top: 3px solid var(--signal); padding-top: 14px; gap: 10px; }
   .wordmark h1 { font-size: 54px; }
+  .menu-group .menu-entry-note { display: none; }
+  .menu-group .btn.menu-entry { min-height: 44px; }
   .tag { white-space: normal; letter-spacing: 0.06em; text-align: center; }
   .setup-body, .club-body { display: block; }
   .club-plan { margin-bottom: 14px; }
@@ -264,6 +272,20 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .page-foot .btn { flex: 1 1 auto; }
   .foot-note { flex-basis: 100%; }
 }
+/* Windows with room to spare */
+@media (min-height: 800px) and (min-width: 701px) {
+  .menu-side { gap: 18px; padding-top: 28px; }
+  .btn.menu-entry { min-height: 54px; }
+  .menu-group { margin-top: 18px; }
+  .menu-group .btn.menu-entry { min-height: 58px; }
+}
+/* Low windows */
+@media (max-height: 700px) {
+  .wordmark h1 { font-size: 60px; }
+  .menu-group { margin-top: 8px; }
+  .menu-group .menu-entry-note { display: none; }
+  .menu-group .btn.menu-entry { min-height: 40px; }
+}
 /* Phones on their side */
 @media (max-height: 500px) {
   .menu-side { gap: 8px; padding-top: 10px; }
@@ -283,6 +305,9 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .wordmark p { display: none; }
   .menu-side { top: 0; right: auto; width: 420px; max-height: none; border-top: 0; border-right: 3px solid var(--signal); }
   .menu-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+  .menu-group { display: contents; }
+  .menu-group-name { display: none; }
+  .menu-group .btn.menu-entry { min-height: 42px; padding-block: 2px; }
   .page-head, .page-foot { padding-block: 5px; }
   .page-body { padding-block: 8px; }
   .plan svg { height: 170px; }

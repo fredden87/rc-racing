@@ -22,6 +22,8 @@ export const mainScreen: ScreenBuilder = (env, root) => {
     if (main) button.dataset['main'] = '';
     return button;
   };
+  const group = (label: string, ...entries: HTMLElement[]): HTMLElement =>
+    el('div', { class: 'menu-group', attrs: { role: 'group', 'aria-label': label } }, el('span', { class: 'menu-group-name', text: label }), ...entries);
 
   const render = (): Node[] => {
     const ride = flow.ride();
@@ -49,17 +51,23 @@ export const mainScreen: ScreenBuilder = (env, root) => {
           'nav',
           { class: 'menu-list', attrs: { 'aria-label': 'Main menu' } },
           entry('Quick race', 'Five rivals, your rules', () => ctx.nav.go('setup', { mode: 'quick' }), true),
-          entry('Time trial', 'Lap board and ghost', () => ctx.nav.go('setup', { mode: 'trial' })),
-          entry('Club night', club.best(today) ? `Tonight: ${ordinal(club.best(today)?.place ?? 0)}` : `Tonight: ${clubNight(today).name.toLowerCase()}`, () => ctx.nav.go('club')),
           entry('Championship', 'Heats, mains, prizes', () => ctx.nav.go('championship')),
-          entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
-          entry('Marshal duty', 'Turn over the beginners\' cars', () => ctx.nav.go('setup', { mode: 'duty' })),
-          entry('Freestyle', 'Flips in the jump yard', () => ctx.nav.go('freestyle')),
-          entry('Garage', 'Cars, paint, setup', () => flow.leaveTo('garage')),
-          entry('Drawing board', 'Lay out your own track', () => flow.leaveTo('track-builder')),
-          entry('How to drive', 'Short guided laps', () => flow.leaveTo('tutorial')),
-          entry('Records', ranking.races > 0 ? `${ordinal(ranking.table.findIndex((r) => r.isPlayer) + 1)} in the club ranking` : 'Your laps and cups', () => ctx.nav.go('records')),
-          entry('Settings', 'Controls, sound, save', () => ctx.nav.go('settings')),
+          entry('Club night', club.best(today) ? `Tonight: ${ordinal(club.best(today)?.place ?? 0)}` : `Tonight: ${clubNight(today).name.toLowerCase()}`, () => ctx.nav.go('club')),
+          entry('Time trial', 'Lap board and ghost', () => ctx.nav.go('setup', { mode: 'trial' })),
+          group(
+            'At the track',
+            entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
+            entry('How to drive', 'Short guided laps', () => flow.leaveTo('tutorial')),
+            entry('Freestyle', 'Flips in the jump yard', () => ctx.nav.go('freestyle')),
+            entry('Marshal duty', 'Help the beginners', () => ctx.nav.go('setup', { mode: 'duty' })),
+          ),
+          group(
+            'In the clubhouse',
+            entry('Garage', 'Cars, paint, setup', () => flow.leaveTo('garage')),
+            entry('Drawing board', 'Your own track', () => flow.leaveTo('track-builder')),
+            entry('Records', ranking.races > 0 ? `${ordinal(ranking.table.findIndex((r) => r.isPlayer) + 1)} in the club` : 'Your laps and cups', () => ctx.nav.go('records')),
+            entry('Settings', 'Controls, sound, save', () => ctx.nav.go('settings')),
+          ),
         ),
       ),
     ];
