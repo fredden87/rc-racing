@@ -88,7 +88,8 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
       const jumped = (replay.revision ?? 0) !== revision;
       revision = replay.revision ?? 0;
       age += carDt;
-      ambience.update(realDt, session.rain);
+      const { wetness, rain } = session.weatherAt(session.time - (replay.ago ?? 0));
+      ambience.update(realDt, rain);
 
       for (const ear of ears) {
         const m = ear.camera.matrixWorld.elements;
@@ -141,7 +142,7 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
         out.voice.set(out.params);
         glide(desk, out.gain.gain, level * 0.75 * duck, 0.05);
         glide(desk, out.pan.pan, pan, 0.05);
-        out.noise.update(car, level * duck * (own ? 0.8 : 0.6), pan, carDt, session.wetness);
+        out.noise.update(car, level * duck * (own ? 0.8 : 0.6), pan, carDt, wetness);
 
         let compression = 0;
         for (const w of car.wheels) compression += w.compression;

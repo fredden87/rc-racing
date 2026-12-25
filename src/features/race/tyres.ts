@@ -20,6 +20,7 @@ export interface TyreCare {
   readonly wetness: number;
   /** 0..1 how hard it rains now. */
   readonly rain: number;
+  at(time: number): { readonly wetness: number; readonly rain: number };
   /** One step at `time` on the race clock. */
   step(dt: number, time: number, cars: readonly Shod[]): void;
   /** The car stands in its box: the crew decides whether other tyres suit the rest of the race better. */
@@ -47,6 +48,7 @@ export const createTyreCare = (def: TrackDef, { weather = 'dry', limit }: Sessio
     get rain() {
       return rain;
     },
+    at: (time) => ({ wetness: wetnessAt(weather, time / span), rain: rainAt(weather, time / span) }),
     step: (dt, time, cars) => {
       if (weather !== 'drying' && weather !== 'shower') return;
       left -= dt;

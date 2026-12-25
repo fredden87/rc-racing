@@ -190,6 +190,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     get rain() {
       return tyres.rain;
     },
+    weatherAt: tyres.at,
     remaining: (index) => {
       const r = racers[index];
       return limit.kind === 'time' && r ? Math.max(0, limit.seconds - used(r)) : null;

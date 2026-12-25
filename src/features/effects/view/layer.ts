@@ -345,7 +345,7 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
 
   return {
     update: ({ dt }) => {
-      feelWater(session.wetness);
+      feelWater(session.weatherAt(session.time - (replay.ago ?? 0)).wetness);
       const replaying = replay.active === true;
       const step = replaying ? (replay.dt ?? 0) : dt;
       if ((replay.revision ?? 0) !== revision) {
