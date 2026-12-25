@@ -6,7 +6,7 @@ import type { EntryConfig, ResultRow, SessionConfig } from '@/features/race';
 import { bestTire, DRIVERS } from '@/features/race';
 import { drawLayout, setOwnTracks, survey, trackById, TRACKS, weathersOf } from '@/features/tracks';
 import type { Championships } from './index';
-import { ChampionshipFinished, championshipSlice, ChampionshipService, OWN_SERIES, roundAt } from './index';
+import { ChampionshipFinished, championshipSlice, ChampionshipService, OWN_SERIES, roundAt, roundWeather } from './index';
 
 const player: EntryConfig = {
   name: 'You',
@@ -75,7 +75,7 @@ describe('championship data', () => {
 
   it('only forecasts weather a track can have, and sends the rivals out on the tyres for it', () => {
     const { champ } = game();
-    let wet = 0;
+    const seen = new Set<string>();
     for (const def of champ.defs) {
       champ.begin(def.id);
       for (const r of def.rounds) {
@@ -83,13 +83,16 @@ describe('championship data', () => {
         const weather = r.weather ?? 'dry';
         expect(weathersOf(track)).toContain(weather);
         const config = champ.nextRace(player, assists);
-        expect(config.weather).toBe(weather);
-        for (const e of config.entries) if (e.driver !== 'player') expect(e.setup.tire).toBe(bestTire(track, weather));
-        if (weather === 'wet') wet++;
+        // The change comes with the main, and with it other tyres.
+        const heat = roundWeather(r, 'qualifying');
+        expect(config.weather).toBe(heat);
+        for (const e of config.entries) if (e.driver !== 'player') expect(e.setup.tire).toBe(bestTire(track, heat));
+        seen.add(weather);
+        expect(roundWeather(r, 'main')).toBe(weather);
         round(champ, names);
       }
     }
-    expect(wet).toBeGreaterThan(0);
+    expect([...seen].sort()).toEqual(['dry', 'drying', 'shower', 'wet']);
   });
 });
 

@@ -1,5 +1,7 @@
 import type { RaceLimit } from '@/features/race';
-import type { ChampionshipDef } from './types';
+import { beforeTheChange } from '@/features/surfaces';
+import type { Weather } from '@/features/surfaces';
+import type { ChampionshipDef, ChampionshipRound, Stage } from './types';
 
 const minutes = (m: number): RaceLimit => ({ kind: 'time', seconds: m * 60 });
 
@@ -60,7 +62,7 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
   {
     id: 'mixed-season',
     name: 'Five Grounds Season',
-    blurb: 'Clay, carpet, lawn, sand and a finale under floodlights, in the wet. One car has to cope with all of it.',
+    blurb: 'Clay, carpet, lawn, sand and a finale under floodlights with rain on the way. One car has to cope with all of it.',
     difficulty: 'medium',
     scoring: 'points',
     rounds: [
@@ -68,19 +70,19 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
       { trackId: 'boxwood', time: 'noon', qualifying: minutes(1.25), limit: minutes(3) },
       { trackId: 'backyard', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
       { trackId: 'saltpan', time: 'noon', qualifying: minutes(1.25), limit: minutes(3) },
-      { trackId: 'lanternfield', time: 'night', weather: 'wet', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'lanternfield', time: 'night', weather: 'shower', qualifying: minutes(1.25), limit: minutes(3) },
     ],
     prizes: [2200, 1300, 700],
   },
   {
     id: 'lantern-endurance',
     name: 'Lantern Endurance',
-    blurb: 'Long mains into the night, one of them after rain. Few tanks or packs last: plan your stop.',
+    blurb: 'Long mains into the night, one of them on a drying track. Few tanks or packs last: plan your stop.',
     difficulty: 'hard',
     scoring: 'points',
     rounds: [
       { trackId: 'saltpan', time: 'dusk', qualifying: minutes(1.5), limit: minutes(10) },
-      { trackId: 'foxhole', time: 'dusk', weather: 'wet', qualifying: minutes(1.5), limit: minutes(9) },
+      { trackId: 'foxhole', time: 'dusk', weather: 'drying', qualifying: minutes(1.5), limit: minutes(9) },
       { trackId: 'lanternfield', time: 'night', qualifying: minutes(1.5), limit: minutes(9) },
     ],
     prizes: [3200, 1900, 1000],
@@ -98,3 +100,6 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
     prizes: [2800, 1600, 850],
   },
 ];
+
+/** What the sky does in a round's heat or main. */
+export const roundWeather = ({ weather = 'dry' }: ChampionshipRound, stage: Stage): Weather => (stage === 'main' ? weather : beforeTheChange(weather));

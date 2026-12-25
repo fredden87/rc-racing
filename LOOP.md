@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 153 · Status: baseline playable, independent review approved · Last push: iteration 151
+Iteration: 154 · Status: baseline playable, independent review approved · Last push: iteration 154
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 153 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-144. A new format, the handicap: the slowest car leaves on the tone, the quickest last, each held until its number is called (`race/handicap.ts`, `headStarts` in the session). Every rival is timed alone on an empty track (0.3 to 0.5 s of computing), the player by their latest race there (`menu/pace.ts`, saved). Over six medium races the field is spread over 185 instead of 695 m after two minutes, and four drivers lead instead of three. Timing them all at once did not work: quick cars got stuck behind slow ones. Both ends of the grid looked at in the browser.
 145. Health. The text audit now opens the result sheet and a replay too, and says so when a screen does not come up; it takes 46 s. It showed the replay bar over a third of a phone held sideways: slimmer there now. The soak needs 98 s instead of 200, as its first ten races only have to fill the caches; heap level at 73 to 79 MB, nothing leaks. No dead exports, npm audit 0; three and TypeScript stay where they are (see pitfalls).
 146. At Lanternfield lit windows floated in the dark: two out of three had no house behind them. 26 terraced houses stand round the allotments now, with pitched roofs, chimneys and two rows of windows, some of them lit (`house` in `tracks/view/floodlit.ts`). Looked at by night and at dusk.
 147. Club nights have a fifth kind, the handicap night, with cars of every class. The leaderboard says how long each car on the grid still
@@ -57,6 +56,7 @@ Iteration: 153 · Status: baseline playable, independent review approved · Last
 151. The other way round: "Shower" starts dry, clouds close in, and after a third of the race it rains (`rainAt`, `session.rain`, `tracks/view/rainfall.ts`: 7500 streaks worked out on the graphics card). Puddles grow and show rings where drops land, crumbs and rubber wash away, birds fall silent under the rush of the rain, race control calls it, and the crew changes tyres. Also in club nights and own series. Checks use three quarters of the processor now: 76 s instead of 88. Looked at on the quay at dusk, in the clay park and at Lanternfield by night.
 152. Two out of three onlookers on their feet bring an umbrella when a shower is forecast, hold it rolled up and open it when the rain reaches them, each at a moment of their own (`tracks/view/umbrellas.ts`, pose `shelter`). Looked at in the clay park and on the quay. The e2e race for two now has a shower coming, so all three browsers compile the rain; 151 passed Firefox and WebKit.
 153. A replay had the weather and the evening light of the flag from its first second on. It goes by the race clock of what is shown now (`ago` on the replay and the scenery, `weatherAt` on the session): puddles, rain, umbrellas, spray, sky and sound go back with it, also when seeking. Watched in the browser: dry at 0:03, raining at 0:52, dry again after going back.
+154. The nine minute main of the Lantern Endurance is run on a drying track, and rain comes in the finale of the Five Grounds Season. A heat has the weather with which its main starts (`beforeTheChange` in surfaces, `roundWeather` in championship), and rivals and the tyre advice of the current session go by that. Seen in the browser.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

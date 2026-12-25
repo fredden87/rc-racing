@@ -100,6 +100,9 @@ export const wetnessAt = (weather: Weather, share: number): number => {
   return weather === 'wet' ? 1 : 0;
 };
 
+/** The weather of the heat before a race: the change comes with the main. */
+export const beforeTheChange = (weather: Weather): Weather => (weather === 'drying' ? 'wet' : weather === 'shower' ? 'dry' : weather);
+
 /** 0..1 how hard it rains after this share of the race: the first drops fall a little before the ground gives in. */
 export const rainAt = (weather: Weather, share: number): number => (weather === 'shower' ? clamp01((share - RAIN_FROM) / 0.08 + 0.4) : 0);
 
