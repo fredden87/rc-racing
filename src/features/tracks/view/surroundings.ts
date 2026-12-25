@@ -5,7 +5,7 @@ import { HEDGE_DEEP } from '../venue';
 import { freeSpot, linePoint, projection } from './kit';
 import { chair, figure, randomLook } from './people';
 import type { Kit } from './props';
-import { bannerStand, BRIGHT, flag, pitTable, sponsor, tent } from './props';
+import { bannerStand, BRIGHT, crate, flag, hayBale, pitTable, sponsor, tent, tyreStack } from './props';
 import { tree } from './foliage';
 import type { Canopy } from './foliage';
 
@@ -55,12 +55,14 @@ export const crowd = (kit: Kit, rect: Rect, groups: number, taken: [number, numb
   }
 };
 
+/** Ground that is spoken for before anything else is put down: the club's own things. */
+export const occupied = (kit: Kit): [number, number, number][] => kit.site.track.furniture.map((f) => [f.x, f.z, f.room]);
+
 /** Pit shelters with a table, chairs and somebody working under them. */
-export const paddock = (kit: Kit, rect: Rect, count: number, taken: [number, number, number][]): void => {
+export const paddock = (kit: Kit): void => {
   const { site, sets, shapes, rng } = kit;
-  spots(kit, rect, count, 2.3, taken, true).forEach(([x, z], i) => {
+  site.track.furniture.filter((f) => f.kind === 'tent').forEach(({ x, z, yaw }, i) => {
     const y = site.height(x, z);
-    const yaw = Math.round(facingTrack(kit, x, z) / (Math.PI / 2)) * (Math.PI / 2);
     tent(kit, x, y, z, yaw, BRIGHT[i % BRIGHT.length] ?? '#f26a1b', sponsor(i + 1));
     const fx = Math.sin(yaw);
     const fz = Math.cos(yaw);
@@ -71,6 +73,16 @@ export const paddock = (kit: Kit, rect: Rect, count: number, taken: [number, num
     figure(sets.matte, shapes, cx, y, cz, yaw, randomLook(rng), 'sit');
     if (rng.next() < 0.6) figure(sets.matte, shapes, x - fz * 0.9, y, z + fx * 0.9, yaw + rng.range(-1, 1), randomLook(rng), 'stand');
   });
+};
+
+/** Bales, tyres and crates, where the track has them. */
+export const loose = (kit: Kit): void => {
+  const { site, rng } = kit;
+  for (const { kind, x, z, yaw, size } of site.track.furniture) {
+    if (kind === 'bale') hayBale(kit, x, site.height(x, z), z, yaw);
+    else if (kind === 'tyres') tyreStack(kit, x, site.height(x, z), z, size, rng.pick(BRIGHT));
+    else if (kind === 'crate') crate(kit, x, site.height(x, z), z, yaw, size);
+  }
 };
 
 /** Pennants and printed banners along the fence line. */

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { clamp01, createRng, lerp, smoothstep, wrapAngle } from '@/shared';
-import { EDGE_GAP } from '../build';
+import { EDGE_GAP, PIT_WIDTH } from '../clearance';
 import type { Shapes, Site } from './kit';
-import { Builder, linePoint, PIT_WIDTH } from './kit';
+import { Builder, linePoint } from './kit';
 import type { Pose } from './people';
 import { figure, randomLook } from './people';
 

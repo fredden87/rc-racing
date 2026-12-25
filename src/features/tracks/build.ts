@@ -1,7 +1,9 @@
 import type { Barrier } from '@/shared';
-import { clamp, createBarrierField, createHeightGrid, fbm2, lerp, noise2, smoothstep, wrap } from '@/shared';
+import { clamp, createBarrierField, createHeightGrid, createRng, fbm2, lerp, noise2, smoothstep, wrap } from '@/shared';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import type { CenterLine, GridSlot, JumpInfo, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef, TrackFeature } from './types';
+import { createClearance, EDGE_GAP, PIT_WIDTH } from './clearance';
+import { furnish, outlines } from './furniture';
 import { farEnd, venueOf } from './venue';
 
 const STEP = 0.1;
@@ -9,9 +11,6 @@ const CELL = 0.0625;
 const MARGIN = 7;
 /** Fence posts stand proud of the line the fence is drawn on. */
 const FENCE_POST = 0.06;
-/** Distance from the track edge to the edging. */
-export const EDGE_GAP = 0.1;
-const PIT_WIDTH = 1.7;
 const PIT_TAPER = 3;
 const EDGE_HEIGHT = { pipe: 0.075, board: 0.11, hose: 0.045, curb: 0.06 } as const;
 
@@ -357,7 +356,8 @@ export const buildTrack = (def: TrackDef): Track => {
     z0 = Math.min(z0, line.z[i] ?? 0);
     z1 = Math.max(z1, line.z[i] ?? 0);
   }
-  const venue = venueOf(def, { x0, z0, x1, z1 });
+  const core = { x0, z0, x1, z1 };
+  const venue = venueOf(def, core);
   x0 -= MARGIN;
   z0 -= MARGIN;
   const cols = Math.ceil((x1 + MARGIN - x0) / CELL) + 1;
@@ -475,6 +475,7 @@ export const buildTrack = (def: TrackDef): Track => {
     return d > PIT_TAPER + 0.6 && d < pitLength - PIT_TAPER - 0.6 ? def.pit.side * (halfAt(s) + EDGE_GAP) : null;
   });
   // The fence round the ground, or the end of the modelled land where the club's ground reaches further.
+  const edging = barriers.slice();
   const bx0 = Math.max(x0 + 0.5, venue.x0 + FENCE_POST);
   const bz0 = Math.max(z0 + 0.5, venue.z0 + FENCE_POST);
   const bx1 = Math.min(x0 + (cols - 1) * CELL - 0.5, venue.x1 - FENCE_POST);
@@ -520,12 +521,16 @@ export const buildTrack = (def: TrackDef): Track => {
     const spot = slot(s, -def.pit.side * (halfAt(s) + 0.75));
     return { x: spot.x, z: spot.z, s };
   });
+  const furniture = furnish({ def, center, core, reach: { x0: bx0, z0: bz0, x1: bx1, z1: bz1 }, clearance: createClearance(center, pit), marshals }, createRng(def.seed * 977 + 11));
+  barriers.push(...outlines(furniture, grid));
   const gates = Math.max(8, Math.round(line.length / 9));
   return {
     def,
     ground: grid,
     barriers: createBarrierField(barriers),
+    edging,
     venue,
+    furniture,
     center,
     racing: makeRacingLine(line),
     jumps: jumps.sort((a, b) => a.takeoff - b.takeoff),

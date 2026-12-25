@@ -1,5 +1,6 @@
-import type { BarrierField, HeightGrid } from '@/shared';
+import type { Barrier, BarrierField, HeightGrid } from '@/shared';
 import type { SurfaceId } from '@/features/surfaces';
+import type { Furniture } from './furniture';
 
 /** A control point of the closed centre line. Omitted values repeat the track's defaults. */
 export interface TrackNode {
@@ -126,9 +127,14 @@ export interface PitLane {
 export interface Track {
   readonly def: TrackDef;
   readonly ground: HeightGrid;
+  /** Everything a car runs into. */
   readonly barriers: BarrierField;
+  /** Of those, the edging along the track and the pit lane, in order. */
+  readonly edging: readonly Barrier[];
   /** What the club has fenced off: the track, the pits and the drivers' stand. Its sides are where the fence or wall is drawn. */
   readonly venue: Rect;
+  /** What stands around on it, in the way of cars that leave the track. */
+  readonly furniture: readonly Furniture[];
   readonly center: CenterLine;
   readonly racing: RacingLine;
   readonly jumps: readonly JumpInfo[];

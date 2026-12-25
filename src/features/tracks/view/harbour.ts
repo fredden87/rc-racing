@@ -4,9 +4,9 @@ import { freeSpot } from './kit';
 import { openWater } from './outskirts';
 import type { Builder } from './kit';
 import type { VenueLife } from './outskirts';
-import { BRIGHT, crate, trackCone, tyreStack } from './props';
+import { trackCone } from './props';
 import type { Kit } from './props';
-import { crowd, dressing, paddock, spots } from './surroundings';
+import { crowd, dressing, loose, occupied, paddock, spots } from './surroundings';
 
 /** Metres of open quay between the club's ground and the water. */
 export const QUAY = 7;
@@ -180,7 +180,7 @@ export const harbour = (kit: Kit, root: THREE.Object3D): VenueLife => {
       sets.paint.frame(x, site.height(x, z) + 0.003, z).quad('#b08c2c', [0.035, 0, -0.36, -0.035, 0, -0.36, -0.035, 0, 0.36, 0.035, 0, 0.36]);
     }
 
-  const taken: [number, number, number][] = [];
+  const taken = occupied(kit);
   // Yard lights on tall poles.
   for (const [x, z] of [[rect.x0 + 0.8, rect.z1 - 0.8], [rect.x1 - 0.8, rect.z1 - 0.8], [rect.x0 + 0.8, rect.z0 + 0.8], [rect.x1 - 0.8, rect.z0 + 0.8]] as const) {
     if (!freeSpot(site, x, z, 0.4)) continue;
@@ -191,11 +191,10 @@ export const harbour = (kit: Kit, root: THREE.Object3D): VenueLife => {
     sets.glow.frame(x, 0, z, yaw);
     for (const lx of [-0.45, 0.45]) sets.glow.part(shapes.box, new THREE.Color('#ffe2b0').multiplyScalar(lit ? 5 : 0.9), lx, 8.9, 0.3, 0.55, 0.04, 0.34);
   }
-  paddock(kit, rect, 4, taken);
+  paddock(kit);
+  loose(kit);
   crowd(kit, rect, 12, taken);
   dressing(kit, rect, false);
-  for (const [x, z] of spots(kit, rect, 12, 0.6, taken)) crate(kit, x, site.height(x, z), z, rng.range(0, 3), rng.range(0.5, 0.8));
-  for (const [x, z] of spots(kit, rect, 10, 0.55, taken)) tyreStack(kit, x, site.height(x, z), z, rng.int(2, 3), rng.pick(BRIGHT));
   for (const [x, z] of spots(kit, rect, 14, 0.3, taken)) trackCone(kit, x, site.height(x, z), z);
 
   // The far shore and the rest of the port, pale in the haze.

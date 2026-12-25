@@ -1,4 +1,5 @@
 import type { Rng } from '@/shared';
+import { TYRE } from '../furniture';
 import type { BannerId } from './atlas';
 import { bannerRect, sign } from './atlas';
 import type { Cloth } from './cloth';
@@ -113,8 +114,8 @@ export const tyreStack = (k: Kit, x: number, y: number, z: number, count: number
   sets.matte.frame(x, y, z);
   for (let i = 0; i < count; i++) {
     const dx = rng.range(-0.02, 0.02);
-    sets.matte.part(shapes.wheel, i === count - 1 ? color : '#1a1a1b', dx, 0.09 + i * 0.18, 0, 0.3, 0.17, 0.3);
-    sets.matte.part(shapes.wheel, '#050505', dx, 0.181 + i * 0.18, 0, 0.14, 0.004, 0.14);
+    sets.matte.part(shapes.wheel, i === count - 1 ? color : '#1a1a1b', dx, (i + 0.5) * TYRE, 0, 0.3, 0.17, 0.3);
+    sets.matte.part(shapes.wheel, '#050505', dx, 0.001 + (i + 1) * TYRE, 0, 0.14, 0.004, 0.14);
   }
 };
 
