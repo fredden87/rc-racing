@@ -119,6 +119,14 @@ export const MENU_CSS = `
 .rounds li span { font-size: 13px; color: var(--muted); }
 .rounds .btn-swap { grid-column: 2; justify-self: start; margin-top: 8px; }
 .setup-preview .btn-swap { margin-top: 12px; }
+/* A series of one's own */
+.calendar .rounds { margin-top: 6px; }
+.calendar .rounds li { align-content: start; padding: 10px 0; }
+.calendar-head { display: flex; align-items: center; gap: 4px 12px; }
+.rounds .calendar-head b { align-self: center; }
+.calendar-day { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }
+.calendar .rounds .btn { font-size: 13px; padding-inline: 10px; }
+.calendar-move { display: flex; gap: 4px; margin-left: auto; }
 .rounds li.is-done { opacity: 0.5; }
 .rounds li.is-next { color: var(--signal); }
 

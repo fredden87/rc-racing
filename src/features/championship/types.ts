@@ -3,6 +3,7 @@ import type { Difficulty } from '@/features/ai-drivers';
 import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
 import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay } from '@/features/tracks';
+import type { OwnSeries } from './own-series';
 
 export interface ChampionshipRound {
   readonly trackId: string;
@@ -71,6 +72,9 @@ export interface ChampionshipState {
 export interface Championships {
   readonly defs: readonly ChampionshipDef[];
   readonly active: ChampionshipState | null;
+  /** The player's own series as planned. Start it with `begin(OWN_SERIES)`. */
+  readonly plan: OwnSeries;
+  setPlan(plan: OwnSeries): void;
   /** The player's best overall place in a series, null when it was never raced to its end. */
   best(id: string): number | null;
   begin(id: string): void;

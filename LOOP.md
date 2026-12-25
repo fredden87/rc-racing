@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 131 · Status: baseline playable, independent review approved · Last push: iteration 129
+Iteration: 132 · Status: baseline playable, independent review approved · Last push: iteration 132
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 131 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-122. Seen while driving: "Down to P3" over a board that said P4. A place is now called once it has held for 0.6 s (before, 0.6 s after the first change, whatever came
-    after), and the call goes as soon as the place does (`createPlaceCaller` in `hud/timing.ts`).
 123. TUNING DECISION. Rivals set their motors up for the race (`race/forecast.ts`, moved there from the menu): finalists as the setup screen advises, regulars half as
     far, newcomers not at all. Worth 0.2 to 0.3% a lap over two minutes, for electric and nitro alike. It showed that the advice itself was wrong: advanced timing
     draws 7% more, so half advance in five minutes at Cordage Quay cost a pack change of 11 s. The forecast counts that now, and the advice never buys a stop.
@@ -69,6 +67,9 @@ Iteration: 131 · Status: baseline playable, independent review approved · Last
     whatever is tall now stands elsewhere. Marshal posts moved by a few metres at most, balance and AI tests as before. 893 tests, Chrome 10/10.
 131. The winners stood in the shadow of their own wall by day, darker than at night. The sun comes round to their front for the ceremony (`podium/light.ts`), low
     enough to light faces. The dune grass that covered the numbers on the steps is trodden down. Looked at seven grounds, morning, noon, dusk and night.
+132. A series of the player's own: a calendar of two to eight rounds on any track, their own layouts too, each with its hour and weather, and one length, field and
+    scoring for all (`championship/own-series.ts`, screen `calendar` in the menu slice). It pays per main but has no prize. A layout thrown away cancels its rounds.
+    898 tests, all three browsers 10/10, text audit clean.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

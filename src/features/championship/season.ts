@@ -1,4 +1,6 @@
 import { DRIVERS, type ResultRow } from '@/features/race';
+import type { OwnSeries } from './own-series';
+import { OWN_SERIES, ownDef, parseOwnSeries } from './own-series';
 import { CHAMPIONSHIPS } from './series';
 import type { ChampionshipDef, ChampionshipState, Stage, Standing } from './types';
 
@@ -29,15 +31,19 @@ export interface Season {
   /** Finishing order of each leg of the current round. */
   legs: number[][];
   tallies: Tally[];
+  /** The player's own series as it stood when it began, for that series only. */
+  own?: OwnSeries;
 }
 
 export const defOf = (season: Season): ChampionshipDef => {
+  if (season.own) return ownDef(season.own, season.round);
   const def = CHAMPIONSHIPS.find((d) => d.id === season.defId);
   if (!def) throw new Error(`unknown championship ${season.defId}`);
   return def;
 };
 
-export const startSeason = (def: ChampionshipDef, seed: number): Season => ({
+export const startSeason = (def: ChampionshipDef, seed: number, own?: OwnSeries): Season => ({
+  ...(own && { own }),
   defId: def.id,
   seed,
   playerName: 'You',
@@ -184,7 +190,9 @@ export const parseHonours = (data: unknown): Map<string, number> => {
 /** Reads a stored season back, throwing on anything that could not have been written by this game. */
 export const parseSeason = (data: unknown): Season => {
   const o = record(data, 'season');
-  const def = CHAMPIONSHIPS.find((d) => d.id === o['defId']) ?? fail('unknown championship');
+  const own = o['defId'] === OWN_SERIES ? parseOwnSeries(o['own']) : undefined;
+  // A layout may be read after this, so the rounds of an own series are counted as they were planned.
+  const def = own ? { ...ownDef(own), rounds: own.rounds } : (CHAMPIONSHIPS.find((d) => d.id === o['defId']) ?? fail('unknown championship'));
   const round = count(o['round'], def.rounds.length, 'round');
   const stage = o['stage'] === 'qualifying' || o['stage'] === 'main' ? o['stage'] : fail('stage');
   const grid = drivers(o['grid'], 'grid');
@@ -199,5 +207,5 @@ export const parseSeason = (data: unknown): Season => {
     return { points: count(t['points'], 10000, 'points'), wins: count(t['wins'], 100, 'wins'), places, last: count(t['last'], FIELD, 'last') };
   });
   if (tallies.length !== FIELD) fail('tallies');
-  return { defId: def.id, seed: count(o['seed'], 1e9, 'seed'), playerName, round, stage, grid, legs, tallies };
+  return { ...(own && { own }), defId: def.id, seed: count(o['seed'], 1e9, 'seed'), playerName, round, stage, grid, legs, tallies };
 };
