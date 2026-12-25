@@ -64,6 +64,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     if (i % 4 === 3) {
       // Home before the others: the cameras show their race, and a button winds it on.
       const { session } = control;
+      while (session.phase !== 'racing') session.step(1 / 240);
       for (const c of [session.player, session.guest]) if (c) c.finished = true;
       await wait(2400);
       const button = document.querySelector('[data-key="skip"]');
