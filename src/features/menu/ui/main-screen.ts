@@ -1,12 +1,13 @@
-import { el } from '@/shared';
+import { el, ordinal } from '@/shared';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
 import { ProgressionService } from '@/features/progression';
+import { clubNight, dayOf } from '../club-night';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 
 export const mainScreen: ScreenBuilder = (env, root) => {
-  const { ctx, kit, flow } = env;
+  const { ctx, kit, flow, club } = env;
   const garage = ctx.services.get(GarageService);
   const progression = ctx.services.get(ProgressionService);
 
@@ -22,6 +23,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
 
   const render = (): Node[] => {
     const ride = flow.ride();
+    const today = dayOf(new Date());
     const car = carById(ride.carId);
     return [
       el(
@@ -46,6 +48,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
           { class: 'menu-list', attrs: { 'aria-label': 'Main menu' } },
           entry('Quick race', 'Five rivals, your rules', () => ctx.nav.go('setup', { mode: 'quick' }), true),
           entry('Time trial', 'Lap board and ghost', () => ctx.nav.go('setup', { mode: 'trial' })),
+          entry('Club night', club.best(today) ? `Tonight: ${ordinal(club.best(today)?.place ?? 0)}` : `Tonight: ${clubNight(today).name.toLowerCase()}`, () => ctx.nav.go('club')),
           entry('Championship', 'Heats, mains, prizes', () => ctx.nav.go('championship')),
           entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
           entry('Garage', 'Cars, paint, setup', () => flow.leaveTo('garage')),

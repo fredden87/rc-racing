@@ -1,6 +1,7 @@
 /** What every menu screen is given. */
 import type { SliceContext } from '@/shared';
 import type { MenuInput } from '@/features/input';
+import type { ClubBook } from '../club-night';
 import type { Choices } from '../event';
 import type { Flow } from './flow';
 import type { Kit } from './kit';
@@ -10,6 +11,7 @@ export interface Env {
   readonly kit: Kit;
   readonly input: MenuInput;
   readonly flow: Flow;
+  readonly club: ClubBook;
   /** The setup screen's picks, kept in the save file. */
   choices(): Choices;
   choose(change: Partial<Choices>): void;

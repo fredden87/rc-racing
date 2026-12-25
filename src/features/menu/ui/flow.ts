@@ -1,5 +1,6 @@
 /** Which session is running for the menu, what follows it, and what its result sheet shows. */
 import type { SliceContext } from '@/shared';
+import { ordinal } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import { carById, defaultSetup } from '@/features/cars';
 import type { ChampionshipState } from '@/features/championship';
@@ -10,6 +11,7 @@ import { PodiumService } from '@/features/podium';
 import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { ResultRow, Session, SessionConfig } from '@/features/race';
 import { RaceControlService, SessionFinished, SessionStarted } from '@/features/race';
+import type { ClubBook, ClubNight } from '../club-night';
 import type { EventPlan, Ride } from '../event';
 import { mainAfter, playerEntry } from '../event';
 import type { Demo } from './demo';
@@ -22,6 +24,8 @@ export interface ResultSheet {
   readonly main: SessionConfig | null;
   /** Credits paid for this session, filled as they come in. */
   readonly earned: readonly LineItem[];
+  /** The club night it belongs to. */
+  readonly club: ClubNight | null;
   readonly championship: {
     /** The championship as it stood when this session was run, and after booking it. */
     readonly before: ChampionshipState;
@@ -50,7 +54,7 @@ const RESULT_DELAY = 2.5;
 /** Screens on which the session stays alive. */
 const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'replay', 'settings'];
 
-export const createFlow = (ctx: SliceContext, demo: Demo): Flow => {
+export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook): Flow => {
   const race = ctx.services.get(RaceControlService);
   let results: ResultSheet | null = null;
   let pending: number | null = null;
@@ -112,8 +116,16 @@ export const createFlow = (ctx: SliceContext, demo: Demo): Flow => {
       trackName: session.track.def.name,
       main: session.config.start === 'staggered' && mode === 'quick' ? main : null,
       earned,
+      club: plan?.club ?? null,
       championship,
     };
+    const me = rows.find((r) => r.isPlayer);
+    if (plan?.club && mode === 'quick' && session.config.start === 'grid' && me && me.laps > 0) {
+      const { day, name } = plan.club;
+      const prize = club.finish(day, me.place, session.config.difficulty);
+      ctx.requestSave();
+      if (prize > 0) ctx.services.get(ProgressionService).award(prize, `${name}: ${ordinal(me.place)} of ${rows.length}`);
+    }
     pending = RESULT_DELAY;
   });
 
@@ -153,7 +165,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo): Flow => {
       if (!plan || !difficulty) return;
       // Same event and field, a fresh roll of the drivers' luck.
       const seed = plan.first.seed + 1;
-      startEvent({ first: { ...plan.first, seed, difficulty }, main: plan.main && { ...plan.main, seed, difficulty } });
+      startEvent({ ...plan, first: { ...plan.first, seed, difficulty }, main: plan.main && { ...plan.main, seed, difficulty } });
     },
     restart: () => {
       results = null;
