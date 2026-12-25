@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 142 · Status: baseline playable, independent review approved · Last push: iteration 142
+Iteration: 143 · Status: baseline playable, independent review approved · Last push: iteration 142
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 142 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-133. Time trial shows where the time goes: the lap on the map is cut into 24 parts, green where the player gains on the ghost, red and wider where they lose, each kept
-    until it is driven again (`time-trial/splits.ts`, `hud/ui/map.ts`). `scripts/drive.mjs` can drive a time trial with `--mode trial`.
 134. A meeting with lower mains: "C, B, A main" in the quick race setup. The first two of each main start the next from the back (`menu/ladder.ts`): newcomers in the C,
     club members in the B, the regulars at their best in the A main, ten new names in all (`race/field.ts`, `Roster`). Moving up pays 50 and 100 credits.
     Checked in the browser from C to A with made-up results. Text audit clean.
@@ -63,6 +61,7 @@ Iteration: 142 · Status: baseline playable, independent review approved · Last
 140. Health. `venues.ts` held five grounds in 588 lines; each has its own file now, like the others (`hall`, `garden`, `beach`, `floodlit`, `clay-park`), pictures of all five unchanged. The soak test called eight tracks a leak: 32 races show the heap level at 75 to 80 MB once every ground has been seen, and one track over and over adds 0.2 MB of compiled code a race. It warms up over ten races now and then allows 6% instead of 15%. No dead exports, npm audit 0, Larch Hollow draws as fast as Foxhole.
 141. It snows at Larch Hollow: 4200 flakes at dusk, a few in the morning, none at noon (`tracks/view/snowfall.ts`). They keep their place in the world and repeat round whichever camera looks, all in the vertex shader, so both pictures of a two-player race have them and the processor does nothing. Under two pixels a flake fades instead of sparkling.
 142. The replay can follow any car (button, up and down, d-pad), with an edit of its own for that car (`only` in `replay/shots.ts`). Up to twelve passes, hits and big jumps are marked on the time bar, can be clicked, and "Next moment" (M, LB) goes from one to the next. Tried in the browser at 1280, 1024 and 600 px, where the time bar has a row to itself. After 141 Firefox showed a promise of the sound device breaking when a page is left; fixed. Paused here at the user's request; next: 143.
+143. Tyres left no visible track on snow (5% darker, sand 20%). Snow and deep snow take grey-blue ruts now, and a test asks every loose ground to show where a tyre has rolled. Looked at at noon and dusk over two laps.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

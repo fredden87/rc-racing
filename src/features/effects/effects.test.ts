@@ -73,6 +73,14 @@ describe('what a wheel throws', () => {
     expect(markStrength(SPRAY.dirt, 4, 0.2, 0)).toBeGreaterThan(0.2);
   });
 
+  it('shows where a tyre has rolled on every loose ground', () => {
+    for (const id of ['dirt', 'sand', 'gravel', 'snow', 'powder'] as const) {
+      const darker = markStrength(SPRAY[id], 5, 0.2, 0) * (1 - SPRAY[id].tint[1]);
+      expect(darker, id).toBeGreaterThan(0.12);
+      expect(darker, id).toBeLessThan(0.3);
+    }
+  });
+
   it('smokes more at idle and on the starter than flat out', () => {
     expect(smokeRate(true, false, 7000, 35000, 0)).toBeGreaterThan(smokeRate(true, false, 32000, 35000, 1));
     expect(smokeRate(true, true, 7000, 35000, 0)).toBeGreaterThan(smokeRate(true, false, 7000, 35000, 0));
