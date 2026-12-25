@@ -22,6 +22,7 @@ const title = ({ config, championship, club }: ResultSheet): string => {
 
 const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
   const heat = sheet.config.start === 'staggered';
+  const starts = sheet.config.headStarts;
   const fastest = Math.min(...rows.map((r) => r.bestLap ?? Infinity));
   const head: [string, string][] = [
     [heat ? 'Grid' : 'Pos', ''],
@@ -32,6 +33,7 @@ const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
     ['Best lap', ''],
     ['Average', 'optional'],
     ['Consistency', 'optional'],
+    ...(starts ? [['Started', 'optional'] as [string, string]] : []),
     ['Stops', 'optional'],
     ['Penalty', 'optional'],
   ];
@@ -56,6 +58,7 @@ const table = (sheet: ResultSheet, rows: readonly ResultRow[]): HTMLElement => {
           el('td', { class: row.bestLap === fastest ? 'is-fastest' : '', text: formatTime(row.bestLap) }),
           el('td', { class: 'optional', text: average === null ? '-' : formatTime(average) }),
           el('td', { class: 'optional', text: consistency === null ? '-' : `${consistency.toFixed(1)}%` }),
+          starts && el('td', { class: 'optional', text: `+${(starts[row.index] ?? 0).toFixed(1)}` }),
           el('td', { class: 'optional', text: String(row.stops) }),
           el('td', { class: 'optional', text: row.penalty > 0 ? `+${row.penalty} s` : '-' }),
         );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEventBus, FIXED_DT } from '@/shared';
-import { createField, createSession, fieldPace, headStartsFor, withHandicap } from '@/features/race';
+import { CountdownTick, createField, createSession, fieldPace, headStartsFor, withHandicap } from '@/features/race';
 import type { SessionConfig } from '@/features/race';
 import { trackById } from '@/features/tracks';
 
@@ -42,10 +42,15 @@ describe('a handicap', () => {
   });
 
   it('holds each car until its turn, the people too', () => {
+    const bus = createEventBus();
+    const counted: number[] = [];
+    bus.on(CountdownTick, (e) => counted.push(e.seconds));
     const base = entry('foxhole', 3, 'medium');
-    const s = createSession({ ...base, entries: base.entries.map((e, i) => (i === 1 ? { ...e, driver: 'player' as const } : e)), headStarts: [0, 3, 5, 6, 7] }, createEventBus(), (car) => (car.input.throttle = 1));
+    const s = createSession({ ...base, entries: base.entries.map((e, i) => (i === 1 ? { ...e, driver: 'player' as const } : e)), headStarts: [0, 3, 5, 6, 7] }, bus, (car) => (car.input.throttle = 1));
     while (s.phase !== 'racing') s.step(FIXED_DT);
     for (let i = 0; i < 2 / FIXED_DT; i++) s.step(FIXED_DT);
+    // The tone stands for nought: nothing else may count it.
+    expect(counted).toEqual([3, 2, 1]);
     expect(s.player?.car.held).toBe(true);
     expect(s.player?.penalty).toBe(0);
     expect(s.startsIn(1)).toBeCloseTo(1, 1);

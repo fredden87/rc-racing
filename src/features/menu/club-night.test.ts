@@ -18,7 +18,7 @@ describe('club night', () => {
   it('goes round all tracks and mixes the rest', () => {
     const start = Math.ceil(FIRST / TRACKS.length) * TRACKS.length;
     for (let r = 0; r < 10; r++) expect(new Set(TRACKS.map((_, i) => clubNight(start + r * TRACKS.length + i).trackId)).size).toBe(TRACKS.length);
-    for (const pick of [(n: (typeof days)[number]) => n.carId, (n: (typeof days)[number]) => n.name]) expect(new Set(days.map(pick)).size).toBeGreaterThanOrEqual(4);
+    for (const pick of [(n: (typeof days)[number]) => n.carId, (n: (typeof days)[number]) => n.name]) expect(new Set(days.map(pick)).size).toBeGreaterThanOrEqual(5);
     const share = (test: (n: (typeof days)[number]) => boolean): number => days.filter(test).length / days.length;
     expect(share((n) => n.power === 'nitro')).toBeGreaterThan(0.35);
     expect(share((n) => n.power === 'nitro')).toBeLessThan(0.65);
@@ -32,10 +32,11 @@ describe('club night', () => {
       expect(suits(carById(night.carId), track)).toBe(true);
       expect(track.times).toContain(night.time);
       expect(weathersOf(track)).toContain(night.weather);
-      const { first, main } = planEvent('quick', { ...DEFAULT_CHOICES, ...night }, lentRide(night, 9), { steering: 0.5, stability: 0.5 }, night.seed);
+      const { first, main, handicap } = planEvent('quick', { ...DEFAULT_CHOICES, ...night }, lentRide(night, 9), { steering: 0.5, stability: 0.5 }, night.seed);
       expect(first.trackId).toBe(night.trackId);
       expect(first.weather).toBe(night.weather);
       expect(main !== null).toBe(night.format === 'heat');
+      expect(handicap === true).toBe(night.format === 'handicap');
       expect(first.entries.find((e) => e.driver === 'player')).toMatchObject({ carId: night.carId, power: night.power, look: { number: 9 } });
     }
   });

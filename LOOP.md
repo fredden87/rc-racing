@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 146 · Status: baseline playable, independent review approved · Last push: iteration 145
+Iteration: 147 · Status: baseline playable, independent review approved · Last push: iteration 145
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 146 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-137. Grass looked like wrinkled velvet from the chase camera: folds of noise. It is laid blade by blade now, some 33 000 short ones to a tile, leaning together in patches,
-    dark below and straw where it is worn down to the soil (`tracks/view/sward.ts`). Looked at in the garden, Touchline and Foxhole, morning, noon and dusk.
 138. Plywood had evenly spaced waves in relief, like sand at low tide. It shows peeled ply now: wide flames where the year rings were cut flat, fine fibre, two sheets of
     slightly different shade, and no ripples (`wood` in `tracks/view/layers.ts`). Looked at in the garden and the hall. 908 tests, all three browsers 10/10.
 139. A winter ground, Larch Hollow: rolled snow (`snow`, `powder`, `ice` in surfaces), one long bend flooded and frozen, snowed-in spruces and bare larches, a log hut, snowmen, a fire basket, people in padded jackets, gloves and woolly hats (`createShapes(fine, true)`), blue dye for the start line, grid and racing line. New series, the Frost Cup. Snow first had no ruts, which made the touring car quickest; with `bumps` 5.5 mm three kinds of car lie within 0.15 s. The double was too long for a nitro on snow, which then crawled through it at 1.2 s a lap: gap cut to 0.85 m, nitro against electric over a long race went from 6.7% to 2.7%. `draw` 0.7.
@@ -57,6 +55,9 @@ Iteration: 146 · Status: baseline playable, independent review approved · Last
 144. A new format, the handicap: the slowest car leaves on the tone, the quickest last, each held until its number is called (`race/handicap.ts`, `headStarts` in the session). Every rival is timed alone on an empty track (0.3 to 0.5 s of computing), the player by their latest race there (`menu/pace.ts`, saved). Over six medium races the field is spread over 185 instead of 695 m after two minutes, and four drivers lead instead of three. Timing them all at once did not work: quick cars got stuck behind slow ones. Both ends of the grid looked at in the browser.
 145. Health. The text audit now opens the result sheet and a replay too, and says so when a screen does not come up; it takes 46 s. It showed the replay bar over a third of a phone held sideways: slimmer there now. The soak needs 98 s instead of 200, as its first ten races only have to fill the caches; heap level at 73 to 79 MB, nothing leaks. No dead exports, npm audit 0; three and TypeScript stay where they are (see pitfalls).
 146. At Lanternfield lit windows floated in the dark: two out of three had no house behind them. 26 terraced houses stand round the allotments now, with pitched roofs, chimneys and two rows of windows, some of them lit (`house` in `tracks/view/floodlit.ts`). Looked at by night and at dusk.
+147. Club nights have a fifth kind, the handicap night, with cars of every class. The leaderboard says how long each car on the grid still
+has to wait, and the result sheet lists when each one started. Seen while testing: the countdown sent a tick at nought, so a beep
+sounded under the tone and a "0" stood on the screen in a handicap. It counts 3, 2, 1 now, with a test.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

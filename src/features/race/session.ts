@@ -374,7 +374,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       const before = Math.ceil(countdown);
       countdown = Math.max(0, countdown - dt);
       const now = Math.ceil(countdown);
-      if (now !== before && now <= 3 && !solo) bus.emit(CountdownTick, { session, seconds: now });
+      if (now !== before && now > 0 && now <= 3 && !solo) bus.emit(CountdownTick, { session, seconds: now });
       // A driver's own car is live once the count begins: patience is part of the start.
       if (!solo && !staggered && !heldToTone(config) && now <= 3)
         for (const me of people) {
