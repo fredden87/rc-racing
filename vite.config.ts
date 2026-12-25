@@ -11,5 +11,5 @@ export default defineConfig({
   build: { target: 'es2022', chunkSizeWarningLimit: 4000 },
   // No module cache: it goes by the test file alone, not by what is bundled into it, and would test yesterday's game.
   // One worker per physical core: more only get in each other's way.
-  test: { include: ['src/**/*.test.ts'], environment: 'node', fsModuleCache: false, testTimeout: 60_000, maxWorkers: '50%' },
+  test: { include: ['src/**/*.test.ts'], environment: 'node', fsModuleCache: false, testTimeout: 60_000, maxWorkers: '75%' },
 });
