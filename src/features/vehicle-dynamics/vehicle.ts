@@ -207,8 +207,8 @@ export const createVehicle = (
     }
     const max = p.steering.rate * dt;
     steerAngle += clamp(target - steerAngle, -max, max);
-    // Mild Ackermann: the inner wheel turns further.
-    const k = steerAngle * Math.abs(steerAngle) * 0.22;
+    // Mild Ackermann: the inner wheel turns further, whichever side that is.
+    const k = steerAngle * steerAngle * 0.1;
     wheels[0].steer = steerAngle + k;
     wheels[1].steer = steerAngle - k;
   };

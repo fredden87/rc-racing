@@ -58,6 +58,24 @@ describe.each(cases)('$name', ({ name, spec, power }) => {
     expect(car.upright).toBeGreaterThan(0.95);
   });
 
+  it('turns to the right just as it does to the left', () => {
+    const [right, left] = [1, -1].map((steer) => {
+      const car = make();
+      Object.assign(car.assists, { steering: 0, stability: 0 });
+      car.input.throttle = 0.35;
+      run(car, 1.2);
+      car.input.steer = steer;
+      run(car, 0.6);
+      return car;
+    });
+    // Mirror images: which wheel is the inner one changes sides with the bend. Only a fuel tank sits a little off the middle.
+    const slack = power === 'nitro' ? 0.012 : 1e-6;
+    expect(Math.abs((right?.position.x ?? 1) + (left?.position.x ?? 0))).toBeLessThan(slack);
+    expect(Math.abs((right?.yaw ?? 1) + (left?.yaw ?? 0))).toBeLessThan(slack);
+    expect(right?.wheels[1].steer).toBeLessThan(right?.wheels[0].steer ?? 0);
+    expect(Math.abs(right?.position.x ?? 0)).toBeGreaterThan(0.1);
+  });
+
   it('stops from 10 m/s within a few metres', () => {
     const car = make();
     car.input.throttle = 1;
