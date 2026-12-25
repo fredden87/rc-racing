@@ -15,6 +15,8 @@ describe.each(TRACKS.map((t) => t.id))('an easy field on %s', (id) => {
     const quickest = Math.min(...best);
     expect((best[0] ?? 0) / quickest).toBeGreaterThan(1.2);
     expect((best[0] ?? 0) / quickest).toBeLessThan(1.5);
+    // Through its chain of hairpins the line is worth most: whoever is new there has yet to find it, or a beginner has nobody to race.
+    if (id === 'boxwood') expect((best[0] ?? 0) / quickest).toBeGreaterThan(1.39);
     expect((best[2] ?? 0) / quickest).toBeGreaterThan(1.06);
     expect(s.competitors.reduce((sum, c) => sum + c.resets, 0)).toBeLessThanOrEqual(2);
   });
