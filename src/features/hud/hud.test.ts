@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTrack, TRACKS } from '@/features/tracks';
 import { trackPlan } from './index';
-import { byBestLap, createEnergyBook, createGapBook, formatClock, needsStop, fillState } from './timing';
+import { byBestLap, createEnergyBook, createGapBook, formatClock, needsStop, fillState, createPlaceCaller } from './timing';
 
 describe('hud timing', () => {
   it('puts the quickest lap of a practice first, and who has none last', () => {
@@ -82,5 +82,26 @@ describe('hud timing', () => {
       expect(plan.jumps.split('M').length - 1, def.id).toBe(track.jumps.length);
       expect(plan.jumps.includes('NaN')).toBe(false);
     }
+  });
+});
+
+describe('the call of a place', () => {
+  it('waits for a place to settle and takes it back when it is lost', () => {
+    const caller = createPlaceCaller(2);
+    const run = (place: number, seconds: number): (string | null)[] =>
+      Array.from({ length: Math.round(seconds / 0.05) }, () => caller.step(place, 0.05)).flatMap((c) => (c ? [`${c.up ? 'up' : 'down'} ${c.place}`] : []));
+    // From second to fourth with a moment in third: third is never called.
+    expect(run(3, 0.4)).toEqual([]);
+    expect(run(4, 0.5)).toEqual([]);
+    expect(run(4, 1)).toEqual(['down 4']);
+    expect(caller.stale).toBe(false);
+    // Lost again right after the call: the call has to go.
+    expect(run(3, 0.05)).toEqual([]);
+    expect(caller.stale).toBe(true);
+    expect(run(4, 1)).toEqual([]);
+    expect(caller.stale).toBe(false);
+    expect(run(1, 1)).toEqual(['up 1']);
+    caller.know(5);
+    expect(run(5, 1)).toEqual([]);
   });
 });

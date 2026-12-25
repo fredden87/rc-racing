@@ -9,7 +9,7 @@ import type { Obstacle } from '../hazard';
 import { hazardAhead } from '../hazard';
 import { keyLabel } from '../keys';
 import { startNote } from '../start';
-import { createEnergyBook, createGapBook, formatClock, fillState, needsStop } from '../timing';
+import { createPlaceCaller, createEnergyBook, createGapBook, formatClock, fillState, needsStop } from '../timing';
 import { createGauge } from './gauge';
 import { createMiniMap } from './map';
 import { createOrderBoard, shortName } from './order';
@@ -104,13 +104,18 @@ export const createBoard = (
   // Calls and race control messages. A weightier call is not replaced by a lighter one while it shows.
   let callLeft = 0;
   let callWeight = 0;
-  const say = (message: string, tone: string, seconds: number, weight: number): void => {
+  const say = (message: string, tone: string, seconds: number, weight: number, about = ''): void => {
     if (callLeft > 0 && weight < callWeight) return;
+    call.dataset['about'] = about;
     callLeft = seconds;
     callWeight = weight;
     callText(message);
     call.className = `hud-call ${tone}`;
     call.hidden = false;
+  };
+  const hush = (): void => {
+    callLeft = 0;
+    call.hidden = true;
   };
   let tickerLeft = 0;
   const announce = (message: string, seconds: number): void => {
@@ -130,8 +135,7 @@ export const createBoard = (
     // The number goes when the race does, or when the player pauses again.
     ctx.bus.on(PauseChanged, () => {
       if (control.resuming || !call.classList.contains('is-resume')) return;
-      callLeft = 0;
-      call.hidden = true;
+      hush();
     }),
     ctx.bus.on(StartTone, (e) => {
       if (e.session !== session) return;
@@ -201,8 +205,7 @@ export const createBoard = (
 
   let lastLap = false;
   let nextCall = 120;
-  let shownPlace = 0;
-  let placeChanged = 0;
+  const places = createPlaceCaller(me.place);
   let stuck = 0;
   let pitCalled = false;
   let touching: boolean | null = null;
@@ -369,15 +372,12 @@ export const createBoard = (
       nextCall += 120;
     }
     // Places shuffle in the first corner, and a staggered order is only a forecast.
-    if (heat || me.finished || session.time < 5) shownPlace = me.place;
-    else if (me.place === shownPlace) placeChanged = 0;
+    if (heat || me.finished || session.time < 5) places.know(me.place);
     else {
-      placeChanged += dt;
-      if (placeChanged > 0.6) {
-        const up = me.place < shownPlace;
-        shownPlace = me.place;
-        say(`${up ? 'Up' : 'Down'} to P${me.place}`, up ? 'is-good' : 'is-bad', 1.4, 1);
-      }
+      const moved = places.step(me.place, dt);
+      // What the board no longer says is not left standing under it.
+      if (places.stale && call.dataset['about'] === 'place') hush();
+      if (moved) say(`${moved.up ? 'Up' : 'Down'} to P${moved.place}`, moved.up ? 'is-good' : 'is-bad', 1.4, 1, 'place');
     }
   };
 

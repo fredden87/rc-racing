@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 121 · Status: baseline playable, independent review approved · Last push: iteration 120
+Iteration: 122 · Status: baseline playable, independent review approved · Last push: iteration 120
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 121 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-112. A series ends with a ceremony of its own: when the player is among the first three overall, those stand on the podium (`PodiumService.celebrate`), the winner
-    with the big cup, paper cannons go off three times (`podium/view/confetti.ts`, one mesh moved in the shader) and race control names the champion. At night
-    and in the hall a lamp is turned on the podium, which stood in the dark there. 823 tests, Chrome 9/9.
 113. People instead of dummies, now that the podium shows them from close by: bodies, legs and arms are smooth skins over rings (`Builder.loft`) that bend at the
     joints, heads have the proportions of a head, hands have thumbs, and by their look people differ in build, shorts, sleeves and hair (`tracks/view/people.ts`).
     Same frame time and loading time. 823 tests, Chrome 9/9.
@@ -74,6 +71,8 @@ Iteration: 121 · Status: baseline playable, independent review approved · Last
 121. The start line of an own layout goes where the player drags it (`TrackDesign.start`), to the nearest straight with room for the grid, and stays there when the
     track changes elsewhere. New layouts come in four kinds (folds, a long S, a bay, angles), also mirrored, in 40 ms on average. A field races all of them: one
     marshal call in 105 laps.
+122. Seen while driving: "Down to P3" over a board that said P4. A place is now called once it has held for 0.6 s (before, 0.6 s after the first change, whatever came
+    after), and the call goes as soon as the place does (`createPlaceCaller` in `hud/timing.ts`).
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
