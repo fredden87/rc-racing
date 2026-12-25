@@ -40,9 +40,9 @@ const FIELD_NOTES: Record<Difficulty, string> = {
   hard: 'Finalists. Few mistakes, they defend, and their motors are set up for the length of the race.',
 };
 const ASSISTS = [
-  { value: 0, label: 'Off' },
-  { value: 0.5, label: 'Some' },
-  { value: 1, label: 'Full' },
+  { value: 0, label: 'Off', note: 'The raw car: brake too hard in a bend and it swings round, and jumps are yours to line up. For a gamepad and a gentle finger.' },
+  { value: 0.5, label: 'Some', note: 'Lines the car up for jumps, brakes without locking a wheel and catches most spins.' },
+  { value: 1, label: 'Full', note: 'As Some, with a calmer wheel at speed and a firmer hold on the tail.' },
 ];
 
 /** What to do with the engine for a race of this length. */
@@ -312,7 +312,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           ctx.settings.set('driving.stability', v);
           redraw(env, root, render);
         }),
-        assistLevel === null ? 'Custom mix, see Settings.' : 'Steering help and stability control.',
+        ASSISTS.find((level) => level.value === assistLevel)?.note ?? 'Custom mix, see Settings.',
       ),
     );
 

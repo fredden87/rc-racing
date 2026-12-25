@@ -52,6 +52,11 @@ test('starts a race from disk, renders it and drives', async ({ page }) => {
   await press(page, /quick race/i);
   // How hard it will be is the first choice, in sight without scrolling.
   await expect(page.getByRole('button', { name: /^hard$/i })).toBeInViewport({ ratio: 1 });
+  // Without the assists the car is another one: the screen says what to expect.
+  await press(page, /^off$/i);
+  await expect(page.getByText(/the raw car/i)).toBeVisible();
+  await press(page, /^some$/i);
+  await expect(page.getByText(/the raw car/i)).toHaveCount(0);
   await press(page, /^nitro$/i);
   await press(page, /start race/i);
   await expect(page.locator('.hud')).toBeVisible();
