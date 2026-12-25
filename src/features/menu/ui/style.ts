@@ -23,10 +23,10 @@ export const MENU_CSS = `
 .btn.menu-entry { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px; padding: 6px 10px;
   background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; }
 /* Below the ways to race: the rest two abreast, so that the whole list fits a small window. */
-.menu-group { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); column-gap: 8px; margin-top: 12px; }
+.menu-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; margin-top: 12px; }
 .menu-group-name { grid-column: 1 / -1; padding: 0 10px 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
-.menu-group .btn.menu-entry { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 48px; padding-block: 4px; }
-.menu-group .menu-entry-name { font-size: 20px; line-height: 1.05; }
+.menu-group .btn.menu-entry { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 48px; padding: 4px 0 4px 10px; }
+.menu-group .menu-entry-name { font-size: clamp(18px, 1.6vw, 20px); line-height: 1.05; }
 .menu-group .menu-entry-note { text-align: left; font-size: 11.5px; letter-spacing: 0.03em; line-height: 1.15; }
 .btn.menu-entry:hover, .btn.menu-entry:focus-visible { background: var(--signal); color: var(--ink); }
 .menu-entry-name { font-size: 26px; font-weight: 800; white-space: nowrap; }
