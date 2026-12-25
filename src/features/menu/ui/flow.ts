@@ -6,6 +6,7 @@ import type { ChampionshipState } from '@/features/championship';
 import { ChampionshipService } from '@/features/championship';
 import { GarageService } from '@/features/garage';
 import type { LineItem } from '@/features/progression';
+import { PodiumService } from '@/features/podium';
 import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { ResultRow, Session, SessionConfig } from '@/features/race';
 import { RaceControlService, SessionFinished, SessionStarted } from '@/features/race';
@@ -44,10 +45,10 @@ export interface Flow {
   tick(dt: number): void;
 }
 
-/** Seconds between the flag and the result sheet. */
+/** Seconds between the flag and what follows: the podium or the result sheet. */
 const RESULT_DELAY = 2.5;
 /** Screens on which the session stays alive. */
-const KEEPS_SESSION: readonly string[] = ['race', 'results', 'replay', 'settings'];
+const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'replay', 'settings'];
 
 export const createFlow = (ctx: SliceContext, demo: Demo): Flow => {
   const race = ctx.services.get(RaceControlService);
@@ -174,7 +175,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo): Flow => {
           pending -= dt;
           if (pending <= 0) {
             pending = null;
-            ctx.nav.go('results');
+            ctx.nav.go(ctx.services.get(PodiumService).due ? 'podium' : 'results');
           }
         }
       } else if (driven && !KEEPS_SESSION.includes(screen)) {

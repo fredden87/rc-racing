@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 102 · Status: baseline playable, independent review approved · Last push: iteration 102
+Iteration: 103 · Status: baseline playable, independent review approved · Last push: iteration 102
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 102 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-93. Rain was only in quick races, where nobody has to plan for it. The finale of the Five Grounds Season (Lanternfield at night) and the clay round of the
-    Lantern Endurance are run after rain now, printed on the calendar with the tyres for it. One press fits the quickest set from the setup screen
-    or the next round, or buys and fits it (`menu/ui/tyres.ts`); it took a trip to the garage and back before.
 94. New: two drivers at one machine. "Second driver" on the setup screen splits the window, side by side or one above the other in a tall one, with a board, camera,
     racing line, sound side and gamepad rumble for each. Player 1 has W A S D, player 2 the arrows and right Shift, or a gamepad; two pads are one each. The
     friend drives the same car in other colours with the right tyres, against 0 to 4 club members. `EntryConfig.driver` knows 'guest', `Stage` has a second
@@ -73,6 +70,9 @@ Iteration: 102 · Status: baseline playable, independent review approved · Last
     crates of nailed boards or flight cases in aluminium edges, clay pots with a rim, leaves and flowers. One more draw call, on the clay park only.
 102. The second driver picks a car of their own, any of the six, lent by the club on the right tyres (`Choices.guestCar`). On tall screens the list of tracks and the
     plan stay in sight while the options scroll.
+103. A race ended flat: 2.5 s of waiting, then a table. Every track has a podium now (`furniture.ts`, the free spot nearest the finish), and when a driver at the
+    controls has earned a place on it the first three stand there with their cars, the winner lifting the cup, for 8 s or until a key. New slice `podium`
+    with its own screen between race and result sheet. `camera/walls.ts` takes tall barriers for endless lines, so nothing but the fence may be taller than 1 m.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

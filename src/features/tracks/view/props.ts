@@ -1,7 +1,7 @@
 import type { Rng } from '@/shared';
-import { TYRE } from '../furniture';
+import { PODIUM, PODIUM_STEPS, TYRE } from '../furniture';
 import type { BannerId } from './atlas';
-import { bannerRect, sign } from './atlas';
+import { bannerRect, plateRect, sign } from './atlas';
 import type { Cloth } from './cloth';
 import type { Sets, Shapes, Site } from './kit';
 
@@ -207,4 +207,44 @@ export const crate = (k: Kit, x: number, y: number, z: number, yaw: number, size
     for (const sx of [-1, 1]) sets.matte.part(shapes.box, '#6d5133', sx * (w / 2 - 0.03), h / 2, sz * (d / 2 + 0.002), 0.055, h * 0.98, 0.016);
     sets.matte.link(shapes.box, '#77593a', -w / 2 + 0.06, 0.04, sz * (d / 2 + 0.002), w / 2 - 0.06, h - 0.04, sz * (d / 2 + 0.002), 0.045, 0.014);
   }
+};
+
+/** Three carpeted steps in front of a wall of sponsors. */
+export const podium = (k: Kit, x: number, y: number, z: number, yaw: number): void => {
+  const { sets, shapes } = k;
+  const { deep, wall } = PODIUM;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  /** Local metres, right and ahead, on the ground. */
+  const at = (right: number, ahead: number): readonly [number, number] => [x + right * c + ahead * s, z - right * s + ahead * c];
+  for (const set of [sets.matte, sets.gloss, sets.metal]) set.frame(x, y, z, yaw);
+  PODIUM_STEPS.forEach(({ right, rise }, i) => {
+    sets.gloss.part(shapes.box, '#e9e6dc', right, rise / 2 - 0.06, 0.04, 0.872, rise + 0.1, deep - 0.1);
+    sets.matte.part(shapes.box, i === 0 ? '#c9571c' : '#2a2f38', right, rise - 0.012, 0.04, 0.876, 0.024, deep - 0.08);
+    sets.metal.part(shapes.box, '#c5cad0', right, rise - 0.01, deep / 2 + 0.004, 0.878, 0.026, 0.014);
+  });
+  // The wall behind: a frame of tubes on two feet with the sponsors' boards on it, dark at the back.
+  const back = -deep / 2 + 0.03;
+  for (const side of [-1.33, 1.33]) {
+    sets.metal.link(shapes.rod, '#aeb3ba', side, 0, back, side, wall + 0.04, back, 0.022);
+    sets.metal.link(shapes.rod, '#aeb3ba', side, 1.4, back, side, 0.02, back - 0.55, 0.016);
+    sets.metal.part(shapes.box, '#3a3d44', side, 0.03, back - 0.25, 0.09, 0.05, 0.7);
+  }
+  const rows = 6;
+  const columns = 3;
+  const tall = 0.37;
+  const low = wall - rows * tall;
+  sets.matte.part(shapes.box, '#1b1e24', 0, low + (rows * tall) / 2, back, 2.66, rows * tall + 0.03, 0.03);
+  // Small prints with air between them: the people in front are the picture.
+  for (let row = 0; row < rows; row++)
+    for (let column = 0; column < columns; column++) {
+      const [bx, bz] = at((column - (columns - 1) / 2) * 0.87, back + 0.02);
+      const id = (row + column) % 2 === 0 ? 'tenths' : sponsor(1 + ((row * 3 + column) % 7));
+      sign(sets.signs, bannerRect(id), bx, y + low + (row + 0.5) * tall, bz, s, c, 0.72, 0.18);
+    }
+  PODIUM_STEPS.forEach(({ right, rise }, i) => {
+    const [nx, nz] = at(right, deep / 2 + 0.002);
+    const size = Math.min(0.24, rise - 0.05);
+    sign(sets.signs, plateRect(i + 1), nx, y + rise / 2 - 0.008, nz, s, c, size, size);
+  });
 };

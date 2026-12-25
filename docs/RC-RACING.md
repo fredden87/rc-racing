@@ -25,6 +25,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   **House rule:** in an easy field race control holds every car until the tone, so a newcomer cannot jump the start.
   House rule: in a timed race those 10 s also come off the time left to race. Results go by laps first, so the
   head start could otherwise win a whole lap. The lap begun early counts, but never as a fastest lap or record.
+- *Convention:* the first three of a main go on a podium with their cars. **House rule:** the game shows it right after the race and only when
+  somebody at the controls is on it; heats and practice have none.
 
 ## Marshals, not magic resets
 - Real: drivers of another heat stand at numbered posts spread evenly round the track, in vests, and

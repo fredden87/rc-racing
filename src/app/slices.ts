@@ -6,6 +6,7 @@ import { garageSlice } from '@/features/garage';
 import { hudSlice } from '@/features/hud';
 import { inputSlice } from '@/features/input';
 import { menuSlice } from '@/features/menu';
+import { podiumSlice } from '@/features/podium';
 import { progressionSlice } from '@/features/progression';
 import { raceSlice } from '@/features/race';
 import { racingLineSlice } from '@/features/racing-line';
@@ -20,6 +21,7 @@ export const SLICES: readonly Slice[] = [
   inputSlice,
   raceSlice,
   cameraSlice,
+  podiumSlice,
   audioSlice,
   effectsSlice,
   progressionSlice,

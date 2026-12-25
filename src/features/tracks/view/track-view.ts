@@ -3,6 +3,7 @@ import type { Vec3 } from '@/shared';
 import { createRng, damp, wrapAngle } from '@/shared';
 import type { Stage } from '@/shared/render';
 import { castInstanced, disposeTree } from '@/shared/render';
+import { podiumOf } from '../furniture';
 import { createMarshalRun } from '../marshal-run';
 import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay, Track, VenueStyle } from '../types';
@@ -24,6 +25,9 @@ import { createSky, heatOf } from './sky';
 import { facingTrack } from './surroundings';
 import { dressVenue, venueTerrain } from './venues';
 import type { Kit } from './props';
+import { podium } from './props';
+import type { Winner } from './winners';
+import { createWinners } from './winners';
 
 /**
  * Sends the marshal of a post to a car that will be back on the track in `seconds`. `car` is followed as it moves.
@@ -38,6 +42,8 @@ export interface TrackView {
   recallMarshals(): void;
   /** What the mechanic of a pit box hands to its car right now, null for nothing. */
   serve(box: number, service: Service | null): void;
+  /** Puts people on the podium, winner first. Nobody sends them home. */
+  crown(winners: readonly Winner[]): void;
   /** `raced` is the race clock: at dusk the light goes with it. */
   update(dt: number, cameraPosition: Readonly<Vec3>, raced: number): void;
   dispose(): void;
@@ -185,6 +191,7 @@ interface World {
   readonly callMarshal: Marshals['call'];
   readonly recallMarshals: Marshals['recall'];
   serve(box: number, service: Service | null): void;
+  crown(winners: readonly Winner[]): void;
   update(dt: number, eye: Readonly<Vec3>, raced: number): void;
   dispose(): void;
 }
@@ -207,6 +214,8 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
   startArea(kit);
   pitLane(kit);
   driversStand(kit);
+  const steps = podiumOf(track);
+  if (steps) podium(kit, steps.x, site.height(steps.x, steps.z), steps.z, steps.yaw);
   cornerDots(site, (x, y, z) => {
     sets.gloss.frame(x, y, z);
     sets.gloss.part(shapes.dot, '#f5b21b', 0, 0.022, 0, 0.055, 0.046, 0.055);
@@ -219,22 +228,26 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
   canopy.finish(root, wind);
   const cloth = kit.cloth.mesh(wind);
   if (cloth) root.add(cloth);
+  const winners = createWinners(steps, root);
   for (const shape of Object.values(shapes)) shape.dispose();
 
   return {
     callMarshal: marshals.call,
     recallMarshals: marshals.recall,
     serve: crew.serve,
+    crown: winners.crown,
     update: (dt, eye, raced) => {
       sky.follow(eye.x, eye.y, eye.z);
       sky.advance(raced);
       venue.update(wind.uTime.value);
       marshals.update(dt, eye);
       crew.update(dt);
+      winners.update(dt);
     },
     dispose: () => {
       marshals.dispose();
       crew.dispose();
+      winners.dispose();
       venue.dispose();
       ground.dispose();
       disposeTree(root);
@@ -255,6 +268,7 @@ export const createTrackView = (track: Track, time: TimeOfDay, weather: Weather,
     callMarshal: (post, car, seconds, passed) => world.callMarshal(post, car, seconds, passed),
     recallMarshals: () => world.recallMarshals(),
     serve: (box, service) => world.serve(box, service),
+    crown: (winners) => world.crown(winners),
     update: (dt, cameraPosition, raced) => {
       wind.uTime.value += dt;
       world.update(dt, cameraPosition, raced);
