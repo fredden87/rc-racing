@@ -1,4 +1,4 @@
-import { TRACKS } from '@/features/tracks';
 import { newCarTests } from './beginner.testkit';
+import { share } from './race.testkit';
 
-newCarTests('nitro', TRACKS.slice(0, 3).map((t) => t.id));
+newCarTests('nitro', share(0, 4));

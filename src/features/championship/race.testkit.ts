@@ -11,6 +11,8 @@ import { buildTrack, TRACKS } from '@/features/tracks';
 // Shared by the tests that run whole races with AI drivers. Those are split over files because files run side by side.
 
 export const REPORT = process.env['DRIVE_REPORT'] === '1';
+/** Every `of`th track from `part` on, for tests over all tracks that take too long for one file. */
+export const share = (part: number, of: number): string[] => TRACKS.map((t) => t.id).filter((_, i) => i % of === part);
 const built = new Map<string, Track>();
 export const trackFor = (id: string): Track => {
   let t = built.get(id);
