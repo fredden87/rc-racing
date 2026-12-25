@@ -52,6 +52,10 @@ export const HUD_CSS = `
 /* Under the thumbs and in a small picture there is only room for the numbers, or none at all. */
 .hud.has-touch .hud-duel { display: none; }
 
+.hud-beside { position: absolute; top: 34%; height: 32%; width: clamp(10px, 1.4cqw, 22px); opacity: 0; background: var(--signal); }
+.hud-beside.is-left { left: 0; clip-path: polygon(0 0, 100% 22%, 100% 78%, 0 100%); }
+.hud-beside.is-right { right: 0; clip-path: polygon(100% 0, 0 22%, 0 78%, 100% 100%); }
+
 .hud-calls { position: absolute; top: clamp(100px, 18cqh, 190px); left: 50%; transform: translateX(-50%); width: min(460px, 92cqw);
   display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .hud-call { padding: 4px 18px 6px; font-size: clamp(22px, 4.6cqh, 36px); font-weight: 800; letter-spacing: 0.04em; background: var(--panel); border-radius: 2px; }

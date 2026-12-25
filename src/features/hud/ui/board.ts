@@ -11,6 +11,7 @@ import type { Obstacle } from '../hazard';
 import { hazardAhead } from '../hazard';
 import { keyLabel } from '../keys';
 import { startNote } from '../start';
+import { beside } from '../spotter';
 import { createPlaceCaller, createEnergyBook, formatClock, fillState, needsStop, tyreState } from '../timing';
 import { createDuelBoard } from './duel';
 import { createGauge } from './gauge';
@@ -97,9 +98,12 @@ export const createBoard = (
 
   const gauge = createGauge(me, energy);
   const map = createMiniMap(session, me);
+  // On board nobody sees who draws alongside, so the edge of the picture on that side lights up.
+  const sides = { left: 0, right: 0 };
+  const edges = { left: el('i', { class: 'hud-beside is-left' }), right: el('i', { class: 'hud-beside is-right' }) };
   const touch = createTouchControls(input);
   // A lesson has its own panel: the race boards would only crowd it.
-  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' ? `hud is-jam${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, map.node, gauge.node, touch.node);
+  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' ? `hud is-jam${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, edges.left, edges.right, map.node, gauge.node, touch.node);
   root.hidden = true;
   document.body.append(root);
 
@@ -321,6 +325,14 @@ export const createBoard = (
     }),
   );
 
+  const rivals = competitors.filter((c) => c !== me).map((c) => c.car);
+  const spot = (): void => {
+    if (ctx.settings.choice('camera.mode') === 'onboard' && !me.finished) beside(me.car, rivals, sides);
+    else sides.left = sides.right = 0;
+    edges.left.style.opacity = sides.left.toFixed(2);
+    edges.right.style.opacity = sides.right.toFixed(2);
+  };
+
   /** The one thing the driver should know right now, most urgent first. */
   const warn = (dt: number): void => {
     const power = me.car.powertrain.state;
@@ -423,6 +435,7 @@ export const createBoard = (
       since = 0;
       events(step);
       warn(step);
+      spot();
       clock();
       boards();
       gauge.update();
