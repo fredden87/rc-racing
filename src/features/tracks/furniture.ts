@@ -7,7 +7,7 @@ import { groundsAround } from './venue';
 
 /** Something the club has put down beside the track. All but the tents stop a car. */
 export interface Furniture {
-  readonly kind: 'tent' | 'bale' | 'tyres' | 'crate' | 'pot' | 'rocks' | 'podium';
+  readonly kind: 'tent' | 'bale' | 'tyres' | 'crate' | 'pot' | 'rocks' | 'podium' | 'judges';
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
@@ -66,6 +66,8 @@ export const TYRE = 0.18;
 export const PODIUM_STEPS = [{ right: 0, rise: 0.46 }, { right: -0.88, rise: 0.31 }, { right: 0.88, rise: 0.19 }] as const;
 export const PODIUM = { wide: 2.64, deep: 0.9, wall: 2.62 } as const;
 const PODIUM_ROOM = 1.5;
+/** The table of the judges and the people behind it, m. */
+export const PANEL = { wide: 2.6, deep: 0.62, high: 0.76, seats: 0.62 } as const;
 /** Metres in front of the podium that stay free, for the picture. */
 const PODIUM_VIEW = 2.4;
 
@@ -121,7 +123,7 @@ const podiumSpot = ({ def, center, reach, clearance, hides, marshals, boxes, sta
 /** Puts the club's things on free ground: off the track, out of the marshals' feet and clear of the drivers' stand. */
 export const furnish = (around: Around, rng: Rng): Furniture[] => {
   const { def, center, core, reach, clearance, marshals } = around;
-  const out: Furniture[] = [];
+  const out: Furniture[] = (def.judges ?? []).map((j) => ({ kind: 'judges', ...j, room: 1.9, size: 1 }));
   const probe = { s: 0, offset: 0, distance: 0 };
   const point = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
   // The hall keeps its crates off the walls, where the wall bars are.
@@ -172,6 +174,7 @@ export const outlines = (furniture: readonly Furniture[], ground: Ground): Barri
     else if (f.kind === 'tyres') round(f, 0.3, f.size * TYRE);
     else if (f.kind === 'pot') round(f, f.size * 0.5, f.size);
     else if (f.kind === 'podium') box(f, PODIUM.wide, PODIUM.deep, PODIUM_STEPS[0].rise);
+    else if (f.kind === 'judges') ring(f, [[-PANEL.wide / 2, -1], [PANEL.wide / 2, -1], [PANEL.wide / 2, PANEL.deep / 2], [-PANEL.wide / 2, PANEL.deep / 2]], PANEL.high);
     else if (f.kind === 'rocks') round(f, f.size, f.size * 0.7);
   }
   return walls;

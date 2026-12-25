@@ -1,6 +1,7 @@
 import type { Competitor } from '@/features/race';
 import { SETTLED } from '@/features/race';
 import type { Track } from '@/features/tracks';
+import type { Rng } from '@/shared';
 import { clamp, copy3, dot, rotate, vec3 } from '@/shared';
 
 export type TrickName = 'Big air' | 'Backflip' | 'Front flip' | 'Double backflip' | 'Double front flip' | 'Triple backflip' | 'Triple front flip';
@@ -22,7 +23,7 @@ export type JumpNote =
       readonly run: number;
       readonly points: number;
     }
-  | { readonly kind: 'crashed'; readonly name: TrickName; readonly ramp: number; readonly air: number; readonly points: 0 };
+  | { readonly kind: 'crashed'; readonly name: TrickName; readonly ramp: number; readonly air: number; readonly points: 0; /** On its wheels, but beside the track. */ readonly wide: boolean };
 
 const NAMES: readonly [back: TrickName, front: TrickName][] = [
   ['Big air', 'Big air'],
@@ -54,6 +55,10 @@ const worth = (turns: number, forwards: boolean, air: number, clean: boolean, sh
   const base = (TURNS[turns]?.[forwards ? 1 : 0] ?? 0) + Math.max(0, air - HOP) * AIR;
   return 5 * Math.round((base * (clean ? CLEAN : 1) * (SEEN[Math.min(shown, SEEN.length - 1)] ?? 0) * (1 + RUN * Math.min(run, LONGEST_RUN))) / 5);
 };
+
+/** What three judges write on their cards for a jump, 0 to 10. They agree on the points, but not on the last bit of taste. */
+export const cardsFor = (note: JumpNote, rng: Rng): readonly number[] =>
+  [0, 1, 2].map(() => (note.kind === 'crashed' ? rng.int(0, 2) : clamp(Math.round(2.6 + 6.4 * Math.sqrt(note.points / 330) + rng.range(-0.8, 0.8)), 2, 10)));
 
 export interface Judge {
   readonly notes: readonly JumpNote[];
@@ -102,8 +107,8 @@ export const createJudge = (c: Competitor, track: Track): Judge => {
   };
   const whole = (): number => clamp(Math.floor(Math.abs(turn) / (Math.PI * 2) + 0.28), 0, 3);
   const name = (turns: number): TrickName => NAMES[turns]?.[turn > 0 ? 0 : 1] ?? 'Big air';
-  const crash = (): void => {
-    notes.push({ kind: 'crashed', name: name(whole()), ramp, air, points: 0 });
+  const crash = (wide = false): void => {
+    notes.push({ kind: 'crashed', name: name(whole()), ramp, air, points: 0, wide });
     run = 0;
     down = null;
     flying = false;
@@ -176,8 +181,10 @@ export const createJudge = (c: Competitor, track: Track): Judge => {
       down += dt;
       if (car.upright < 0.7) level = false;
       if (down < SETTLED - 0.15) return;
-      // On its side or off the ground again it is not down yet: a marshal or the wheels decide.
-      if (car.upright > 0.6 && !c.offTrack) land();
+      // On its side it is not down yet: a marshal or the wheels decide.
+      if (car.upright < 0.6) return;
+      if (c.offTrack) crash(true);
+      else land();
     },
   };
 };

@@ -98,10 +98,10 @@ export const freestyleScreen: ScreenBuilder = (env, root, params) => {
 };
 
 const verdict = (place: number, notes: readonly JumpNote[]): string => {
-  const crashes = notes.filter((n) => n.kind === 'crashed').length;
+  const missed = notes.filter((n) => n.kind === 'crashed');
   if (notes.length === 0) return 'The judges are still waiting for a jump';
   if (place === 1) return 'The yard is yours';
-  if (crashes > notes.length / 2) return 'Let go of the trigger a little sooner';
+  if (missed.length > notes.length / 2) return missed.filter((n) => n.wide).length > missed.length / 2 ? 'Straighten the car before the ramp' : 'Let go of the trigger a little sooner';
   if (notes.every((n) => n.kind === 'landed' && n.name === 'Big air')) return 'High, but the judges want to see it turn over';
   return place <= 3 ? 'A place among the first three' : 'Show them something they have not seen yet';
 };
@@ -172,7 +172,7 @@ export const judgesScreen: ScreenBuilder = (env, root) => {
                   'tbody',
                   {},
                   ...notes.map((n, i) =>
-                    el('tr', {}, el('td', { text: String(i + 1) }), el('td', { class: 'grow', text: n.name }), el('td', { text: `${n.air.toFixed(1)} s` }), el('td', { text: n.kind === 'crashed' ? 'Crash' : n.clean ? 'Clean' : 'Rough' }), el('td', { text: String(n.points) })),
+                    el('tr', {}, el('td', { text: String(i + 1) }), el('td', { class: 'grow', text: n.name }), el('td', { text: `${n.air.toFixed(1)} s` }), el('td', { text: n.kind === 'crashed' ? (n.wide ? 'Wide' : 'Crash') : n.clean ? 'Clean' : 'Rough' }), el('td', { text: String(n.points) })),
                   ),
                 ),
               ),

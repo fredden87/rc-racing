@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { clamp, createEventBus, FIXED_DT, wrap } from '@/shared';
+import { clamp, createEventBus, createRng, FIXED_DT, wrap } from '@/shared';
 import { CARS, carById, defaultSetup } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
-import type { PlayerControl, Session } from '@/features/race';
+import type { Competitor, PlayerControl, Session } from '@/features/race';
 import { createSession, SessionFinished } from '@/features/race';
 import type { LinePoint } from '@/features/tracks';
 import { buildTrack, JUMP_YARD, TRACKS } from '@/features/tracks';
 import { createTrickBook } from './book';
 import { freestyleRun, LEVELS, levelFor, rivalsOf, RUN_SECONDS } from './contest';
 import type { Judge } from './tricks';
-import { createJudge } from './tricks';
+import { cardsFor, createJudge } from './tricks';
 
 const track = buildTrack(JUMP_YARD);
 
@@ -19,6 +19,8 @@ interface Plan {
   /** Never lets go of the trigger. */
   readonly holds?: boolean;
   readonly cruise?: number;
+  /** The jump that comes down beside the track. */
+  readonly wide?: number;
 }
 
 /** Somebody who follows the middle of the track, and holds the trigger for the turns wanted. */
@@ -59,7 +61,8 @@ const run = (carId: string, power: PowerType, plan: Plan): { judge: Judge; sessi
   made.session = session;
   const me = session.player;
   if (!me) throw new Error('nobody drives');
-  const judge = createJudge(me, track);
+  const seen = Object.create(me, { offTrack: { get: () => me.offTrack || jump === plan.wide } }) as Competitor;
+  const judge = createJudge(seen, track);
   made.judge = judge;
   const over = (): boolean => session.phase === 'finished';
   while (!over() && session.time < RUN_SECONDS + 10) {
@@ -76,6 +79,19 @@ describe('the jump yard', () => {
     for (const j of track.jumps) {
       const p: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
       for (let d = 0; d < 20; d++) expect(Math.abs(track.center.at(j.takeoff + d, p).curvature)).toBeLessThan(0.12);
+    }
+  });
+
+  it('seats the judges off the track, clear of the marshals, where the next landing ends', () => {
+    const tables = track.furniture.filter((f) => f.kind === 'judges');
+    expect(tables).toHaveLength(track.jumps.length);
+    const at = { s: 0, offset: 0, distance: 0 };
+    for (const { x, z, room } of tables) {
+      expect(track.center.project(x, z, at).distance).toBeGreaterThan(JUMP_YARD.width / 2 + 1.2);
+      expect(x).toBeGreaterThan(track.venue.x0 + 1);
+      expect(x).toBeLessThan(track.venue.x1 - 1);
+      for (const m of track.marshals) expect(Math.hypot(m.x - x, m.z - z)).toBeGreaterThan(1.6);
+      for (const b of track.pit.boxes) expect(Math.hypot(b.x - x, b.z - z)).toBeGreaterThan(room);
     }
   });
 
@@ -116,6 +132,24 @@ describe('the judges', () => {
     const slow = run('skitter', 'nitro', { turns: () => 2, cruise: 9 }).judge;
     expect(slow.notes.filter((n) => n.kind === 'landed' && n.clean && n.name === 'Double backflip')).toHaveLength(0);
     expect(slow.score).toBeLessThan(quick.score / 3);
+  });
+
+  it('hold up cards that go with the points', () => {
+    const { notes } = run('skitter', 'electric', { turns: () => 1 }).judge;
+    const [first] = notes;
+    if (!first) throw new Error('no jump');
+    const mean = (n: typeof first): number => Array.from({ length: 60 }, (_, i) => cardsFor(n, createRng(i + 1))).flat().reduce((a, b) => a + b, 0) / 180;
+    const last = notes.at(-1) ?? first;
+    expect(mean(first)).toBeGreaterThan(mean(last) + 1);
+    expect(mean({ kind: 'crashed', name: 'Backflip', ramp: 0, air: 1, points: 0, wide: false })).toBeLessThan(2);
+    for (let i = 1; i < 60; i++) for (const card of cardsFor(first, createRng(i))) expect(card).toBeLessThanOrEqual(10);
+  });
+
+  it('give nothing for a jump that comes down beside the track, and go on with the next', () => {
+    const { notes } = run('skitter', 'electric', { turns: () => 1, wide: 2 }).judge;
+    expect(notes[0]).toMatchObject({ kind: 'landed' });
+    expect(notes[1]).toMatchObject({ kind: 'crashed', name: 'Backflip', wide: true, points: 0 });
+    expect(notes[2]).toMatchObject({ kind: 'landed', run: 0 });
   });
 
   it('give nothing to whoever never lets go, and start the row again', () => {

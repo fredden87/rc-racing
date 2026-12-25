@@ -49,6 +49,8 @@ export interface TrackDef {
   readonly start: number;
   /** Where the drivers' stand is, for the prop and the fixed camera. */
   readonly stand: { readonly x: number; readonly z: number; readonly height: number };
+  /** Tables for the judges of a show, one for each jump in order. `yaw` is where they look. */
+  readonly judges?: readonly GridSlot[];
   readonly times: readonly TimeOfDay[];
   readonly laps: { readonly short: number; readonly normal: number; readonly long: number };
   /** What a battery is asked for here, next to Foxhole's clay: slippery ground takes less power. */

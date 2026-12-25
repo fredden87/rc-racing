@@ -3,7 +3,7 @@ import type { Rng } from '@/shared';
 import type { Builder, Shapes } from './kit';
 
 /** Grown-ups at their real height, about 1.75 m, next to cars of 40 cm. */
-export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer' | 'run' | 'fuel' | 'pack' | 'win' | 'clap' | 'shelter' | 'hold' | 'haul';
+export type Pose = 'stand' | 'drive' | 'kneel' | 'sit' | 'cheer' | 'run' | 'fuel' | 'pack' | 'win' | 'clap' | 'shelter' | 'hold' | 'haul' | 'mark';
 
 /** The stick of an umbrella in the hand of a figure one unit tall in scale: from the grip to the tip. */
 export const STICK = [[0.17, 1.2, 0.27], [0.06, 2.14, 0.08]] as const;
@@ -82,6 +82,9 @@ export const cupAt = (phase: number): readonly [number, number] => [1.83 + cupLi
 export const HELD_AT = 1.12;
 export const HELD_AHEAD = 0.4;
 
+/** Where the right hand of a judge in the 'mark' pose is, who sits and holds up a card: aside, up and ahead, m. */
+export const CARD_HAND = [-0.2, 1.42, 0.24] as const;
+
 /** One person standing with their feet at x, y, z, facing `yaw`. */
 export const figure = (
   b: Builder,
@@ -98,6 +101,7 @@ export const figure = (
 ): void => {
   b.frame(x, y, z, yaw);
   /** A car in both hands, standing or on the run. */
+  const sits = pose === 'sit' || pose === 'mark';
   const holds = pose === 'hold' || pose === 'haul';
   const runs = pose === 'run' || pose === 'haul';
   const k = scale;
@@ -138,16 +142,16 @@ export const figure = (
   // A runner's hips ride on the leg that carries: the foot is on the ground, but for a short flight between steps.
   /** Leaning far over the pit wall to a car. */
   const reach = pose === 'fuel' || pose === 'pack';
-  const hipY = reach ? 0.84 : pose === 'kneel' ? 0.52 : pose === 'sit' ? 0.55 : runs ? Math.max(0.85, 0.09 + Math.max(drop(swing(1)), drop(swing(-1)))) : 0.93;
+  const hipY = reach ? 0.84 : pose === 'kneel' ? 0.52 : sits ? 0.55 : runs ? Math.max(0.85, 0.09 + Math.max(drop(swing(1)), drop(swing(-1)))) : 0.93;
   const chestY = hipY + (reach ? 0.16 : pose === 'kneel' ? 0.38 : 0.47);
-  const lean = reach ? 0.5 : runs ? 0.1 : pose === 'kneel' ? 0.36 : pose === 'sit' ? -0.04 : 0;
+  const lean = reach ? 0.5 : runs ? 0.1 : pose === 'kneel' ? 0.36 : sits ? -0.04 : 0;
 
   for (const side of [1, -1]) {
     let knee: number[] = [side * 0.11, 0.5, 0.01];
     let ankle: number[] = [side * 0.12, 0.09, 0];
     /** How far the toes point down. */
     let toes = 0;
-    if (pose === 'sit') {
+    if (sits) {
       knee = [side * 0.12, 0.56, 0.42];
       ankle = [side * 0.13, 0.09, 0.45];
     } else if (pose === 'kneel') {
@@ -262,7 +266,10 @@ export const figure = (
     } else if (pose === 'shelter' && side > 0) {
       elbow = [0.25, chestY - 0.28, 0.05];
       hand = [STICK[0][0], chestY - 0.15, STICK[0][2]];
-    } else if (pose === 'sit') {
+    } else if (pose === 'mark' && side < 0) {
+      elbow = [-0.27, chestY + 0.02, 0.17];
+      hand = [...CARD_HAND];
+    } else if (sits) {
       elbow = [side * 0.25, chestY - 0.29, 0.05];
       hand = [side * 0.14, hipY + 0.1, 0.28];
     }
