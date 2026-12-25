@@ -7,18 +7,35 @@ export interface Gap {
   readonly seconds: number;
 }
 
+/** Two cars that follow each other in the order. */
+export interface Chase extends Gap {
+  /** Seconds the gap grew over the last lap, negative while it shrinks, null before both have a lap to compare. */
+  readonly trend: number | null;
+}
+
 export interface GapBook {
   /** A car passed its next timing gate at this time on its clock. */
   pass(index: number, clock: number): void;
   /** Null until the car has passed a gate, or while it is ahead of the leader's record. */
   gap(index: number, leader: number, now: number): Gap | null;
+  /** The same between any two cars, with what became of it since the same gate a lap ago. */
+  chase(rear: number, front: number, now: number): Chase | null;
 }
 
 export const createGapBook = (gatesPerLap: number): GapBook => {
   const times: number[][] = [];
-  return {
+  const book: GapBook = {
     pass: (index, clock) => {
       (times[index] ??= []).push(clock);
+    },
+    chase: (rear, front, now) => {
+      const gap = book.gap(rear, front, now);
+      if (!gap) return null;
+      const at = (times[rear]?.length ?? 0) - 1 - gatesPerLap;
+      const mine = times[rear]?.[at];
+      const theirs = times[front]?.[at];
+      // Whoever was in front a lap ago: a gap that has changed sides has grown from below nothing.
+      return { ...gap, trend: gap.laps > 0 || mine === undefined || theirs === undefined ? null : gap.seconds - (mine - theirs) };
     },
     gap: (index, leader, now) => {
       const mine = times[index];
@@ -33,6 +50,7 @@ export const createGapBook = (gatesPerLap: number): GapBook => {
       };
     },
   };
+  return book;
 };
 
 export interface EnergyBook {

@@ -32,6 +32,24 @@ describe('hud timing', () => {
     }
   });
 
+  it('tells what a lap does to the gap between two cars', () => {
+    const book = createGapBook(4);
+    // The rear car makes up a tenth at each gate.
+    for (let i = 0; i < 10; i++) book.pass(0, i * 5);
+    for (let i = 0; i < 4; i++) book.pass(1, 2 + i * 4.9);
+    expect(book.chase(1, 0, 16.8)).toMatchObject({ laps: 1, trend: null });
+    for (let i = 4; i < 8; i++) book.pass(1, 2 + i * 4.9);
+    const chase = book.chase(1, 0, 36.4);
+    expect(chase?.seconds).toBeCloseTo(1.3);
+    expect(chase?.trend).toBeCloseTo(-0.4);
+    expect(book.chase(0, 1, 45)).toBeNull();
+    // Overtaken since a lap ago: the change counts from the wrong side of nothing.
+    const swap = createGapBook(1);
+    [0, 11].forEach((t) => swap.pass(0, t));
+    [1, 10].forEach((t) => swap.pass(1, t));
+    expect(swap.chase(0, 1, 11)?.trend).toBeCloseTo(2);
+  });
+
   it('estimates laps left from the laps already driven', () => {
     const book = createEnergyBook();
     book.lineCrossed(1);

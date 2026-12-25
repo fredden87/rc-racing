@@ -42,6 +42,16 @@ export const HUD_CSS = `
 .hud-time b.is-faster { color: var(--good); }
 .hud-time b.is-slower { color: var(--bad); }
 
+.hud-duel { padding: 4px 10px; width: 232px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 1px 8px; }
+.hud-duel-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.hud-duel-row b { font-size: 16px; text-align: right; }
+.hud-duel-name { overflow: hidden; text-overflow: ellipsis; }
+.hud-duel-trend { min-width: 58px; text-align: right; color: var(--muted); }
+.hud-duel-trend.is-faster { color: var(--good); }
+.hud-duel-trend.is-slower { color: var(--bad); }
+/* Under the thumbs and in a small picture there is only room for the numbers, or none at all. */
+.hud.has-touch .hud-duel { display: none; }
+
 .hud-calls { position: absolute; top: clamp(100px, 18cqh, 190px); left: 50%; transform: translateX(-50%); width: min(460px, 92cqw);
   display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .hud-call { padding: 4px 18px 6px; font-size: clamp(22px, 4.6cqh, 36px); font-weight: 800; letter-spacing: 0.04em; background: var(--panel); border-radius: 2px; }
@@ -142,6 +152,11 @@ export const HUD_CSS = `
   .hud-times { min-width: 122px; padding: 3px 8px; }
   .hud-time { font-size: 15px; }
   .hud-time.is-now { font-size: 20px; }
+  .hud-duel { width: auto; min-width: 122px; padding: 3px 8px; gap: 0 6px; }
+  .hud-duel-name { display: none; }
+  .hud-duel-row { font-size: 12px; }
+  .hud-duel-row b { font-size: 14px; }
+  .hud-duel-trend { min-width: 48px; }
   .hud-alert { font-size: 15px; }
   .hud-ticker { max-width: min(380px, 60cqw); font-size: 12px; }
 }
