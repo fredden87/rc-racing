@@ -24,6 +24,8 @@ export interface Progression {
   buyLivery(carId: string, liveryId: string): boolean;
   buyPart(part: PartId): boolean;
   award(credits: number, reason: string): void;
+  /** Hands out a badge won off the track, with its prize. Nothing happens if the player has it. */
+  honour(id: BadgeId): void;
   onChange(handler: () => void): () => void;
 }
 export const ProgressionService = defineService<Progression>('progression');
