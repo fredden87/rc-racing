@@ -82,6 +82,28 @@ describe('the timing loop', () => {
   });
 });
 
+describe('a car a lap down', () => {
+  it('is told of whoever laps it, only while they are right behind', () => {
+    const s = createSession(config([entry('player'), entry('ai', 5)], 9), createEventBus(), () => undefined);
+    const [me, rival] = s.competitors;
+    let from = NaN;
+    let last = NaN;
+    // The player never leaves the grid: the rival comes round once and goes by.
+    run(s, 45, () => {
+      if (s.lappedBy(0) === rival) {
+        if (Number.isNaN(from)) from = s.time;
+        last = s.time;
+      }
+      return (rival?.progress ?? 0) > s.track.center.length * 1.3;
+    });
+    expect(me?.progress).toBeLessThan(5);
+    expect(from).toBeGreaterThan(15);
+    expect(last - from).toBeLessThan(3);
+    expect(s.lappedBy(0)).toBeNull();
+    expect(s.lappedBy(1)).toBeNull();
+  });
+});
+
 describe('two drivers at one machine', () => {
   const pair = (over: Partial<SessionConfig> = {}, control: PlayerControl = () => undefined): { s: Session; bus: EventBus } => {
     const bus = createEventBus();

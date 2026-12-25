@@ -75,6 +75,9 @@ type Racer = { -readonly [K in keyof Competitor]: Competitor[K] } & {
   readonly slotZ: number;
 };
 
+/** Share of a lap a car has to be ahead before it laps the one in front of it. */
+const LAPPING = 0.6;
+
 export const createSession = (config: SessionConfig, bus: EventBus, control: PlayerControl | null, prebuilt?: Track): Session => {
   const track = prebuilt ?? buildTrack(trackById(config.trackId));
   const { center, checkpoints } = track;
@@ -212,6 +215,16 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     },
     gap: (index, leader) => gaps.gap(index, leader, clockOf(racers[index])),
     chase: (rear, front) => gaps.chase(rear, front, clockOf(racers[rear])),
+    lappedBy: (index) => {
+      const r = racers[index];
+      if (!r || endless || phase !== 'racing' || r.finished || r.resetting > 0 || r.pit.inLane) return null;
+      for (const o of racers) {
+        if (o === r || o.finished || o.resetting > 0 || o.pit.inLane || o.progress - r.progress < length * LAPPING) continue;
+        const behind = signed(r.s - o.s);
+        if (behind > 0 && behind < Math.max(2.5, o.car.speed * 0.8)) return o;
+      }
+      return null;
+    },
     get closesIn() {
       return limit.kind === 'time' && phase === 'racing' && waited > 0 ? Math.max(0, LAST_LAP_LIMIT - waited) : null;
     },

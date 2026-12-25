@@ -37,6 +37,8 @@ const MARKS = [
 
 /** A rival this close is a fight worth a word, s: ahead there is something to catch, behind it has to be near. */
 const REACH = { ahead: 3, behind: 1.5 };
+/** Cars that lap a driver within so many seconds of each other are one train, s. */
+const TRAIN = 8;
 /** What a lap has to do to the gap before it is called closing or getting away, s. */
 const PACE = 0.1;
 
@@ -49,7 +51,7 @@ export const spokenTime = (seconds: number): string => {
 };
 
 /** Calls for whoever is at the controls. Rivals are only named when they win or fight with the driver, or every lap would be a list. */
-export const createCaller = (session: Pick<Session, 'config' | 'competitors' | 'player' | 'guest' | 'remaining' | 'chase'>): Caller => {
+export const createCaller = (session: Pick<Session, 'config' | 'competitors' | 'player' | 'guest' | 'remaining' | 'chase' | 'lappedBy' | 'time'>): Caller => {
   const { config, competitors, player, guest } = session;
   const racing = config.limit.kind !== 'open' && competitors.length > 1;
   const freestyle = config.mode === 'freestyle';
@@ -88,6 +90,8 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
   let won = false;
   const lastLap = new Set<number>();
   const clock = new Map<number, number>();
+  /** When a car was last about to lap a driver. */
+  const lapped = new Map<number, number>();
 
   const watch = (c: Competitor): void => {
     if (!(racing || freestyle) || c.finished) return;
@@ -95,6 +99,12 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
       lastLap.add(c.index);
       lines.unshift(lead(c, 'Last lap'));
       urgent = true;
+    }
+    // Once for a whole train of cars that comes by.
+    const lapper = racing ? session.lappedBy(c.index) : null;
+    if (lapper) {
+      if (session.time - (lapped.get(c.index) ?? -Infinity) > TRAIN) lines.push(`${upper(name(c))}, ${lapper.place === 1 ? 'the leader is' : 'faster car'} behind you`);
+      lapped.set(c.index, session.time);
     }
     const left = session.remaining(c.index);
     if (left === null) return;

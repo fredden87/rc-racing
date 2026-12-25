@@ -11,13 +11,14 @@ const race = (changes: { mode?: Session['config']['mode']; start?: 'grid' | 'sta
   const [me, friend] = cars;
   if (!me) throw new Error('no car');
   const clock = { left: 120 };
+  const behind: { car: Car | null } = { car: null };
   /** Seconds between two cars by "rear front", and what the last lap did to them. */
   const gaps = new Map<string, { laps: number; seconds: number; trend: number | null }>();
   const session = {
     config: { mode: changes.mode ?? 'quick', start: changes.start ?? 'grid', limit: changes.limit ?? { kind: 'time', seconds: 120 } },
-    competitors: cars, player: me, guest: changes.two ? friend : null, remaining: () => clock.left, chase: (rear: number, front: number) => gaps.get(`${rear} ${front}`) ?? null,
+    get time() { return 120 - clock.left; }, competitors: cars, player: me, guest: changes.two ? friend : null, remaining: () => clock.left, chase: (rear: number, front: number) => gaps.get(`${rear} ${front}`) ?? null, lappedBy: () => behind.car,
   } as unknown as Session;
-  return { me, cars, clock, gaps, caller: createCaller(session) };
+  return { me, cars, clock, gaps, behind, caller: createCaller(session) };
 };
 
 describe('what race control says', () => {
@@ -70,6 +71,20 @@ describe('what race control says', () => {
     gaps.set('0 1', { laps: 1, seconds: 0.2, trend: null });
     gaps.set('2 0', { laps: 0, seconds: 6, trend: -2 });
     expect(lap()).toBe('Second. 23.0.');
+  });
+
+  it('warns once of the cars that lap the driver, however many follow each other', () => {
+    const { cars, clock, behind, caller } = race();
+    const [, leader, other] = cars;
+    if (!leader || !other) throw new Error('no rivals');
+    [leader.place, other.place] = [1, 2];
+    behind.car = leader;
+    expect(caller.next()?.text).toBe('Car 5, the leader is behind you.');
+    clock.left -= 3;
+    behind.car = other;
+    expect(caller.next()).toBeNull();
+    clock.left -= 20;
+    expect(caller.next()?.text).toBe('Car 5, faster car behind you.');
   });
 
   it('counts the time down, each mark once', () => {

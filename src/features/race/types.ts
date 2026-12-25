@@ -170,6 +170,8 @@ export interface Session {
   gap(index: number, leader: number): Gap | null;
   /** The same with what the last lap did to it. */
   chase(rear: number, front: number): Chase | null;
+  /** The car right behind this one that is about to lap it and should be let by, null for none. */
+  lappedBy(index: number): Competitor | null;
   /** Seconds until race control closes a timed race, null as long as the time runs or nobody is home. */
   readonly closesIn: number | null;
   step(dt: number): void;
