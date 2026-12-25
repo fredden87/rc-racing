@@ -1,11 +1,11 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 117 · Status: baseline playable, independent review approved · Last push: iteration 117
+Iteration: 118 · Status: baseline playable, independent review approved · Last push: iteration 117
 
 ## Backlog (in priority order)
-1. Track builder, in steps: [done, 117] designs, checker, generator and registry in `tracks/design.ts`; [118] the drawing board, a slice `track-builder` with its own
-   screen: drag points, add and take away, obstacles, ground, faults shown on the drawing, "draw one for me", save, test drive; [119] own tracks in quick race,
-   practice and time trial (without club marks), delete, send and open as a file.
+1. Track builder: [done, 117] designs, checker, generator; [done, 118] the drawing board, slice `track-builder`; [119] own tracks in quick race, practice and
+   time trial (without club marks; laps on a changed layout must not count, `menu/ui/plan.ts` keeps plans by id), send and open as a file. Then: let the player
+   drag the start line to another straight (`TrackDesign.start`), as now it jumps when two straights are about as long.
 
 ## Blocked
 (nothing)
@@ -47,7 +47,6 @@ Iteration: 117 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-108. The crowd lives: `CrowdRoused` (race) says how strongly, from the start tone, a pass, a long flight (also in a replay), the finish and the podium; onlookers spring up and wave, each at a moment of their own, in every venue (`tracks/view/spectators.ts`, one mesh, moved in the shader), and the sound follows the same event, louder with a full stand, with a murmur in between. The mix still has to be heard on the MacBook. 817 tests, Chrome, Firefox and WebKit 9/9.
 109. Tuning decision: heat matters now. Motors never came near their limits, so the temperature on the HUD meant nothing. Heat builds three times slower and higher: the kit stays under the warning in any race, a greedy tune passes it after some four minutes. With it two new sliders, free: motor timing (electric) and main needle (nitro, rich ones smoke more). The setup screen says what suits the race length; `championship/tune.test.ts` keeps the bet honest (0.05 s a lap won early, 0.04 to 0.2 s lost after eight minutes). 820 tests, Chrome 9/9.
 110. Health. The soak test failed on a growing heap: every session kept the numbers its scenery was put together from, and the crowd of iteration 108 made that worse. Builders now let go of them: 10 to 50% less memory, flat over 12 races. No unused exports. Touchline Park draws as fast as Foxhole (1.7M triangles, 155 calls). 820 tests, Chrome 9/9.
 111. Challenge a friend: your best trial lap leaves the game as a small file and a friend's file becomes the ghost, a line on the lap board and a word when you beat
@@ -71,6 +70,9 @@ Iteration: 117 · Status: baseline playable, independent review approved · Last
     banks and lap counts are worked out, always clockwise and turned like the club's grounds. `survey` says in plain words what is wrong and where, `drawLayout`
     draws random layouts without faults in under 100 ms. A field of five races them on all seven grounds (`own-layouts.test.ts`). The centre line moved to
     `tracks/line.ts`. 849 tests, all three browsers 9/9.
+118. The drawing board, a slice of its own (`track-builder`), on the main menu: drag points, pull the track to bend it, seven grounds, four obstacles, undo, and
+    everything that keeps a layout from being raced marked on the drawing in plain words. Sliders do the same for keys and gamepad. Up to twelve layouts,
+    kept as they are changed. Test drive, and back to the board from the pause menu. 856 tests, Chrome 10/10, text audit clean with the new screen.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

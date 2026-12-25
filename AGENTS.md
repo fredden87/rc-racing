@@ -86,7 +86,7 @@ Hard constraints:
 - Dependencies point one way:
   surfaces -> powertrain -> vehicle-dynamics -> cars; surfaces -> tracks; then pit-stop,
   ai-drivers, input -> race -> camera -> podium -> audio, effects, championship, time-trial, replay -> racing-line, progression ->
-  garage, hud, save-load -> tutorial, menu.
+  garage, hud, save-load -> track-builder, tutorial, menu.
 - Slice anatomy: `index.ts` (public API), data and simulation files at the slice root, `view/` for
   Three.js, `ui/` for DOM, `*.test.ts` next to the code. Small slices skip what they do not need.
 - Only view/ and ui/ may use Three.js, the DOM or unseeded randomness. ESLint enforces this, deep
@@ -107,7 +107,7 @@ Hard constraints:
   `time-trial/board.ts` (`DRIVE_REPORT=1 npx vitest run src/features/championship/trial-marks --disable-console-intercept` measures them). Track
   validity and AI race tests run over the whole catalog.
   Changing a layout: the same, and raise `RECORDS_VERSION` with the track in `RELAID` (`time-trial/records.ts`), as old laps no longer count.
-- Own layouts: `survey(design)` in `tracks/design.ts` turns a drawing into a `TrackDef` and lists its faults. A rule for tracks belongs there too, or players can draw what the game cannot race.
+- Own layouts: `survey(design)` in `tracks/design.ts` turns a drawing into a `TrackDef` and lists its faults. A rule for tracks belongs there too, or players can draw what the game cannot race. The screen for it is the slice `track-builder`.
 - New surface: append it to `SURFACES` (the ground shows at most 8 at one track, `PALETTE` in `tracks/view/detail.ts`). Besides that it needs its wet side: `WET` in surfaces and in `effects/emission.ts`, `WATER` in `tracks/view/ground.ts`.
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`), called from `dressVenue` in `venues.ts`; the type checker
   points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand. Onlookers go through `kit.spectators`, so that they cheer.
