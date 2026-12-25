@@ -1,5 +1,6 @@
 import type { Slice } from '@/shared';
 import { createRng, defineService, UiSound } from '@/shared';
+import { ReplayService } from '@/features/replay';
 import type { LineItem } from '@/features/progression';
 import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { Session } from '@/features/race';
@@ -74,6 +75,7 @@ export const freestyleSlice: Slice = {
         const rivals = rivalsOf(level, session.config.seed);
         const display = createJamDisplay(judge, rivals);
         const tables = createJudgesTables(session.track, stage);
+        const replay = ctx.services.get(ReplayService);
         const taste = createRng(session.config.seed);
         let told = 0;
         /** Turns of this jump that have been heard to count. */
@@ -105,7 +107,7 @@ export const freestyleSlice: Slice = {
             const news = judge.notes.length > told ? judge.notes[judge.notes.length - 1] : undefined;
             told = judge.notes.length;
             if (news) {
-              tables.show(news.ramp, cardsFor(news, taste));
+              tables.show(news.ramp, cardsFor(news, taste), session.time);
               ctx.bus.emit(JumpJudged, { session, name: news.name, points: news.points });
               ctx.bus.emit(UiSound, news.kind === 'landed' ? 'accept' : 'deny');
               ctx.bus.emit(CrowdRoused, { session, strength: news.kind === 'landed' ? Math.min(1, 0.25 + news.points / 300) : 0.5 });
@@ -114,7 +116,7 @@ export const freestyleSlice: Slice = {
             const counted = judge.flight?.counted ?? 0;
             if (counted > heard) ctx.bus.emit(UiSound, 'move');
             heard = judge.flight ? Math.max(heard, counted) : 0;
-            tables.update(dt);
+            tables.update(session.time - (replay.ago ?? 0));
             display.update(dt, ctx.nav.current === 'race' && !race.paused);
           },
           dispose: () => {

@@ -100,6 +100,7 @@ export const registerReplay = (ctx: SliceContext): void => {
     const recorder = createRecorder(count);
     const sample: CarSample = createCarSample();
     const anchor: CarSample = createCarSample();
+    const takeOff: CarSample = createCarSample();
     const director = createReplayCamera(session.track, stage.camera);
     let playbacks: PlaybackCar[] = [];
     let vehicles: readonly Vehicle[] = NO_CARS;
@@ -185,7 +186,8 @@ export const registerReplay = (ctx: SliceContext): void => {
         // The free camera takes over from the one before, so it has to know where the car is now.
         const when = choice === 'free' ? time : choice === 'auto' && stale ? shot.anchor : time + 0.9;
         recorder.sample(Math.min(duration(), when), car, anchor);
-        director.cut(kind, anchor, index + car);
+        const { from } = shot;
+        director.cut(kind, anchor, index + car, choice === 'auto' && stale && from !== undefined ? recorder.sample(from, car, takeOff) : undefined);
         cutAt = time;
         shown = index;
         followed = car;

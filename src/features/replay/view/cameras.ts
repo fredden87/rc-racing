@@ -24,6 +24,11 @@ const WIDE = 0.9;
 const CLOSING = 2.2;
 /** Beyond this a car is a speck even through the lens, and the camera moves on. */
 const REACH: Readonly<Record<CameraKind, number>> = { stand: Infinity, trackside: 8, post: 13, flyby: 9, orbit: Infinity, free: Infinity };
+/** A camera beside a long flight stands further back, and has the run-up and the landing to follow. */
+const LONG_REACH = 13;
+const RUN_UP = 8;
+/** Metres a camera beside the track should see of a car that has passed it. */
+const DEPARTURE = 4;
 /** How near and far the free camera goes, metres. */
 const NEAR = 0.45;
 const FAR = 7;
@@ -32,11 +37,13 @@ const ORBIT_RADIUS = 0.95;
 const BODY = 0.04;
 /** Seconds a car may be hidden behind a hill or the edging before the camera gives up. */
 const HIDDEN = 0.4;
+/** Beside a long flight a car may vanish behind the ramp it climbs, to burst out over the lip. */
+const BEHIND_RAMP = 1.1;
 
 export interface ReplayCamera {
   readonly label: string;
-  /** Takes up a new position, chosen from where the car will be. */
-  cut(kind: CameraKind, anchor: Pick<CarSample, 'position'>, side: number): void;
+  /** Takes up a new position, chosen from where the car will be. After a long flight, `from` is where it took off. */
+  cut(kind: CameraKind, anchor: Pick<CarSample, 'position'>, side: number, from?: Pick<CarSample, 'position'>): void;
   /** Turns the free camera about the car. */
   look(turn: number, tilt: number, zoom: number): void;
   /** Aims at the car. `elapsed` is the time since the shot began. */
@@ -65,6 +72,7 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
   let leaving = false;
   let hidden = 0;
   let lift = 0;
+  let reach: number | null = null;
   const probe = { x: 0, y: 0, z: 0 };
 
   const ground = (x: number, z: number): number => track.ground.heightAt(x, z);
@@ -102,13 +110,40 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
     const z = post.z + (dz / l) * 0.35 + point.tz * along;
     eye.set(x, ground(x, z) + 0.8, z);
   };
-  /** As `beside`, but from the other side or higher up when something is in the way of a car at `s`. */
-  const spot = (at: number, out: number, clear: number, height: number, s: number): void => {
-    for (const up of [0, 0.15, 0.35, 0.6])
-      for (const side of [out, -out]) {
-        beside(at, side, clear, height + up);
-        if (watches(s)) return;
+  /** The side of a flight on which the rest of the track lies: nobody watches from there. */
+  const infield = (from: Readonly<Vec3>, to: Readonly<Vec3>): number => {
+    const { x0, x1, z0, z1 } = track.venue;
+    return (to.z - from.z) * ((x0 + x1) / 2 - from.x) - (to.x - from.x) * ((z0 + z1) / 2 - from.z) > 0 ? 1 : -1;
+  };
+  /** Beside the middle of a long flight, high enough to look over the ramp: sees the run-up, the whole jump and the landing. */
+  const alongside = (from: Readonly<Vec3>, to: Readonly<Vec3>, out: number): boolean => {
+    track.center.project((from.x + to.x) / 2, (from.z + to.z) / 2, projection);
+    const middle = projection.s;
+    const top = Math.max(from.y, to.y);
+    track.center.project(from.x, from.z, projection);
+    track.center.at(wrap(projection.s - RUN_UP, length), point);
+    const views = [{ x: point.x, y: point.y, z: point.z }, from, to].map(({ x, y, z }) => ({ x, y: y + BODY, z }));
+    for (const side of [out, -out])
+      for (const clear of [3.4, 2.6, 1.8]) {
+        beside(middle, side, clear, 0);
+        eye.y = Math.max(eye.y + 0.7, top + 1.2);
+        track.center.project(eye.x, eye.z, projection);
+        track.center.at(projection.s, point);
+        // Not on another part of the track, nor inside a tent.
+        if (projection.distance < point.half + 0.6) continue;
+        if (track.furniture.some((f) => Math.hypot(f.x - eye.x, f.z - eye.z) < f.room + 0.4)) continue;
+        if (views.every((v) => inSight(scene, eye, v))) return true;
       }
+    return false;
+  };
+  /** As `beside`, but from the other side or higher up when something is in the way of a car at `s`. Best is a spot that sees it leave as well. */
+  const spot = (at: number, out: number, clear: number, height: number, s: number): void => {
+    for (const beyond of [DEPARTURE, 0])
+      for (const up of [0, 0.15, 0.35, 0.6])
+        for (const side of [out, -out]) {
+          beside(at, side, clear, height + up);
+          if (watches(s) && (beyond === 0 || watches(s + beyond))) return;
+        }
   };
 
   return {
@@ -120,13 +155,14 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
       hand.tilt = clamp(hand.tilt + tilt, 0.02, 1.45);
       hand.distance = clamp(hand.distance * zoom, NEAR, FAR);
     },
-    cut: (next, anchor, side) => {
+    cut: (next, anchor, side, from) => {
       const taken = next === 'free' && kind !== 'free';
       kind = next;
       fresh = true;
       drift.set(0, 0, 0);
       hidden = 0;
       lift = 0;
+      reach = null;
       const p = anchor.position;
       if (next === 'free') {
         label = 'Free camera';
@@ -173,7 +209,12 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
           spot(projection.s + 0.8, out, 0.38, 0.15, projection.s);
           label = 'Trackside';
         }
+      } else if (kind === 'flyby' && from && alongside(from.position, p, infield(from.position, p))) {
+        label = 'Jump camera';
+        reach = LONG_REACH;
       } else if (kind === 'flyby') {
+        // The search above may have moved it.
+        track.center.project(p.x, p.z, projection);
         let jump: (typeof track.jumps)[number] | undefined;
         let near = 6;
         for (const j of track.jumps) {
@@ -197,7 +238,7 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
     },
     frame: (dt, position, velocity, elapsed) => {
       const lens = LENS[kind];
-      want.set(position.x + velocity.x * lens.lead, position.y + 0.03, position.z + velocity.z * lens.lead);
+      want.set(position.x + velocity.x * lens.lead, position.y + 0.03 + velocity.y * lens.lead, position.z + velocity.z * lens.lead);
       if (fresh) aim.copy(want);
       else aim.lerp(want, damp(lens.follow, dt));
       if (kind === 'orbit') {
@@ -244,6 +285,6 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
       }
       fresh = false;
     },
-    lost: () => hidden > HIDDEN || (leaving && away > REACH[kind]),
+    lost: () => hidden > (reach === null ? HIDDEN : BEHIND_RAMP) || (leaving && away > (reach ?? REACH[kind])),
   };
 };
