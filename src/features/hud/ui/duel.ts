@@ -8,7 +8,7 @@ export interface DuelBoard {
   update(): void;
 }
 
-/** What a mechanic calls from the pit wall: the car ahead, the car behind, and what a lap does to both gaps. */
+/** The part of the timing screen that matters most to a driver: the car ahead, the car behind, and what a lap does to both gaps. */
 export const createDuelBoard = (session: Session, me: Competitor): DuelBoard => {
   const row = (label: string) => {
     const name = text('hud-duel-name');

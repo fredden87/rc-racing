@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 185 · Status: baseline playable, independent review approved · Last push: iteration 184
+Iteration: 186 · Status: baseline playable, independent review approved · Last push: iteration 184
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 185 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-176. In the air the game now says what a jump is already worth calling: the name of the trick stands beside the clock from the moment the turn counts, with a click, so that whoever watches the car hears when to let go of the trigger. Before, one learned only after landing whether a turn had counted.
 177. Replays of long jumps: the cameras stood low behind the ramp and looked at clay for a second before every take-off. A flight of 0.9 s or more now gets a camera on a pole beside the middle of it, on the side without people, that holds run-up, flight and landing in one shot; every other one is seen from the drivers' stand, whose aim now leads up and down as well, so that it no longer loses a car that drops. Trackside cameras prefer a spot that also sees the car leave. The judges in the jump yard hold up their cards again in the replay.
 178. Marshal duty: the tags of cars that wait close together, or on the same side out of the picture, covered each other. Each tag now takes the nearest free place, and the ring where a car belongs keeps its own.
 179. A friend can come along into the jump yard: both cars jump at the same time on a split screen, each with a judge, calls and a score of its own, and the rival to watch is the friend. The horn waits until both are down, the sheet lists every jump of both, and nothing is booked or paid. The second driver's fields are shared with the setup screen. scripts/drive.mjs now takes the longest frame of the race only: the 1.5 s it used to report were shaders compiling before the start; in races no frame took over 70 ms here.
@@ -55,6 +54,7 @@ Iteration: 185 · Status: baseline playable, independent review approved · Last
 183. The main menu fits a 1280x720 window again: the four ways to race stand on top as full rows, the other eight below in two labelled groups, two abreast. Higher windows get more air, low ones drop the small notes. Text audit clean.
 184. A box under the lap times calls what a mechanic calls from the pit wall: the car ahead and the car behind by name, the gap in seconds, and what the last lap did to it, green when it goes your way. In mains only, as heats and practice are driven against the clock; left out under the thumbs of touch players.
 185. Health. The book of gaps moved from the HUD into the race itself (session.gap, session.chase), where it is kept once for both halves of a split screen, on the right clock in a heat, and where the voice can read it too. The text audit found two menu entries of 183 touching in a wide typeface: fixed. Twenty races in a row leak nothing (heap 80 MB), no unused exports, no known holes in the packages; three still waits for postprocessing.
+186. From the second lap on the voice of race control also reads out the nearest fight as the lap ends: who is within 3 s ahead or 1.5 s behind, by how much, and whether the gap closes. Nobody near, nothing said; not in heats, nor with two at the controls. House rule noted, as real timing leaves this on the screen. Listened in on a whole race in text: one short sentence a lap.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

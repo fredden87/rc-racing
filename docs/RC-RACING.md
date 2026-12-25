@@ -134,7 +134,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - Game: an easy field is a club's newcomers, spread out from one who is nearly a regular to one on their first pack.
   The medium field is a ladder too, and its last driver laps about like the quickest newcomer. Hard is a final: all within a few percent.
 - Real: race control calls the time and the order every 2 minutes, then finishers [E3 1.4].
-- Game: race control messages: time calls, order, last lap, finishers. Radios off, no coaching voice.
+- Game: race control messages: time calls, order, last lap, finishers. Radios off, no coaching voice: from the second lap on the timing computer also reads out the gap to a rival within reach, but never what to do about it. House rule: at a club that is on the screen only.
   The timing computer also says them out loud: laps and places of whoever is at the controls, the clock and the winner.
 - LiPo at most 4.2 V per cell when full [E2: 16.80 V for four cells]. Two cells in the 1/10 classes.
 

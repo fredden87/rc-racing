@@ -35,6 +35,11 @@ const MARKS = [
   { at: 10, text: 'Ten seconds' },
 ] as const;
 
+/** A rival this close is a fight worth a word, s: ahead there is something to catch, behind it has to be near. */
+const REACH = { ahead: 3, behind: 1.5 };
+/** What a lap has to do to the gap before it is called closing or getting away, s. */
+const PACE = 0.1;
+
 /** A lap time as somebody would read it out: tenths, and minutes only when there are any. */
 export const spokenTime = (seconds: number): string => {
   const tenths = Math.round(seconds * 10);
@@ -43,8 +48,8 @@ export const spokenTime = (seconds: number): string => {
   return minutes === 0 ? rest : `${minutes} minute${minutes > 1 ? 's' : ''} ${rest}`;
 };
 
-/** Calls for whoever is at the controls. Rivals are only named when they win, or every lap would be a list. */
-export const createCaller = (session: Pick<Session, 'config' | 'competitors' | 'player' | 'guest' | 'remaining'>): Caller => {
+/** Calls for whoever is at the controls. Rivals are only named when they win or fight with the driver, or every lap would be a list. */
+export const createCaller = (session: Pick<Session, 'config' | 'competitors' | 'player' | 'guest' | 'remaining' | 'chase'>): Caller => {
   const { config, competitors, player, guest } = session;
   const racing = config.limit.kind !== 'open' && competitors.length > 1;
   const freestyle = config.mode === 'freestyle';
@@ -54,6 +59,26 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
   const driver = (index: number): Competitor | undefined => drivers.find((c) => c.index === index);
   /** With two at the controls everybody has to hear who is meant. */
   const lead = (c: Competitor, text: string): string => (guest ? `${name(c)}. ${text}` : text);
+  /** The nearest fight on the road, as the timing computer reads it out. Null when the driver is on their own. */
+  const fight = (c: Competitor): string | null => {
+    const at = (place: number): Competitor | undefined => competitors.find((o) => o.place === place && !o.finished);
+    const called = (o: Competitor): string => (driver(o.index) ? name(o) : o.entry.name.slice(o.entry.name.lastIndexOf(' ') + 1));
+    const front = at(c.place - 1);
+    const rear = at(c.place + 1);
+    const ahead = front ? session.chase(c.index, front.index) : null;
+    const behind = rear ? session.chase(rear.index, c.index) : null;
+    const near = ahead && ahead.laps === 0 && ahead.seconds < REACH.ahead ? ahead.seconds : Infinity;
+    const pressed = behind && behind.laps === 0 && behind.seconds < REACH.behind ? behind.seconds : Infinity;
+    if (front && ahead && near <= pressed && near < Infinity) {
+      const how = ahead.trend === null || Math.abs(ahead.trend) < PACE ? '' : ahead.trend < 0 ? ', and the gap is closing' : ', and pulling away';
+      return `${upper(called(front))} ${ahead.seconds.toFixed(1)} ahead${how}`;
+    }
+    if (rear && behind && pressed < Infinity) {
+      const how = behind.trend !== null && behind.trend < -PACE ? ', and closing' : '';
+      return `${upper(called(rear))} ${behind.seconds.toFixed(1)} behind${how}`;
+    }
+    return null;
+  };
   const upper = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
   let lines: string[] = [];
@@ -147,7 +172,12 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
       for (const c of drivers) {
         const time = laps.get(c.index);
         // On the way round the order of a heat is only a forecast.
-        if (time !== undefined) lines.push(lead(c, racing && !heat ? `${placeName(c.place)}. ${time}` : time));
+        if (time !== undefined) {
+          lines.push(lead(c, racing && !heat ? `${placeName(c.place)}. ${time}` : time));
+          // With two at the controls the laps alone fill the air.
+          const rival = racing && !heat && !guest && c.lap > 1 ? fight(c) : null;
+          if (rival) lines.push(rival);
+        }
         watch(c);
       }
       laps.clear();
