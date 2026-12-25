@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 199 · Status: baseline playable, independent review approved · Last push: iteration 199
+Iteration: 200 · Status: baseline playable, independent review approved · Last push: iteration 199
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -49,7 +49,6 @@ Iteration: 199 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-190. Health. The one thing a driver should know right now was worked out inside the drawing of the board; it is now hud/advisor.ts, without a DOM, and its order of urgency, the way into the box and the call for a stuck car have tests for the first time. board.ts went from 463 to 388 lines. Twenty races in a row leak nothing (81 MB), the frame costs what it did (20 ms here), and AGENTS.md says where gaps come from.
 191. Past the flag the car has always driven itself home, and the driver had nothing to do but look at its back until everybody was in, up to a whole lap. Now the cameras of the race behind the menu take over: four seconds of the own car, then the closest fight among those who still race, with place and name where the speedometer was, on behind the result sheet. A director shared with the menu (menu/ui/broadcaster.ts) leaves the on-board view when that car needs a marshal. Split screens and people who want less motion stay behind their cars. Checked through podium, results, replay, race again and garage.
 192. Whoever is home first no longer has to wait for the others, which took up to 40 s: two seconds after the flag a button offers 'On to the result' (Enter, A or a click), and the rest of the race runs by at six times the speed, exactly as it would have gone. On a split screen once both are home. The soak presses it too, and measures that the race really hurries.
 193. Counting what rivals do in whole races found one that never got home: a slip with the finger off the throttle lasted for 1.4 m of road, so a car that came to rest in the middle of one had a third of its throttle for ever, and a marshal who put it back only made the way longer. One race in Larch Hollow lost a Haulaway to that from the second lap on, fifteen calls for a marshal. A slip now ends when the car stops or is handled. Swept 360 races on all tracks, dry and wet: 128 calls for a marshal, no car three times. Balance unchanged.
@@ -59,6 +58,7 @@ Iteration: 199 · Status: baseline playable, independent review approved · Last
 197. The Thunderbox drove over the garden hose as if it was not there: its belly clears 5.5 cm, the hose is 4.5. An edge now stops whatever is taller than about half a wheel's radius, however high the belly rides. In the garden its calls for a marshal went from 2.0 a race to none, over all tracks from 0.22 to 0.06, and it laps half a lap more there. The other cars ride low enough that nothing changes for them.
 198. The last place where beginners still ended on their roof was the end of Foxhole's rollers: the help that levels a car in the air let go as soon as one wheel touched, so a car bouncing from crest to crest tilted further with each. It now works on down to two wheels, from a tilt steeper than any berm. Calls per race in the Skitter over all tracks: 0.05 to 0.02, on Foxhole nitro 0.50 to 0.17. The settings say what the two assists do now.
 199. Health. Everything that keeps a car on its wheels in the air and on two of them moved from vehicle.ts (670 lines) to vehicle-dynamics/balance.ts, with races on all nine tracks ending bit for bit where they did. Twenty races in a row leak nothing (84 MB), no dead code. Also put the simulated beginner into full fields: third to fifth among easy rivals on seven tracks, last at Boxwood and the Quay, always last in a medium field. Slowing easy rivals in bends there was tried and taken back (see decisions).
+200. Probed what iterations 196 to 198 had not: rain, snow and the other four cars are fine, layouts of one's own were not. The board put a full jump at the end of a 14 m straight, from where cars flew into the bend, and banked bends of 4 m as high as long ones, whose end is then a ramp. Such jumps are now built lower (the board says so) and short banks stay low; no layout is refused that was fine before. Over 64 random layouts calls for a marshal went from 0.32 to 0.14 a race, the worst from 4.5 to 2. Laps on own layouts start afresh (`BUILT`).
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

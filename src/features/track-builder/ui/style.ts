@@ -50,6 +50,7 @@ export const BUILDER_CSS = `
 .tb-state b { font-size: 26px; font-weight: 900; font-style: italic; }
 .tb-state span { margin-left: 10px; color: var(--good); font-weight: 700; }
 .tb-state[data-faults='true'] span { color: var(--bad); }
+.tb-state p { margin: 6px 0 0; font-size: 14px; }
 .tb-state ol { margin: 6px 0 0; padding: 0; list-style: none; font-size: 14px; }
 .tb-state li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; margin-top: 4px; }
 .tb-state li i { align-self: start; text-align: center; font-style: normal; font-weight: 800; background: var(--bad); color: var(--ink); }
