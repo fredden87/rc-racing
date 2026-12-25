@@ -7,5 +7,6 @@ export * from './slice';
 export * from './dom';
 export * from './font';
 export * from './format';
+export * from './colour';
 export * from './ui-sound';
 export * from './files';
