@@ -1,5 +1,5 @@
 /* global window, document, gc */
-// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, wins every other one and marshals after every fourth.
+// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, wins every other one, marshals after every fourth and jumps in the yard after every other fourth.
 // node scripts/soak.mjs [--url http://localhost:5199] [--races 20]
 // Prints memory after each and fails on an error, a lost car or anything that keeps growing.
 import { chromium } from '@playwright/test';
@@ -23,6 +23,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     const { TRACKS, drawLayout, setOwnTracks, survey, trackById, weathersOf } = await import('/src/features/tracks/index.ts');
     const { planEvent, DEFAULT_CHOICES } = await import('/src/features/menu/event.ts');
     const { beginnersHeat } = await import('/src/features/marshal-duty/index.ts');
+    const { freestyleRun } = await import('/src/features/freestyle/index.ts');
     const { PodiumService } = await import('/src/features/podium/index.ts');
     const wait = (ms) => new Promise((r) => window.setTimeout(r, ms));
     const control = ctx.services.get(RaceControlService);
@@ -70,6 +71,14 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
       session.lift(0);
       await wait(1200);
       if (!document.querySelector('.duty:not([hidden])') || !session.competitors[0].carried) after = 'no duty';
+    }
+    if (i % 4 === 1) {
+      // A freestyle run in the yard, whose tables, crowd and judges have to go again.
+      const { entries } = control.session.config;
+      control.start(freestyleRun(entries.find((e) => e.driver === 'player'), 'noon', { steering: 0.5, stability: 0.5 }, i));
+      ctx.nav.go('race');
+      await wait(1200);
+      if (!document.querySelector('.jam:not([hidden])')) after = 'no freestyle';
     }
     ctx.nav.go('menu');
     // The menu drives a race of its own on any of the tracks, and those differ by 25 MB. The garage has none.

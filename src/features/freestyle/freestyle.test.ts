@@ -141,14 +141,14 @@ describe('the judges', () => {
     const mean = (n: typeof first): number => Array.from({ length: 60 }, (_, i) => cardsFor(n, createRng(i + 1))).flat().reduce((a, b) => a + b, 0) / 180;
     const last = notes.at(-1) ?? first;
     expect(mean(first)).toBeGreaterThan(mean(last) + 1);
-    expect(mean({ kind: 'crashed', name: 'Backflip', ramp: 0, air: 1, points: 0, wide: false })).toBeLessThan(2);
+    expect(mean({ kind: 'crashed', name: 'Backflip', ramp: 0, air: 1, points: 0, wide: false, run: 0 })).toBeLessThan(2);
     for (let i = 1; i < 60; i++) for (const card of cardsFor(first, createRng(i))) expect(card).toBeLessThanOrEqual(10);
   });
 
   it('give nothing for a jump that comes down beside the track, and go on with the next', () => {
     const { notes } = run('skitter', 'electric', { turns: () => 1, wide: 2 }).judge;
     expect(notes[0]).toMatchObject({ kind: 'landed' });
-    expect(notes[1]).toMatchObject({ kind: 'crashed', name: 'Backflip', wide: true, points: 0 });
+    expect(notes[1]).toMatchObject({ kind: 'crashed', name: 'Backflip', wide: true, points: 0, run: 1 });
     expect(notes[2]).toMatchObject({ kind: 'landed', run: 0 });
   });
 

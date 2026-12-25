@@ -23,7 +23,7 @@ export type JumpNote =
       readonly run: number;
       readonly points: number;
     }
-  | { readonly kind: 'crashed'; readonly name: TrickName; readonly ramp: number; readonly air: number; readonly points: 0; /** On its wheels, but beside the track. */ readonly wide: boolean };
+  | { readonly kind: 'crashed'; readonly name: TrickName; readonly ramp: number; readonly air: number; readonly points: 0; /** On its wheels, but beside the track. */ readonly wide: boolean; /** Tricks in a row that end here. */ readonly run: number };
 
 const NAMES: readonly [back: TrickName, front: TrickName][] = [
   ['Big air', 'Big air'],
@@ -108,7 +108,7 @@ export const createJudge = (c: Competitor, track: Track): Judge => {
   const whole = (): number => clamp(Math.floor(Math.abs(turn) / (Math.PI * 2) + 0.28), 0, 3);
   const name = (turns: number): TrickName => NAMES[turns]?.[turn > 0 ? 0 : 1] ?? 'Big air';
   const crash = (wide = false): void => {
-    notes.push({ kind: 'crashed', name: name(whole()), ramp, air, points: 0, wide });
+    notes.push({ kind: 'crashed', name: name(whole()), ramp, air, points: 0, wide, run });
     run = 0;
     down = null;
     flying = false;
