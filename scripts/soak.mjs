@@ -1,5 +1,5 @@
 /* global window, document, gc */
-// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, dry and wet, alone and with a second driver, and wins every other one.
+// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, and wins every other one.
 // node scripts/soak.mjs [--url http://localhost:5199] [--races 20]
 // Prints memory after each and fails on an error, a lost car or anything that keeps growing.
 import { chromium } from '@playwright/test';
@@ -30,12 +30,14 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     // Every fifth race on a layout nobody has seen before.
     const drawn = i % 5 === 3 ? survey(drawLayout(`own-${i}`, 'Drawn', TRACKS[(i * 3) % TRACKS.length].id, i)).def : null;
     setOwnTracks(drawn ? [drawn] : []);
-    const choices = { ...DEFAULT_CHOICES, trackId: drawn?.id ?? TRACKS[i % TRACKS.length].id, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', weather: i % 4 === 2 ? 'wet' : 'dry' };
+    const choices = { ...DEFAULT_CHOICES, trackId: drawn?.id ?? TRACKS[i % TRACKS.length].id, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', weather: ['dry', 'shower', 'wet', 'dry', 'drying'][i % 5] };
     // Every fourth race ends a series, for the ceremony with the paper cannons.
     const last = i % 4 === 0;
     const race = planEvent('quick', choices, ride, { steering: 0.5, stability: 0.5 }, i).first;
     control.start(last ? { ...race, mode: 'championship' } : race);
     ctx.nav.go('race');
+    // Halfway through it rains, or the track is half dry.
+    if (race.weather === 'shower' || race.weather === 'drying') while (control.session.time < 60) control.session.step(1 / 240);
     // The first ten only have to fill the caches.
     await wait(i < 10 ? 700 : 2500);
     const lost = control.session.competitors.some((c) => !Number.isFinite(c.car.position.x + c.car.position.y + c.car.position.z));

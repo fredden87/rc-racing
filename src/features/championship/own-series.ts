@@ -1,6 +1,7 @@
 /** A series the player puts together: any track, their own layouts too, in any order. */
 import type { Difficulty } from '@/features/ai-drivers';
 import type { Weather } from '@/features/surfaces';
+import { WEATHER_KINDS } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
 import { findTrack, weathersOf } from '@/features/tracks';
 import type { ChampionshipDef, Scoring } from './types';
@@ -77,7 +78,7 @@ export const parseOwnSeries = (data: unknown): OwnSeries => {
       const r = record(v);
       const { trackId } = r;
       if (typeof trackId !== 'string' || !/^[a-z0-9-]{1,24}$/.test(trackId)) return bad('track');
-      return { trackId, time: oneOf(r['time'], TIMES, 'time'), weather: oneOf<Weather>(r['weather'], ['dry', 'wet', 'drying', 'shower'], 'weather') };
+      return { trackId, time: oneOf(r['time'], TIMES, 'time'), weather: oneOf<Weather>(r['weather'], WEATHER_KINDS, 'weather') };
     }),
     minutes: oneOf<number>(o['minutes'], OWN_MINUTES, 'length'),
     difficulty: oneOf<Difficulty>(o['difficulty'], ['easy', 'medium', 'hard'], 'field'),
