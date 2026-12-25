@@ -14,7 +14,7 @@ export type {
   TrackNode,
   VenueStyle,
 } from './types';
-export { findTrack, JUMP_YARD, ownTracks, setOwnTracks, snows, TRACKS, trackById, weathersOf } from './catalog';
+export { DRAG_STRIP, findTrack, JUMP_YARD, ownTracks, setOwnTracks, snows, TRACKS, trackById, weathersOf } from './catalog';
 export { indoors } from './venue';
 export { buildTrack } from './build';
 export { EDGE_GAP } from './clearance';

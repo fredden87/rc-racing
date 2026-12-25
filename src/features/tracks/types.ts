@@ -47,6 +47,8 @@ export interface TrackDef {
   readonly pit: { readonly at: number; readonly to: number; readonly side: 1 | -1 };
   /** Start line position in nodes. */
   readonly start: number;
+  /** A drag strip: metres from the start line to the finish, for two cars side by side. */
+  readonly strip?: number;
   /** Where the drivers' stand is, for the prop and the fixed camera. */
   readonly stand: { readonly x: number; readonly z: number; readonly height: number };
   /** Tables for the judges of a show, one for each jump in order. `yaw` is where they look. */

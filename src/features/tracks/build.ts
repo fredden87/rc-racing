@@ -223,6 +223,9 @@ const makeRacingLine = (line: Line): RacingLine => {
   return { offsetAt: (s) => read(off, s), curvatureAt: (s) => read(smooth, s) };
 };
 
+/** On a drag strip the middle of a car waits this far behind the line, so that no nose is over it. */
+const STAGED = 0.32;
+
 export const buildTrack = (def: TrackDef): Track => {
   const line = layLine(def);
   const { lift, berm, jumps, rollers } = buildFeatures(def, line);
@@ -387,7 +390,10 @@ export const buildTrack = (def: TrackDef): Track => {
     center.at(s, p);
     return { x: p.x + p.tz * off, z: p.z - p.tx * off, yaw: Math.atan2(p.tx, p.tz) };
   };
-  const gridSlots = Array.from({ length: 6 }, (_, i) => slot(startS - 0.6 - i * 0.95, (i % 2 === 0 ? 1 : -1) * 0.55));
+  const side = (i: number): number => (i % 2 === 0 ? 1 : -1);
+  const gridSlots = def.strip
+    ? [0, 1].map((i) => slot(startS - STAGED, (side(i) * def.width) / 4))
+    : Array.from({ length: 6 }, (_, i) => slot(startS - 0.6 - i * 0.95, side(i) * 0.55));
   const laneOffset = (s: number): number => def.pit.side * (halfAt(wrap(s, line.length)) + EDGE_GAP + PIT_WIDTH * 0.52) * pitShare(s);
   const boxLength = pitLength - 2 * PIT_TAPER - 2;
   const pit: PitLane = {
