@@ -109,7 +109,7 @@ Hard constraints:
   Changing a layout: the same, and raise `RECORDS_VERSION` with the track in `RELAID` (`time-trial/records.ts`), as old laps no longer count.
 - New surface: besides `SURFACES` it needs its wet side: `WET` in surfaces and in `effects/emission.ts`, `WATER` in `tracks/view/ground.ts`.
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`), called from `dressVenue` in `venues.ts`; the type checker
-  points at the tables that need an entry. `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand.
+  points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand.
 
 ## Direction and quality bar
 - Look: a warm, realistic miniature. Low sun, shallow haze, glossy polycarbonate shells, rubber and
