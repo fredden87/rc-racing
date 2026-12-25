@@ -1,35 +1,20 @@
 import type { SliceContext } from '@/shared';
-import { clamp01, el, formatTime, ordinal } from '@/shared';
+import { el, formatTime, ordinal } from '@/shared';
 import { PlayerInputService } from '@/features/input';
 import type { View } from '@/shared/render';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
-import { paintOf } from '@/features/cars';
 import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone } from '@/features/race';
 import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
 import type { Obstacle } from '../hazard';
 import { hazardAhead } from '../hazard';
 import { keyLabel } from '../keys';
 import { startNote } from '../start';
-import { byBestLap, createEnergyBook, createGapBook, formatClock, fillState, needsStop } from '../timing';
+import { createEnergyBook, createGapBook, formatClock, fillState, needsStop } from '../timing';
+import { createGauge } from './gauge';
 import { createMiniMap } from './map';
+import { createOrderBoard, shortName } from './order';
+import { live, text } from './text';
 import { createTouchControls } from './touch';
-
-/** Text that only touches the DOM when it changes. */
-const live = (node: Element): ((value: string) => void) => {
-  let last = '';
-  return (value) => {
-    if (value === last) return;
-    last = value;
-    node.textContent = value;
-  };
-};
-
-const text = (cls: string, tag: 'div' | 'span' | 'b' = 'span') => {
-  const node = el(tag, { class: cls });
-  return { node, set: live(node) };
-};
-
-const shortName = ({ entry: { name, driver } }: Competitor): string => (driver === 'ai' ? name.slice(name.lastIndexOf(' ') + 1) : name);
 
 export const createBoard = (
   ctx: SliceContext,
@@ -54,6 +39,11 @@ export const createBoard = (
   const length = track.center.length;
   const number = (c: Competitor): number => c.entry.look.number;
 
+  const gaps = createGapBook(track.checkpoints.length);
+  /** In a staggered heat every car is timed on its own clock, which starts at its first gate. */
+  const clockOf = (car: Competitor): number => (heat ? (car.clock ?? 0) : session.time);
+  const energy = createEnergyBook();
+
   // Position, lap and running order.
   const posPlace = text('');
   const posField = el('small', { text: solo ? '' : `/${field}` });
@@ -63,17 +53,8 @@ export const createBoard = (
   const sessionName = el('span', { class: 'hud-label', text: session.guest ? me.entry.name : mode === 'trial' ? 'Time trial' : mode === 'practice' ? 'Practice' : mode === 'tutorial' ? 'How to drive' : heat ? 'Heat' : mode === 'championship' ? 'Championship' : 'Main' });
   const penalty = text('hud-penalty');
   const pos = el('div', { class: 'hud-pos hud-box' }, posNumber, el('div', { class: 'hud-lap' }, sessionName, lapText.node, penalty.node));
-  const rows = (solo ? [] : competitors).map(() => {
-    const place = text('');
-    const name = text('');
-    const paint = el('i', { class: 'hud-paint' });
-    const stops = text('hud-stops');
-    const gap = text('');
-    return { node: el('li', {}, place.node, paint, name.node, stops.node, gap.node), paint, place, name, stops, gap };
-  });
-  const order = el('ol', { class: 'hud-order hud-box' }, ...rows.map((r) => r.node));
-  order.hidden = solo;
-  const tl = el('div', { class: 'hud-tl' }, pos, order);
+  const order = createOrderBoard(session, me, heat, practice, gaps, clockOf);
+  const tl = el('div', { class: 'hud-tl' }, pos, order.node);
 
   // Clock and race control.
   const clockLabel = text('hud-label');
@@ -112,26 +93,11 @@ export const createBoard = (
   alert.hidden = true;
   const calls = el('div', { class: 'hud-calls', attrs: { 'aria-live': 'polite' } }, call, alert);
 
-  // Speed, revs, energy and heat.
-  const dial = el('div', { class: 'hud-dial' });
-  dial.innerHTML =
-    '<svg viewBox="0 0 160 112" aria-hidden="true"><path class="rail" d="M28 100A60 60 0 1 1 132 100"/><path class="rev" d="M28 100A60 60 0 1 1 132 100" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100"/></svg>';
-  const rev = dial.querySelector('.rev') as SVGPathElement;
-  const speed = text('');
-  const gear = text('hud-gear');
-  dial.append(el('div', { class: 'hud-speed' }, speed.node, el('span', { text: 'km/h' })), nitro ? gear.node : el('span', { class: 'hud-label hud-power', text: 'Electric' }));
-  const energyValue = text('');
-  const energyRow = el('div', { class: 'hud-row' }, el('span', { class: 'hud-label', text: nitro ? 'Fuel' : 'Battery' }), energyValue.node);
-  const energyFill = el('i');
-  const energyBar = el('div', { class: 'hud-bar' }, energyFill);
-  const tempValue = text('');
-  const tempRow = el('div', { class: 'hud-row' }, el('span', { class: 'hud-label', text: nitro ? 'Engine' : 'Motor' }), tempValue.node);
-  const gauge = el('div', { class: 'hud-gauge hud-box' }, dial, energyRow, energyBar, tempRow);
-
+  const gauge = createGauge(me, energy);
   const map = createMiniMap(session, me);
   const touch = createTouchControls(input);
   // A lesson has its own panel: the race boards would only crowd it.
-  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, map.node, gauge, touch.node);
+  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, map.node, gauge.node, touch.node);
   root.hidden = true;
   document.body.append(root);
 
@@ -153,10 +119,6 @@ export const createBoard = (
     ticker.hidden = false;
   };
 
-  const gaps = createGapBook(track.checkpoints.length);
-  /** In a staggered heat every car is timed on its own clock, which starts at its first gate. */
-  const clockOf = (car: Competitor): number => (heat ? (car.clock ?? 0) : session.time);
-  const energy = createEnergyBook();
   const mine = (e: { session: Session; index: number }): boolean => e.session === session && e.index === me.index;
   let served = false;
 
@@ -237,7 +199,6 @@ export const createBoard = (
   if (!solo && !heat) say('On the grid', '', 0.8, 0);
   if (heat) announce(`Qualifying heat. Cars are called off one by one. You are car ${number(me)}.`, 4);
 
-  const sorted = [...competitors];
   let lastLap = false;
   let nextCall = 120;
   let shownPlace = 0;
@@ -263,10 +224,10 @@ export const createBoard = (
     // With thumbs in the lower corners, map and gauge stack under the boards.
     if (on) {
       tl.append(map.node);
-      tr.append(gauge);
+      tr.append(gauge.node);
     } else {
       root.insertBefore(map.node, touch.node);
-      root.insertBefore(gauge, touch.node);
+      root.insertBefore(gauge.node, touch.node);
     }
     if (!on) touch.release();
   };
@@ -319,62 +280,6 @@ export const createBoard = (
     delta.value.set(gap === null ? '-' : `${gap > 0 ? '+' : ''}${gap.toFixed(2)}`);
     delta.value.node.classList.toggle('is-faster', gap !== null && gap < 0);
     delta.value.node.classList.toggle('is-slower', gap !== null && gap > 0);
-  };
-
-  /** The gap shown on the row above: whoever got past since the last gate is not further back than the car behind. */
-  let above = 0;
-  const gapTo = (car: Competitor, leader: Competitor): string => {
-    if (car === leader) return car.finished ? formatTime((car.finishTime ?? 0) + car.penalty, 1) : 'Lead';
-    if (car.finished && leader.finished) {
-      if (car.lap < leader.lap) return `+${leader.lap - car.lap}L`;
-      return `+${((car.finishTime ?? 0) + car.penalty - (leader.finishTime ?? 0) - leader.penalty).toFixed(1)}`;
-    }
-    const gap = gaps.gap(car.index, leader.index, clockOf(car));
-    if (!gap) return '';
-    if (gap.laps > 0) return `+${gap.laps}L`;
-    // Cars in a heat run against their own clocks, so their order is not one on the road.
-    if (!heat) above = Math.max(above, gap.seconds);
-    return `+${(heat ? gap.seconds : above).toFixed(1)}`;
-  };
-
-  const runningOrder = (): void => {
-    sorted.sort(practice ? byBestLap : (a, b) => a.place - b.place);
-    if (practice) {
-      posPlace.set(`P${sorted.indexOf(me) + 1}`);
-      posNumber.hidden = me.bestLap === null;
-    }
-    const leader = sorted[0] as Competitor;
-    above = 0;
-    rows.forEach((row, i) => {
-      const car = sorted[i] as Competitor;
-      row.node.classList.toggle('is-me', car === me);
-      row.place.set(String(practice ? i + 1 : car.place));
-      row.paint.style.background = paintOf(car.spec, car.entry.look).base;
-      row.name.set(shortName(car));
-      // Who has stopped and who has yet to: without it the order of a long race says little.
-      const { stops, inLane } = car.pit;
-      row.stops.node.hidden = stops === 0;
-      row.stops.set(`${stops} ${stops === 1 ? 'stop' : 'stops'}`);
-      const gap = practice ? (car.bestLap === null ? 'No lap' : formatTime(car.bestLap)) : gapTo(car, leader);
-      row.gap.set(car.finished ? gap : inLane ? 'Pit' : car.resetting > 0 ? 'Off' : gap);
-    });
-  };
-
-  const gauges = (): void => {
-    const power = me.car.powertrain.state;
-    speed.set(String(Math.round(me.car.speed * 3.6)));
-    const revs = clamp01(power.rpm / power.rpmMax);
-    rev.setAttribute('stroke-dashoffset', (100 - revs * 100).toFixed(0));
-    rev.classList.toggle('is-high', revs > 0.85);
-    gear.set(nitro ? `Gear ${power.gear}` : '');
-    const laps = energy.lapsLeft(power.energy);
-    const estimate = laps === null ? '' : ` / ${laps < 3 ? laps.toFixed(1) : Math.floor(laps)} laps`;
-    energyValue.set(`${Math.ceil(power.energy * 100)}%${estimate}`);
-    energyFill.style.transform = `scaleX(${power.energy.toFixed(3)})`;
-    energyBar.classList.toggle('is-low', power.energy < 0.2);
-    tempValue.set(`${Math.round(power.temperature)} °C`);
-    tempRow.classList.toggle('is-warn', power.temperature >= power.warnTemperature);
-    tempRow.classList.toggle('is-hot', power.derate > 0.2);
   };
 
   /** How much of the race is left in laps, null when it has no end. */
@@ -506,10 +411,14 @@ export const createBoard = (
       warn(step);
       clock();
       boards();
-      gauges();
+      gauge.update();
       if (orderSince >= 0.25 && !solo) {
         orderSince = 0;
-        runningOrder();
+        order.update();
+        if (practice) {
+          posPlace.set(`P${order.place()}`);
+          posNumber.hidden = me.bestLap === null;
+        }
       }
     },
     dispose: () => {

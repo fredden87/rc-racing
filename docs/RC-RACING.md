@@ -27,6 +27,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
   head start could otherwise win a whole lap. The lap begun early counts, but never as a fastest lap or record.
 - *Convention:* the first three of a main go on a podium with their cars. **House rule:** the game shows it right after the race and only when
   somebody at the controls is on it; heats and practice have none.
+  After the last race of a series the first three overall stand there instead, if the player is one of them.
 
 ## Marshals, not magic resets
 - Real: drivers of another heat stand at numbered posts spread evenly round the track, in vests, and
