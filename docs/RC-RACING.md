@@ -16,6 +16,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   Or it is a meeting: C main, B main, A main. *Convention* ("bump-ups", common at club and national meetings): the first two of a lower main start again
   at the back of the next one. **House rule:** the player always begins in the C main; newcomers race there, club members in the B and the regulars in the A main.
   House rule: without a heat the grid is drawn by lot and the player starts last.
+- *Convention:* clubs run handicap races on fun days, slowest car first. **House rule:** the gaps come from each rival's best of three laps alone and the
+  player's latest race on that track, over the distance to be raced. Nobody waits longer than three quarters of a lap, as the others wait on the grid.
 
 ## Starts
 - Real, qualifying: staggered. Cars are called off the line one by one, 1 to 3 s apart, and each has its

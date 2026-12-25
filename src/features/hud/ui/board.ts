@@ -140,7 +140,7 @@ export const createBoard = (
     ctx.bus.on(StartTone, (e) => {
       if (e.session !== session) return;
       if (heat) announce('Heat is running. Your clock starts at the line.', 4);
-      else say('Go', 'is-count is-go', 1, 4);
+      else if (session.startsIn(me.index) <= 0) say('Go', 'is-count is-go', 1, 4);
     }),
     ctx.bus.on(CarReleased, (e) => {
       const car = e.session === session ? competitors[e.index] : undefined;
@@ -201,6 +201,7 @@ export const createBoard = (
   ];
 
   if (!solo && !heat) say('On the grid', '', 0.8, 0);
+  if (config.headStarts) announce('Handicap. The slowest car leaves first: wait for your number.', 5);
   if (heat) announce(`Qualifying heat. Cars are called off one by one. You are car ${number(me)}.`, 4);
 
   let lastLap = false;
@@ -324,6 +325,7 @@ export const createBoard = (
     const empty = needsStop(power.energy, energy.lapsLeft(power.energy), lapsToGo());
     pitCalled = !me.finished && !me.pit.servicing && (me.pit.inLane ? !served : empty);
     if (session.phase === 'countdown') message = solo ? '' : startNote(config, hands.throttle, me.penalty);
+    else if (session.startsIn(me.index) > 0) message = `You leave in ${Math.ceil(session.startsIn(me.index))} s`;
     else if (me.resetting > 0) message = `Marshal on the way: ${me.resetting.toFixed(1)} s`;
     else if (me.pit.servicing) {
       const fill = nitro ? fillState(energy.lapsLeft(power.energy), lapsToGo()) : { text: 'In your box: new pack going in', enough: false };

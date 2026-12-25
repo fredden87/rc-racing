@@ -106,6 +106,12 @@ describe('event planning', () => {
     expect(moveUp(first, [row(0), row(5, { place: 2, isPlayer: true, laps: 0, time: null })], next)).toBeNull();
   });
 
+  it('plans a handicap as one main with a name, for two friends as well', () => {
+    const { first, main, handicap } = planEvent('quick', { ...choices, format: 'handicap', guest: 'nitro' }, ride, assists, 4);
+    expect([first.title, first.start, main, handicap]).toEqual(['Handicap', 'grid', null, true]);
+    expect(parseChoices({ format: 'handicap' }).format).toBe('handicap');
+  });
+
   it('keeps two friends in one main, and reads the format of older saves', () => {
     expect(formatFor({ format: 'ladder', guest: 'nitro' })).toBe('main');
     expect(planEvent('quick', { ...choices, format: 'ladder', guest: 'nitro' }, ride, assists, 4).ladder).toBeUndefined();

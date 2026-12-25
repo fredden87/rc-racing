@@ -10,11 +10,14 @@ import type { LineItem } from '@/features/progression';
 import { PodiumService } from '@/features/podium';
 import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { ResultRow, Session, SessionConfig } from '@/features/race';
-import { RaceControlService, SessionFinished, SessionStarted } from '@/features/race';
+import { RaceControlService, SessionFinished, SessionStarted, withHandicap } from '@/features/race';
+import { marksOf, TimeTrialService } from '@/features/time-trial';
 import type { ClubBook, ClubNight } from '../club-night';
 import type { EventPlan, Ride } from '../event';
 import { mainAfter, playerEntry } from '../event';
 import { moveUp, RUNGS } from '../ladder';
+import type { PaceBook } from '../pace';
+import { RACE_PACE } from '../pace';
 import type { Demo } from './demo';
 
 export interface ResultSheet {
@@ -57,7 +60,7 @@ const RESULT_DELAY = 2.5;
 /** Screens on which the session stays alive. */
 const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'replay', 'settings'];
 
-export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook): Flow => {
+export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces: PaceBook): Flow => {
   const race = ctx.services.get(RaceControlService);
   let results: ResultSheet | null = null;
   let pending: number | null = null;
@@ -90,6 +93,13 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook): Flow 
     if (id.startsWith('driving.')) applyAssists();
   });
 
+  /** What the player laps in a race here: their last one, else a best lap, else what newcomers do. */
+  const paceOf = ({ trackId, weather, entries }: SessionConfig): number | null => {
+    const power = entries.find((e) => e.driver === 'player')?.power ?? 'electric';
+    const lap = ctx.services.get(TimeTrialService).record(trackId, power)?.time ?? marksOf(trackId, power)[0]?.time;
+    return paces.of(trackId, power, weather) ?? (lap === undefined || weather === 'wet' ? null : lap * RACE_PACE);
+  };
+
   const start = (config: SessionConfig): void => {
     demo.stop();
     results = null;
@@ -105,6 +115,8 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook): Flow 
   ctx.bus.on(SessionFinished, ({ session, results: rows }) => {
     const { mode } = session.config;
     if (demo.owns(session) || (mode !== 'quick' && mode !== 'championship')) return;
+    const driver = session.player;
+    if (driver && paces.note(session.config, driver.entry.power, rows.find((r) => r.isPlayer)?.lapLog ?? [])) ctx.requestSave();
     let championship: ResultSheet['championship'] = null;
     if (mode === 'championship' && !booked.has(session)) {
       booked.add(session);
@@ -146,7 +158,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook): Flow 
     plan = next;
     main = next.main;
     rung = 0;
-    start(next.first);
+    start(next.handicap ? withHandicap(next.first, paceOf(next.first)) : next.first);
   };
 
   const startChampionship = (): void => {

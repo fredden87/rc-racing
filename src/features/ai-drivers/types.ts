@@ -23,6 +23,8 @@ export interface AiOptions {
   readonly rng: Rng;
   /** Pit box index. */
   readonly box: number;
+  /** Cars that leave one by one each race their own clock, so nobody fights. False for a handicap, where they race each other. */
+  readonly ownClock?: boolean;
   /** All other cars. */
   readonly rivals: readonly Rival[];
 }

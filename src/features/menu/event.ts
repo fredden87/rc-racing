@@ -19,8 +19,8 @@ const LENGTHS = ['2m', '5m', '10m', 'short', 'normal', 'long'] as const;
 /** Minutes plus the last lap, or one of the track's lap counts. */
 export type Length = (typeof LENGTHS)[number];
 
-const FORMATS = ['main', 'heat', 'ladder'] as const;
-/** One race, a staggered qualifying heat before it, or the lower mains first with the way up to be raced for. */
+const FORMATS = ['main', 'heat', 'ladder', 'handicap'] as const;
+/** One race, a staggered qualifying heat before it, the lower mains first with the way up to be raced for, or a handicap. */
 export type Format = (typeof FORMATS)[number];
 
 /** What a second person at the same screen drives, if there is one. */
@@ -149,6 +149,8 @@ export interface EventPlan {
   readonly main: SessionConfig | null;
   /** The mains above `first`, from the bottom up, each open to those who move up. */
   readonly ladder?: readonly SessionConfig[];
+  /** `first` is a handicap: whoever starts it works out the gaps, fresh every time. */
+  readonly handicap?: boolean;
   /** The club night this is, for its purse. */
   readonly club?: ClubNight;
 }
@@ -194,6 +196,7 @@ export const planEvent = (
     entries: fieldFor(track, choices, ride, seed, weather),
   };
   if (format === 'main') return { first: main, main: null };
+  if (format === 'handicap') return { first: { ...main, title: 'Handicap' }, main: null, handicap: true };
   return { first: { ...main, limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };
 };
 
