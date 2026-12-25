@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Rng } from '@/shared';
 import { createRng, FIXED_DT } from '@/shared';
 import type { PowerType } from '@/features/powertrain';
 import { buildCar, carById, defaultSetup } from '@/features/cars';
@@ -160,5 +161,32 @@ describe('driver', () => {
     expect(ai.wantsReset).toBe(true);
     ai.update(FIXED_DT, { ...situation(s), held: true });
     expect(ai.wantsReset).toBe(false);
+  });
+});
+
+describe('a slip of the finger', () => {
+  it('is over once the car has stopped, or it would never get going again', () => {
+    const body = car();
+    // Every chance of a slip is taken, and it is always the one that lifts off the throttle.
+    const unlucky: Rng = { ...createRng(1), next: () => 0, range: (low) => low, int: (_, high) => high };
+    const driver = createAiDriver({ track, car: body, difficulty: 'easy', skill: 0.5, standing: 1, rng: unlucky, box: 0, rivals: [] });
+    const p = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
+    const drive = (s: number, speed: number): number => {
+      track.center.at(s, p);
+      body.place(p.x, p.z, Math.atan2(p.tx, p.tz));
+      body.held = false;
+      body.velocity.x = p.tx * speed;
+      body.velocity.z = p.tz * speed;
+      driver.update(1 / 240, { ...situation(s), offset: 0 });
+      return body.input.throttle;
+    };
+    let s = track.startS;
+    for (let i = 0; i < 510; i++) drive((s += 0.02), 1.5);
+    const lifted = drive(s, 1.5);
+    expect(lifted).toBeLessThan(0.36);
+    // In the middle of it the car comes to rest.
+    let most = 0;
+    for (let i = 0; i < 100; i++) most = Math.max(most, drive(s, 0));
+    expect(most).toBeGreaterThan(0.6);
   });
 });
