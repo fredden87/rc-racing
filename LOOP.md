@@ -1,9 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 210 · Status: baseline playable, independent review approved · Last push: iteration 208
+Iteration: 210 · Status: baseline playable, independent review approved · Last push: iteration 210
 
 ## Backlog (in priority order)
-(empty: play critically and add what is weak)
+1. Race screen: name the quickest cars for the track, now that every ground has its own, and let a player with several cars switch there instead of
+   in the garage. The holders of the track records (`time-trial/board.ts`) are within one percent of the quickest.
 
 ## Blocked
 (nothing)
