@@ -87,3 +87,7 @@ export const formatClock = (seconds: number): string => {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+/** The order of a practice: the quickest lap first, who has none yet at the end. */
+export const byBestLap = <C extends { readonly bestLap: number | null; readonly index: number }>(a: C, b: C): number =>
+  a.bestLap === b.bestLap ? a.index - b.index : (a.bestLap ?? Infinity) - (b.bestLap ?? Infinity);

@@ -86,6 +86,15 @@ describe('event planning', () => {
     expect(parseChoices({ trackId: 'foxhole' }).weather).toBe('dry');
   });
 
+  it('takes a friend along to practice, but not to the lap board', () => {
+    const plan = (mode: 'practice' | 'trial') => planEvent(mode, { ...choices, guest: 'nitro', guestCar: 'needle' }, ride, assists, 4);
+    const { first, main } = plan('practice');
+    expect(main).toBeNull();
+    expect(first.limit).toEqual({ kind: 'open' });
+    expect(first.entries.map((e) => [e.driver, e.carId, e.name])).toEqual([['player', ride.carId, 'Player 1'], ['guest', 'needle', 'Player 2']]);
+    expect(plan('trial').first.entries).toHaveLength(1);
+  });
+
   it('puts the player alone on an open track for trials and practice', () => {
     for (const mode of ['trial', 'practice'] as const) {
       const { first } = planEvent(mode, choices, ride, assists, 1);

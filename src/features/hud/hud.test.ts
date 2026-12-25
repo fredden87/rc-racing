@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { buildTrack, TRACKS } from '@/features/tracks';
 import { trackPlan } from './index';
-import { createEnergyBook, createGapBook, formatClock, needsStop, fillState } from './timing';
+import { byBestLap, createEnergyBook, createGapBook, formatClock, needsStop, fillState } from './timing';
 
 describe('hud timing', () => {
+  it('puts the quickest lap of a practice first, and who has none last', () => {
+    const cars = [{ index: 0, bestLap: null }, { index: 1, bestLap: 21.4 }, { index: 2, bestLap: null }, { index: 3, bestLap: 20.9 }];
+    expect(cars.sort(byBestLap).map((c) => c.index)).toEqual([3, 1, 0, 2]);
+  });
+
   it('measures gaps at the same gate and counts laps down', () => {
     const book = createGapBook(4);
     for (let i = 0; i < 9; i++) book.pass(0, i * 5);

@@ -120,6 +120,11 @@ const guestEntry = (ride: Ride, carId: string, power: PowerType, tire: TireId): 
 /** How many club members can race: two people alone make a race, one needs somebody to beat. */
 export const opponentRange = (guest: Guest): readonly number[] => (guest === 'none' ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4]);
 
+const twoOf = (choices: Choices, power: PowerType, ride: Ride, tire: TireId): EntryConfig[] => [
+  { ...playerEntry(ride), name: 'Player 1' },
+  guestEntry(ride, choices.guestCar ?? ride.carId, power, tire),
+];
+
 const fieldFor = (track: TrackDef, choices: Choices, ride: Ride, seed: number, weather: Weather): EntryConfig[] => {
   const range = opponentRange(choices.guest);
   const opponents = Math.min(range.at(-1) ?? 1, Math.max(range[0] ?? 1, choices.opponents));
@@ -127,7 +132,7 @@ const fieldFor = (track: TrackDef, choices: Choices, ride: Ride, seed: number, w
   const field = createField(track, me, opponents, seed, { openClass: choices.openClass, lots: true, weather });
   if (choices.guest === 'none') return field;
   // The two start side by side at the back; the seed says who of them is ahead.
-  const pair = [{ ...me, name: 'Player 1' }, guestEntry(ride, choices.guestCar ?? ride.carId, choices.guest, bestTire(track, weather))];
+  const pair = twoOf(choices, choices.guest, ride, bestTire(track, weather));
   return [...field.slice(0, -1), ...(seed % 2 === 0 ? pair : pair.reverse())];
 };
 
@@ -157,9 +162,11 @@ export const planEvent = (
     seed,
     assists,
   };
-  // Time trial and practice: the player alone on an open track.
-  if (mode !== 'quick')
-    return { first: { ...base, limit: { kind: 'open' }, start: 'grid', difficulty: 'medium', entries: [playerEntry(ride)] }, main: null };
+  // Time trial and practice: an open track, for the player alone or for practice with a friend. The lap board is for one.
+  if (mode !== 'quick') {
+    const entries = mode === 'practice' && choices.guest !== 'none' ? twoOf(choices, choices.guest, ride, bestTire(track, weather)) : [playerEntry(ride)];
+    return { first: { ...base, limit: { kind: 'open' }, start: 'grid', difficulty: 'medium', entries }, main: null };
+  }
   const main: SessionConfig = {
     ...base,
     limit: raceLimit(track, choices.length),
