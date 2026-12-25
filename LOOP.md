@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 104 · Status: baseline playable, independent review approved · Last push: iteration 102
+Iteration: 105 · Status: baseline playable, independent review approved · Last push: iteration 105
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 104 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-95. Health. Processor time is 17% of a frame in a six car race, with two pictures as well (190 and 391 draw calls); no leak over 12 mixed races and nothing dead.
-    `scripts/soak.mjs` keeps that check in the repo. Fixed on the way: with one gamepad and two drivers, the first was still told to press Y.
 96. Rivals braked at the lip of every double and then floored it: the crest rule for rollers also held them back at jumps, below the speed the gap needs. In easy
     nitro fields that cost 7 to 9% on Foxhole, now 2 to 4%. Who lost the car on the brakes learns to brake earlier now instead of harder, the plan no longer
     speeds up in mid-air, and running wide at the mouth of the pit lane is no reason to drive through it. Lap boards measured again. Lifting as soon
@@ -73,6 +71,8 @@ Iteration: 104 · Status: baseline playable, independent review approved · Last
     and the podium. `audio/caller.ts` decides the words (one sentence per frame, the last lap cuts in), `view/voice.ts` speaks them with an English voice
     installed on the computer, never one from the network; without any it stays silent. A slider under Audio. This laptop has no voices, so it was
     checked with a stand-in that logs what is said: how it sounds next to the engines still has to be heard on the MacBook.
+105. Health. 12 races in a row leak nothing, now with a win and the podium in every other one (`scripts/soak.mjs`), alone and with a second driver. The ceremony
+    builds its people in 33 ms at the camera cut and compiles nothing. No unused locals.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
