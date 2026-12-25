@@ -96,13 +96,16 @@ marked **House rule** with the reason. Things we could not source are marked *co
   there too, on slicks.
 - Touchline Park is an artificial turf track, as many off-road clubs in Europe race on. **House rule:** its turf is blue and second-hand from a
   hockey pitch, with timber jumps, and grips nearly as well as carpet; mini pins lead on it, wet or dry. Touring cars stay on asphalt and carpet.
+- Larch Hollow is raced on rolled snow. Clubs do hold winter meetings on snow and ice (*convention*); the rulebooks above say nothing about
+  them. **House rule:** the last long bend is flooded and frozen, spikes and chains are not allowed, blocks are the tyre, it never rains there,
+  the start line and the grid are sprayed on in blue dye, and people wear gloves and scarves. It is the slipperiest ground of the game.
 - **House rule:** a timed race that nobody finishes is closed about 80 s after time runs out, with the laps as they stand.
 - **House rule:** the garden is lined with garden hose, the asphalt tracks with painted curbs, and the salt pan with
   pipe on both sides, because that is what such places have. Heights stay within the rulebook's edging.
 
 ## Tyres and setup
 - Game, **house rule** (general practice in the hobby, not taken from the rulebooks above): pins on clay and carpet, blocks in the
-  loose, slicks where asphalt leads. Stiff and low on smooth ground, soft and high on rough. The kit setup is right on clay.
+  loose and on snow, slicks where asphalt leads. Stiff and low on smooth ground, soft and high on rough. The kit setup is right on clay.
   Long travel and tall wheels keep their grip in ruts, so trucks lead there and the touring car on smooth ground. The setup
   screen names tyre and chassis for each track; parts cost credits, which no real club does.
 - Motor timing (electric) and the main needle (nitro) can be set. *Convention:* more timing or a leaner needle gives more power and more heat, a rich

@@ -105,6 +105,7 @@ export const stencil = (
   width: number,
   length: number,
   height: (x: number, z: number) => number,
+  color = '#ffffff',
 ): void => {
   const rx = (-fz * width) / 2;
   const rz = (fx * width) / 2;
@@ -115,5 +116,5 @@ export const stencil = (
     const pz = z + rz * a + uz * b;
     return [px, height(px, pz) + 0.008, pz];
   };
-  builder.frame().quad('#ffffff', [...corner(-1, -1), ...corner(1, -1), ...corner(1, 1), ...corner(-1, 1)], uv);
+  builder.frame().quad(color, [...corner(-1, -1), ...corner(1, -1), ...corner(1, 1), ...corner(-1, 1)], uv);
 };

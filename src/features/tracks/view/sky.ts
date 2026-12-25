@@ -85,11 +85,27 @@ const afterRain = (m: Mood): Mood => ({
   fogFar: m.fogFar * 0.85,
 });
 
-const moodOf = (venue: VenueStyle, time: TimeOfDay): Mood => (venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : DAY[time]);
+/** Cold air over snow: a lower sun, paler sky, and white ground that throws the light back up. */
+const winter = (m: Mood): Mood => ({
+  ...m,
+  sunDirection: [m.sunDirection[0], m.sunDirection[1] * 0.62, m.sunDirection[2]],
+  sun: washed(m.sun, 0.8),
+  zenith: washed(m.zenith, 0.75),
+  horizon: washed(m.horizon, 0.6),
+  cloud: washed(m.cloud, 0.6),
+  fog: washed(m.fog, 0.5),
+  soil: '#98a2ad',
+  exposure: m.exposure * 0.72,
+  fogNear: m.fogNear * 0.8,
+  bloom: m.bloom * 0.8,
+});
+
+const moodOf = (venue: VenueStyle, time: TimeOfDay): Mood =>
+  venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : venue === 'winter' ? winter(DAY[time]) : DAY[time];
 
 /** How much the air over the ground shimmers in the noon sun. Watered clay and lawn stay cooler than gravel. */
 export const heatOf = (venue: VenueStyle, time: TimeOfDay): number =>
-  time === 'noon' ? { beach: 1, claypark: 0.45, backyard: 0.45, floodlit: 0.45, harbour: 0.8, pitch: 0.35, hall: 0 }[venue] : 0;
+  time === 'noon' ? { beach: 1, claypark: 0.45, backyard: 0.45, floodlit: 0.45, harbour: 0.8, pitch: 0.35, hall: 0, winter: 0 }[venue] : 0;
 
 const VERTEX = /* glsl */ `
 varying vec3 vDirection;

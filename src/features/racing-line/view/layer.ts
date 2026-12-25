@@ -57,7 +57,8 @@ export const registerRacingLine = (ctx: SliceContext): void => {
         uSpeed: { value: 0 },
         uLength: { value: track.center.length },
         uFade: { value: 0 },
-        uEasy: { value: new THREE.Color('#e9e4d6') },
+        // White on every ground but snow.
+        uEasy: { value: new THREE.Color(track.def.surface === 'snow' ? '#1d3a63' : '#e9e4d6') },
         uBrake: { value: new THREE.Color('#ff5a14') },
       };
       const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });

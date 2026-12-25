@@ -8,6 +8,7 @@ import type { Site } from './kit';
 import { chair, figure, randomLook } from './people';
 import { BRIGHT, flag, pitTable, sponsor } from './props';
 import { harbour, QUAY } from './harbour';
+import { winterWood, woodedHills } from './winter';
 import { footballGround, PITCH_ROUND } from './pitch';
 import { openWater, outside } from './outskirts';
 import type { Terrain, VenueLife } from './outskirts';
@@ -76,6 +77,7 @@ export const venueTerrain = (site: Site): Terrain => {
   }
   if (venue === 'harbour') return { pools: [], lamp: new THREE.Color(0), horizon: (_x, z) => (z > site.bounds.z1 + QUAY - 5 ? -4 : 0) };
   if (venue === 'pitch') return { pools: [], lamp: new THREE.Color(0), horizon: (x, z, beyond) => hills(x, z, beyond) * smoothstep(PITCH_ROUND, PITCH_ROUND + 12, beyond) };
+  if (venue === 'winter') return { pools: [], lamp: new THREE.Color(0), horizon: woodedHills };
   return { pools: [], lamp: new THREE.Color(0), horizon: hills };
 };
 
@@ -580,6 +582,7 @@ export const dressVenue = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THR
   if (venue === 'beach') return beach(kit, canopy, terrain, root);
   if (venue === 'harbour') return harbour(kit, root);
   if (venue === 'pitch') return footballGround(kit, canopy, terrain);
+  if (venue === 'winter') return winterWood(kit, canopy, terrain);
   if (venue === 'floodlit') return floodlit(kit, canopy, terrain, root);
   return clayPark(kit, canopy, terrain);
 };

@@ -110,7 +110,7 @@ Hard constraints:
 - Own layouts: `survey(design)` in `tracks/design.ts` turns a drawing into a `TrackDef` and lists its faults. A rule for tracks belongs there too, or players can draw what the game cannot race. The screen for it is the slice `track-builder`.
 - New surface: append it to `SURFACES` (the ground shows at most 8 at one track, `PALETTE` in `tracks/view/detail.ts`). Besides that it needs its wet side: `WET` in surfaces and in `effects/emission.ts`, `WATER` in `tracks/view/ground.ts`.
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`), called from `dressVenue` in `venues.ts`; the type checker
-  points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand. Onlookers go through `kit.spectators`, so that they cheer.
+  points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand. Onlookers go through `kit.spectators`, so that they cheer. `createShapes(fine, true)` dresses everybody for winter.
 
 ## Direction and quality bar
 - Look: a warm, realistic miniature. Low sun, shallow haze, glossy polycarbonate shells, rubber and

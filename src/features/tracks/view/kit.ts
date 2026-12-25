@@ -112,8 +112,9 @@ const tyreRing = (): THREE.BufferGeometry => {
 const flowerPot = (): THREE.BufferGeometry =>
   new THREE.LatheGeometry([[0, 0], [0.36, 0], [0.38, 0.02], [0.5, 0.76], [0.55, 0.77], [0.56, 0.98], [0.545, 1], [0.49, 1], [0.48, 0.9]].map(([r, y]) => new THREE.Vector2(r, y)), 22);
 
-/** Unit shapes, scaled and placed by the builders. None of them is ever uploaded itself. `fine` is for people seen from close by. */
-export const createShapes = (fine = 1) => ({
+/** Unit shapes, scaled and placed by the builders. None of them is ever uploaded itself. `fine` is for people seen from close by, `cold` puts them in winter clothes. */
+export const createShapes = (fine = 1, cold = false) => ({
+  cold,
   box: new THREE.BoxGeometry(1, 1, 1),
   tube: new THREE.CylinderGeometry(1, 1, 1, 8, 1, true),
   rod: new THREE.CylinderGeometry(1, 1, 1, 8 * fine),
@@ -131,6 +132,9 @@ export const createShapes = (fine = 1) => ({
   pot: flowerPot(),
 });
 export type Shapes = ReturnType<typeof createShapes>;
+export const dropShapes = (shapes: Shapes): void => {
+  for (const shape of Object.values(shapes)) if (typeof shape !== 'boolean') shape.dispose();
+};
 
 const UP = new THREE.Vector3(0, 1, 0);
 

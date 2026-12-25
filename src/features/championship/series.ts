@@ -45,6 +45,19 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
     prizes: [1700, 1000, 500],
   },
   {
+    id: 'frost-cup',
+    name: 'Frost Cup',
+    blurb: 'Snow in the morning, carpet to thaw your fingers, and snow again as the light goes. Mind the frozen bend.',
+    difficulty: 'medium',
+    scoring: 'points',
+    rounds: [
+      { trackId: 'larchhollow', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'boxwood', time: 'night', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'larchhollow', time: 'dusk', qualifying: minutes(1.25), limit: minutes(4) },
+    ],
+    prizes: [1600, 950, 480],
+  },
+  {
     id: 'mixed-season',
     name: 'Five Grounds Season',
     blurb: 'Clay, carpet, lawn, sand and a finale under floodlights, in the wet. One car has to cope with all of it.',

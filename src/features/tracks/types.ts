@@ -26,7 +26,7 @@ export type TrackFeature =
 
 export type TimeOfDay = 'morning' | 'noon' | 'dusk' | 'night';
 export type EdgeStyle = 'pipe' | 'board' | 'hose' | 'curb';
-export type VenueStyle = 'claypark' | 'hall' | 'backyard' | 'beach' | 'floodlit' | 'harbour' | 'pitch';
+export type VenueStyle = 'claypark' | 'hall' | 'backyard' | 'beach' | 'floodlit' | 'harbour' | 'pitch' | 'winter';
 
 export interface TrackDef {
   readonly id: string;
