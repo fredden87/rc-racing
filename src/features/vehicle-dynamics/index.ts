@@ -1,3 +1,4 @@
+export { courseOf, inTrick } from './course';
 export type {
   Assists,
   ContactKind,

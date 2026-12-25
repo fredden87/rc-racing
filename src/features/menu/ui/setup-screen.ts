@@ -6,7 +6,6 @@ import { MarshalDutyService } from '@/features/marshal-duty';
 import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime } from '@/features/race';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { marksOf, TimeTrialService, tryOut } from '@/features/time-trial';
-import type { TimeOfDay } from '@/features/tracks';
 import type { Weather } from '@/features/surfaces';
 import { ownTracks, snows, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
@@ -15,6 +14,7 @@ import { MOVE_UP, RUNGS } from '../ladder';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { drawPlan } from './plan';
+import { TIME_NAMES, TIMES } from './times';
 import { swapTires, tireName } from './tyres';
 
 const TITLES: Record<EventMode, string> = { quick: 'Quick race', trial: 'Time trial', practice: 'Free practice' };
@@ -32,9 +32,6 @@ const WEATHER_NOTES: Readonly<Record<Weather, string | undefined>> = {
 };
 const SNOW_NOTE = 'It starts on rolled snow. After a third of the race it begins to snow, and fresh snow buries the polished line: less grip, longer braking.';
 
-/** In the order of the day. A track lists the time it looks best at first. */
-const TIMES: readonly TimeOfDay[] = ['morning', 'noon', 'dusk', 'night'];
-const TIME_NAMES: Record<TimeOfDay, string> = { morning: 'Morning', noon: 'Noon', dusk: 'Dusk', night: 'Night' };
 /** Two at one machine: where their hands go. */
 const GUEST_NOTE = 'The screen splits in two. Player 1 drives with W A S D, player 2 with the arrow keys and right Shift for the marshal, or with a gamepad. Two gamepads: one each.';
 const FIELD_NOTES: Record<Difficulty, string> = {

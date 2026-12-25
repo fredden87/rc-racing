@@ -1,6 +1,7 @@
 import { clamp01, isLight } from '@/shared';
 import { paintOf } from '@/features/cars';
 import type { Competitor, Session } from '@/features/race';
+import { courseOf } from '@/features/vehicle-dynamics';
 import { trackPlan } from '../plan';
 
 export interface MiniMap {
@@ -109,7 +110,8 @@ export const createMiniMap = (session: Session, me: Competitor): MiniMap => {
       }
       {
         const { car, lap: laps, lapTime, progress } = own.c;
-        const heading = (Math.atan2(Math.sin(car.yaw) * plan.flip, -Math.cos(car.yaw) * plan.flip) * 180) / Math.PI;
+        const course = courseOf(car);
+        const heading = (Math.atan2(Math.sin(course) * plan.flip, -Math.cos(course) * plan.flip) * 180) / Math.PI;
         const next = `translate(${(car.position.x * plan.flip).toFixed(2)} ${(car.position.z * plan.flip).toFixed(2)}) rotate(${heading.toFixed(0)})`;
         if (next !== at) own.node.setAttribute('transform', (at = next));
         // The part of this lap that counts: nothing yet behind the line, and no more past a missed gate.

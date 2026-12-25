@@ -1,0 +1,82 @@
+import { addStyles, el, ordinal } from '@/shared';
+import type { Rival } from '../contest';
+import type { JumpNote, Judge } from '../tricks';
+
+const CSS = `
+.jam { position: fixed; inset: 0; z-index: 2; pointer-events: none; font-variant-numeric: tabular-nums; text-transform: uppercase;
+  --edge-t: max(10px, env(safe-area-inset-top)); --edge-l: max(10px, env(safe-area-inset-left)); }
+.jam[hidden], .jam [hidden] { display: none; }
+.jam-score { position: absolute; top: var(--edge-t); left: var(--edge-l); min-width: 168px; padding: 5px 14px 7px 11px; background: var(--panel); border-left: 3px solid var(--signal); border-radius: 2px; }
+.jam-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted); }
+.jam-score > b { display: block; font-size: 34px; font-weight: 800; line-height: 1.05; }
+.jam-next { display: flex; justify-content: space-between; gap: 14px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 700; }
+.jam-next span:first-child { color: var(--muted); }
+.jam-call { position: absolute; top: clamp(76px, 17vh, 190px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 5px 20px 7px; width: max-content; max-width: 92vw; background: var(--panel); border-radius: 2px; text-align: center; }
+.jam-call b { font-size: clamp(20px, 4.4vh, 36px); font-weight: 800; letter-spacing: 0.03em; line-height: 1.1; }
+.jam-call b i { margin-left: 0.5em; font-style: normal; color: var(--good); }
+.jam-call small { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
+.jam-call.is-crash b { color: var(--bad); }
+@media (max-width: 560px) { .jam-call { top: 132px; } }
+`;
+
+export interface JamDisplay {
+  update(dt: number, visible: boolean): void;
+  dispose(): void;
+}
+
+/** What made a jump worth more or less than the trick alone. */
+const why = (n: JumpNote): string => {
+  if (n.kind === 'crashed') return `${n.name} not landed. Nothing for it, and your row starts again.`;
+  return [
+    `${n.air.toFixed(1)} s in the air`,
+    n.clean ? 'clean' : 'rough landing',
+    n.shown > 0 ? (n.shown === 1 ? 'seen before on this ramp' : `seen ${n.shown} times on this ramp`) : 'new',
+    ...(n.run > 0 ? [`${n.run + 1} in a row`] : []),
+  ].join('  /  ');
+};
+
+/** Score, the rival to beat next, and what the judges say to each jump. */
+export const createJamDisplay = (judge: Judge, rivals: readonly Rival[]): JamDisplay => {
+  addStyles('freestyle', CSS);
+  const score = el('b', { text: '0' });
+  const label = el('span', { class: 'jam-label' });
+  const nextName = el('span');
+  const nextScore = el('span');
+  const next = el('div', { class: 'jam-next' }, nextName, nextScore);
+  const head = el('b');
+  const note = el('small');
+  const call = el('div', { class: 'jam-call', attrs: { 'aria-live': 'polite' } }, head, note);
+  call.hidden = true;
+  const node = el('div', { class: 'jam' }, el('div', { class: 'jam-score' }, label, score, next), call);
+  node.hidden = true;
+  document.body.append(node);
+  let told = 0;
+  let left = 0;
+  let written = -1;
+  return {
+    update: (dt, visible) => {
+      node.hidden = !visible;
+      if (!visible) return;
+      if (written !== judge.score) {
+        written = judge.score;
+        score.textContent = String(judge.score);
+        const ahead = rivals.filter((r) => r.score >= judge.score);
+        label.textContent = `Freestyle, ${ordinal(ahead.length + 1)} of ${rivals.length + 1}`;
+        const target = ahead.at(-1);
+        nextName.textContent = target ? target.name : 'You lead';
+        nextScore.textContent = target ? String(target.score) : '';
+      }
+      left -= dt;
+      const last = judge.notes[judge.notes.length - 1];
+      if (last && judge.notes.length > told) {
+        told = judge.notes.length;
+        left = 2.6;
+        call.classList.toggle('is-crash', last.kind === 'crashed');
+        head.replaceChildren(last.kind === 'crashed' ? 'Crash' : last.name, ...(last.kind === 'landed' ? [el('i', { text: `+${last.points}` })] : []));
+        note.textContent = why(last);
+      }
+      call.hidden = left <= 0;
+    },
+    dispose: () => node.remove(),
+  };
+};

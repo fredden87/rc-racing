@@ -8,7 +8,8 @@ import type { Assists, ContactKind, VehicleBody } from '@/features/vehicle-dynam
 import type { Vec3 } from '@/shared';
 import { defineEvent } from '@/shared';
 
-export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial';
+/** 'freestyle' is one car alone in the jump yard: tricks count, and the time limit ends it on the spot. */
+export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial' | 'freestyle';
 
 /** Real RC races run on time: when it is up, everyone finishes the lap they are on. */
 export type RaceLimit =
