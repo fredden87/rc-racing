@@ -23,6 +23,8 @@ export interface TrackPlan {
   readonly startLine: string;
   /** Small arrow just past the line, showing the direction of travel. */
   readonly arrow: string;
+  /** The gates of a boulder course in order, each with the middle and the line from post to post. */
+  readonly gates: readonly { readonly x: number; readonly y: number; readonly line: string }[];
   readonly stand: { readonly x: number; readonly y: number };
   /** 1, or -1 when the plan is turned half round so that the drivers' stand is at the bottom. */
   readonly flip: 1 | -1;
@@ -83,6 +85,11 @@ export const trackPlan = (track: Track): TrackPlan => {
   const startLine = `M${at(startS, half)}L${at(startS, -half)}`;
   const arrow = `M${at(startS + 3.2, 0)}L${at(startS + 2, 0.7)}L${at(startS + 2, -0.7)}Z`;
 
+  const gates = (track.course?.gates ?? []).map((g) => {
+    const [dx, dz] = [Math.cos(g.yaw) * g.half, -Math.sin(g.yaw) * g.half];
+    return { x: g.x * flip, y: g.z * flip, line: `M${point(g.x + dx, g.z + dz)}L${point(g.x - dx, g.z - dz)}` };
+  });
+
   const lapBox = around();
   point(stand.x, stand.z);
 
@@ -95,6 +102,7 @@ export const trackPlan = (track: Track): TrackPlan => {
     pitSign,
     startLine,
     arrow,
+    gates,
     stand: { x: stand.x * flip, y: stand.z * flip },
     flip,
   };

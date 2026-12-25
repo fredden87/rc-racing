@@ -10,9 +10,9 @@ import { defineEvent } from '@/shared';
 
 /**
  * 'freestyle' is one car in the jump yard, or two with a friend: tricks count, and the time limit ends it on the spot.
- * 'drag' is one pass of two cars down the strip, see `drag.ts`.
+ * 'drag' is one pass of two cars down the strip, see `drag.ts`. 'crawl' is one car on a boulder course, see `crawl.ts`.
  */
-export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial' | 'freestyle' | 'drag';
+export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial' | 'freestyle' | 'drag' | 'crawl';
 
 /** Real RC races run on time: when it is up, everyone finishes the lap they are on. */
 export type RaceLimit =
@@ -171,7 +171,37 @@ export interface DragPass {
   readonly clock: number;
 }
 
+/** Something the judge of a boulder course has seen. `at` is on the race clock. */
+export interface CrawlFault {
+  readonly kind: 'reverse' | 'marker' | 'rollover' | 'hand' | 'boundary' | 'unreached';
+  readonly points: number;
+  readonly at: number;
+}
+
+/** One of the two markers of a gate. `away` is the way it fell. */
+export interface Marker {
+  readonly gate: number;
+  readonly x: number;
+  readonly z: number;
+  readonly hitAt: number | null;
+  readonly away: number;
+}
+
+/** A go on a boulder course. The fewest points win. */
+export interface CrawlRun {
+  readonly gates: number;
+  /** When each gate was driven through. The next one is as many further on. */
+  readonly cleared: readonly number[];
+  readonly faults: readonly CrawlFault[];
+  readonly markers: readonly Marker[];
+  readonly points: number;
+  /** Seconds. */
+  readonly left: number;
+}
+
 export interface Session {
+  /** Only on a boulder course. */
+  readonly crawl?: CrawlRun;
   /** Only on a drag strip. */
   readonly drag?: DragPass;
   readonly config: SessionConfig;
@@ -242,6 +272,8 @@ export const CarFinished = defineEvent<{ session: Session; index: number; place:
 export const JumpJudged = defineEvent<{ session: Session; index: number; name: string; points: number }>('race.jumpJudged');
 /** The run is over: the player's score, and the place it takes among everybody's. With a friend in the yard also the friend's score. */
 export const RunJudged = defineEvent<{ session: Session; score: number; place: number; friend: number | null }>('race.runJudged');
+/** The judge of a boulder course has written something down. */
+export const CrawlJudged = defineEvent<{ session: Session; index: number; fault: CrawlFault }>('race.crawlJudged');
 /** Something the crowd gets up for. 0..1. */
 export const CrowdRoused = defineEvent<{ session: Session; strength: number }>('race.crowd');
 export const SessionFinished = defineEvent<{ session: Session; results: readonly ResultRow[] }>('race.finished');

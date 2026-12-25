@@ -34,11 +34,12 @@ export const createMiniMap = (session: Session, me: Competitor): MiniMap => {
   const pit = svg('path', { class: 'pit', d: plan.pit });
   root.append(
     svg('path', { class: 'edge', d: plan.line, 'stroke-width': road + 0.7 }),
-    pit,
+    ...(track.course ? [] : [pit]),
     svg('path', { class: 'track', d: plan.line, 'stroke-width': road - 0.1 }),
     svg('path', { class: 'jump', d: plan.jumps }),
     lap,
     gains,
+    ...plan.gates.map((g) => svg('path', { class: 'gate', d: g.line })),
     svg('path', { class: 'line', d: plan.startLine }),
     svg('path', { class: 'arrow', d: plan.arrow }),
   );

@@ -1,5 +1,5 @@
 /* global window, document, gc */
-// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, wins every other one, marshals after every fourth jumps in the yard after every other fourth and drives a drag pass after the others.
+// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, wins every other one, marshals after every fourth jumps in the yard after every other fourth, and drives a drag pass and a go on the boulders after the others.
 // node scripts/soak.mjs [--url http://localhost:5199] [--races 20]
 // Prints memory after each and fails on an error, a lost car or anything that keeps growing.
 import { chromium } from '@playwright/test';
@@ -20,10 +20,11 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     const { ctx, stage } = window.tenths;
     const { RaceControlService, SessionFinished } = await import('/src/features/race/index.ts');
     const { CARS, defaultSetup } = await import('/src/features/cars/index.ts');
-    const { TRACKS, drawLayout, setOwnTracks, survey, trackById, weathersOf } = await import('/src/features/tracks/index.ts');
+    const { BOULDERS, TRACKS, drawLayout, setOwnTracks, survey, trackById, weathersOf } = await import('/src/features/tracks/index.ts');
     const { planEvent, DEFAULT_CHOICES } = await import('/src/features/menu/event.ts');
     const { beginnersHeat } = await import('/src/features/marshal-duty/index.ts');
     const { freestyleRun } = await import('/src/features/freestyle/index.ts');
+    const { crawlRun, RockCrawlService } = await import('/src/features/rock-crawl/index.ts');
     const { DragNightService } = await import('/src/features/drag-night/index.ts');
     const { PodiumService } = await import('/src/features/podium/index.ts');
     const wait = (ms) => new Promise((r) => window.setTimeout(r, ms));
@@ -105,6 +106,14 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
       while (session.phase !== 'finished') session.step(1 / 240);
       await wait(200);
       if (!night.last?.evening) after = 'no drag night';
+      // And a go on the boulders, which the clock ends.
+      control.start(crawlRun(BOULDERS[(i >> 2) % BOULDERS.length], 'noon', 7, i));
+      ctx.nav.go('race');
+      await wait(1200);
+      const go = control.session;
+      while (go.phase !== 'finished') go.step(1 / 240);
+      await wait(200);
+      if (ctx.services.get(RockCrawlService).last?.session !== go) after = 'no crawl';
     }
     ctx.nav.go('menu');
     // The menu drives a race of its own on any of the tracks, and those differ by 25 MB. The garage has none.
