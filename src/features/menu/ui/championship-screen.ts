@@ -1,7 +1,7 @@
 import { el, ordinal } from '@/shared';
 import { carById } from '@/features/cars';
-import type { ChampionshipDef, ChampionshipRound, ChampionshipState } from '@/features/championship';
-import { ChampionshipService, OWN_SERIES } from '@/features/championship';
+import type { ChampionshipDef, ChampionshipRound, ChampionshipState, Stage } from '@/features/championship';
+import { ChampionshipService, OWN_SERIES, roundWeather } from '@/features/championship';
 import type { RaceLimit } from '@/features/race';
 import { bestTire } from '@/features/race';
 import type { TireId } from '@/features/surfaces';
@@ -16,7 +16,7 @@ import { redraw } from './env';
 const trackName = (id: string): string => findTrack(id)?.name ?? 'A layout since removed';
 
 /** The compound that is quickest at a round, so that the set can be bought in time. */
-const tireFor = (round: ChampionshipRound): TireId => bestTire(trackById(round.trackId), round.weather);
+const tireFor = (round: ChampionshipRound, stage: Stage): TireId => bestTire(trackById(round.trackId), roundWeather(round, stage));
 
 const conditions = (round: ChampionshipRound): string => (round.weather && round.weather !== 'dry' ? `${round.time}, ${WEATHERS[round.weather].toLowerCase()}` : round.time);
 
@@ -178,8 +178,8 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
           { class: i < state.round ? 'is-done' : i === state.round ? 'is-next' : '' },
           findTrack(r.trackId) ? planSoon(trackById(r.trackId)) : el('figure', { class: 'plan' }),
           el('b', { text: trackName(r.trackId) }),
-          el('span', { text: `heat ${limitText(r.qualifying)}, main ${limitText(r.limit)}, ${conditions(r)}.${findTrack(r.trackId) ? ` ${tireName(tireFor(r))} tyres` : ''}` }),
-          i === state.round && swapTires(env, tireFor(r), refresh),
+          el('span', { text: `heat ${limitText(r.qualifying)}, main ${limitText(r.limit)}, ${conditions(r)}.${findTrack(r.trackId) ? ` ${tireName(tireFor(r, i === state.round ? state.stage : 'main'))} tyres` : ''}` }),
+          i === state.round && swapTires(env, tireFor(r, state.stage), refresh),
         ),
       ),
     );

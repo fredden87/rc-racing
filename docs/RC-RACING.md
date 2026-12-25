@@ -112,7 +112,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
   screen names tyre and chassis for each track; parts cost credits, which no real club does.
 - Motor timing (electric) and the main needle (nitro) can be set. *Convention:* more timing or a leaner needle gives more power and more heat, a rich
   engine runs cool, smokes and drinks. **House rule:** it is a bet on the length of the race: a greedy tune pays for some four minutes. The kit never overheats.
-- Real (*convention*): outdoor meetings go on after a shower once the track can be driven, on tyres to suit. Game: quick races, practice and two championship rounds
+- Real (*convention*): outdoor meetings go on after a shower once the track can be driven, on tyres to suit. Game: quick races, practice and some championship rounds
   can be run "after rain" on every outdoor track. They can also be run on a drying track: soaked at the tone, dry after 85% of the
   race, the driven line first to look at. **House rule:** the grip comes back everywhere at once, "after rain" stays wet to the end; a "shower" falls after a third of the race and soaks the
   track, and nobody stops the race for it, although electric cars would often be called in; a heat has the weather with which its main starts;

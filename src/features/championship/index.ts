@@ -5,12 +5,13 @@ import { findTrack, trackById } from '@/features/tracks';
 import type { OwnSeries } from './own-series';
 import { FIRST_PLAN, heldRounds, OWN_ROUNDS, OWN_SERIES, ownDef, parseOwnSeries } from './own-series';
 import { defOf, isOver, parseHonours, parseSeason, ranking, recordSession, startSeason, stateOf, PLAYER, type Season } from './season';
-import { CHAMPIONSHIPS } from './series';
+import { CHAMPIONSHIPS, roundWeather } from './series';
 import type { ChampionshipState, Championships } from './types';
 import { ChampionshipFinished, ChampionshipService } from './types';
 
 export type { ChampionshipDef, ChampionshipRound, ChampionshipState, Championships, LegScore, Scoring, Stage, Standing } from './types';
 export { ChampionshipFinished, ChampionshipService } from './types';
+export { roundWeather } from './series';
 export type { OwnRound, OwnSeries } from './own-series';
 export { heldRounds, OWN_MINUTES, OWN_ROUNDS, OWN_SERIES, roundAt } from './own-series';
 
@@ -92,7 +93,7 @@ const createChampionships = (ctx: SliceContext): Championships => {
       const round = def.rounds[season.round];
       if (!round) throw new Error('no championship round left');
       const track = trackById(round.trackId);
-      const weather = round.weather ?? 'dry';
+      const weather = roundWeather(round, season.stage);
       const me = { ...player, driver: 'player' as const };
       // The same seed all season: the same rivals in the same colours, round after round.
       const field = createField(track, me, PLAYER, season.seed, { weather, tuned: { limit: season.stage === 'main' ? round.limit : round.qualifying, difficulty: def.difficulty } });

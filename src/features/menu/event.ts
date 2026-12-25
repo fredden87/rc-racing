@@ -7,6 +7,7 @@ import type { PowerType } from '@/features/powertrain';
 import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
 import { bestTire, createField, gridFromResults } from '@/features/race';
 import type { TireId, Weather } from '@/features/surfaces';
+import { beforeTheChange } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
 import { trackById, weathersOf } from '@/features/tracks';
 import type { ClubNight } from './club-night';
@@ -202,7 +203,7 @@ export const planEvent = (
   if (format === 'main') return { first: main, main: null };
   if (format === 'handicap') return { first: { ...main, title: 'Handicap' }, main: null, handicap: true };
   // The weather turns in the main.
-  return { first: { ...main, weather: weather === 'drying' ? 'wet' : weather === 'shower' ? 'dry' : weather, limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };
+  return { first: { ...main, weather: beforeTheChange(weather), limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };
 };
 
 /** The main with the grid the heat earned. */
