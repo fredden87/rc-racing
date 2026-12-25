@@ -43,6 +43,10 @@ const TRAIL_BRAKE = 0.35;
 /** How firmly the stability help lines a flying car up with its course, 1/s2, and how it settles there, 1/s. */
 const NOSE_HOME = 140;
 const NOSE_CALM = 20;
+/** A car on its front wheels alone: from this far nose down (sine) the stability help catches it, 1/s2, and stops the turn, 1/s. */
+const TIPPING = 0.15;
+const CATCH_NOSE = 200;
+const CATCH_CALM = 60;
 
 interface Body {
   readonly position: Vec3;
@@ -327,6 +331,9 @@ export const createVehicle = (
       brake = 0;
     }
 
+    // Nor does a car on its front wheels alone keep its brakes on: that would throw it over its nose.
+    if (assists.stability > 0 && fwd.y < -TIPPING && wheels[0].grounded && !wheels[2].grounded && !wheels[3].grounded) brake *= 1 - Math.min(1, assists.stability * 2);
+
     steerWheels(dt, forwardSpeed);
     set3(force, 0, -(p.mass + fuel) * GRAVITY, 0);
     set3(torque, 0, 0, 0);
@@ -497,6 +504,11 @@ export const createVehicle = (
     } else {
       if (airTime > 0.18 && self.onContact) self.onContact('landing', Math.max(0, -velocity.y), wheels[2].contact);
       airTime = 0;
+      if (assists.stability > 0 && fwd.y < -TIPPING && up.y > 0 && !wheels[2].grounded && !wheels[3].grounded) {
+        // A roller has kicked the tail up. Left alone, and with the brake on, the car goes over its nose.
+        const over = dot(angularVelocity, left);
+        addScaled(torque, left, -((-TIPPING - fwd.y) * CATCH_NOSE + Math.max(0, over) * CATCH_CALM) * ix * assists.stability);
+      }
       if (assists.stability > 0 && touching >= 3 && speed > 1.5) {
         // Yaw damping towards the rate the steering asks for.
         const grip = surfaceAt(wheels[2].surface).grip * GRAVITY;

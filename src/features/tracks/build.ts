@@ -1,7 +1,7 @@
 import type { Barrier } from '@/shared';
 import { clamp, createBarrierField, createHeightGrid, createRng, fbm2, lerp, noise2, smoothstep, wrap } from '@/shared';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
-import type { CenterLine, GridSlot, JumpInfo, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef } from './types';
+import type { CenterLine, GridSlot, JumpInfo, Stretch, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef } from './types';
 import { at, layLine } from './line';
 import type { Line } from './line';
 import { createSight, IN_SIGHT } from './sight';
@@ -52,11 +52,12 @@ const landscape = (line: Line, x0: number, z0: number, width: number, depth: num
   };
 };
 
-/** Raises the profile for jumps and rollers, and returns the jumps for the AI. */
-const buildFeatures = (def: TrackDef, line: Line): { lift: Float64Array; berm: Float64Array; jumps: JumpInfo[] } => {
+/** Raises the profile for jumps and rollers, and returns where they are. */
+const buildFeatures = (def: TrackDef, line: Line): { lift: Float64Array; berm: Float64Array; jumps: JumpInfo[]; rollers: Stretch[] } => {
   const lift = new Float64Array(line.n);
   const berm = new Float64Array(line.n);
   const jumps: JumpInfo[] = [];
+  const rollers: Stretch[] = [];
   const paint = (from: number, len: number, f: (d: number) => number, surface?: number): void => {
     const i0 = Math.floor(from / line.step);
     const m = Math.ceil(len / line.step);
@@ -92,6 +93,7 @@ const buildFeatures = (def: TrackDef, line: Line): { lift: Float64Array; berm: F
       jumps.push({ takeoff: wrap(s + f.up, line.length), landing: wrap(s + f.up + 2.2, line.length), height: f.height });
     } else if (f.kind === 'rollers') {
       paint(s, f.count * f.spacing, (d) => f.height * 0.5 * (1 - Math.cos((d / f.spacing) * Math.PI * 2)));
+      rollers.push({ from: s, to: wrap(s + f.count * f.spacing, line.length) });
     } else {
       const to = line.nodeS(f.to);
       const len = wrap(to - s, line.length);
@@ -106,7 +108,7 @@ const buildFeatures = (def: TrackDef, line: Line): { lift: Float64Array; berm: F
       }
     }
   }
-  return { lift, berm, jumps };
+  return { lift, berm, jumps, rollers };
 };
 
 const makeCenter = (line: Line, heights: Float64Array): CenterLine => {
@@ -223,7 +225,7 @@ const makeRacingLine = (line: Line): RacingLine => {
 
 export const buildTrack = (def: TrackDef): Track => {
   const line = layLine(def);
-  const { lift, berm, jumps } = buildFeatures(def, line);
+  const { lift, berm, jumps, rollers } = buildFeatures(def, line);
   const profile = line.y.map((y, i) => y + (lift[i] ?? 0));
   const center = makeCenter(line, profile);
 
@@ -431,6 +433,7 @@ export const buildTrack = (def: TrackDef): Track => {
     center,
     racing: makeRacingLine(line),
     jumps: jumps.sort((a, b) => a.takeoff - b.takeoff),
+    rollers,
     checkpoints: Array.from({ length: gates }, (_, i) => (i === 0 ? startS : wrap(startS + (i * line.length) / gates, line.length))),
     startS,
     grid: gridSlots,

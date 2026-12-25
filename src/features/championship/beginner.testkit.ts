@@ -105,10 +105,10 @@ export const beginnerTests = (power: PowerType): void => {
         expect(r.laps).toBeGreaterThanOrEqual(2);
         // Before the help in the air was fixed this was 22 to 33 s on the tracks with jumps.
         expect(r.onRoof).toBeLessThan(8);
-        expect(r.marshals).toBeLessThanOrEqual(6);
+        expect(r.marshals).toBeLessThanOrEqual(4);
       }
-      // One call in 40 s is the most a first race can bear.
-      expect(mean(runs)).toBeLessThanOrEqual(3.75);
+      // Two calls in two and a half minutes are the most a first race can bear.
+      expect(mean(runs)).toBeLessThanOrEqual(2);
     });
   });
 };
@@ -125,10 +125,10 @@ export const newCarTests = (power: PowerType, trackIds: readonly string[]): void
           expect(r.laps, c.id).toBeGreaterThanOrEqual(2);
           expect(r.onRoof, c.id).toBeLessThan(8);
         }
-        expect(mean(runs), c.id).toBeLessThanOrEqual(5);
+        expect(mean(runs), c.id).toBeLessThanOrEqual(4);
         return { marshals: mean(runs) };
       });
-      expect(mean(calls)).toBeLessThanOrEqual(2.5);
+      expect(mean(calls)).toBeLessThanOrEqual(1.5);
     });
   });
 };

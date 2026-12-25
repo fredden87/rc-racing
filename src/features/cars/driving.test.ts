@@ -147,6 +147,29 @@ describe.each(cases)('$name', ({ name, spec, power }) => {
     expect(car.upright).toBeGreaterThan(0.9);
   });
 
+  it('does not go over its nose when a bump kicks the tail up under braking', () => {
+    const lowest = (stability: number): number => {
+      const car = make();
+      car.assists.stability = stability;
+      car.input.throttle = 1;
+      run(car, 6, () => car.forwardSpeed > 8);
+      car.input.throttle = 0;
+      car.input.brake = 1;
+      // Nose down is a turn about the axis to the left, which is +x for a car that drives along z.
+      car.position.y += 0.06;
+      car.angularVelocity.x = 20;
+      let low = 1;
+      run(car, 0.6, () => {
+        low = Math.min(low, car.upright);
+        return false;
+      });
+      return low;
+    };
+    const helped = lowest(0.5);
+    if (REPORT) console.log(name.padEnd(22), 'tail kicked up', helped.toFixed(2), 'without help', lowest(0).toFixed(2));
+    expect(helped).toBeGreaterThan(0.75);
+  });
+
   it('pitches up on throttle and down on brake in the air', () => {
     const pitchAfter = (throttle: number, brake: number): number => {
       const car = make();
