@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 140 · Status: baseline playable, independent review approved · Last push: iteration 138
+Iteration: 141 · Status: baseline playable, independent review approved · Last push: iteration 141
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 140 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-131. The winners stood in the shadow of their own wall by day, darker than at night. The sun comes round to their front for the ceremony (`podium/light.ts`), low
-    enough to light faces. The dune grass that covered the numbers on the steps is trodden down. Looked at seven grounds, morning, noon, dusk and night.
 132. A series of the player's own: a calendar of two to eight rounds on any track, their own layouts too, each with its hour and weather, and one length, field and
     scoring for all (`championship/own-series.ts`, screen `calendar` in the menu slice). It pays per main but has no prize. A layout thrown away cancels its rounds.
     898 tests, all three browsers 10/10, text audit clean.
@@ -66,6 +64,7 @@ Iteration: 140 · Status: baseline playable, independent review approved · Last
     slightly different shade, and no ripples (`wood` in `tracks/view/layers.ts`). Looked at in the garden and the hall. 908 tests, all three browsers 10/10.
 139. A winter ground, Larch Hollow: rolled snow (`snow`, `powder`, `ice` in surfaces), one long bend flooded and frozen, snowed-in spruces and bare larches, a log hut, snowmen, a fire basket, people in padded jackets, gloves and woolly hats (`createShapes(fine, true)`), blue dye for the start line, grid and racing line. New series, the Frost Cup. Snow first had no ruts, which made the touring car quickest; with `bumps` 5.5 mm three kinds of car lie within 0.15 s. The double was too long for a nitro on snow, which then crawled through it at 1.2 s a lap: gap cut to 0.85 m, nitro against electric over a long race went from 6.7% to 2.7%. `draw` 0.7.
 140. Health. `venues.ts` held five grounds in 588 lines; each has its own file now, like the others (`hall`, `garden`, `beach`, `floodlit`, `clay-park`), pictures of all five unchanged. The soak test called eight tracks a leak: 32 races show the heap level at 75 to 80 MB once every ground has been seen, and one track over and over adds 0.2 MB of compiled code a race. It warms up over ten races now and then allows 6% instead of 15%. No dead exports, npm audit 0, Larch Hollow draws as fast as Foxhole.
+141. It snows at Larch Hollow: 4200 flakes at dusk, a few in the morning, none at noon (`tracks/view/snowfall.ts`). They keep their place in the world and repeat round whichever camera looks, all in the vertex shader, so both pictures of a two-player race have them and the processor does nothing. Under two pixels a flake fades instead of sparkling.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

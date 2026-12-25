@@ -9,6 +9,7 @@ import type { Terrain, VenueLife } from './outskirts';
 import { figure, randomLook } from './people';
 import type { Kit } from './props';
 import { crowd, dressing, facingTrack, loose, occupied, paddock, spots } from './surroundings';
+import { snowfall } from './snowfall';
 import type { Rect } from '../types';
 
 const SNOW = '#e9eff7';
@@ -180,7 +181,7 @@ const fire = (kit: Kit, x: number, y: number, z: number): void => {
   for (const a of [0.3, 1.9, 3.4]) figure(sets.matte, shapes, x - Math.sin(a) * 1, y, z - Math.cos(a) * 1, a, randomLook(rng), 'stand');
 };
 
-export const winterWood = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
+export const winterWood = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object3D): VenueLife => {
   const { site, sets, shapes, rng } = kit;
   const rect = site.track.venue;
   const lit = site.time === 'dusk' || site.time === 'night';
@@ -207,5 +208,5 @@ export const winterWood = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLif
     sets.matte.frame(x, site.height(x, z) - 0.05, z, rng.range(0, 3)).part(shapes.dome, '#e2e9f2', 0, 0, 0, size * 1.5, size * 0.55, size);
   }
   wood(kit, canopy, rect, height, (x, z) => Math.hypot(x - hx, z - hz) > 6);
-  return { update: () => undefined, dispose: () => undefined };
+  return snowfall(root, site.time, lit ? '#efe9ee' : '#ffffff');
 };
