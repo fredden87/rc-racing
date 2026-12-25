@@ -1,0 +1,53 @@
+/* global window, document, gc */
+// Starts one race after another in the dev server, on every track with every car, dry and wet, alone and with a second driver.
+// node scripts/soak.mjs [--url http://localhost:5199] [--races 12]
+// Prints memory after each and fails on an error, a lost car or anything that keeps growing.
+import { chromium } from '@playwright/test';
+import { gpuArgs, gpuEnv } from './gpu.mjs';
+
+const args = process.argv.slice(2);
+const opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
+const browser = await chromium.launch({ channel: 'chrome', args: [...gpuArgs, '--js-flags=--expose-gc', '--enable-precise-memory-info'], env: { ...process.env, ...gpuEnv } });
+const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+const problems = [];
+page.on('console', (m) => m.type() === 'error' && problems.push(m.text().slice(0, 200)));
+page.on('pageerror', (e) => problems.push(e.message));
+await page.goto(opt('url', 'http://localhost:5199'));
+await page.waitForFunction(() => window.tenths);
+const seen = [];
+for (let i = 0; i < Number(opt('races', 12)); i++) {
+  const now = await page.evaluate(async (i) => {
+    const { ctx, stage } = window.tenths;
+    const { RaceControlService } = await import('/src/features/race/index.ts');
+    const { CARS, defaultSetup } = await import('/src/features/cars/index.ts');
+    const { TRACKS } = await import('/src/features/tracks/index.ts');
+    const { planEvent, DEFAULT_CHOICES } = await import('/src/features/menu/event.ts');
+    const wait = (ms) => new Promise((r) => window.setTimeout(r, ms));
+    const control = ctx.services.get(RaceControlService);
+    const car = CARS[i % CARS.length];
+    const ride = { carId: car.id, power: i % 2 ? 'nitro' : 'electric', setup: defaultSetup(car), look: { livery: car.liveries[0].id, custom: null, number: 7 } };
+    const choices = { ...DEFAULT_CHOICES, trackId: TRACKS[i % TRACKS.length].id, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', weather: i % 4 === 2 ? 'wet' : 'dry' };
+    control.start(planEvent('quick', choices, ride, { steering: 0.5, stability: 0.5 }, i).first);
+    ctx.nav.go('race');
+    await wait(4000);
+    const lost = control.session.competitors.some((c) => !Number.isFinite(c.car.position.x + c.car.position.y + c.car.position.z));
+    ctx.nav.go('menu');
+    await wait(300);
+    gc();
+    gc();
+    const { geometries, textures } = stage.renderer.info.memory;
+    return { track: choices.trackId, car: car.id, guest: choices.guest, lost, heap: Math.round(performance.memory.usedJSHeapSize / 1e6), geometries, textures, nodes: document.querySelectorAll('*').length };
+  }, i);
+  if (now.lost) problems.push(`a car left the numbers on ${now.track}`);
+  seen.push(now);
+  console.log(JSON.stringify(now));
+}
+await browser.close();
+// The second half against the first: caches have filled by then.
+const mean = (list, k) => list.reduce((sum, r) => sum + r[k], 0) / list.length;
+const half = seen.length >> 1;
+if (half >= 6)
+  for (const k of ['heap', 'geometries', 'textures', 'nodes'])
+    if (mean(seen.slice(half), k) > mean(seen.slice(0, half), k) * 1.15) problems.push(`${k} keeps growing`);
+console.log(problems.length ? problems.join('\n') : 'nothing leaks, nothing breaks');
+process.exitCode = problems.length ? 1 : 0;

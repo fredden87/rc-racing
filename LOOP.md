@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 94 · Status: baseline playable, independent review approved · Last push: iteration 93
+Iteration: 95 · Status: baseline playable, independent review approved · Last push: iteration 93
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 94 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-85. Seen for the first time without Apple's condensed fonts: "Nitro" and the gear were printed over each other and phones cut off track names.
-    The gear stands in the dial now, names wrap, and Windows, Android and Linux get their own condensed face (`shared/font.ts`). `scripts/text-audit.mjs`
-    checks every screen in five sizes with plain Arial. The minimap no longer draws a whole lap for a car that stands behind the line.
 86. Whoever held the throttle during the count got 10 s, and nothing had said so. Easy fields are held on the grid until the tone now (house rule),
     a trigger already down gives a clean launch; in medium and hard fields the board names the price while the count runs.
 87. Resume threw the player back into a car at full speed. A three beat count (1.7 s) runs first now, in races and lessons, with the touch controls
@@ -74,6 +71,8 @@ Iteration: 94 · Status: baseline playable, independent review approved · Last 
     racing line, sound side and gamepad rumble for each. Player 1 has W A S D, player 2 the arrows and right Shift, or a gamepad; two pads are one each. The
     friend drives the same car in other colours with the right tyres, against 0 to 4 club members. `EntryConfig.driver` knows 'guest', `Stage` has a second
     `View`; half the pixels each, so two pictures cost only a tenth of the frame rate. Quick races only: championship and trials stay the player's own.
+95. Health. Processor time is 17% of a frame in a six car race, with two pictures as well (190 and 391 draw calls); no leak over 12 mixed races and nothing dead.
+    `scripts/soak.mjs` keeps that check in the repo. Fixed on the way: with one gamepad and two drivers, the first was still told to press Y.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
