@@ -26,19 +26,21 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-type Slider = 'gearing' | 'stiffness' | 'rideHeight' | 'dragBrake';
-const SLIDERS: readonly { readonly key: Slider; readonly label: string; readonly low: string; readonly high: string; readonly part: PartId | null }[] = [
+type Slider = Exclude<keyof CarSetup, 'tire'>;
+const SLIDERS: readonly { readonly key: Slider; readonly label: string; readonly low: string; readonly high: string; readonly part: PartId | null; readonly only?: PowerType }[] = [
   { key: 'gearing', label: 'Gearing', low: 'Short', high: 'Tall', part: 'gear-set' },
   { key: 'stiffness', label: 'Suspension', low: 'Soft', high: 'Stiff', part: 'shock-kit' },
   { key: 'rideHeight', label: 'Ride height', low: 'Low', high: 'High', part: 'shock-kit' },
-  { key: 'dragBrake', label: 'Drag brake', low: 'Off', high: 'Strong', part: null },
+  { key: 'dragBrake', label: 'Drag brake', low: 'Off', high: 'Strong', part: null, only: 'electric' },
+  { key: 'timing', label: 'Motor timing', low: 'Mild', high: 'Advanced', part: null, only: 'electric' },
+  { key: 'needle', label: 'Main needle', low: 'Rich', high: 'Lean', part: null, only: 'nitro' },
 ];
 
 const money = (n: number): string => n.toLocaleString('en-US');
 
 /** What one chassis slider alone does to the grip, from smooth ground to rough. */
 const gripNote = (key: 'stiffness' | 'rideHeight', value: number): string => {
-  const table = setupGrip({ tire: 'pin', gearing: 0, stiffness: 0, rideHeight: 0, dragBrake: 0, [key]: value });
+  const table = setupGrip({ stiffness: 0, rideHeight: 0, [key]: value });
   const percent = (id: SurfaceId): string => {
     const change = Number((((table[surfaceIndex(id)] ?? 1) - 1) * 100).toFixed(1));
     return `${change > 0 ? '+' : ''}${change.toFixed(1)}%`;
@@ -47,9 +49,10 @@ const gripNote = (key: 'stiffness' | 'rideHeight', value: number): string => {
 };
 
 /** What the slider does where it stands now. */
-const effect = (key: Slider, value: number, now: CarStats, kit: CarStats): string => {
+const effect = (key: Slider, value: number, now: CarStats, kitStats: () => CarStats): string => {
   if (key === 'gearing') {
     if (value === 0) return `Kit gearing: ${Math.round(now.topSpeed * 3.6)} km/h, 0-30 in ${now.sprint.toFixed(2)} s.`;
+    const kit = kitStats();
     const lead = value > 0 ? 'Taller: built for the long straight.' : 'Shorter: punchier out of slow corners.';
     return `${lead} ${Math.round(now.topSpeed * 3.6)} km/h (kit ${Math.round(kit.topSpeed * 3.6)}), 0-30 in ${now.sprint.toFixed(2)} s (kit ${kit.sprint.toFixed(2)}).`;
   }
@@ -62,6 +65,20 @@ const effect = (key: Slider, value: number, now: CarStats, kit: CarStats): strin
     return value > 0
       ? 'Strong: lifting tucks the nose into a corner without touching the brake, but upsets the rear on loose ground.'
       : 'Light: the car rolls on when you lift. Smooth and quick, but you have to brake yourself.';
+  }
+  if (key === 'timing') {
+    if (value === 0) return 'Kit timing: the motor stays cool enough however long the race is.';
+    const speed = `${Math.round(now.topSpeed * 3.6)} km/h (kit ${Math.round(kitStats().topSpeed * 3.6)})`;
+    return value > 0
+      ? `Advanced: ${speed}, but it runs hotter. Good for a sprint; in a race of more than five minutes the controller cuts the power.`
+      : `Mild: ${speed}. Runs cool and stretches the pack, for heavy trucks and long mains.`;
+  }
+  if (key === 'needle') {
+    if (value === 0) return 'Kit needle: the engine keeps its power to the last lap of a long main.';
+    const thirst = Math.round(Math.abs(value) * 10);
+    return value > 0
+      ? `Lean: sharper, stronger and ${thirst}% less thirsty, but it runs hot. Good for a sprint; in a long main the engine fades.`
+      : `Rich: cool and safe, but lazy, and it drinks ${thirst}% more.`;
   }
   if (value === 0) return 'Kit height: enough clearance for most tracks.';
   return `${value > 0 ? 'High: clears ruts, but tips more easily.' : 'Low: corners flatter, but drags over ruts.'} ${gripNote(key, value)}`;
@@ -460,14 +477,12 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
         if (wanted && progression.allows(viewing, { ...kit, tire: wanted.slice('tires-'.length) as CarSetup['tire'] })) wanted = null;
         tyreNote.textContent = TIRES.find((t) => t.id === setup.tire)?.note ?? '';
         tyreBuy.offer(wanted);
-        const kitStats = carStats(spec, l.power, { ...setup, gearing: 0 });
         for (const s of sliders) {
-          // The controller's setting: an engine has no such thing.
-          s.node.hidden = s.key === 'dragBrake' && l.power !== 'electric';
+          s.node.hidden = s.only !== undefined && s.only !== l.power;
           const allowed = progression.allows(viewing, { ...kit, [s.key]: 0.5 });
           s.input.value = String(setup[s.key]);
           s.input.disabled = !allowed;
-          s.note.textContent = effect(s.key, setup[s.key], now, kitStats);
+          s.note.textContent = effect(s.key, setup[s.key], now, () => carStats(spec, l.power, { ...setup, [s.key]: 0 }));
           // One kit unlocks both shock sliders: offer it once.
           s.buy.offer(allowed || s.key === 'rideHeight' ? null : s.part);
         }

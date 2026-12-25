@@ -188,7 +188,9 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
     else set3(port, -hull.halfWidth * 0.6, hull.floor + 0.045, -hull.halfLength);
     const side = port.x >= 0 ? 1 : -1;
     const starting = replay.active !== true && age > START_FROM && age < START_UNTIL;
-    const puffsNow = smokeRate(state.running, starting, state.rpm, state.rpmMax, state.throttle);
+    // A rich engine throws half of its oil out unburnt.
+    const mixture = 1 - 0.6 * (session.competitors[i]?.entry.setup.needle ?? 0);
+    const puffsNow = smokeRate(state.running, starting, state.rpm, state.rpmMax, state.throttle) * mixture;
     let n = due(carry, i * SLOTS + 12, puffsNow * rate * dt);
     if (n === 0) return;
     rotate(port, car.rotation, port);

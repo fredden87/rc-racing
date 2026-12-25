@@ -229,16 +229,27 @@ export const runtime = (ride: Ride, track: TrackDef, pace: Difficulty, weather: 
   return (5.2 * spec.capacity * spec.cells ** 0.6) / (spec.maxCurrent * effort * pull ** 1.5 * track.draw * hold ** 0.9);
 };
 
-/** Stops to plan for in a race at the pace of a field. */
-export const expectedStops = (ride: Ride, track: TrackDef, limit: RaceLimit, pace: Difficulty, weather: Weather = 'dry'): number => {
+/** Seconds a race takes at the pace of a field. A session without an end is driven lap by lap. */
+const raceSeconds = (track: TrackDef, limit: RaceLimit): number => {
   if (limit.kind === 'open') return 0;
   const lap =
     track.nodes.reduce((sum, a, i) => {
       const b = track.nodes[(i + 1) % track.nodes.length] ?? a;
       return sum + Math.hypot(b.x - a.x, b.z - a.z);
     }, 0) / PACE;
-  const duration = limit.kind === 'time' ? limit.seconds + lap / 2 : limit.laps * lap;
-  return Math.max(0, Math.ceil(duration / (runtime(ride, track, pace, weather) * 0.95)) - 1);
+  return limit.kind === 'time' ? limit.seconds + lap / 2 : limit.laps * lap;
+};
+
+/** How far to go with timing or needle, 0..1: heat takes a few minutes to catch up with a greedy motor. */
+export const bestTune = (track: TrackDef, limit: RaceLimit): 0 | 0.5 | 1 => {
+  const seconds = raceSeconds(track, limit);
+  return seconds < 200 ? 1 : seconds < 400 ? 0.5 : 0;
+};
+
+/** Stops to plan for in a race at the pace of a field. */
+export const expectedStops = (ride: Ride, track: TrackDef, limit: RaceLimit, pace: Difficulty, weather: Weather = 'dry'): number => {
+  if (limit.kind === 'open') return 0;
+  return Math.max(0, Math.ceil(raceSeconds(track, limit) / (runtime(ride, track, pace, weather) * 0.95)) - 1);
 };
 
 /**

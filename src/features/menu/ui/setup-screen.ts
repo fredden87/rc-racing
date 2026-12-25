@@ -8,7 +8,7 @@ import { marksOf, TimeTrialService } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
 import { TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
-import { expectedStops, opponentRange, HEAT_SECONDS, planEvent, raceLimit, runtime, weatherFor } from '../event';
+import { bestTune, expectedStops, opponentRange, HEAT_SECONDS, planEvent, raceLimit, runtime, weatherFor } from '../event';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { drawPlan } from './plan';
@@ -30,6 +30,12 @@ const ASSISTS = [
   { value: 0.5, label: 'Some' },
   { value: 1, label: 'Full' },
 ];
+
+/** What to do with the engine for a race of this length. */
+const TUNES = {
+  electric: { 0: 'Kit, or it overheats', 0.5: 'Half advanced', 1: 'Fully advanced' },
+  nitro: { 0: 'Kit, or it overheats', 0.5: 'Half lean', 1: 'Fully lean' },
+} as const;
 
 export const setupScreen: ScreenBuilder = (env, root, params) => {
   const { ctx, kit, flow } = env;
@@ -85,6 +91,8 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         el('tbody', {}, ...lines.map((l) => el('tr', { class: l.me ? 'is-me' : '' }, el('td', { class: 'grow' }, l.name, el('small', { text: l.car })), el('td', { text: l.note }), el('td', { text: formatTime(l.time) })))),
       );
     };
+    const tune = bestTune(track, limit);
+    const mine = ride.power === 'nitro' ? ride.setup.needle : ride.setup.timing;
     const suited = bestTire(track, weather);
     const fitted = flow.ride().setup.tire;
     const local = mode === 'quick' ? localAt(track.id) : null;
@@ -104,6 +112,8 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         el('dd', { text: fitted === suited ? `${tireName(suited)}, fitted` : `${tireName(suited)}. You run ${tireName(fitted)}.` }),
         el('dt', { text: 'Chassis' }),
         el('dd', { text: bestChassis(track) }),
+        el('dt', { text: ride.power === 'nitro' ? 'Needle' : 'Motor timing' }),
+        el('dd', { text: `${TUNES[ride.power][tune]}${mine === tune ? ', set' : ''}` }),
         ...(local ? [el('dt', { text: 'Home track of' }), el('dd', { text: local })] : []),
         ...(mode === 'trial' ? [] : [...best('electric', 'Best electric'), ...best('nitro', 'Best nitro')]),
       ),

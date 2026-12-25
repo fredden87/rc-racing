@@ -9,8 +9,8 @@ export const electric = (v: Partial<ElectricSpec> & Pick<ElectricSpec, 'name' | 
   capacity: 3700,
   rotorInertia: 4e-6,
   dragBrake: 0.12,
-  heat: 0.04,
-  cooling: 0.016,
+  heat: 0.023,
+  cooling: 0.0055,
   ...v,
 });
 
@@ -26,7 +26,7 @@ export const nitro = (v: Partial<NitroSpec> & Pick<NitroSpec, 'name' | 'ratios'>
   shiftRpm: 28500,
   tankMass: 0.11,
   burn: 0.0076,
-  heat: 0.045,
-  cooling: 0.016,
+  heat: 0.022,
+  cooling: 0.0065,
   ...v,
 });

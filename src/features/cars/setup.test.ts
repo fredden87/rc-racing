@@ -27,6 +27,31 @@ describe('drag brake', () => {
   });
 });
 
+describe('the tune', () => {
+  const spec = carById('quadrel');
+  const kit = defaultSetup(spec);
+
+  it('trades power against heat, and only for the motor it belongs to', () => {
+    const kv = (timing: number): readonly [number, number] => {
+      const m = powertrainSpec(spec, 'electric', { ...kit, timing });
+      return m.type === 'electric' ? [m.kv, m.heat] : [0, 0];
+    };
+    const pull = (needle: number): readonly [number, number, number] => {
+      const m = powertrainSpec(spec, 'nitro', { ...kit, needle });
+      return m.type === 'nitro' ? [m.peakTorque, m.heat, m.burn] : [0, 0, 0];
+    };
+    for (const i of [0, 1] as const) {
+      expect(kv(1)[i]).toBeGreaterThan(kv(0)[i]);
+      expect(kv(-1)[i]).toBeLessThan(kv(0)[i]);
+      expect(pull(1)[i]).toBeGreaterThan(pull(0)[i]);
+      expect(pull(-1)[i]).toBeLessThan(pull(0)[i]);
+    }
+    expect(pull(1)[2]).toBeLessThan(pull(-1)[2]);
+    expect(powertrainSpec(spec, 'nitro', { ...kit, timing: 1 })).toEqual(powertrainSpec(spec, 'nitro', kit));
+    expect(powertrainSpec(spec, 'electric', { ...kit, needle: 1 })).toEqual(powertrainSpec(spec, 'electric', kit));
+  });
+});
+
 describe('springs and ride height', () => {
   const kit = defaultSetup(carById('quadrel'));
   const grip = (surface: 'carpet' | 'clay' | 'sand', change: Partial<CarSetup>): number => setupGrip({ ...kit, ...change })[surfaceIndex(surface)] ?? 0;

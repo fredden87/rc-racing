@@ -97,7 +97,7 @@ const CHASSIS = [
 /** What springs and ride height to choose here: another than the kit only if it brings a full percent of grip. */
 export const bestChassis = (track: TrackDef): (typeof CHASSIS)[number]['name'] => {
   const worth = CHASSIS.map(({ stiffness, rideHeight }, i) => {
-    const grip = setupGrip({ tire: 'pin', gearing: 0, stiffness, rideHeight, dragBrake: 0 });
+    const grip = setupGrip({ stiffness, rideHeight });
     const mean = track.nodes.reduce((sum, n) => sum + (grip[surfaceIndex(n.surface ?? track.surface)] ?? 1), 0) / track.nodes.length;
     return i === 0 ? mean + 0.01 : mean;
   });
