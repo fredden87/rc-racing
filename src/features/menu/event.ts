@@ -1,13 +1,12 @@
 /** Turns what the player picked on the setup screen into sessions. No DOM here. */
 import { formatTime } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
-import { carById, CARS, defaultSetup, powertrainSpec, ruggedGrip } from '@/features/cars';
+import { carById, CARS, defaultSetup } from '@/features/cars';
 import type { CarLook, CarSetup } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
 import { bestTire, createField, gridFromResults } from '@/features/race';
 import type { TireId, Weather } from '@/features/surfaces';
-import { surfaceIndex, tireGrip, TIRES } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
 import { trackById, weathersOf } from '@/features/tracks';
 import type { ClubNight } from './club-night';
@@ -52,8 +51,6 @@ export const DEFAULT_CHOICES: Choices = {
 };
 
 export const HEAT_SECONDS = 120;
-/** A rough race pace, the same the AI plans with. */
-const PACE = 6.5;
 
 const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
   options.includes(value as T) ? (value as T) : fallback;
@@ -129,7 +126,7 @@ const fieldFor = (track: TrackDef, choices: Choices, ride: Ride, seed: number, w
   const range = opponentRange(choices.guest);
   const opponents = Math.min(range.at(-1) ?? 1, Math.max(range[0] ?? 1, choices.opponents));
   const me = playerEntry(ride);
-  const field = createField(track, me, opponents, seed, { openClass: choices.openClass, lots: true, weather });
+  const field = createField(track, me, opponents, seed, { openClass: choices.openClass, lots: true, weather, tuned: { limit: raceLimit(track, choices.length), difficulty: choices.difficulty } });
   if (choices.guest === 'none') return field;
   // The two start side by side at the back; the seed says who of them is ahead.
   const pair = twoOf(choices, choices.guest, ride, bestTire(track, weather));
@@ -204,59 +201,6 @@ export const betterField = (raced: Difficulty, results: readonly ResultRow[]): D
   const at = FIELDS.indexOf(raced);
   if (me.place === 1 && me.time !== null) return FIELDS[at + 1] ?? null;
   return outpaced(results) ? (FIELDS[at - 1] ?? null) : null;
-};
-
-/** How hard each field drives, as a share of what the medium one takes out of a tank or pack. */
-const EFFORT: Readonly<Record<Difficulty, { readonly nitro: number; readonly electric: number }>> = {
-  easy: { nitro: 0.82, electric: 0.68 },
-  medium: { nitro: 1, electric: 1 },
-  hard: { nitro: 1.17, electric: 1.29 },
-};
-
-/** Grip of the tyres that are on over the lap, next to the car's own set in the dry: a quicker car takes more out of its pack. */
-const traction = ({ setup, carId }: Ride, track: TrackDef, weather: Weather): number => {
-  const over = (id: TireId, w: Weather): number => {
-    const tire = TIRES.find((t) => t.id === id);
-    return tire ? track.nodes.reduce((sum, n) => sum + tireGrip(tire, n.surface ?? track.surface, w), 0) : 1;
-  };
-  return over(setup.tire, weather) / over(carById(carId).defaultTire, 'dry');
-};
-
-/** Seconds a full tank or pack lasts here at the pace of the best of a field. Measured with the AI, see the test. */
-export const runtime = (ride: Ride, track: TrackDef, pace: Difficulty, weather: Weather = 'dry'): number => {
-  const spec = powertrainSpec(carById(ride.carId), ride.power, ride.setup);
-  const effort = EFFORT[pace][ride.power];
-  // A car that keeps its grip in the ruts is quicker there, and pays for it.
-  const rugged = ruggedGrip(carById(ride.carId));
-  const pull = track.nodes.reduce((sum, n) => sum + (rugged[surfaceIndex(n.surface ?? track.surface)] ?? 1), 0) / track.nodes.length;
-  const hold = traction(ride, track, weather);
-  // An engine drinks for turning over too, so the ground matters less to it.
-  if (spec.type === 'nitro') return 4.48 / (spec.burn * effort * pull * track.draw ** 0.35 * hold ** 0.25);
-  // A third cell stretches less than its share: the trucks that carry it are heavy.
-  return (5.2 * spec.capacity * spec.cells ** 0.6) / (spec.maxCurrent * effort * pull ** 1.5 * track.draw * hold ** 0.9);
-};
-
-/** Seconds a race takes at the pace of a field. A session without an end is driven lap by lap. */
-const raceSeconds = (track: TrackDef, limit: RaceLimit): number => {
-  if (limit.kind === 'open') return 0;
-  const lap =
-    track.nodes.reduce((sum, a, i) => {
-      const b = track.nodes[(i + 1) % track.nodes.length] ?? a;
-      return sum + Math.hypot(b.x - a.x, b.z - a.z);
-    }, 0) / PACE;
-  return limit.kind === 'time' ? limit.seconds + lap / 2 : limit.laps * lap;
-};
-
-/** How far to go with timing or needle, 0..1: heat takes a few minutes to catch up with a greedy motor. */
-export const bestTune = (track: TrackDef, limit: RaceLimit): 0 | 0.5 | 1 => {
-  const seconds = raceSeconds(track, limit);
-  return seconds < 200 ? 1 : seconds < 400 ? 0.5 : 0;
-};
-
-/** Stops to plan for in a race at the pace of a field. */
-export const expectedStops = (ride: Ride, track: TrackDef, limit: RaceLimit, pace: Difficulty, weather: Weather = 'dry'): number => {
-  if (limit.kind === 'open') return 0;
-  return Math.max(0, Math.ceil(raceSeconds(track, limit) / (runtime(ride, track, pace, weather) * 0.95)) - 1);
 };
 
 /**

@@ -2,13 +2,13 @@ import { clamp, el, filePicker, formatTime, saveFile } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import { carById, CARS } from '@/features/cars';
 import { GarageService } from '@/features/garage';
-import { bestChassis, bestTire, localAt } from '@/features/race';
+import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime } from '@/features/race';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { marksOf, TimeTrialService } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
 import { ownTracks, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
-import { bestTune, expectedStops, opponentRange, HEAT_SECONDS, planEvent, raceLimit, runtime, weatherFor } from '../event';
+import { opponentRange, HEAT_SECONDS, planEvent, raceLimit, weatherFor } from '../event';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { drawPlan } from './plan';
@@ -23,7 +23,7 @@ const GUEST_NOTE = 'The screen splits in two. Player 1 drives with W A S D, play
 const FIELD_NOTES: Record<Difficulty, string> = {
   easy: 'Club newcomers, from the quick one to the first-timer. They leave room.',
   medium: 'Club regulars. The slowest of them laps like the quickest newcomer.',
-  hard: 'Finalists. Few mistakes, and they defend.',
+  hard: 'Finalists. Few mistakes, they defend, and their motors are set up for the length of the race.',
 };
 const ASSISTS = [
   { value: 0, label: 'Off' },
@@ -33,7 +33,7 @@ const ASSISTS = [
 
 /** What to do with the engine for a race of this length. */
 const TUNES = {
-  electric: { 0: 'Kit, or it overheats', 0.5: 'Half advanced', 1: 'Fully advanced' },
+  electric: { 0: 'Kit, or pack and motor suffer', 0.5: 'Half advanced', 1: 'Fully advanced' },
   nitro: { 0: 'Kit, or it overheats', 0.5: 'Half lean', 1: 'Fully lean' },
 } as const;
 
@@ -138,7 +138,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         news || (mine ? (own.includes(track) ? 'Your best lap as a small file. To open it a friend needs the layout too: save that at the drawing board.' : 'Your best lap as a small file to send. Theirs becomes a ghost here.') : 'Drive a lap to have one to send. Theirs becomes a ghost here.'),
       );
     };
-    const tune = bestTune(track, limit);
+    const tune = bestTune(ride, track, mode === 'quick' ? limit : { kind: 'open' }, choices.difficulty, weather);
     const mine = ride.power === 'nitro' ? ride.setup.needle : ride.setup.timing;
     const suited = bestTire(track, weather);
     const fitted = flow.ride().setup.tire;

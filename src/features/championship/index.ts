@@ -69,7 +69,7 @@ const createChampionships = (ctx: SliceContext): Championships => {
       const weather = round.weather ?? 'dry';
       const me = { ...player, driver: 'player' as const };
       // The same seed all season: the same rivals in the same colours, round after round.
-      const field = createField(track, me, PLAYER, season.seed, { weather });
+      const field = createField(track, me, PLAYER, season.seed, { weather, tuned: { limit: season.stage === 'main' ? round.limit : round.qualifying, difficulty: def.difficulty } });
       if (season.playerName !== me.name) {
         season.playerName = me.name.slice(0, 40);
         changed();

@@ -1,10 +1,12 @@
 import { clamp01, createRng } from '@/shared';
+import type { Difficulty } from '@/features/ai-drivers';
 import type { CarSpec } from '@/features/cars';
 import { CARS, carById, defaultSetup, setupGrip } from '@/features/cars';
 import type { Tire, TireId, Weather } from '@/features/surfaces';
 import { surfaceIndex, tireGrip, TIRES } from '@/features/surfaces';
 import type { TrackDef } from '@/features/tracks';
-import type { EntryConfig, ResultRow } from './types';
+import { tunedFor } from './forecast';
+import type { EntryConfig, RaceLimit, ResultRow } from './types';
 
 /** The regulars of every club race: how good they are anywhere, the track they grew up on and the colours they paint every car in. */
 export const DRIVERS = [
@@ -46,6 +48,8 @@ interface FieldOptions {
   readonly openClass?: boolean;
   /** Draw the rivals and their order; otherwise they come in the order of DRIVERS. */
   readonly lots?: boolean;
+  /** The race they set their motors up for, and how far this field goes with that. Without it they race the kit. */
+  readonly tuned?: { readonly limit: RaceLimit; readonly difficulty: Difficulty };
   /** Rivals mount the tyres for it. */
   readonly weather?: Weather;
 }
@@ -59,7 +63,7 @@ export const createField = (
   player: EntryConfig | null,
   opponents: number,
   seed: number,
-  { openClass = false, lots = false, weather = 'dry' }: FieldOptions = {},
+  { openClass = false, lots = false, weather = 'dry', tuned }: FieldOptions = {},
 ): EntryConfig[] => {
   const rng = createRng(seed);
   const pool = CARS.filter((c) => suits(c, track));
@@ -69,12 +73,14 @@ export const createField = (
   const field = order.slice(0, opponents).map((who, i): EntryConfig => {
     const d = DRIVERS[who] as (typeof DRIVERS)[number];
     const spec = mine && !openClass ? mine : rng.pick(pool);
+    const power = (i + seed) % 2 === 0 ? 'electric' : 'nitro';
+    const setup = { ...defaultSetup(spec), tire: bestTire(track, weather) };
     return {
       name: d.name,
       driver: 'ai',
       carId: spec.id,
-      power: (i + seed) % 2 === 0 ? 'electric' : 'nitro',
-      setup: { ...defaultSetup(spec), tire: bestTire(track, weather) },
+      power,
+      setup: tuned ? tunedFor({ carId: spec.id, power, setup }, track, tuned.limit, tuned.difficulty, weather) : setup,
       look: { livery: rng.pick(spec.liveries).id, custom: d.paint, number: d.number },
       skill: form[who] ?? d.skill,
     };
