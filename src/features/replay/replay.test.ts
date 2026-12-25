@@ -36,6 +36,13 @@ describe('replay recorder', () => {
     expect(newest.rpm).toBeCloseTo(1000 + 5 * REPLAY_HZ - 1, 0);
   });
 
+  it('remembers when other tyres went on', () => {
+    const recorder = createRecorder(1);
+    for (let i = 0; i < 10; i++) recorder.push((_car, out) => (out.tire = i < 6 ? 2 : 0));
+    const on = (frame: number): number => recorder.sample(frame / REPLAY_HZ, 0, createCarSample()).tire;
+    expect([on(0), on(5), on(5.4), on(5.6), on(9)]).toEqual([2, 2, 2, 0, 0]);
+  });
+
   it('does not glide a car that a marshal carried', () => {
     const recorder = createRecorder(1);
     recorder.push((_car, out) => (out.position.x = 0));
