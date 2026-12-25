@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { carById, defaultSetup } from '@/features/cars';
 import type { ResultRow } from '@/features/race';
+import { expectedStops } from '@/features/race';
 import { TRACKS, trackById } from '@/features/tracks';
 import type { Choices, Ride } from './event';
-import { betterField, DEFAULT_CHOICES, expectedStops, gapText, mainAfter, outpaced, parseChoices, planEvent, raceLimit } from './event';
+import { betterField, DEFAULT_CHOICES, gapText, mainAfter, outpaced, parseChoices, planEvent, raceLimit } from './event';
 
 const ride: Ride = {
   carId: 'skitter',

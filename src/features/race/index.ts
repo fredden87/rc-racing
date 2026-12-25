@@ -4,6 +4,7 @@ import { registerRace } from './view/system';
 export * from './types';
 export { createSession, heldToTone, JUMP_START_PENALTY } from './session';
 export { bestChassis, bestTire, createField, DRIVERS, gridFromResults, localAt, suits } from './field';
+export { bestTune, expectedStops, runtime } from './forecast';
 export type { PlayerControl } from './session';
 export type { LayerFrame, RaceControl, SessionLayer, SessionLayerFactory } from './view/control';
 export { PauseChanged, RaceControlService, ResumeTick, SessionLayers, SessionStarted } from './view/control';

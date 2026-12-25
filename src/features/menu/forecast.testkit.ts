@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createEventBus, FIXED_DT } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
-import { bestTire, createSession } from '@/features/race';
+import { bestTire, createSession, runtime } from '@/features/race';
 import { buildTrack, TRACKS, weathersOf } from '@/features/tracks';
 import type { Ride } from './event';
-import { DEFAULT_CHOICES, planEvent, playerEntry, runtime } from './event';
+import { DEFAULT_CHOICES, planEvent, playerEntry } from './event';
 
 const REPORT = process.env['DRIVE_REPORT'] === '1';
 const ride: Ride = {
