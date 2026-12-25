@@ -21,6 +21,8 @@ export interface Livery {
 export interface CarLook {
   readonly livery: string;
   readonly custom: { readonly base: string; readonly accent: string; readonly trim: string } | null;
+  /** The pattern it is masked with. None is that of the livery. */
+  readonly mask?: LiveryPattern | null;
   /** 0..99 */
   readonly number: number;
 }
