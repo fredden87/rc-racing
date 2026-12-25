@@ -29,6 +29,7 @@ export const SPRAY: Readonly<Record<SurfaceId, SurfaceSpray>> = {
   sand: { dust: 0.85, grain: 1, clip: 0, dirt: 1 / 500, tint: [0.68, 0.64, 0.6], scuff: 0.55, skid: 0.35 },
   gravel: { dust: 0.55, grain: 1, clip: 0, dirt: 1 / 1100, tint: [0.66, 0.64, 0.62], scuff: 0.35, skid: 0.35 },
   wood: { dust: 0.03, grain: 0, clip: 0, dirt: 0, tint: [0.45, 0.4, 0.38], scuff: 0, skid: 0.4 },
+  turf: { dust: 0.12, grain: 0.35, clip: 0, dirt: 1 / 6000, tint: [0.6, 0.62, 0.66], scuff: 0.08, skid: 0.35 },
 };
 
 /** After rain the tyres throw water and mud: 0..1 mist and drops, and how much of both is clean water. */
@@ -41,6 +42,7 @@ const WET: Readonly<Record<SurfaceId, { readonly mist: number; readonly drops: n
   sand: { mist: 0.12, drops: 0.8, clean: 0.15 },
   gravel: { mist: 0.45, drops: 0.8, clean: 0.5 },
   wood: { mist: 0.6, drops: 0.4, clean: 0.95 },
+  turf: { mist: 0.7, drops: 0.6, clean: 0.95 },
 };
 const WATER = [0.62, 0.66, 0.7] as const;
 

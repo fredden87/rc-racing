@@ -270,7 +270,7 @@ export const tree = (matte: Builder, shapes: Shapes, canopy: Canopy, rng: Rng, x
 export interface MeadowOptions {
   /** Short tufts growing on the racing surface itself, away from the line. */
   readonly lawnTrack: boolean;
-  readonly grass: 'lush' | 'patchy' | 'dune' | 'none';
+  readonly grass: 'lush' | 'mown' | 'patchy' | 'dune' | 'none';
   readonly clover: number;
   readonly leaves: number;
   readonly pebbles: number;
@@ -304,7 +304,8 @@ export const meadow = (site: Site, root: THREE.Object3D, wind: Wind, options: Me
 
   if (options.grass !== 'none') {
     const dune = options.grass === 'dune';
-    const palette = dune ? ['#b7a866', '#9c9a5a', '#c9bb80'] : options.grass === 'lush' ? ['#4f7a26', '#5f8c2c', '#436b22', '#7a9335'] : ['#6b7d2e', '#8a8a3c', '#55702a', '#9a8a48'];
+    const mown = options.grass === 'mown';
+    const palette = dune ? ['#b7a866', '#9c9a5a', '#c9bb80'] : options.grass === 'lush' || mown ? ['#4f7a26', '#5f8c2c', '#436b22', '#7a9335'] : ['#6b7d2e', '#8a8a3c', '#55702a', '#9a8a48'];
     const near: Plant[] = [];
     const far: Plant[] = [];
     // Thick along the edging where the camera sees single blades, thinner further out.
@@ -316,7 +317,7 @@ export const meadow = (site: Site, root: THREE.Object3D, wind: Wind, options: Me
       if (dune && noise2(x * 0.5, z * 0.5, track.def.seed + 41) < 0.22) return;
       const free = site.clearance(x, z);
       if (free < (dune ? 0.45 : 0.05) || free > 2) return;
-      const size = dune ? rng.range(0.13, 0.3) : rng.range(0.032, 0.078);
+      const size = dune ? rng.range(0.13, 0.3) : mown ? rng.range(0.024, 0.042) : rng.range(0.032, 0.078);
       near.push({ x, y: site.height(x, z) - 0.004, z, size, tall: dune ? rng.range(0.9, 1.3) : rng.range(0.85, 1.15), yaw: rng.range(0, 6.3), color: shade(palette) });
     });
     sweep(dune ? 0.9 : 0.46, (x, z) => {
@@ -325,7 +326,7 @@ export const meadow = (site: Site, root: THREE.Object3D, wind: Wind, options: Me
       if (cover < 2) return;
       if ((options.grass === 'patchy' || dune) && noise2(x * 0.45, z * 0.45, track.def.seed + 40) < 0.1) return;
       if (cover < 4 && site.clearance(x, z) < 1.8) return;
-      const size = dune ? rng.range(0.25, 0.5) : rng.range(0.06, 0.13);
+      const size = dune ? rng.range(0.25, 0.5) : mown ? rng.range(0.03, 0.055) : rng.range(0.06, 0.13);
       far.push({ x, y: site.height(x, z) - 0.006, z, size, tall: rng.range(0.7, 1.1), yaw: rng.range(0, 6.3), color: shade(palette) });
     });
     const material = (): THREE.MeshStandardMaterial => swaying(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.82 }), wind, dune ? 0.2 : 0.13);

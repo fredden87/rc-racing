@@ -75,6 +75,7 @@ export const TYRE_SOUNDS: Readonly<Record<SurfaceId, TyreSound>> = {
   sand: { roll: 380, rollGain: 0.7, scrub: 2600, scrubQ: 0.5, scrubGain: 0.6, grain: 0.35 },
   gravel: { roll: 1300, rollGain: 0.7, scrub: 2100, scrubQ: 0.7, scrubGain: 0.6, grain: 1 },
   wood: { roll: 210, rollGain: 0.8, scrub: 1300, scrubQ: 3, scrubGain: 0.4, grain: 0 },
+  turf: { roll: 760, rollGain: 0.5, scrub: 1500, scrubQ: 1.2, scrubGain: 0.4, grain: 0.08 },
 };
 
 /** How much of each background a venue has, 0..1, and how much the room rings. */
@@ -101,7 +102,7 @@ export const ambiencePlan = (venue: VenueStyle, time: TimeOfDay): AmbiencePlan =
     sea: venue === 'beach' ? 1 : venue === 'harbour' ? 0.45 : 0,
     fans: indoors ? 1 : 0,
     crickets: venue === 'harbour' ? 0 : venue === 'beach' ? crickets * 0.4 : crickets,
-    generator: indoors || venue === 'backyard' ? 0 : venue === 'floodlit' ? 1 : 0.5,
+    generator: indoors || venue === 'backyard' || venue === 'pitch' ? 0 : venue === 'floodlit' ? 1 : 0.5,
     compressor: venue === 'backyard' ? 0 : 0.6,
     pitEngines: venue === 'backyard' || indoors ? 0.3 : 1,
     reverb: indoors ? 0.34 : 0.035,

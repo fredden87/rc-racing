@@ -55,6 +55,7 @@ const MEADOWS: Record<VenueStyle, MeadowOptions> = {
   backyard: { lawnTrack: true, grass: 'lush', clover: 1800, leaves: 700, pebbles: 500, crumbs: 0 },
   beach: { lawnTrack: false, grass: 'dune', clover: 0, leaves: 0, pebbles: 3200, crumbs: 3000 },
   harbour: { lawnTrack: false, grass: 'none', clover: 0, leaves: 60, pebbles: 500, crumbs: 0 },
+  pitch: { lawnTrack: false, grass: 'mown', clover: 500, leaves: 160, pebbles: 120, crumbs: 0 },
   floodlit: { lawnTrack: false, grass: 'lush', clover: 700, leaves: 250, pebbles: 900, crumbs: 1400 },
 };
 

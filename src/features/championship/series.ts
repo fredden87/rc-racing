@@ -31,6 +31,20 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
     prizes: [1500, 900, 450],
   },
   {
+    id: 'grass-roots',
+    name: 'Grass Roots League',
+    blurb: 'A lawn, a football ground and a clay park on Sunday mornings. Pins or blocks, and room to jump.',
+    difficulty: 'medium',
+    scoring: 'points',
+    rounds: [
+      { trackId: 'touchline', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'backyard', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'touchline', time: 'noon', weather: 'wet', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'foxhole', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+    ],
+    prizes: [1700, 1000, 500],
+  },
+  {
     id: 'mixed-season',
     name: 'Five Grounds Season',
     blurb: 'Clay, carpet, lawn, sand and a finale under floodlights, in the wet. One car has to cope with all of it.',
