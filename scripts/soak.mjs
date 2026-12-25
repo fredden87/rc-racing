@@ -1,5 +1,5 @@
 /* global window, document, gc */
-// Starts one race after another in the dev server, on every track with every car, dry and wet, alone and with a second driver, and wins every other one.
+// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, dry and wet, alone and with a second driver, and wins every other one.
 // node scripts/soak.mjs [--url http://localhost:5199] [--races 12]
 // Prints memory after each and fails on an error, a lost car or anything that keeps growing.
 import { chromium } from '@playwright/test';
@@ -20,14 +20,17 @@ for (let i = 0; i < Number(opt('races', 12)); i++) {
     const { ctx, stage } = window.tenths;
     const { RaceControlService, SessionFinished } = await import('/src/features/race/index.ts');
     const { CARS, defaultSetup } = await import('/src/features/cars/index.ts');
-    const { TRACKS } = await import('/src/features/tracks/index.ts');
+    const { TRACKS, drawLayout, setOwnTracks, survey } = await import('/src/features/tracks/index.ts');
     const { planEvent, DEFAULT_CHOICES } = await import('/src/features/menu/event.ts');
     const { PodiumService } = await import('/src/features/podium/index.ts');
     const wait = (ms) => new Promise((r) => window.setTimeout(r, ms));
     const control = ctx.services.get(RaceControlService);
     const car = CARS[i % CARS.length];
     const ride = { carId: car.id, power: i % 2 ? 'nitro' : 'electric', setup: defaultSetup(car), look: { livery: car.liveries[0].id, custom: null, number: 7 } };
-    const choices = { ...DEFAULT_CHOICES, trackId: TRACKS[i % TRACKS.length].id, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', weather: i % 4 === 2 ? 'wet' : 'dry' };
+    // Every fifth race on a layout nobody has seen before.
+    const drawn = i % 5 === 3 ? survey(drawLayout(`own-${i}`, 'Drawn', TRACKS[(i * 3) % TRACKS.length].id, i)).def : null;
+    setOwnTracks(drawn ? [drawn] : []);
+    const choices = { ...DEFAULT_CHOICES, trackId: drawn?.id ?? TRACKS[i % TRACKS.length].id, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', weather: i % 4 === 2 ? 'wet' : 'dry' };
     // Every fourth race ends a series, for the ceremony with the paper cannons.
     const last = i % 4 === 0;
     const race = planEvent('quick', choices, ride, { steering: 0.5, stability: 0.5 }, i).first;

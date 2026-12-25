@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 119 · Status: baseline playable, independent review approved · Last push: iteration 117
+Iteration: 120 · Status: baseline playable, independent review approved · Last push: iteration 120
 
 ## Backlog (in priority order)
 1. Track builder, what is left: let the player drag the start line to another straight (`TrackDesign.start`), as now it jumps when two straights are about as
@@ -46,7 +46,6 @@ Iteration: 119 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-110. Health. The soak test failed on a growing heap: every session kept the numbers its scenery was put together from, and the crowd of iteration 108 made that worse. Builders now let go of them: 10 to 50% less memory, flat over 12 races. No unused exports. Touchline Park draws as fast as Foxhole (1.7M triangles, 155 calls). 820 tests, Chrome 9/9.
 111. Challenge a friend: your best trial lap leaves the game as a small file and a friend's file becomes the ghost, a line on the lap board and a word when you beat
     it (`time-trial/challenge.ts`). A file that is no lap, damaged, from a newer version or from a track laid out since says so in plain words.
     The voice of race control is first looked up when a race loads: Firefox on a Linux without speech put a bar over the menu, and clicks missed.
@@ -74,6 +73,8 @@ Iteration: 119 · Status: baseline playable, independent review approved · Last
 119. Own layouts in the rest of the game: in the track list of quick race, practice and time trial (with a way to the drawing board), on the records page, and as
     files to send to a friend. A lap counts for the shape it was driven on (`TrackDef.shape`), so records fall when the track is changed, and a friend's lap finds
     its layout by shape. The club pays no lap board money and gives no Grand tour for own layouts. Races on them do count for the ranking.
+120. Health. Looked for dead code: none, only types that are exported without need. The hand on the drawing board got a file of its own (`ui/hand.ts`). The soak races
+    every fifth time on a layout drawn that moment; twelve races are steady at 55 to 71 MB with the same number of geometries and textures.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
