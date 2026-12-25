@@ -53,6 +53,7 @@ test('starts a race from disk, renders it and drives', async ({ page }) => {
   // How hard it will be is the first choice, in sight without scrolling where there is room for three columns.
   const wide = (page.viewportSize()?.width ?? 0) > 1020;
   if (wide) await expect(page.getByRole('button', { name: /^hard$/i })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(/^quadrel, brackish$/i)).toBeVisible();
   // Without the assists the car is another one: the screen says what to expect.
   await press(page, /^off$/i);
   await expect(page.getByText(/the raw car/i)).toBeVisible();

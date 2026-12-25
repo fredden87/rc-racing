@@ -4,7 +4,7 @@ import type { Difficulty } from '@/features/ai-drivers';
 import { CARS, carById, defaultSetup, isRoadCar } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import { bestTire, createSession } from '@/features/race';
-import { marksOf } from '@/features/time-trial';
+import { marksOf, quickestCars } from '@/features/time-trial';
 import type { Track } from '@/features/tracks';
 import { buildTrack, TRACKS } from '@/features/tracks';
 
@@ -39,8 +39,13 @@ export const trialMarkTests = (power: PowerType): void => {
     const kit = bestLap(track, 'skitter', power, 'hard');
     const laps = CARS.map((c) => ({ id: c.id, time: bestLap(track, c.id, power, 'hard') })).sort((a, b) => a.time - b.time);
     const fleet = laps[0]?.time ?? 0;
-    const holder = marksOf(id, power).find((m) => m.id === 'record')?.carId;
-    expect((laps.find((l) => l.id === holder)?.time ?? Infinity) / fleet, holder).toBeLessThan(1.01);
+    // The race screen names these two; the first holds the record.
+    const named = quickestCars(def, power);
+    expect(marksOf(id, power).find((m) => m.id === 'record')?.carId).toBe(named[0]);
+    expect(new Set(named).size).toBe(2);
+    // Within a percent of the best, or next in line where one car is well ahead.
+    const near = Math.max(fleet * 1.01, laps[1]?.time ?? 0);
+    for (const car of named) expect(laps.find((l) => l.id === car)?.time, car).toBeLessThanOrEqual(near);
     if (REPORT) console.log(id.padEnd(13), power.padEnd(9), 'easy', easy.toFixed(2), newcomer, 'medium', medium.toFixed(2), regular, 'kit car', kit.toFixed(2), 'fleet', fleet.toFixed(2), record, laps.map((l) => `${l.id} ${l.time.toFixed(2)}`).join(', '));
     expect(newcomer / easy).toBeGreaterThan(0.98);
     expect(newcomer / easy).toBeLessThan(1.07);

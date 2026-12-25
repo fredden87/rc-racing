@@ -18,6 +18,8 @@ export interface Garage {
   /** The car the player races. Always one they own. */
   readonly selected: Loadout;
   forCar(carId: string): Loadout;
+  /** Makes an owned car the one to race. */
+  select(carId: string): boolean;
   /** Every car comes with both kinds of power; this picks the one to race. */
   setPower(carId: string, power: PowerType): void;
   /** Refused when the setup needs parts the player does not own. */
@@ -27,8 +29,6 @@ export interface Garage {
 
 /** What the garage screen and the save file need on top of what other slices see. */
 export interface GarageStore extends Garage {
-  /** Makes an owned car the one to race. */
-  select(carId: string): boolean;
   /** Refused when the livery or the mask is not owned. Colours and number are free. */
   setLook(carId: string, look: CarLook): boolean;
   dump(): unknown;

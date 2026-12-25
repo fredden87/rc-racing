@@ -5,12 +5,13 @@ import { GarageService } from '@/features/garage';
 import { MarshalDutyService } from '@/features/marshal-duty';
 import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime } from '@/features/race';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
-import { marksOf, TimeTrialService, tryOut } from '@/features/time-trial';
+import { marksOf, quickestCars, TimeTrialService, tryOut } from '@/features/time-trial';
 import type { Weather } from '@/features/surfaces';
 import { ownTracks, snows, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
 import { formatFor, opponentRange, HEAT_SECONDS, planEvent, raceLimit, weatherFor, weatherOptions } from '../event';
 import { MOVE_UP, RUNGS } from '../ladder';
+import { ownCars } from './car-picker';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { guestFields } from './guest-fields';
@@ -174,12 +175,12 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         'dl',
         { class: 'facts' },
         el('dt', { text: 'Surface' }),
-        el('dd', { text: surfaceAt(surfaceIndex(track.surface)).name }),
-        el('dt', { text: 'Lap' }),
-        el('dd', { text: `${Math.round(plan.length)} m` }),
+        el('dd', { text: `${surfaceAt(surfaceIndex(track.surface)).name}, ${Math.round(plan.length)} m a lap` }),
         ...(duty
           ? [el('dt', { text: 'Best shift' }), el('dd', { text: shifts.best > 0 ? `${shifts.best} points` : 'None yet' }), el('dt', { text: 'Cars put back' }), el('dd', { text: String(shifts.cars) })]
           : [
+              el('dt', { text: 'Quickest cars' }),
+              el('dd', { text: quickestCars(track, ride.power).map((id) => carById(id).name).join(', ') }),
               el('dt', { text: 'Quickest tyre' }),
               el('dd', { text: fitted === suited ? `${tireName(suited)}, fitted` : `${tireName(suited)}. You run ${tireName(fitted)}.` }),
               el('dt', { text: 'Chassis' }),
@@ -208,6 +209,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const steering = ctx.settings.number('driving.steering');
     const assistLevel = steering === ctx.settings.number('driving.stability') ? steering : null;
 
+    const garageRow = ownCars(env, () => redraw(env, root, render));
     const options = el(
       'section',
       { class: 'setup-options' },
@@ -287,8 +289,9 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         kit.field(
           'Class',
           kit.segmented('class', [{ value: false, label: 'Class race' }, { value: true, label: 'Open class' }], choices.openClass, pick('openClass')),
-          choices.openClass ? 'Any car that suits the track.' : `Everyone drives a ${car.className.toLowerCase()}.`,
+          choices.openClass ? 'Any car that suits the track.' : `Everyone drives a ${car.className.replace(/[A-Z][a-z]+/g, (word) => word.toLowerCase())}.`,
         ),
+      !duty && garageRow && kit.field('Your car', garageRow),
       !duty && kit.field(
         `${car.name} power`,
         kit.segmented(

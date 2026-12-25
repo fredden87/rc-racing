@@ -1,6 +1,6 @@
-import { el } from '@/shared';
 import { CARS } from '@/features/cars';
 import type { Choices } from '../event';
+import { carButtons } from './car-picker';
 import type { Env } from './env';
 
 const GUEST_NOTE = 'The screen splits in two. Player 1 drives with W A S D, player 2 with the arrow keys and right Shift for the marshal, or with a gamepad. Two gamepads: one each.';
@@ -18,8 +18,6 @@ export const guestFields = ({ kit, choices, choose }: Env, ownCar: string, about
     guest === 'none' ? undefined : GUEST_NOTE,
   );
   if (guest === 'none') return [power];
-  const cars = [CARS.slice(0, 3), CARS.slice(3, 5), CARS.slice(5)].map((row, i) =>
-    kit.segmented(`guest-car-${i}`, row.map((c) => ({ value: c.id, label: c.name })), guestCar ?? ownCar, (v) => pick({ guestCar: v })),
-  );
-  return [power, kit.field("Player 2's car", el('div', { class: 'stack' }, ...cars), about)];
+  const cars = carButtons(kit, 'guest-car', CARS, guestCar ?? ownCar, (v) => pick({ guestCar: v }));
+  return [power, kit.field("Player 2's car", cars, about)];
 };
