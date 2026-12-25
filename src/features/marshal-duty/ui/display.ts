@@ -2,6 +2,8 @@ import { addStyles, clamp, el } from '@/shared';
 import type { Session } from '@/features/race';
 import type { DutyNote } from '../duty';
 import { FAULT, MARKS, tallyOf } from '../duty';
+import type { Label } from '../labels';
+import { freePlace } from '../labels';
 import type { DutyScene, Wish } from '../view/layer';
 
 const CSS = `
@@ -109,16 +111,22 @@ export const createDisplay = (session: Session, scene: DutyScene, wish: Wish, pa
   let told = 0;
   let toldFor = 0;
   const at = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
+  /** The tags of this frame so far: the next one keeps off them. */
+  const hung: Label[] = [];
   /** Puts a tag over a place, or at the edge of the picture on the side where it is. */
-  const pin = (tag: HTMLElement, p: { readonly x: number; readonly y: number; readonly z: number }): void => {
+  const pin = (tag: HTMLElement, p: { readonly x: number; readonly y: number; readonly z: number }, wide: number): void => {
     const seen = scene.project(p, 0.35);
     const w = window.innerWidth;
     const h = window.innerHeight;
     const wantX = (0.5 + seen.x / 2) * w;
     const wantY = (0.5 - seen.y / 2) * h;
-    const x = clamp(wantX, 56, w - 56);
-    const y = clamp(wantY, 122, h - 56);
-    const edge = !seen.ahead || Math.abs(x - wantX) > 1 || Math.abs(y - wantY) > 1;
+    const room = { x0: 56, x1: w - 56, y0: 122, y1: h - 56 };
+    const inX = clamp(wantX, room.x0, room.x1);
+    const inY = clamp(wantY, room.y0, room.y1);
+    const edge = !seen.ahead || Math.abs(inX - wantX) > 1 || Math.abs(inY - wantY) > 1;
+    const place = freePlace({ x: inX, y: inY, wide }, hung, room);
+    hung.push(place);
+    const { x, y } = place;
     tag.classList.toggle('is-edge', edge);
     if (edge) {
       // From the middle of the tag, which hangs above its place.
@@ -160,6 +168,13 @@ export const createDisplay = (session: Session, scene: DutyScene, wish: Wish, pa
       }
       call.hidden = toldFor <= 0;
 
+      hung.length = 0;
+      const { holding } = duty;
+      spotTag.hidden = holding === null;
+      if (holding !== null) {
+        session.spotOf(holding, at);
+        pin(spotTag, at, 92);
+      }
       let waiting = 0;
       session.competitors.forEach((c, i) => {
         const tag = tags[i];
@@ -170,14 +185,8 @@ export const createDisplay = (session: Session, scene: DutyScene, wish: Wish, pa
         waiting++;
         tag.style.setProperty('--left', clamp(1 - c.waited / patience, 0, 1).toFixed(3));
         tag.classList.toggle('is-urgent', c.waited > MARKS[0].within);
-        pin(tag, c.car.position);
+        pin(tag, c.car.position, 46);
       });
-      const { holding } = duty;
-      spotTag.hidden = holding === null;
-      if (holding !== null) {
-        session.spotOf(holding, at);
-        pin(spotTag, at);
-      }
       const early = tally.back === 0;
       write(
         hint,
