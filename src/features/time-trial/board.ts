@@ -24,14 +24,14 @@ const RECORD_CARS: Readonly<Record<string, Readonly<Record<PowerType, string>>>>
 
 /**
  * Newcomers' and regulars' times are what they lap in a kit Skitter. The track record takes a better car than that, or
- * a better driver than any of them. Measured with the AI; `trial-marks.test.ts` keeps them honest.
+ * a better driver than any of them. Measured with the AI; `championship/trial-marks.testkit.ts` keeps them honest.
  */
 const TIMES: Readonly<Record<string, Readonly<Record<PowerType, readonly [number, number, number]>>>> = {
-  foxhole: { electric: [26.2, 22.6, 19.9], nitro: [27.8, 22.5, 19.9] },
+  foxhole: { electric: [25.9, 22.5, 19.9], nitro: [26.4, 22.4, 19.9] },
   boxwood: { electric: [18.4, 15.5, 14], nitro: [18.8, 15.5, 14] },
   backyard: { electric: [22.4, 19.4, 17.1], nitro: [22.6, 19.4, 17.3] },
-  saltpan: { electric: [24.5, 20.6, 18.3], nitro: [25.2, 20.6, 18.2] },
-  lanternfield: { electric: [20.7, 17.6, 15.4], nitro: [21.2, 17.5, 15.5] },
+  saltpan: { electric: [24.5, 20.6, 18.3], nitro: [25.2, 20.6, 18.3] },
+  lanternfield: { electric: [20.6, 17.5, 15.4], nitro: [20.6, 17.5, 15.5] },
   quayside: { electric: [22.2, 18.5, 15.2], nitro: [22.4, 18.4, 15.1] },
 };
 

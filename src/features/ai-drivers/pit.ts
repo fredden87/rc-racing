@@ -27,6 +27,9 @@ export interface PitPlanner {
 /** What a careful driver wants left in the tank at the flag, besides more than half a lap in case the race runs one longer. */
 const MARGIN = 0.05;
 
+/** Metres at either end of the lane without a divider. Running wide there, a driver steers straight back onto the track. */
+const MOUTH = 4;
+
 export const createPitPlanner = (track: Track, car: VehicleBody, box: number, rivals: readonly Rival[]): PitPlanner => {
   const lane = track.pit;
   const length = track.center.length;
@@ -124,7 +127,7 @@ export const createPitPlanner = (track: Track, car: VehicleBody, box: number, ri
           // Not enough for the rest of the race, and not enough to come round once more.
           const short = rate > 0 && spare < rate * Math.min(now.remaining, 1e6) && spare < rate * length * 1.45;
           if (short || energy < 0.1) mode = 'going';
-        } else if (inLane) mode = 'leaving';
+        } else if (inLane && past > MOUTH) mode = 'leaving';
       }
 
       if (mode === 'going') {
@@ -139,7 +142,7 @@ export const createPitPlanner = (track: Track, car: VehicleBody, box: number, ri
           mode = 'leaving';
           waited = 0;
           toBox = Infinity;
-        } else if (past > 4 && past < laneLength - 4 && now.offset * side < half + 0.1) {
+        } else if (past > MOUTH && past < laneLength - MOUTH && now.offset * side < half + 0.1) {
           // The divider is between us and the lane: try again next time round.
           mode = 'race';
           toBox = Infinity;

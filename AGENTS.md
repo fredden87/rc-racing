@@ -104,7 +104,7 @@ Hard constraints:
   run over the whole catalog, so they cover it automatically.
 - New track: add a `TrackDef` in `src/features/tracks/data/` and list it in the catalog. Set `draw` from the
   report of `DRIVE_REPORT=1 npx vitest run src/features/menu --disable-console-intercept`. Add its lap board times in
-  `time-trial/board.ts` (the report of `trial-marks.test.ts` measures them). Track
+  `time-trial/board.ts` (`DRIVE_REPORT=1 npx vitest run src/features/championship/trial-marks --disable-console-intercept` measures them). Track
   validity and AI race tests run over the whole catalog.
   Changing a layout: the same, and raise `RECORDS_VERSION` with the track in `RELAID` (`time-trial/records.ts`), as old laps no longer count.
 - New surface: besides `SURFACES` it needs its wet side: `WET` in surfaces and in `effects/emission.ts`, `WATER` in `tracks/view/ground.ts`.
