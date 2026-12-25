@@ -1,6 +1,6 @@
 /* global window, document, gc */
 // Starts one race after another in the dev server, on every track and on drawn layouts, with every car, dry and wet, alone and with a second driver, and wins every other one.
-// node scripts/soak.mjs [--url http://localhost:5199] [--races 12]
+// node scripts/soak.mjs [--url http://localhost:5199] [--races 20]
 // Prints memory after each and fails on an error, a lost car or anything that keeps growing.
 import { chromium } from '@playwright/test';
 import { gpuArgs, gpuEnv } from './gpu.mjs';
@@ -15,7 +15,7 @@ page.on('pageerror', (e) => problems.push(e.message));
 await page.goto(opt('url', 'http://localhost:5199'));
 await page.waitForFunction(() => window.tenths);
 const seen = [];
-for (let i = 0; i < Number(opt('races', 12)); i++) {
+for (let i = 0; i < Number(opt('races', 20)); i++) {
   const now = await page.evaluate(async (i) => {
     const { ctx, stage } = window.tenths;
     const { RaceControlService, SessionFinished } = await import('/src/features/race/index.ts');
@@ -66,11 +66,12 @@ for (let i = 0; i < Number(opt('races', 12)); i++) {
   console.log(JSON.stringify(now));
 }
 await browser.close();
-// The second half against the first: caches have filled by then.
+// The first ten see every track and fill the caches; after those the second half against the first.
+const settled = seen.slice(10);
 const mean = (list, k) => list.reduce((sum, r) => sum + r[k], 0) / list.length;
-const half = seen.length >> 1;
-if (half >= 6)
+const half = settled.length >> 1;
+if (half >= 4)
   for (const k of ['heap', 'geometries', 'textures', 'nodes'])
-    if (mean(seen.slice(half), k) > mean(seen.slice(0, half), k) * 1.15) problems.push(`${k} keeps growing`);
+    if (mean(settled.slice(half), k) > mean(settled.slice(0, half), k) * 1.06) problems.push(`${k} keeps growing`);
 console.log(problems.length ? problems.join('\n') : 'nothing leaks, nothing breaks');
 process.exitCode = problems.length ? 1 : 0;
