@@ -210,6 +210,27 @@ describe.each(cases)('$name', ({ name, spec, power }) => {
     expect(helped).toBeGreaterThan(0.75);
   });
 
+  it('is caught in the air when the face of a roller sends it over its nose', () => {
+    const lowest = (stability: number): number => {
+      const car = make();
+      car.assists.stability = stability;
+      car.position.y += 1;
+      car.velocity.z = 7.5;
+      // As measured at Foxhole: hands off the trigger, nose going down at 9 rad/s with all wheels off the ground.
+      car.angularVelocity.x = 9;
+      let low = 1;
+      run(car, 0.35, () => {
+        low = Math.min(low, car.upright);
+        return false;
+      });
+      return low;
+    };
+    const helped = lowest(0.5);
+    if (REPORT) console.log(name.padEnd(22), 'tripped', helped.toFixed(2), 'without help', lowest(0).toFixed(2));
+    expect(helped).toBeGreaterThan(0.85);
+    expect(lowest(0)).toBeLessThan(0.3);
+  });
+
   it('pitches up on throttle and down on brake in the air', () => {
     const pitchAfter = (throttle: number, brake: number): number => {
       const car = make();

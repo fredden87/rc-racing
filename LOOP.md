@@ -1,13 +1,12 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 228 · Status: baseline playable, independent review approved · Last push: iteration 228
+Iteration: 229 · Status: baseline playable, independent review approved · Last push: iteration 229
 
 ## Backlog (in priority order)
 1. Drift night (planned, nothing of it is in the code yet): a car lent by the club, judged on line (inside clipping points, outside zones), angle and style. Tried headless:
    rear drive with locked axle, slicks at 0.46 front and 0.40 rear grip, 63 degrees of lock, gearing 6 at 2600 kV, all help off, and a gyro in `steerWheels` that points the front wheels where the
    front axle is going and lets the wheel ask for a drift angle (0.85 rad at full lock). Held on keys at full gas it settles at 40 degrees. Open: it spins after changing sides,
    because the front wheels reach full lock at about 48 degrees, and below half gas the tail does not come out by itself.
-2. Foxhole, nitro Skitter on keys: find the spot where beginners tip over since iteration 228 (0 to 18 calls in 48 races, depending on tiny changes of the steering) and make it safe.
 
 ## Blocked
 (nothing)
@@ -65,6 +64,7 @@ Iteration: 228 · Status: baseline playable, independent review approved · Last
 226. Every sky was one pale wash from top to bottom, whatever the hour. It now has three colours by the hour: deep overhead, clearer halfway down and a warm band of haze that hugs the horizon and climbs towards the sun. Clouds have a lit and a shaded side, and what is in the shade takes on the blue of the sky. New pictures of five tracks in the README.
 227. Every tree was the same lollipop, and from afar its leaves melted into round blobs. Leaves are now pointed and sit on twigs with sky between them, and four kinds grow in groups round the tracks: broad crowns on five boughs, birches with a white stem, poplars and undergrowth, no two quite the same green. The firs of Larch Hollow have needles of their own with white snow on every tier. Frame times as before.
 228. Every car turned about 5% worse to the right than to the left at full lock, and all tracks run clockwise: to the right the outer wheel got the lock that belongs to the inner one. A test now holds that both ways are mirror images. The linkage is milder as well (0.1 instead of 0.22): the full amount to the right had beginners on their roofs at Boxwood. Lap boards, quickest cars and balance stayed where they were. Beginners in the first car need 17 marshal calls in 480 races, 4 before, nearly all at one spot of Foxhole.
+229. Beginners at Foxhole went over their noses: they flew across the rollers, landed on the face of the last one and rolled on forwards at 9 rad/s, because the stability help caught a dive only while a front wheel was on the ground. It now does so in the air too, once the nose is 0.2 (sine) below the flight path; without the help nothing changes. Over 480 first races marshal calls fall from 18 to 6 and time on the roof from 36 s to none; the six other cars go from 7 calls to 5 in as many. Tried 0.35 as well: 9 calls. Lap boards move by hundredths, balance by 0.2 points at most. The new test fails without the change.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
