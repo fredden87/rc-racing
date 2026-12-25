@@ -226,7 +226,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           'Format',
           kit.segmented(
             'format',
-            [{ value: 'main' as const, label: 'One main' }, { value: 'heat' as const, label: 'Heat first' }, ...(choices.guest === 'none' ? [{ value: 'ladder' as const, label: 'C, B, A main' }] : [])],
+            [{ value: 'main' as const, label: 'One main' }, { value: 'heat' as const, label: 'Heat first' }, { value: 'handicap' as const, label: 'Handicap' }, ...(choices.guest === 'none' ? [{ value: 'ladder' as const, label: 'C, B, A main' }] : [])],
             format,
             pick('format'),
           ),
@@ -234,7 +234,9 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
             ? `Start in the C main. The first ${MOVE_UP === 2 ? 'two' : MOVE_UP} of each main move up to the back of the next: newcomers, club members, then the finalists in the A main.`
             : format === 'heat'
               ? `${HEAT_SECONDS / 60} minute staggered heat sets the grid for the main.`
-              : 'Straight to the grid, you start at the back.',
+              : format === 'handicap'
+                ? 'The slowest car leaves first, the quickest last, so that all should reach the flag together. The club goes by your latest race here.'
+                : 'Straight to the grid, you start at the back.',
         ),
       mode === 'quick' &&
         !ladder &&

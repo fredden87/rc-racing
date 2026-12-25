@@ -36,6 +36,8 @@ export interface EntryConfig {
   readonly look: CarLook;
   /** 0..1 within the difficulty. Ignored for people. */
   readonly skill: number;
+  /** 0..1 share of the field this driver is better than on the day. Worked out from the field unless it is given. */
+  readonly standing?: number;
 }
 
 export interface SessionConfig {
@@ -48,6 +50,8 @@ export interface SessionConfig {
   readonly weather?: Weather;
   readonly limit: RaceLimit;
   readonly start: StartKind;
+  /** A handicap: how many seconds after the tone each entry is let go, in grid order. All race the clock that starts at the tone. */
+  readonly headStarts?: readonly number[];
   readonly difficulty: Difficulty;
   readonly seed: number;
   readonly assists: Readonly<Assists>;
@@ -128,6 +132,8 @@ export interface Session {
   readonly phase: SessionPhase;
   /** Seconds to the start signal, 0 once racing. */
   readonly countdown: number;
+  /** Seconds until race control lets this car go in a handicap, 0 for one that may race. */
+  startsIn(index: number): number;
   /** Race clock in seconds since the start signal. */
   readonly time: number;
   /** Seconds left in a timed race for this car, null without a time limit. */

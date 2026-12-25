@@ -3,6 +3,7 @@ import { addStyles } from '@/shared';
 import { createMenuInput } from '@/features/input';
 import { RaceControlService } from '@/features/race';
 import { createClubBook } from '../club-night';
+import { createPaceBook } from '../pace';
 import type { Choices } from '../event';
 import { DEFAULT_CHOICES, parseChoices } from '../event';
 import { championshipScreen } from './championship-screen';
@@ -51,7 +52,9 @@ export const registerMenu = (ctx: SliceContext): void => {
   const demo = createDemo(ctx);
   const kit = createKit(ctx);
   const input = createMenuInput(kit.sound);
-  const flow = createFlow(ctx, demo, club);
+  const paces = createPaceBook();
+  ctx.saves.add({ id: 'race-pace', version: 1, dump: paces.dump, load: paces.load, reset: paces.reset });
+  const flow = createFlow(ctx, demo, club, paces);
   const env: Env = {
     ctx,
     kit,

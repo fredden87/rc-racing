@@ -8,7 +8,7 @@ import { createPitStop, PIT_SPEED } from '@/features/pit-stop';
 import type { LinePoint, Projection, Track } from '@/features/tracks';
 import { buildTrack, EDGE_GAP, trackById } from '@/features/tracks';
 import { collideVehicles } from '@/features/vehicle-dynamics';
-import type { Competitor, ResultRow, Seat, Session, SessionConfig, SessionPhase } from './types';
+import type { Competitor, EntryConfig, ResultRow, Seat, Session, SessionConfig, SessionPhase } from './types';
 import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
 
 const COUNTDOWN = 3.8;
@@ -30,8 +30,17 @@ const RUN_UP = 0.8;
 const OVER_EDGE = 1.5;
 const ON_ROOF = 0.5;
 export const JUMP_START_PENALTY = 10;
-/** Among newcomers race control keeps every car on its slot until the tone, so nobody's first race begins with a penalty. */
-export const heldToTone = (config: SessionConfig): boolean => config.start === 'grid' && config.difficulty === 'easy';
+/** Among newcomers, and in a handicap, race control keeps every car on its slot until the tone, so nobody's first race begins with a penalty. */
+export const heldToTone = (config: SessionConfig): boolean => config.start === 'grid' && (config.difficulty === 'easy' || config.headStarts !== undefined);
+
+/** Share of the other AI drivers this one is better than on the day. Alone it is the best. */
+export const standingIn = (entries: readonly EntryConfig[], index: number): number => {
+  const me = entries[index];
+  if (!me || me.driver !== 'ai') return 1;
+  if (me.standing !== undefined) return me.standing;
+  const others = entries.flatMap((e, i) => (e.driver === 'ai' && i !== index ? [{ skill: e.skill, i }] : []));
+  return others.length === 0 ? 1 : others.filter((o) => o.skill < me.skill || (o.skill === me.skill && o.i > index)).length / others.length;
+};
 
 /** The people behind their cars: reads the devices of a seat and writes the car's input each step. */
 export type PlayerControl = (car: Competitor['car'], seat: Seat) => void;
@@ -84,13 +93,6 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   const used = (r: Competitor): number => (r.clock ?? 0) + r.penalty;
   const signed = (a: number): number => a - length * Math.round(a / length);
 
-  /** Share of the other AI drivers this one is better than on the day. Alone it is the best. */
-  const standingOf = (index: number): number => {
-    const mine = config.entries[index]?.skill ?? 0;
-    const others = config.entries.flatMap((e, i) => (e.driver === 'ai' && i !== index ? [{ skill: e.skill, i }] : []));
-    if (config.entries[index]?.driver !== 'ai' || others.length === 0) return 1;
-    return others.filter((o) => o.skill < mine || (o.skill === mine && o.i > index)).length / others.length;
-  };
   const cars = config.entries.map((e) => buildCar(carById(e.carId), e.power, e.setup, track.ground, track.barriers, config.weather));
   const rivals: Rival[] = [];
   const racers: Racer[] = config.entries.map((entry, index) => {
@@ -140,9 +142,10 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         car,
         difficulty: config.difficulty,
         skill: entry.skill,
-        standing: standingOf(index),
+        standing: standingIn(config.entries, index),
         rng: createRng(rng.int(1, 1e9)),
         box: index,
+        ownClock: staggered,
         // Filled below, once every car exists.
         rivals: rivals as readonly Rival[],
       }),
@@ -153,7 +156,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       overFor: 0,
       gateGap: signed(track.startS - p.s),
       wide: false,
-      go: staggered ? index * STAGGER : isPerson ? 0 : rng.range(0.1, 0.32) - entry.skill * 0.06,
+      go: staggered ? index * STAGGER : (config.headStarts?.[index] ?? 0) + (isPerson ? 0 : rng.range(0.1, 0.32) - entry.skill * 0.06),
       slotX: slot.x,
       slotZ: slot.z,
     };
@@ -184,6 +187,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     get closesIn() {
       return limit.kind === 'time' && phase === 'racing' && waited > 0 ? Math.max(0, LAST_LAP_LIMIT - waited) : null;
     },
+    startsIn: (index) => (phase === 'racing' && racers[index]?.car.held && config.headStarts ? Math.max(0, (config.headStarts[index] ?? 0) - time) : 0),
     step: (dt) => step(dt),
     requestReset: (index) => {
       const r = racers[index];
@@ -393,7 +397,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       if (live && !r.finished) {
         if (car.held && !r.pit.servicing && time >= r.go) {
           car.held = false;
-          if (staggered) bus.emit(CarReleased, { session, index: r.index });
+          if (staggered || config.headStarts) bus.emit(CarReleased, { session, index: r.index });
         }
         if (!staggered && !solo) r.clock = time;
         else if (r.clock !== null) r.clock += dt;
@@ -416,7 +420,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       } else if (control) {
         control(car, driver);
         // A finger already on the trigger makes a clean launch at the tone, not spinning wheels before it.
-        if (phase === 'countdown' && heldToTone(config)) car.input.throttle = 0;
+        if (heldToTone(config) && (phase === 'countdown' || session.startsIn(r.index) > 0)) car.input.throttle = 0;
       }
 
       if (r.resetting > 0) {
