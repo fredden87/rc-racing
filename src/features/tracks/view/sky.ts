@@ -232,7 +232,9 @@ export interface Sky {
   /** Keeps the dome around the camera. */
   follow(x: number, y: number, z: number): void;
   /** Moves the light on to where it is after this many seconds of racing. */
-  advance(seconds: number, wetness: number): void;
+  advance(seconds: number, wetness: number, rain: number): void;
+  /** The colour of the air now. */
+  readonly haze: THREE.Color;
 }
 
 /** Slides every colour and number of the sky and the light from one mood to another. */
@@ -262,7 +264,8 @@ const createChange = (stage: Stage, uniforms: DomeUniforms, from: Mood, to: Mood
 
 export const createSky = (root: THREE.Object3D, stage: Stage, venue: VenueStyle, time: TimeOfDay, weather: Weather): Sky => {
   const under = (m: Mood): Mood => (weather === 'dry' ? m : afterRain(m));
-  const mood = under(moodOf(venue, time));
+  const clear = moodOf(venue, time);
+  const mood = weather === 'shower' ? clear : under(clear);
   const uniforms = domeUniforms(mood);
   const dome = createDome(uniforms, 130);
   root.add(dome);
@@ -284,11 +287,22 @@ export const createSky = (root: THREE.Object3D, stage: Stage, venue: VenueStyle,
   stage.scene.background = background;
   stage.scene.fog = fog;
   const evening = laterMood(venue, time);
-  // While a track dries the clouds break up. At dusk the light still goes by the clock.
-  const later = weather === 'drying' ? (evening ?? moodOf(venue, time)) : evening && under(evening);
+  // While a track dries the clouds break up, and before a shower they close in. At dusk the light still goes by the clock.
+  const later = weather === 'drying' ? (evening ?? clear) : weather === 'shower' ? under(evening ?? clear) : evening && under(evening);
+  const progress = (raced: number, wetness: number, rain: number): number => {
+    if (evening) return Math.max(eveningAt(raced), rain * 0.7);
+    return weather === 'shower' ? rain : 1 - wetness;
+  };
   const change = later ? createChange(stage, uniforms, mood, later, fog, background) : null;
+  let shown = 0;
   return {
     follow: (x, y, z) => dome.position.set(x, y, z),
-    advance: (raced, wetness) => change?.(evening ? eveningAt(raced) : 1 - wetness),
+    advance: (raced, wetness, rain) => {
+      // The race looks at the sky once a second; the light has to glide.
+      const goal = progress(raced, wetness, rain);
+      shown += (goal - shown) * (shown === 0 && weather !== 'shower' ? 1 : 0.03);
+      change?.(Math.abs(goal - shown) < 0.002 ? (shown = goal) : shown);
+    },
+    haze: fog.color,
   };
 };

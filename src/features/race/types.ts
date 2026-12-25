@@ -141,6 +141,8 @@ export interface Session {
   readonly time: number;
   /** 0..1 how much water lies on the track now. */
   readonly wetness: number;
+  /** 0..1 how hard it rains now. */
+  readonly rain: number;
   /** Seconds left in a timed race for this car, null without a time limit. */
   remaining(index: number): number | null;
   /** Seconds until race control closes a timed race, null as long as the time runs or nobody is home. */

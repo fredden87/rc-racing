@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 150 · Status: baseline playable, independent review approved · Last push: iteration 148
+Iteration: 151 · Status: baseline playable, independent review approved · Last push: iteration 151
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 150 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-141. It snows at Larch Hollow: 4200 flakes at dusk, a few in the morning, none at noon (`tracks/view/snowfall.ts`). They keep their place in the world and repeat round whichever camera looks, all in the vertex shader, so both pictures of a two-player race have them and the processor does nothing. Under two pixels a flake fades instead of sparkling.
 142. The replay can follow any car (button, up and down, d-pad), with an edit of its own for that car (`only` in `replay/shots.ts`). Up to twelve passes, hits and big jumps are marked on the time bar, can be clicked, and "Next moment" (M, LB) goes from one to the next. Tried in the browser at 1280, 1024 and 600 px, where the time bar has a row to itself. After 141 Firefox showed a promise of the sound device breaking when a page is left; fixed. Paused here at the user's request; next: 143.
 143. Tyres left no visible track on snow (5% darker, sand 20%). Snow and deep snow take grey-blue ruts now, and a test asks every loose ground to show where a tyre has rolled. Looked at at noon and dusk over two laps.
 144. A new format, the handicap: the slowest car leaves on the tone, the quickest last, each held until its number is called (`race/handicap.ts`, `headStarts` in the session). Every rival is timed alone on an empty track (0.3 to 0.5 s of computing), the player by their latest race there (`menu/pace.ts`, saved). Over six medium races the field is spread over 185 instead of 695 m after two minutes, and four drivers lead instead of three. Timing them all at once did not work: quick cars got stuck behind slow ones. Both ends of the grid looked at in the browser.
@@ -57,6 +56,7 @@ Iteration: 150 · Status: baseline playable, independent review approved · Last
 148. A third state of the track, "Drying": soaked at the tone, dry after 85% of the race (`wetnessAt` in surfaces, `wetness` on the session). Grip comes back every second, rivals find their new limits in turn (`feelGrip`), puddles shrink with the driven line drying first, spray turns to dust and the clouds break up. At Lanternfield blocks lap 1.9 s quicker at the start and slicks 0.2 s at the end. Heats before a drying main are wet. Also in club nights and own series. Next idea: other tyres at a pit stop.
 149. At a stop the crew looks at the ground: if another set brings 3% more grip over the rest of the race and 45 s are left, it goes on after the fuel or the pack, for 2.6 s (`freshTire` in race, `changeTyres` in pit-stop). Rivals do the same. The car shows the new tyres, the box says what is coming, and pulling away early cannot skip them. It also rescues whoever starts on the wrong set. Seen in the browser at Lanternfield, blocks to pins. 148 passed Firefox and WebKit.
 150. Health. `session.ts` had grown to 527 lines; water, grip and tyre changes live in `race/tyres.ts` now, behaviour unchanged. Nitro against electric on a drying track: within 1.6% on all six outdoor tracks (3 min, 3 seeds). Soak: heap level at 72 to 78 MB, nothing leaks. Text audit clean, no dead exports, npm audit 0. AGENTS.md says where the grip of the moment is found.
+151. The other way round: "Shower" starts dry, clouds close in, and after a third of the race it rains (`rainAt`, `session.rain`, `tracks/view/rainfall.ts`: 7500 streaks worked out on the graphics card). Puddles grow and show rings where drops land, crumbs and rubber wash away, birds fall silent under the rush of the rain, race control calls it, and the crew changes tyres. Also in club nights and own series. Checks use three quarters of the processor now: 76 s instead of 88. Looked at on the quay at dusk, in the clay park and at Lanternfield by night.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

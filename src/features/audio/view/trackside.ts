@@ -88,7 +88,7 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
       const jumped = (replay.revision ?? 0) !== revision;
       revision = replay.revision ?? 0;
       age += carDt;
-      ambience.update(realDt);
+      ambience.update(realDt, session.rain);
 
       for (const ear of ears) {
         const m = ear.camera.matrixWorld.elements;

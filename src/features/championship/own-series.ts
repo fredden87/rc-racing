@@ -77,7 +77,7 @@ export const parseOwnSeries = (data: unknown): OwnSeries => {
       const r = record(v);
       const { trackId } = r;
       if (typeof trackId !== 'string' || !/^[a-z0-9-]{1,24}$/.test(trackId)) return bad('track');
-      return { trackId, time: oneOf(r['time'], TIMES, 'time'), weather: oneOf<Weather>(r['weather'], ['dry', 'wet', 'drying'], 'weather') };
+      return { trackId, time: oneOf(r['time'], TIMES, 'time'), weather: oneOf<Weather>(r['weather'], ['dry', 'wet', 'drying', 'shower'], 'weather') };
     }),
     minutes: oneOf<number>(o['minutes'], OWN_MINUTES, 'length'),
     difficulty: oneOf<Difficulty>(o['difficulty'], ['easy', 'medium', 'hard'], 'field'),

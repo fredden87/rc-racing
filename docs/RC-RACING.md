@@ -114,7 +114,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   engine runs cool, smokes and drinks. **House rule:** it is a bet on the length of the race: a greedy tune pays for some four minutes. The kit never overheats.
 - Real (*convention*): outdoor meetings go on after a shower once the track can be driven, on tyres to suit. Game: quick races, practice and two championship rounds
   can be run "after rain" on every outdoor track. They can also be run on a drying track: soaked at the tone, dry after 85% of the
-  race, the driven line first to look at. **House rule:** the grip comes back everywhere at once, "after rain" stays wet to the end, it never rains during a race, a heat before a drying main is all wet,
+  race, the driven line first to look at. **House rule:** the grip comes back everywhere at once, "after rain" stays wet to the end; a "shower" falls after a third of the race and soaks the
+  track, and nobody stops the race for it, although electric cars would often be called in; a heat has the weather with which its main starts;
   the crew fits other tyres at a stop by itself if they bring 3% more grip over the rest of the race (2.6 s more in the box, the club lends the set),
   and the lap board counts dry laps only.
 

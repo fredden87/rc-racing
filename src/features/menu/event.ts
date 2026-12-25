@@ -68,7 +68,7 @@ export const parseChoices = (data: unknown): Choices => {
   return {
     trackId: typeof d['trackId'] === 'string' && d['trackId'].length < 64 ? d['trackId'] : DEFAULT_CHOICES.trackId,
     time: oneOf(d['time'], ['morning', 'noon', 'dusk', 'night'], DEFAULT_CHOICES.time),
-    weather: oneOf(d['weather'], ['dry', 'wet', 'drying'], DEFAULT_CHOICES.weather),
+    weather: oneOf(d['weather'], ['dry', 'wet', 'drying', 'shower'], DEFAULT_CHOICES.weather),
     length: oneOf(d['length'], LENGTHS, DEFAULT_CHOICES.length),
     opponents: typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < GRID ? n : DEFAULT_CHOICES.opponents,
     guest: oneOf(d['guest'], ['none', 'electric', 'nitro'], DEFAULT_CHOICES.guest),
@@ -84,7 +84,7 @@ export const parseChoices = (data: unknown): Choices => {
 export const formatFor = (choices: Pick<Choices, 'format' | 'guest'>): Format => (choices.format === 'ladder' && choices.guest !== 'none' ? 'main' : choices.format);
 
 /** What the menus call the state of a track. */
-export const WEATHERS: Readonly<Record<Weather, string>> = { dry: 'Dry', wet: 'After rain', drying: 'Drying' };
+export const WEATHERS: Readonly<Record<Weather, string>> = { dry: 'Dry', wet: 'After rain', drying: 'Drying', shower: 'Shower' };
 export const weatherOptions = (track: TrackDef): { readonly value: Weather; readonly label: string }[] => weathersOf(track).map((value) => ({ value, label: WEATHERS[value] }));
 
 /** The weather chosen, as far as this track and this kind of event can have it: the lap board counts dry laps only. */
@@ -201,8 +201,8 @@ export const planEvent = (
   };
   if (format === 'main') return { first: main, main: null };
   if (format === 'handicap') return { first: { ...main, title: 'Handicap' }, main: null, handicap: true };
-  // The sun comes out for the main.
-  return { first: { ...main, weather: weather === 'drying' ? 'wet' : weather, limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };
+  // The weather turns in the main.
+  return { first: { ...main, weather: weather === 'drying' ? 'wet' : weather === 'shower' ? 'dry' : weather, limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };
 };
 
 /** The main with the grid the heat earned. */
