@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 198 · Status: baseline playable, independent review approved · Last push: iteration 198
+Iteration: 199 · Status: baseline playable, independent review approved · Last push: iteration 199
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -37,6 +37,7 @@ Iteration: 198 · Status: baseline playable, independent review approved · Last
 - Classes (iteration 34): `ruggedness`, the garage's rough ground score, decides the grip left in ruts (`ruggedGrip`, 0.22 per
   point); up to clay all are equal. The Thunderbox costs 2800 instead of 4200, as it is slow on smooth tracks.
 - Easy fields are a ladder (iteration 41): `spread` 0.34 takes up to a third of the speed off by standing on the day.
+- Easy rivals are not slowed down on carpet and asphalt (tried in iteration 199: a limit of 0.64 g in bends). It helps a newcomer at the Quay by one place, but tears a gap between the easy and the medium field at Boxwood.
 - So is medium (iteration 59): `spread` 0.22, hard has none. The last of each field laps about like the first of the one below; its best
   driver is as quick as before.
 - Default assists stop wheelspin properly (a full-throttle Skitter used to spin by itself). Off is still the raw car.
@@ -48,7 +49,6 @@ Iteration: 198 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-189. On board nobody could see who drew alongside: now the edge of the picture lights up on that side, brighter the closer the other car is, for both halves of a split screen. Cars that are in the picture, straight behind or more than 1.2 m to the side do not count. Watched through a crowded first lap.
 190. Health. The one thing a driver should know right now was worked out inside the drawing of the board; it is now hud/advisor.ts, without a DOM, and its order of urgency, the way into the box and the call for a stuck car have tests for the first time. board.ts went from 463 to 388 lines. Twenty races in a row leak nothing (81 MB), the frame costs what it did (20 ms here), and AGENTS.md says where gaps come from.
 191. Past the flag the car has always driven itself home, and the driver had nothing to do but look at its back until everybody was in, up to a whole lap. Now the cameras of the race behind the menu take over: four seconds of the own car, then the closest fight among those who still race, with place and name where the speedometer was, on behind the result sheet. A director shared with the menu (menu/ui/broadcaster.ts) leaves the on-board view when that car needs a marshal. Split screens and people who want less motion stay behind their cars. Checked through podium, results, replay, race again and garage.
 192. Whoever is home first no longer has to wait for the others, which took up to 40 s: two seconds after the flag a button offers 'On to the result' (Enter, A or a click), and the rest of the race runs by at six times the speed, exactly as it would have gone. On a split screen once both are home. The soak presses it too, and measures that the race really hurries.
@@ -58,6 +58,7 @@ Iteration: 198 · Status: baseline playable, independent review approved · Last
 196. Why did a beginner still need a marshal so often? A probe over 216 races showed one cause for nearly all calls: a jump left askew, over the pipe in the air, where nobody can steer. Now the steering help lines the car up on the run-up and between rollers (race/run-up.ts, only as much as it takes, nothing with the assists off or for rivals), and the stability help catches a car that a roller tips over its nose under braking. Calls per race for a keyboard beginner in the Skitter went from 0.81 to 0.06, in the Thunderbox from 1.62 to 0.22, with 5% more laps. The limits of the beginner tests are tighter to match. First version wrote the help into the driver's own input, where it stuck: the session test caught it.
 197. The Thunderbox drove over the garden hose as if it was not there: its belly clears 5.5 cm, the hose is 4.5. An edge now stops whatever is taller than about half a wheel's radius, however high the belly rides. In the garden its calls for a marshal went from 2.0 a race to none, over all tracks from 0.22 to 0.06, and it laps half a lap more there. The other cars ride low enough that nothing changes for them.
 198. The last place where beginners still ended on their roof was the end of Foxhole's rollers: the help that levels a car in the air let go as soon as one wheel touched, so a car bouncing from crest to crest tilted further with each. It now works on down to two wheels, from a tilt steeper than any berm. Calls per race in the Skitter over all tracks: 0.05 to 0.02, on Foxhole nitro 0.50 to 0.17. The settings say what the two assists do now.
+199. Health. Everything that keeps a car on its wheels in the air and on two of them moved from vehicle.ts (670 lines) to vehicle-dynamics/balance.ts, with races on all nine tracks ending bit for bit where they did. Twenty races in a row leak nothing (84 MB), no dead code. Also put the simulated beginner into full fields: third to fifth among easy rivals on seven tracks, last at Boxwood and the Quay, always last in a medium field. Slowing easy rivals in bends there was tried and taken back (see decisions).
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

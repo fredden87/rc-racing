@@ -19,14 +19,13 @@ import {
 } from '@/shared';
 import type { Powertrain, PowertrainOutput } from '@/features/powertrain';
 import { surfaceAt } from '@/features/surfaces';
+import { createBalance, TIPPING } from './balance';
 import type { Assists, DriveInput, Vehicle, VehicleParams, WheelState } from './types';
 
 const GRAVITY = 9.81;
 /** Below this speed slip is measured against a constant, which keeps standing cars calm. */
 const SLIP_FLOOR = 1;
 const PEAK_LONG = 0.13;
-/** How fast a freestyle car turns over with the trigger held, rad/s. */
-const FLIP_RATE = 9;
 /** Slip angle the steering help allows the front tyres, over the one at which they peak: more lock than that only scrubs speed. */
 const FRONT_REACH = 1.2;
 /** Part of that lock taken away flat out, where a thumb is always late. It costs next to no grip, but the car weaves less. */
@@ -40,17 +39,6 @@ const TAP_TIME = 0.45;
 const ANTI_LOCK = 0.92;
 /** Part of it that is there for braking however hard the car corners. */
 const TRAIL_BRAKE = 0.35;
-/** How firmly the stability help lines a flying car up with its course, 1/s2, and how it settles there, 1/s. */
-const NOSE_HOME = 140;
-const NOSE_CALM = 20;
-/** A car on its front wheels alone: from this far nose down (sine) the stability help catches it, 1/s2, and stops the turn, 1/s. */
-const TIPPING = 0.15;
-const CATCH_NOSE = 200;
-const CATCH_CALM = 60;
-/** Bouncing along on two wheels or fewer: from this much tilt (sine) it levels the car like one in the air. No berm is this steep. */
-const TILTED = 0.3;
-const LEVEL_ROLL = 170;
-const LEVEL_CALM = 20;
 
 interface Body {
   readonly position: Vec3;
@@ -148,6 +136,8 @@ export const createVehicle = (
   const hit: GroundHit = { height: 0, normal: vec3(0, 1, 0), surface: 0 };
   const drive: PowertrainOutput = { torque: 0, inertia: 0 };
   const springs = [0, 0, 0, 0];
+
+  const balance = createBalance({ velocity, angularVelocity, torque, up, fwd, left, inertia: vec3(ix, iy, iz), airControl: p.airControl, assists });
 
   const velocityAt = (offset: Readonly<Vec3>, out: Vec3): Vec3 => {
     cross(out, angularVelocity, offset);
@@ -508,19 +498,12 @@ export const createVehicle = (
     if (touching === 0) {
       airTime += dt;
       reversing = false;
-      if (assists.tricks) trickControl(throttle, brake);
-      else if (up.y > -0.2) flyControl(throttle, brake);
+      if (assists.tricks) balance.trick(throttle, brake, airTime);
+      else if (up.y > -0.2) balance.fly(throttle, brake);
     } else {
       if (airTime > 0.18 && self.onContact) self.onContact('landing', Math.max(0, -velocity.y), wheels[2].contact);
       airTime = 0;
-      if (assists.stability > 0 && fwd.y < -TIPPING && up.y > 0 && !wheels[2].grounded && !wheels[3].grounded) {
-        // A roller has kicked the tail up. Left alone, and with the brake on, the car goes over its nose.
-        const over = dot(angularVelocity, left);
-        addScaled(torque, left, -((-TIPPING - fwd.y) * CATCH_NOSE + Math.max(0, over) * CATCH_CALM) * ix * assists.stability);
-      }
-      const tilt = Math.abs(left.y) - TILTED;
-      if (assists.stability > 0 && touching <= 2 && tilt > 0 && up.y > 0)
-        addScaled(torque, fwd, (-Math.sign(left.y) * tilt * LEVEL_ROLL * 2 - dot(angularVelocity, fwd) * LEVEL_CALM) * iz * assists.stability);
+      balance.steady(touching, !wheels[2].grounded && !wheels[3].grounded);
       if (assists.stability > 0 && touching >= 3 && speed > 1.5) {
         // Yaw damping towards the rate the steering asks for.
         const grip = surfaceAt(wheels[2].surface).grip * GRAVITY;
@@ -551,46 +534,6 @@ export const createVehicle = (
     collideBarriers();
     addScaled(position, velocity, dt);
     integrateQuat(rotation, angularVelocity, dt);
-  };
-
-  /** Wheels spinning up or stopping twist the light chassis the other way: throttle lifts the nose. */
-  const flyControl = (throttle: number, brake: number): void => {
-    const pitchRate = dot(angularVelocity, left);
-    // Positive pitch about +x (left) is nose down.
-    let want = (brake - Math.max(0, throttle)) * 5.5;
-    const a = assists.stability;
-    const path = velocity.y / Math.max(2, Math.hypot(velocity.x, velocity.z));
-    const nose = fwd.y - clamp(path, -0.35, 0.35);
-    // Help from half way up: the trigger still tips the car, but a finger that stays on it does not flip it over.
-    if (a > 0) want *= 1 - Math.min(1, a * 2) * clamp01((Math.abs(nose) - 0.12) / 0.33) * (nose * want < 0 ? 1 : 0);
-    const command = Math.abs(want) > 0.2;
-    addScaled(torque, left, clamp((want - pitchRate) * (command ? 7 : 0.8), -38, 38) * ix * p.airControl);
-    if (a > 0) {
-      // Level the roll, and with no trigger input follow the flight path.
-      const rollRate = dot(angularVelocity, fwd);
-      addScaled(torque, fwd, (-left.y * LEVEL_ROLL - rollRate * LEVEL_CALM) * iz * a);
-      if (!command) addScaled(torque, left, (nose * 30 - pitchRate * 6) * ix * a);
-      // Taken with lock on, a jump leaves the car turning: bring the nose back over its course, or it lands crooked and darts off.
-      const along = dot(velocity, fwd);
-      const astray = along > 2 ? clamp(Math.atan2(dot(velocity, left), along), -0.8, 0.8) : 0;
-      addScaled(torque, up, (astray * NOSE_HOME - dot(angularVelocity, up) * NOSE_CALM) * iy * Math.min(1, a * 2));
-    }
-  };
-
-  /** The same twist, by a car made for it: a full turn takes three quarters of a second. */
-  const trickControl = (throttle: number, brake: number): void => {
-    const pitchRate = dot(angularVelocity, left);
-    const command = brake - Math.max(0, throttle);
-    // A hop over a bump on the throttle is no trick yet.
-    if (Math.abs(command) > 0.2 && airTime > 0.08) addScaled(torque, left, clamp((command * FLIP_RATE - pitchRate) * 8, -70, 70) * ix * p.airControl);
-    else {
-      // The short way round to wheels down, nose along the flight path.
-      const path = Math.atan2(velocity.y, Math.max(2, Math.hypot(velocity.x, velocity.z)));
-      const nose = Math.atan2(fwd.y, up.y) - clamp(path, -0.5, 0.35);
-      addScaled(torque, left, (Math.atan2(Math.sin(nose), Math.cos(nose)) * 55 - pitchRate * 12) * ix);
-    }
-    addScaled(torque, fwd, (-left.y * LEVEL_ROLL - dot(angularVelocity, fwd) * LEVEL_CALM) * iz);
-    addScaled(torque, up, -dot(angularVelocity, up) * 2.5 * iy);
   };
 
   const self: VehicleBody = {
