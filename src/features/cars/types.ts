@@ -2,7 +2,7 @@ import type { ElectricSpec, NitroSpec } from '@/features/powertrain';
 import type { TireId } from '@/features/surfaces';
 import type { VehicleParams } from '@/features/vehicle-dynamics';
 
-export type BodyStyle = 'buggy2' | 'buggy4' | 'truggy' | 'monster' | 'shortcourse' | 'touring' | 'formula';
+export type BodyStyle = 'buggy2' | 'buggy4' | 'truggy' | 'monster' | 'shortcourse' | 'touring' | 'formula' | 'crawler';
 export type LiveryPattern = 'sweep' | 'split' | 'bolt' | 'stripes' | 'checker' | 'scallop' | 'blocks' | 'plain';
 
 /** Colours are CSS hex strings in sRGB. */

@@ -31,6 +31,8 @@ export const rimLook = (style: BodyStyle, radius: number): RimLook => {
       return { radius: radius * 0.66, color: '#24272b', spokes: 0, twin: false, beadlock: true };
     case 'touring':
       return { radius: radius * 0.77, color: '#e9ebee', spokes: 5, twin: true, beadlock: false };
+    case 'crawler':
+      return { radius: radius * 0.52, color: '#8d9298', spokes: 6, twin: false, beadlock: true };
     case 'formula':
       return { radius: radius * 0.6, color: '#c9ced3', spokes: 7, twin: false, beadlock: false };
   }

@@ -44,6 +44,7 @@ const FINISHES: Record<SurfaceId, Finish> = {
   turf: f({ tile: 0.7, mix: 0, tint: [0.86, 0.84, 0.82], polish: 0.8, flat: 0.45, marks: 0.24, marbles: 0.35, seam: 0.45, cut: 1 }),
   snow: f({ tile: 1.4, tint: [0.66, 0.76, 0.87], polish: 0.42, flat: 0.75, marks: 0.24, marbles: 0.5 }),
   ice: f({ tile: 2.1, mix: 0, tint: [1.12, 1.1, 1.08], polish: 0.2, flat: 0.3, marks: 0 }),
+  rock: f({ tile: 0.9, mix: 0.6, tint: [0.86, 0.84, 0.82], polish: 0.8, flat: 0.2, marks: 0.4 }),
   powder: f({ tile: 1.9, tint: [0.9, 0.93, 0.97], polish: 0.8, flat: 0.4, marks: 0.1 }),
 };
 
@@ -61,6 +62,7 @@ const WATER: Record<SurfaceId, readonly [number, number]> = {
   snow: [0, 0],
   ice: [0, 0],
   powder: [0, 0],
+  rock: [0.8, 0.15],
 };
 
 const noiseTexture = (): THREE.DataTexture => {

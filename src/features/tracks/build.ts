@@ -6,6 +6,7 @@ import type { CenterLine, GridSlot, JumpInfo, Stretch, LinePoint, PitLane, Proje
 import { at, layLine } from './line';
 import type { Line } from './line';
 import { createSight, IN_SIGHT } from './sight';
+import { layCourse, layRocks } from './rocks';
 import { createClearance, EDGE_GAP, PIT_WIDTH } from './clearance';
 import { furnish, outlines } from './furniture';
 import { farEnd, venueOf } from './venue';
@@ -329,6 +330,10 @@ export const buildTrack = (def: TrackDef): Track => {
       grid.surfaces[q] = surf;
     }
 
+  const startS = line.nodeS(def.start);
+  layRocks(def, line, startS, grid);
+  const course = layCourse(def, line, startS, grid);
+
   // Edging on both sides, left out where another part of the track passes.
   const barriers: Barrier[] = [];
   const probe: Projection = { s: 0, offset: 0, distance: 0 };
@@ -385,7 +390,6 @@ export const buildTrack = (def: TrackDef): Track => {
   fence(bx1, bz1, bx0, bz1);
   fence(bx0, bz1, bx0, bz0);
 
-  const startS = line.nodeS(def.start);
   const p: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
   const slot = (s: number, off: number): GridSlot => {
     center.at(s, p);
@@ -449,6 +453,7 @@ export const buildTrack = (def: TrackDef): Track => {
     rollers,
     checkpoints: Array.from({ length: gates }, (_, i) => (i === 0 ? startS : wrap(startS + (i * line.length) / gates, line.length))),
     startS,
+    ...(course && { course }),
     grid: gridSlots,
     pit,
     marshals,

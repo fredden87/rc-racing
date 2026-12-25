@@ -199,6 +199,29 @@ export const bodyShape = (d: Dims): BodyShape => {
         door: f - 0.135,
         posts: [f - 0.02, r - 0.012],
       };
+    case 'crawler':
+      // An old pickup, cut down to what fits between the wheels: short nose, upright cab, an open bed that tapers off.
+      return {
+        stations: stationsOf([
+          [f + 0.052, 0.014, 0.036, 0.034, 0.044, 0.05, 0.036, 0.052],
+          [f + 0.036, 0.006, 0.046, 0.044, 0.053, 0.058, 0.043, 0.061],
+          [f - 0.02, 0.0, 0.05, 0.048, 0.058, 0.063, 0.046, 0.067],
+          [f - 0.062, -0.006, 0.068, 0.05, 0.075, 0.066, 0.058, 0.07],
+          [f - 0.085, -0.008, 0.076, 0.052, 0.082, 0.114, 0.06, 0.12],
+          [f - 0.16, -0.008, 0.076, 0.052, 0.082, 0.116, 0.061, 0.122],
+          [f - 0.176, -0.008, 0.074, 0.052, 0.08, 0.066, 0.064, 0.068],
+          [f - 0.19, -0.006, 0.07, 0.052, 0.076, 0.044, 0.062, 0.044, true],
+          [r + 0.02, 0.004, 0.056, 0.052, 0.062, 0.044, 0.05, 0.044, true],
+          [r - 0.045, 0.02, 0.046, 0.052, 0.052, 0.046, 0.042, 0.046, true],
+        ]),
+        greenhouse: { cowl: f - 0.062, roofFront: f - 0.085, roofRear: f - 0.16, back: f - 0.176 },
+        arches: null,
+        wing: null,
+        pods: null,
+        fin: false,
+        door: f - 0.122,
+        posts: [f + 0.012, r - 0.01],
+      };
     case 'formula':
       return {
         stations: stationsOf([

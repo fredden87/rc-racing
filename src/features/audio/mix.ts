@@ -80,6 +80,7 @@ export const TYRE_SOUNDS: Readonly<Record<SurfaceId, TyreSound>> = {
   snow: { roll: 430, rollGain: 0.6, scrub: 2300, scrubQ: 0.6, scrubGain: 0.5, grain: 0.12 },
   ice: { roll: 1500, rollGain: 0.3, scrub: 3400, scrubQ: 2.5, scrubGain: 0.35, grain: 0 },
   powder: { roll: 300, rollGain: 0.75, scrub: 1900, scrubQ: 0.5, scrubGain: 0.55, grain: 0.1 },
+  rock: { roll: 900, rollGain: 0.4, scrub: 1500, scrubQ: 0.8, scrubGain: 0.7, grain: 0.3 },
 };
 
 /** How much of each background a venue has, 0..1, and how much the room rings. */

@@ -68,6 +68,7 @@ export const createVehicle = (
 ): VehicleBody => {
   const p = params;
   const sus = p.suspension;
+  const slipFloor = p.slipFloor ?? SLIP_FLOOR;
   const body: Body = { position: vec3(), rotation: quat(), velocity: vec3(), angularVelocity: vec3() };
   const { position, rotation, velocity, angularVelocity } = body;
   const prevPosition = vec3();
@@ -380,7 +381,7 @@ export const createVehicle = (
     if (assists.stability > 0 && throttle > 0) {
       let worst = 0;
       // Only wheelspin counts: a car sliding sideways through a corner keeps its power.
-      const pace = Math.max(SLIP_FLOOR, Math.abs(forwardSpeed));
+      const pace = Math.max(slipFloor, Math.abs(forwardSpeed));
       for (const w of wheels)
         if (w.grounded && (!w.front || p.drive.front > 0)) worst = Math.max(worst, (w.omega * w.radius - forwardSpeed) / pace / PEAK_LONG);
       throttle *= 1 - Math.min(0.92, assists.stability * 1.3) * clamp01((worst - 0.9) * 0.9);
@@ -424,7 +425,7 @@ export const createVehicle = (
         velocityAt(r, v);
         vLong = dot(v, wf);
         const vLat = dot(v, wl);
-        const ref = Math.max(SLIP_FLOOR, Math.abs(vLong));
+        const ref = Math.max(slipFloor, Math.abs(vLong));
         const sx = (w.omega * w.radius - vLong) / ref / PEAK_LONG;
         const sy = Math.atan(vLat / ref) / surf.peakSlip;
         const s = Math.hypot(sx, sy);
