@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 204 · Status: baseline playable, independent review approved · Last push: iteration 202
+Iteration: 205 · Status: baseline playable, independent review approved · Last push: iteration 205
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -49,7 +49,6 @@ Iteration: 204 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-195. User request: the game was far too hard. All-wheel brakes locked and swung four-wheel-drive cars 70 to 90 degrees round in a bend, and full lock pushed the front tyres to twice their best slip. Now: 20% more grip on every surface, brakes 80% stronger with anti-lock, the wheel gives the front tyres no more than they can use, firmer yaw damping, and in the air the nose follows the course. From 10 m/s cars stop in 3.2 to 5.2 m (was 3.8 to 6.7). Rivals keep their old pace, so all of it is the driver's. A simulated keyboard beginner laps 24% more in the same time with as many calls for a marshal.
 196. Why did a beginner still need a marshal so often? A probe over 216 races showed one cause for nearly all calls: a jump left askew, over the pipe in the air, where nobody can steer. Now the steering help lines the car up on the run-up and between rollers (race/run-up.ts, only as much as it takes, nothing with the assists off or for rivals), and the stability help catches a car that a roller tips over its nose under braking. Calls per race for a keyboard beginner in the Skitter went from 0.81 to 0.06, in the Thunderbox from 1.62 to 0.22, with 5% more laps. The limits of the beginner tests are tighter to match. First version wrote the help into the driver's own input, where it stuck: the session test caught it.
 197. The Thunderbox drove over the garden hose as if it was not there: its belly clears 5.5 cm, the hose is 4.5. An edge now stops whatever is taller than about half a wheel's radius, however high the belly rides. In the garden its calls for a marshal went from 2.0 a race to none, over all tracks from 0.22 to 0.06, and it laps half a lap more there. The other cars ride low enough that nothing changes for them.
 198. The last place where beginners still ended on their roof was the end of Foxhole's rollers: the help that levels a car in the air let go as soon as one wheel touched, so a car bouncing from crest to crest tilted further with each. It now works on down to two wheels, from a tilt steeper than any berm. Calls per race in the Skitter over all tracks: 0.05 to 0.02, on Foxhole nitro 0.50 to 0.17. The settings say what the two assists do now.
@@ -59,6 +58,7 @@ Iteration: 204 · Status: baseline playable, independent review approved · Last
 202. Can anybody race with the assists off? Measured: a keyboard driver laps once in two minutes, a careful one on a gamepad two thirds of the usual laps with one call for a marshal, mostly from jumps. The car itself is sound: brakes hold well up to some 60% of the pedal, only a stamped one in a bend swings the tail round, and corners are clean. So it stays raw, but the race screen now says what each level does instead of one line for all three. (A first probe claimed any braking spun the car: it had measured cars that were already reversing.)
 203. Whoever scrolled down to the class or the assists on the race screen of a small laptop lost the track list and the plan, and two thirds of the screen went empty. Both now stay in sight from a window height of 620 px up (was 760), and below 700 px the plan is a little smaller, so that the best laps fit under it on every track.
 204. After the easy first cup came four medium series, and in a medium field a newcomer is always last (measured in 199). The Grass Roots League is now the second step: an easy field, longer mains and one in the wet, for a prize between its neighbours. From there series only get harder and better paid. A random player also clicked some 900 times through all screens, resizing and pausing as it went: no error and no dead end.
+205. Health. Firefox and Safari's engine, not run since iteration 195, both failed one test: the ones added in 201 and 203 promised a 720p layout in their window of 960 x 540, which has two columns. They now ask for it only where there is room for three. Everything else passes in both. Twenty races in a row leak nothing (82 MB), no dead code, a steady 30 fps on this laptop as before.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

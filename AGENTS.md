@@ -73,7 +73,8 @@ Hard constraints:
 - All of the above, side by side, `npm run check` · browser smoke test on the built file `npm run e2e`
 - The same in Firefox `npm run e2e:firefox` and Safari's engine `npm run e2e:webkit` (once after `npm ci`:
   `PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install firefox webkit`, they stay inside node_modules). On Linux Firefox needs a
-  display for WebGL: `xvfb-run -a npm run e2e:firefox`
+  display for WebGL: `xvfb-run -a npm run e2e:firefox`. Both have a window of 960x540, with two columns in the menus instead of three. Run them in every health
+  iteration, and WebKit with nothing else beside it: it draws without the graphics card and runs out of time
 - Screenshots of the dev server on port 5199: `node scripts/shots.mjs`, usage at the top of the file. `scripts/gpu.mjs` finds the graphics card.
   `node scripts/drive.mjs <name> --track saltpan --car needle` drives a race with the keyboard and saves a strip of pictures.
   `node scripts/text-audit.mjs` finds text that is cut off or overlaps, on every screen in five sizes: run it after UI changes
