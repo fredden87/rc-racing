@@ -10,7 +10,7 @@ import type { ChampionshipState, Championships } from './types';
 import { ChampionshipFinished, ChampionshipService } from './types';
 
 export type { ChampionshipDef, ChampionshipRound, ChampionshipState, Championships, LegScore, Scoring, Stage, Standing } from './types';
-export { ChampionshipFinished, ChampionshipService } from './types';
+export { ChampionshipFinished, ChampionshipService, mayEnter } from './types';
 export { roundWeather } from './series';
 export type { OwnRound, OwnSeries } from './own-series';
 export { heldRounds, OWN_MINUTES, OWN_ROUNDS, OWN_SERIES, roundAt } from './own-series';
@@ -96,7 +96,7 @@ const createChampionships = (ctx: SliceContext): Championships => {
       const weather = roundWeather(round, season.stage);
       const me = { ...player, driver: 'player' as const };
       // The same seed all season: the same rivals in the same colours, round after round.
-      const field = createField(track, me, PLAYER, season.seed, { weather, tuned: { limit: season.stage === 'main' ? round.limit : round.qualifying, difficulty: def.difficulty } });
+      const field = createField(track, me, PLAYER, season.seed, { weather, ...(def.cars && { cars: def.cars }), tuned: { limit: season.stage === 'main' ? round.limit : round.qualifying, difficulty: def.difficulty } });
       if (season.playerName !== me.name) {
         season.playerName = me.name.slice(0, 40);
         changed();

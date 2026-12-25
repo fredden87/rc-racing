@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 211 · Status: baseline playable, independent review approved · Last push: iteration 210
+Iteration: 212 · Status: baseline playable, independent review approved · Last push: iteration 210
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -51,7 +51,6 @@ Iteration: 211 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-202. Can anybody race with the assists off? Measured: a keyboard driver laps once in two minutes, a careful one on a gamepad two thirds of the usual laps with one call for a marshal, mostly from jumps. The car itself is sound: brakes hold well up to some 60% of the pedal, only a stamped one in a bend swings the tail round, and corners are clean. So it stays raw, but the race screen now says what each level does instead of one line for all three. (A first probe claimed any braking spun the car: it had measured cars that were already reversing.)
 203. Whoever scrolled down to the class or the assists on the race screen of a small laptop lost the track list and the plan, and two thirds of the screen went empty. Both now stay in sight from a window height of 620 px up (was 760), and below 700 px the plan is a little smaller, so that the best laps fit under it on every track.
 204. After the easy first cup came four medium series, and in a medium field a newcomer is always last (measured in 199). The Grass Roots League is now the second step: an easy field, longer mains and one in the wet, for a prize between its neighbours. From there series only get harder and better paid. A random player also clicked some 900 times through all screens, resizing and pausing as it went: no error and no dead end.
 205. Health. Firefox and Safari's engine, not run since iteration 195, both failed one test: the ones added in 201 and 203 promised a 720p layout in their window of 960 x 540, which has two columns. They now ask for it only where there is room for three. Everything else passes in both. Twenty races in a row leak nothing (82 MB), no dead code, a steady 30 fps on this laptop as before.
@@ -61,6 +60,7 @@ Iteration: 211 · Status: baseline playable, independent review approved · Last
 209. Measuring the Whippet showed that the Needle was the quickest car on six tracks of nine, clay parks and the football ground among them, so whoever had bought it needed no other. Low floors now cost road cars grip on everything coarser than asphalt (see decisions), and a test holds that road cars lead on asphalt and carpet and nowhere else. The record at Touchline moved by a tenth, as the quickest car there had been the Needle. The Whippet in nitro turned out to drop its nose into the gap of the double at Larch Hollow, and to stay there, whenever it came out of the bend before it too slowly: its hull sits higher now and the front holds better, with less downforce to keep it level with the Needle.
 210. Health. All three browsers pass, twenty races in a row leak nothing (84 MB), frames a steady 33 ms on this laptop, and the Whippet draws with fewer triangles than the buggies. The cars that hold the track records dated from before the road cars lost their grip on clay: five changed hands, and a test now keeps every holder within one percent of the quickest car.
 211. Nobody told the player that every ground has its own cars, and trying another one meant a walk to the garage and back. The race screen names the two quickest for the track and the motor, also for own layouts (by their ground), and whoever has more than one car changes there with one press. A test holds that both are within one percent of the best, or next in line.
+212. A buyer of a truck or a road car had no event made for it, and in every series the whole field drove the player's kind. Two closed series now: the Big Wheel Cup (Haulaway, Brackish and Thunderbox on gravel, a wet lawn and fresh snow) and the Low Flyers Cup (Needle against Whippet on asphalt and carpet), with all their cars on one grid and each rival in the same one all season (`cars` in `ChampionshipDef`). Whoever owns none of them is shown to the garage. A running series lets the player change cars on its page.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

@@ -29,9 +29,14 @@ export interface ChampionshipDef {
   readonly difficulty: Difficulty;
   readonly scoring: Scoring;
   readonly rounds: readonly ChampionshipRound[];
+  /** The only cars that may enter, all in one race. Without it everybody drives the player's kind. */
+  readonly cars?: readonly string[];
   /** Credits for first, second and third overall. */
   readonly prizes: readonly [number, number, number];
 }
+
+/** Whether a car may enter the series. */
+export const mayEnter = ({ cars }: Pick<ChampionshipDef, 'cars'>, carId: string): boolean => cars?.includes(carId) ?? true;
 
 export interface Standing {
   readonly name: string;

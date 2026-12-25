@@ -3,10 +3,10 @@ import { createEventBus, createRegistry, createServices, createSettings } from '
 import type { FrameSystem, SaveSection, Screen, SliceContext } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import type { EntryConfig, ResultRow, SessionConfig } from '@/features/race';
-import { bestTire, DRIVERS } from '@/features/race';
+import { bestTire, DRIVERS, suits } from '@/features/race';
 import { drawLayout, setOwnTracks, survey, trackById, TRACKS, weathersOf } from '@/features/tracks';
 import type { Championships } from './index';
-import { ChampionshipFinished, championshipSlice, ChampionshipService, OWN_SERIES, roundAt, roundWeather } from './index';
+import { ChampionshipFinished, championshipSlice, ChampionshipService, mayEnter, OWN_SERIES, roundAt, roundWeather } from './index';
 
 const player: EntryConfig = {
   name: 'You',
@@ -80,6 +80,24 @@ describe('championship data', () => {
     expect(champ.defs.length).toBeGreaterThanOrEqual(3);
     expect(champ.defs.some((d) => d.scoring === 'legs')).toBe(true);
     for (const def of champ.defs) for (const r of def.rounds) expect(TRACKS.map((t) => t.id)).toContain(r.trackId);
+  });
+
+  it('keeps a series for some cars to those cars, all of them on one grid and each rival in the same one all season', () => {
+    const { champ } = game();
+    const closed = champ.defs.filter((d) => d.cars);
+    expect(closed.length).toBeGreaterThan(1);
+    for (const def of closed) {
+      const mine = { ...player, carId: def.cars?.[0] ?? '' };
+      expect(mayEnter(def, mine.carId)).toBe(true);
+      expect(mayEnter(def, 'skitter')).toBe(false);
+      champ.begin(def.id);
+      const first = champ.nextRace(mine, assists).entries.map((e) => [e.name, e.carId]);
+      expect(new Set(first.map(([, car]) => car))).toEqual(new Set(def.cars));
+      round(champ, names);
+      expect(champ.nextRace(mine, assists).entries.map((e) => [e.name, e.carId])).toEqual(first);
+      for (const r of def.rounds) for (const car of def.cars ?? []) expect(suits(carById(car), trackById(r.trackId))).toBe(true);
+    }
+    expect(mayEnter({}, 'skitter')).toBe(true);
   });
 
   it('only forecasts weather a track can have, and sends the rivals out on the tyres for it', () => {
