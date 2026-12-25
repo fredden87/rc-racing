@@ -11,6 +11,8 @@ const NOSE_CALM = 20;
 export const TIPPING = 0.15;
 const CATCH_NOSE = 200;
 const CATCH_CALM = 60;
+/** In the air: this far below its flight path (sine) a nose is no longer the driver's doing. */
+const DIVING = 0.2;
 /** Bouncing along on two wheels or fewer: from this much tilt (sine) it levels the car like one in the air. No berm is this steep. */
 const TILTED = 0.3;
 const LEVEL_ROLL = 170;
@@ -59,6 +61,8 @@ export const createBalance = ({ velocity, angularVelocity, torque, up, fwd, left
       const rollRate = dot(angularVelocity, fwd);
       addScaled(torque, fwd, (-left.y * LEVEL_ROLL - rollRate * LEVEL_CALM) * inertia.z * a);
       if (!command) addScaled(torque, left, (nose * 30 - pitchRate * 6) * inertia.x * a);
+      // Tripped by the face of a roller: caught here too, or it goes over its nose between that roller and the next.
+      if (nose < -DIVING) addScaled(torque, left, ((nose + DIVING) * CATCH_NOSE - Math.max(0, pitchRate) * CATCH_CALM) * inertia.x * a);
       // Taken with lock on, a jump leaves the car turning: bring the nose back over its course, or it lands crooked and darts off.
       const along = dot(velocity, fwd);
       const astray = along > 2 ? clamp(Math.atan2(dot(velocity, left), along), -0.8, 0.8) : 0;
