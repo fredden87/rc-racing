@@ -211,7 +211,7 @@ const hall = (kit: Kit, night: boolean): VenueLife => {
     sets.matte.part(shapes.box, '#39404c', mx, y / 2, z + 0.18, w * 0.7, y, 0.06);
     for (let x = mx - w * 0.33; x < mx + w * 0.33; x += 0.72) {
       if (rng.next() < 0.55 || !freeSpot(site, x, z, 0.4)) continue;
-      figure(sets.matte, shapes, x, y - 0.46, z, Math.PI, randomLook(rng), 'sit', rng.range(0.93, 1.02));
+      kit.spectators.add(x, y - 0.46, z, Math.PI, randomLook(rng), true, rng.range(0.93, 1.02), rng.next());
     }
   }
   const taken = occupied(kit);

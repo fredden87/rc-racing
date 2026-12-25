@@ -41,16 +41,15 @@ export const spots = (kit: Kit, rect: Rect, count: number, radius: number, taken
 
 /** Onlookers in twos and threes, standing well back from the edging and watching the racing. */
 export const crowd = (kit: Kit, rect: Rect, groups: number, taken: [number, number, number][]): void => {
-  const { site, sets, shapes, rng } = kit;
+  const { site, spectators, rng } = kit;
   for (const [x, z] of spots(kit, rect, groups, 1.3, taken, true)) {
     const yaw = facingTrack(kit, x, z);
     const size = rng.int(1, 3);
     for (let i = 0; i < size; i++) {
       const px = x + (i - (size - 1) / 2) * 0.62 * Math.cos(yaw) + rng.range(-0.15, 0.15);
       const pz = z - (i - (size - 1) / 2) * 0.62 * Math.sin(yaw) + rng.range(-0.15, 0.15);
-      const roll = rng.next();
       const child = rng.next() < 0.15;
-      figure(sets.matte, shapes, px, site.height(px, pz), pz, yaw + rng.range(-0.5, 0.5), randomLook(rng), roll < 0.1 ? 'cheer' : 'stand', child ? 0.68 : rng.range(0.92, 1.04));
+      spectators.add(px, site.height(px, pz), pz, yaw + rng.range(-0.5, 0.5), randomLook(rng), false, child ? 0.68 : rng.range(0.92, 1.04), rng.next());
     }
   }
 };

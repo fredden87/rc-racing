@@ -152,4 +152,6 @@ export const PenaltyGiven = defineEvent<{ session: Session; index: number; secon
 export const CarReset = defineEvent<{ session: Session; index: number; post: number; seconds: number }>('race.reset');
 export const PitService = defineEvent<{ session: Session; index: number; state: 'start' | 'done' }>('race.pit');
 export const CarFinished = defineEvent<{ session: Session; index: number; place: number }>('race.carFinished');
+/** Something the crowd gets up for. 0..1. */
+export const CrowdRoused = defineEvent<{ session: Session; strength: number }>('race.crowd');
 export const SessionFinished = defineEvent<{ session: Session; results: readonly ResultRow[] }>('race.finished');

@@ -2,7 +2,7 @@
 import type { Session } from '@/features/race';
 import type { Replay } from '@/features/replay';
 import type { Vehicle } from '@/features/vehicle-dynamics';
-import { clamp, clamp01, damp } from '@/shared';
+import { clamp, damp } from '@/shared';
 import type { Vec3 } from '@/shared';
 import type { Stage } from '@/shared/render';
 import type { EngineParams } from '../engine-core';
@@ -26,7 +26,6 @@ interface Car {
   distance: number;
   doppler: number;
   compression: number;
-  air: number;
   /** Seconds before this car may make another impact sound. */
   quiet: number;
 }
@@ -45,6 +44,8 @@ export interface Trackside {
   update(frame: TracksideFrame): void;
   /** Where car `index` is heard from, and how loud. */
   place(index: number): { pan: number; level: number };
+  /** The onlookers of this venue, 0..1. */
+  cheer(strength: number): void;
   hit(index: number, kind: 'ground' | 'landing' | 'wall' | 'car', speed: number): void;
   dispose(): void;
 }
@@ -57,9 +58,10 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
     pan.connect(desk.engine);
     const gain = gainTo(ctx, 0, pan);
     voice.node.connect(gain);
-    return { voice, gain, pan, noise: createCarNoise(desk, session.config.weather === 'wet'), params: createEngineParams(), distance: 0, doppler: 1, compression: 0, air: 0, quiet: 0 };
+    return { voice, gain, pan, noise: createCarNoise(desk, session.config.weather === 'wet'), params: createEngineParams(), distance: 0, doppler: 1, compression: 0, quiet: 0 };
   });
-  const ambience: Ambience = createAmbience(desk, ambiencePlan(session.track.def.venue, session.config.time));
+  const plan = ambiencePlan(session.track.def.venue, session.config.time);
+  const ambience: Ambience = createAmbience(desk, plan);
   const distances = new Float32Array(cars.length);
   const audible: boolean[] = cars.map(() => false);
   const pans = new Float32Array(cars.length);
@@ -78,8 +80,6 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
   const nearest = new Uint8Array(cars.length);
   let age = 0;
   let revision = -1;
-  let place = session.player?.place ?? 0;
-  let cheer = 4;
 
   return {
     update: ({ realDt, carDt, replay, duck }) => {
@@ -88,7 +88,6 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
       const jumped = (replay.revision ?? 0) !== revision;
       revision = replay.revision ?? 0;
       age += carDt;
-      cheer = Math.max(0, cheer - realDt);
       ambience.update(realDt);
 
       for (const ear of ears) {
@@ -154,24 +153,12 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
             thump(desk, rate / 4, pan, level * (own ? 0.7 : 0.5));
             out.quiet = 0.11;
           }
-          if (car.airTime === 0 && out.air > 0.75 && cheer === 0) {
-            crowd(desk, clamp01((out.air - 0.5) * 0.8));
-            cheer = 7;
-          }
         }
         out.compression = compression;
-        out.air = car.airTime;
       }
 
-      const me = session.player;
-      if (me && !replaying) {
-        if (session.phase === 'racing' && session.time > 8 && me.place < place && cheer === 0) {
-          crowd(desk, me.place === 1 ? 0.6 : 0.3);
-          cheer = 9;
-        }
-        place = me.place;
-      }
     },
+    cheer: (strength) => crowd(desk, strength, plan.crowd),
     place: (index) => ({ pan: pans[index] ?? 0, level: levels[index] ?? 0 }),
     hit: (index, kind, speed) => {
       const out = cars[index];

@@ -25,6 +25,7 @@ import { createSky, heatOf } from './sky';
 import { facingTrack } from './surroundings';
 import { dressVenue, venueTerrain } from './venues';
 import type { Kit } from './props';
+import { createSpectators } from './spectators';
 import { podium } from './props';
 import type { Winner } from './winners';
 import { createWinners } from './winners';
@@ -44,6 +45,8 @@ export interface TrackView {
   serve(box: number, service: Service | null): void;
   /** Puts people on the podium, winner first. Nobody sends them home. */
   crown(winners: readonly Winner[]): void;
+  /** The onlookers get up and cheer, the more and the longer the stronger, 0..1. */
+  cheer(strength: number): void;
   /** `raced` is the race clock: at dusk the light goes with it. */
   update(dt: number, cameraPosition: Readonly<Vec3>, raced: number): void;
   dispose(): void;
@@ -193,6 +196,8 @@ interface World {
   readonly recallMarshals: Marshals['recall'];
   serve(box: number, service: Service | null): void;
   crown(winners: readonly Winner[]): void;
+  /** The onlookers get up and cheer, the more and the longer the stronger, 0..1. */
+  cheer(strength: number): void;
   update(dt: number, eye: Readonly<Vec3>, raced: number): void;
   dispose(): void;
 }
@@ -210,7 +215,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
 
   const sets = createSets();
   const shapes = createShapes();
-  const kit: Kit = { site, sets, shapes, cloth: new Cloth(), rng: site.rng };
+  const kit: Kit = { site, sets, shapes, cloth: new Cloth(), spectators: createSpectators(shapes), rng: site.rng };
   const canopy = createCanopy(createRng(def.seed + 77));
   startArea(kit);
   pitLane(kit);
@@ -226,6 +231,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
   const crew = createCrew(site, shapes, root);
   meadow(site, root, wind, MEADOWS[def.venue]);
   meshSets(sets, createAtlas(def.name), root);
+  kit.spectators.finish(root);
   canopy.finish(root, wind);
   const cloth = kit.cloth.mesh(wind);
   if (cloth) root.add(cloth);
@@ -237,6 +243,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
     recallMarshals: marshals.recall,
     serve: crew.serve,
     crown: winners.crown,
+    cheer: kit.spectators.cheer,
     update: (dt, eye, raced) => {
       sky.follow(eye.x, eye.y, eye.z);
       sky.advance(raced);
@@ -244,6 +251,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
       marshals.update(dt, eye);
       crew.update(dt);
       winners.update(dt);
+      kit.spectators.update(dt);
     },
     dispose: () => {
       marshals.dispose();
@@ -270,6 +278,7 @@ export const createTrackView = (track: Track, time: TimeOfDay, weather: Weather,
     recallMarshals: () => world.recallMarshals(),
     serve: (box, service) => world.serve(box, service),
     crown: (winners) => world.crown(winners),
+    cheer: (strength) => world.cheer(strength),
     update: (dt, cameraPosition, raced) => {
       wind.uTime.value += dt;
       world.update(dt, cameraPosition, raced);

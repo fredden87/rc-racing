@@ -113,7 +113,7 @@ const SEATS = ['#23508a', '#23508a', '#2a5b99', '#1e4678'] as const;
 
 /** The main stand: six rows of seats under a cantilevered roof, with the club's supporters in them. Faces local +z. */
 const grandstand = (kit: Kit, x: number, y: number, z: number, yaw: number, length: number, lit: boolean): void => {
-  const { sets, shapes, rng } = kit;
+  const { sets, shapes, spectators, rng } = kit;
   const [rows, deep, rise, foot] = [6, 0.86, 0.4, 0.9];
   const back = -rows * deep;
   const s = sets.shell.frame(x, y, z, yaw);
@@ -144,7 +144,7 @@ const grandstand = (kit: Kit, x: number, y: number, z: number, yaw: number, leng
       if (rng.next() > 0.3 * (1 - Math.abs(sx) / length) + (row > 1 ? 0.03 : -0.05)) continue;
       const wx = x + Math.cos(yaw) * sx + Math.sin(yaw) * at;
       const wz = z - Math.sin(yaw) * sx + Math.cos(yaw) * at;
-      figure(sets.matte, shapes, wx, y + top - 0.06, wz, yaw + rng.range(-0.25, 0.25), randomLook(rng), 'sit', rng.range(0.92, 1.04));
+      spectators.add(wx, y + top - 0.06, wz, yaw + rng.range(-0.25, 0.25), randomLook(rng), true, rng.range(0.92, 1.04), rng.next());
     }
   }
   // Back wall of brick and boarding, side screens, and the roof on its posts.

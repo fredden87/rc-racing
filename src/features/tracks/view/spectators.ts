@@ -1,0 +1,89 @@
+import * as THREE from 'three';
+import { clamp01 } from '@/shared';
+import { Builder } from './kit';
+import type { Shapes } from './kit';
+import { figure } from './people';
+import type { Look, Pose } from './people';
+
+/** The onlookers of a venue. Whoever is roused gets up for a moment, everybody at a time of their own. */
+export interface Spectators {
+  /** Somebody at a place, who when roused steps `forward` metres to get up from a seat. */
+  add(x: number, y: number, z: number, yaw: number, look: Look, seated: boolean, scale: number, roll: number): void;
+  finish(root: THREE.Object3D): void;
+  /** 0..1: how many get up, and for how long. */
+  cheer(strength: number): void;
+  update(dt: number): void;
+}
+
+/** Metres from the middle of a seat to where its owner stands up. */
+const UP_FROM_SEAT = 0.34;
+const RISE = 3.2;
+const SETTLE = 0.42;
+
+// x: when this person gets up, below 0 for the figure that is up; y: beat of their own; z: height of their feet.
+const VERTEX = /* glsl */ `
+bool up = aFan.x < 0.0;
+bool shown = up ? uCheer.x > -aFan.x : uCheer.x <= aFan.x;
+if (!shown) transformed = vec3(0.0, -400.0, 0.0);
+else if (up) {
+  float beat = uCheer.y * (5.5 + 2.5 * aFan.y) + aFan.y * 40.0;
+  float reach = max(0.0, transformed.y - aFan.z - 1.2);
+  transformed.y += 0.09 * abs(sin(beat));
+  transformed.xz += vec2(0.16, 0.12) * sin(beat * 0.5) * reach;
+}
+`;
+
+export const createSpectators = (shapes: Shapes): Spectators => {
+  const builder = new Builder();
+  const fans: number[] = [];
+  const uCheer = { value: new THREE.Vector2(0, 0) };
+  let level = 0;
+  let target = 0;
+  let hold = 0;
+
+  const moving = <M extends THREE.Material>(material: M, key: string): M => {
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms['uCheer'] = uCheer;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec3 aFan;\nuniform vec2 uCheer;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX}`);
+    };
+    material.customProgramCacheKey = () => key;
+    return material;
+  };
+  const place = (x: number, y: number, z: number, yaw: number, look: Look, pose: Pose, scale: number, when: number, beat: number): void => {
+    figure(builder, shapes, x, y, z, yaw, look, pose, scale, beat);
+    while (fans.length < builder.count * 3) fans.push(when, beat, y);
+  };
+
+  return {
+    add: (x, y, z, yaw, look, seated, scale, roll) => {
+      // From the keen ones to those who only get up for a win.
+      const when = 0.08 + 0.84 * roll;
+      const beat = (roll * 97.31) % 1;
+      place(x, y, z, yaw, look, seated ? 'sit' : 'stand', scale, when, beat);
+      const step = seated ? UP_FROM_SEAT : 0;
+      place(x + Math.sin(yaw) * step, y, z + Math.cos(yaw) * step, yaw, look, beat < 0.4 ? 'win' : beat < 0.75 ? 'cheer' : 'clap', scale, -when, beat);
+    },
+    finish: (root) => {
+      if (builder.empty) return;
+      const geometry = builder.geometry();
+      geometry.setAttribute('aFan', new THREE.Float32BufferAttribute(fans, 3));
+      const mesh = new THREE.Mesh(geometry, moving(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 }), 'tenths-fans'));
+      mesh.customDepthMaterial = moving(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'tenths-fans-depth');
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      root.add(mesh);
+    },
+    cheer: (strength) => {
+      target = Math.max(target, clamp01(strength));
+      hold = Math.max(hold, 1 + strength * 2.5);
+    },
+    update: (dt) => {
+      hold = Math.max(0, hold - dt);
+      if (hold === 0) target = 0;
+      level = target > level ? Math.min(target, level + RISE * dt) : Math.max(target, level - SETTLE * dt);
+      uCheer.value.set(level, (uCheer.value.y + dt) % 600);
+    },
+  };
+};
