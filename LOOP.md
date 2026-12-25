@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 160 · Status: baseline playable, independent review approved · Last push: iteration 160
+Iteration: 161 · Status: baseline playable, independent review approved · Last push: iteration 160
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 160 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-151. The other way round: "Shower" starts dry, clouds close in, and after a third of the race it rains (`rainAt`, `session.rain`, `tracks/view/rainfall.ts`: 7500 streaks worked out on the graphics card). Puddles grow and show rings where drops land, crumbs and rubber wash away, birds fall silent under the rush of the rain, race control calls it, and the crew changes tyres. Also in club nights and own series. Checks use three quarters of the processor now: 76 s instead of 88. Looked at on the quay at dusk, in the clay park and at Lanternfield by night.
 152. Two out of three onlookers on their feet bring an umbrella when a shower is forecast, hold it rolled up and open it when the rain reaches them, each at a moment of their own (`tracks/view/umbrellas.ts`, pose `shelter`). Looked at in the clay park and on the quay. The e2e race for two now has a shower coming, so all three browsers compile the rain; 151 passed Firefox and WebKit.
 153. A replay had the weather and the evening light of the flag from its first second on. It goes by the race clock of what is shown now (`ago` on the replay and the scenery, `weatherAt` on the session): puddles, rain, umbrellas, spray, sky and sound go back with it, also when seeking. Watched in the browser: dry at 0:03, raining at 0:52, dry again after going back.
 154. The nine minute main of the Lantern Endurance is run on a drying track, and rain comes in the finale of the Five Grounds Season. A heat has the weather with which its main starts (`beforeTheChange` in surfaces, `roundWeather` in championship), and rivals and the tyre advice of the current session go by that. Seen in the browser.
@@ -58,6 +57,7 @@ Slicks pay off from a third of a drying race on. Over 48 races in four weathers:
 158. Full screen, with a switch under Graphics and the F key anywhere (unless the player gave F another job, or is typing). Escape still pauses in browsers that let the game keep it; in the others leaving full screen by Escape pauses the race, while leaving with F drives on. The e2e test found a fault in quick changes back and forth. It passes in Chrome and WebKit; Firefox under Xvfb never answers a request for full screen, not even on an empty page, so it is skipped there and runs on a Mac.
 159. The minimap kept up to a quarter of its box empty, for a dash far below the track that stood for the drivers' stand and that nothing explained. It shows the lap and the pit lane alone now (`lapBox`): the box is a tenth lower and covers less of the road, the lap in it is larger. The plans in the menus keep the stand. Looked at on three tracks.
 160. Health. The soak never raced in the new snowfall: it only offered Larch Hollow weather that does not exist there. It asks the track now (`weathersOf`). Twenty races: heap level at 74 to 81 MB, nothing leaks. Snowfall costs no frame time (35 ms dry and snowing, laptop at high), and nitro is 0.6 to 3.0% behind electric in it over three cars and six seeds, against 0.4 to 2.2% without snow. No dead exports, npm audit 0, text audit clean.
+161. Quality started at Medium, so whoever never opened the settings on a fast MacBook never saw the game at its best. "Auto" is the new default (`camera/tier.ts`): it takes the median time between frames of every session, the race behind the menu included, and goes a step up or down between two races, never during one. What proved too much is not tried again until Auto is chosen anew; Medium is only given up below 22 pictures a second. Saves from before keep the quality they had. Tried in the browser: up to High in a small window, back to Medium when slowed down to 31 a second.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
