@@ -4,6 +4,7 @@ import type { BannerId } from './atlas';
 import { bannerRect, plateRect, sign } from './atlas';
 import type { Cloth } from './cloth';
 import type { Sets, Shapes, Site } from './kit';
+import type { Spectators } from './spectators';
 
 export const BRIGHT = ['#f26a1b', '#2d6fb0', '#e8c13a', '#c8352c', '#2f8f5b', '#e8e4da'] as const;
 const SPONSORS: readonly BannerId[] = ['tenths', 'kilowatt', 'parrot', 'mudlark', 'hobbies', 'orchard', 'slidewell', 'owl', 'venue'];
@@ -16,6 +17,7 @@ export interface Kit {
   readonly sets: Sets;
   readonly shapes: Shapes;
   readonly cloth: Cloth;
+  readonly spectators: Spectators;
   readonly rng: Rng;
 }
 

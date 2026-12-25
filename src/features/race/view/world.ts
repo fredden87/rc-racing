@@ -5,7 +5,8 @@ import type { TrackView } from '@/features/tracks';
 import { createTrackView } from '@/features/tracks';
 import type { EventBus } from '@/shared';
 import { copy3, defineService, quat, vec3 } from '@/shared';
-import { CarReset } from '../types';
+import { createApplause } from '../applause';
+import { CarFinished, CarReset, CrowdRoused, SessionFinished, StartTone } from '../types';
 import type { SessionLayerFactory } from './control';
 
 /** What a replay takes over from the session besides the cars. */
@@ -38,6 +39,18 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
       const pose = shared.poses[e.index];
       if (e.session === session && pose) trackView.callMarshal(e.post, pose.position, e.seconds);
     });
+    const rouse = (strength: number): void => bus.emit(CrowdRoused, { session, strength });
+    const crowd = [
+      bus.on(CrowdRoused, (e) => e.session === session && trackView.cheer(e.strength)),
+      bus.on(StartTone, (e) => e.session === session && rouse(0.45)),
+      bus.on(CarFinished, (e) => {
+        if (e.session === session && (e.index === session.player?.index || e.index === session.guest?.index)) rouse(e.place === 1 ? 1 : 0.6);
+      }),
+      bus.on(SessionFinished, (e) => e.session === session && rouse(0.5)),
+    ];
+    const applause = createApplause(session.competitors.length);
+    const heights = new Float32Array(session.competitors.length);
+    const under = { height: 0, normal: vec3(0, 1, 0), surface: 0 };
     const { boxes } = session.track.pit;
     const before = session.competitors.map(() => vec3());
     /** A replay knows only where the cars are: one that stands in its own box is being worked on. */
@@ -65,10 +78,17 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
           const working = scenery.clock === null ? c.pit.servicing : standsInBox(i, scenery.clock);
           trackView.serve(i % boxes.length, working ? (c.entry.power === 'nitro' ? 'fuel' : 'pack') : null);
         });
+        shared.poses.forEach(({ position: p }, i) => {
+          heights[i] = p.y - session.track.ground.sample(p.x, p.z, under).height;
+        });
+        const watched = scenery.clock === null && session.phase === 'racing' && session.time > 8 ? (session.player?.place ?? null) : null;
+        const roused = applause.update(scenery.clock ?? dt, heights, watched);
+        if (roused > 0) rouse(roused);
         trackView.update(scenery.clock ?? dt, stage.camera.position, session.time);
       },
       dispose: () => {
         called();
+        for (const off of crowd) off();
         for (const m of shared.models) m.dispose();
         shared.models = [];
         shared.poses = [];

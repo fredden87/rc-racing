@@ -159,6 +159,7 @@ describe('mix', () => {
     expect(ambiencePlan('beach', 'noon').sea).toBe(1);
     expect(ambiencePlan('hall', 'noon')).toMatchObject({ birds: 0, wind: 0, fans: 1 });
     expect(ambiencePlan('hall', 'noon').reverb).toBeGreaterThan(ambiencePlan('claypark', 'noon').reverb);
+    expect(ambiencePlan('pitch', 'noon').crowd).toBeGreaterThan(ambiencePlan('claypark', 'noon').crowd);
     expect(ambiencePlan('floodlit', 'night').crickets).toBe(1);
     expect(ambiencePlan('claypark', 'morning').birds).toBeGreaterThan(ambiencePlan('claypark', 'dusk').birds);
   });

@@ -112,17 +112,17 @@ export const finishSignal = (desk: Desk): void => {
   }
 };
 
-/** A few dozen people by the fence: claps and a swell of voices. */
-export const crowd = (desk: Desk, strength: number): void => {
+/** The onlookers: claps and a swell of voices. `size` 0 is a few dozen people by the fence, 1 a full stand. */
+export const crowd = (desk: Desk, strength: number, size: number): void => {
   const bus = desk.ambience;
-  const claps = Math.round(10 + strength * 45);
+  const claps = Math.round((10 + strength * 45) * (1 + size));
   for (let i = 0; i < claps; i++)
     hiss(desk, bus, {
       type: 'bandpass', pitch: 900 + Math.random() * 1700, q: 1.4, at: 0.1 + Math.random() ** 1.6 * (0.8 + strength * 1.8),
       length: 0.035, gain: 0.1 + Math.random() * 0.16, attack: 0.001, release: 0.028, pan: Math.random() * 1.6 - 0.8,
     });
   for (const [pitch, pan] of [[420, -0.5], [640, 0.4], [880, 0]] as const)
-    hiss(desk, bus, { type: 'bandpass', pitch, to: pitch * 1.25, q: 4, length: 0.7 + strength, gain: 0.22 * strength, attack: 0.25, pan });
+    hiss(desk, bus, { type: 'bandpass', pitch, to: pitch * 1.25, q: 4, length: 0.7 + strength, gain: 0.22 * strength * (0.8 + size * 0.9), attack: 0.25, pan });
 };
 
 export const uiSound = (desk: Desk, id: 'move' | 'accept' | 'back' | 'buy' | 'deny'): void => {

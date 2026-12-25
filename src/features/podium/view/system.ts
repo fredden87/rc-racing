@@ -3,7 +3,7 @@ import { CameraRigService } from '@/features/camera';
 import { paintOf } from '@/features/cars';
 import { createMenuInput } from '@/features/input';
 import type { ResultRow, Session } from '@/features/race';
-import { CarModelsService, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
+import { CarModelsService, CrowdRoused, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
 import { podiumOf } from '@/features/tracks';
 import type { SliceContext } from '@/shared';
 import { clamp01, lerp, quat, smoothstep, UiSound, vec3 } from '@/shared';
@@ -124,6 +124,7 @@ export const registerPodium = (ctx: SliceContext): void => {
         });
         film();
         stage.cut();
+        ctx.bus.emit(CrowdRoused, { session, strength: 1 });
         ctx.bus.emit(PodiumOpened, { session, order: rows.map((r) => r.index) });
       },
       update: (dt) => {

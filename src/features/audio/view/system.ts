@@ -7,6 +7,7 @@ import {
   CarReleased,
   CarReset,
   CountdownTick,
+  CrowdRoused,
   GatePassed,
   LapCompleted,
   PenaltyGiven,
@@ -123,10 +124,10 @@ export const registerAudio = (ctx: SliceContext): void => {
   });
   ctx.bus.on(CarFinished, (e) => {
     if (e.place === 1) play(sfx.finishSignal);
-    if (mine(e)) play((d) => sfx.crowd(d, e.place === 1 ? 1 : 0.6));
   });
-  ctx.bus.on(SessionFinished, () => play((d) => sfx.crowd(d, 0.5)));
-  ctx.bus.on(PodiumOpened, () => play((d) => sfx.crowd(d, 1)));
+  ctx.bus.on(CrowdRoused, (e) => {
+    if (e.session === session && context?.state === 'running') trackside?.cheer(e.strength);
+  });
   ctx.bus.on(PitService, (e) => {
     const c = e.session.competitors[e.index];
     const level = trackside?.place(e.index).level ?? 0;

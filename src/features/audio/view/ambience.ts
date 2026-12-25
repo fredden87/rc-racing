@@ -39,6 +39,11 @@ export const createAmbience = (desk: Desk, plan: AmbiencePlan): Ambience => {
     beds.push({ bed: bed('lowpass', 620, 0.4, plan.sea * 0.2), swing: 0.9, lo: 3, hi: 5.5 });
     beds.push({ bed: bed('highpass', 2500, 0.4, plan.sea * 0.025), swing: 1, lo: 2.5, hi: 6 });
   }
+  if (plan.crowd > 0) {
+    // Many people talking: the vowels of a hundred voices, and the hum under them.
+    beds.push({ bed: bed('bandpass', 480, 1.1, plan.crowd * 0.1), swing: 0.6, lo: 0.7, hi: 2.2 });
+    beds.push({ bed: bed('bandpass', 1150, 1.6, plan.crowd * 0.035), swing: 0.9, lo: 0.4, hi: 1.4 });
+  }
   if (plan.fans > 0) {
     bed('lowpass', 210, 0.5, plan.fans * 0.16);
     drone(100, 'sine', 300, plan.fans * 0.025);

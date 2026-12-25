@@ -87,6 +87,8 @@ export interface AmbiencePlan {
   readonly crickets: number;
   readonly generator: number;
   readonly compressor: number;
+  /** How many people watch: 1 is a full stand. */
+  readonly crowd: number;
   /** Engines warming up in the pits. */
   readonly pitEngines: number;
   readonly reverb: number;
@@ -104,6 +106,7 @@ export const ambiencePlan = (venue: VenueStyle, time: TimeOfDay): AmbiencePlan =
     crickets: venue === 'harbour' ? 0 : venue === 'beach' ? crickets * 0.4 : crickets,
     generator: indoors || venue === 'backyard' || venue === 'pitch' ? 0 : venue === 'floodlit' ? 1 : 0.5,
     compressor: venue === 'backyard' ? 0 : 0.6,
+    crowd: { pitch: 1, hall: 0.6, floodlit: 0.35, claypark: 0.3, harbour: 0.3, beach: 0.15, backyard: 0 }[venue],
     pitEngines: venue === 'backyard' || indoors ? 0.3 : 1,
     reverb: indoors ? 0.34 : 0.035,
   };

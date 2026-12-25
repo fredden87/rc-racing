@@ -152,6 +152,11 @@ export class Builder {
     return this.indices.length === 0;
   }
 
+  /** Corners so far. */
+  get count(): number {
+    return this.positions.length / 3;
+  }
+
   /** Moves the local frame: origin at x, y, z and local +z along `yaw`. */
   frame(x = 0, y = 0, z = 0, yaw = 0): this {
     this.base.makeRotationY(yaw).setPosition(x, y, z);

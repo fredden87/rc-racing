@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 107 · Status: baseline playable, independent review approved · Last push: iteration 105
+Iteration: 108 · Status: baseline playable, independent review approved · Last push: iteration 108
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 107 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-98. The hedges were a dark box with a few tufts on it. `Canopy.clipped` covers them in leaves, front and top, and in the garden a car stops at the hedge now, in the hall
-    at the seats, instead of at the wall behind them (`farEnd` in `venue.ts`). Next: tyre stacks, bales and crates beside the track are air to a car.
 99. Bales, tyre stacks, crates, flower pots and rocks were pictures that cars drove through. The track places them now (`furniture.ts`, seeded, clear of the
     marshals' posts), the physics gets their outlines and the scenery draws the same list. Banners, chairs, tables, tents and people stay
     air: they are light or step aside. The lap boards still hold.
@@ -69,6 +67,7 @@ Iteration: 107 · Status: baseline playable, independent review approved · Last
     tyres). It pays a purse once a night on top of the normal credits, a better result pays the difference, and the menu shows tonight's place. A strip of the
     five nights to come under it. No streaks to lose. Saved in its own section, so older saves load as they are.
 107. A seventh track: Touchline Park, blue second-hand hockey turf over an old football ground, with a new surface (artificial turf: nearly carpet's grip, pins lead wet or dry) and a venue of its own: main stand with supporters, goals, chalk, dugouts, pylons, mown stripes. The ground now loads only the surfaces a track uses (at most 8), so new surfaces cost the others nothing. The beginner tests caught the first layout: a double straight into a tight banked hairpin; corners widened, banks eased, calls for a marshal down by a third. A sixth series, Grass Roots League. 814 tests, Chrome 9/9.
+108. The crowd lives: `CrowdRoused` (race) says how strongly, from the start tone, a pass, a long flight (also in a replay), the finish and the podium; onlookers spring up and wave, each at a moment of their own, in every venue (`tracks/view/spectators.ts`, one mesh, moved in the shader), and the sound follows the same event, louder with a full stand, with a murmur in between. The mix still has to be heard on the MacBook. 817 tests, Chrome, Firefox and WebKit 9/9.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
