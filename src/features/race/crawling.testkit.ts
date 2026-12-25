@@ -1,4 +1,5 @@
 import { clamp, FIXED_DT, wrapAngle } from '@/shared';
+import { createRamp } from '@/features/input';
 import type { VehicleBody } from '@/features/vehicle-dynamics';
 
 export interface Spot {
@@ -54,6 +55,37 @@ export const createPilot = (route: readonly Spot[], throttle: number): Pilot => 
       back = 1;
       reverses++;
     },
+  };
+};
+
+/** The same route on a keyboard: everything or nothing, looked at anew every `beat` steps and answered one look later. */
+export const createTypist = (route: readonly Spot[], beat: number, walk: ((car: VehicleBody, dt: number) => void) | null): ((car: VehicleBody) => void) => {
+  const ramp = createRamp();
+  const near = { x: 0, z: 0 };
+  let [at, tick, still, back] = [0, 0, 0, 0];
+  let now = { throttle: 0, brake: 0, steer: 0, directSteer: false, directPedals: false };
+  let soon = now;
+  return (car) => {
+    const gap = (p: Spot | undefined): number => (p ? Math.hypot(p.x - car.position.x, p.z - car.position.z) : Infinity);
+    for (let i = at; i < Math.min(route.length, at + 14); i++) if (gap(route[i]) < gap(route[at])) at = i;
+    if (gap(route[at]) > 1) route.forEach((p, i) => gap(p) < gap(route[at]) && (at = i));
+    if (++tick % beat === 0) {
+      now = soon;
+      const aim = route[Math.min(route.length - 1, at + 5)] ?? near;
+      const astray = wrapAngle(Math.atan2(aim.x - car.position.x, aim.z - car.position.z) - car.yaw);
+      const pause = beat * FIXED_DT;
+      if (gap(near) > 0.06) {
+        Object.assign(near, { x: car.position.x, z: car.position.z });
+        still = 0;
+      } else still += pause;
+      if (still > 2.5) [back, still] = [1, 0];
+      back -= pause;
+      const forth = back <= 0;
+      soon = { ...now, throttle: forth ? 1 : 0, brake: forth ? 0 : 1, steer: Math.abs(astray) < 0.12 ? 0 : Math.sign(astray) * (forth ? -1 : 1) };
+    }
+    ramp.step(FIXED_DT, now, 1);
+    Object.assign(car.input, { throttle: ramp.throttle, brake: ramp.brake, steer: ramp.steer });
+    walk?.(car, FIXED_DT);
   };
 };
 
