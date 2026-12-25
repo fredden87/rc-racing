@@ -54,6 +54,15 @@ describe('event planning', () => {
     expect(planEvent('trial', { ...choices, guest: 'nitro' }, ride, assists, 4).first.entries).toHaveLength(1);
   });
 
+  it('lends the second driver any car, and keeps to the same model when they do not say', () => {
+    const lent = (guestCar: string | null) => planEvent('quick', { ...choices, guest: 'nitro', guestCar }, ride, assists, 4).first.entries.find((e) => e.driver === 'guest');
+    expect(lent('needle')).toMatchObject({ carId: 'needle', power: 'nitro' });
+    expect(carById('needle').liveries.map((l) => l.id)).toContain(lent('needle')?.look.livery);
+    expect(lent(null)?.carId).toBe('skitter');
+    expect(parseChoices({ guestCar: 'needle' }).guestCar).toBe('needle');
+    expect(parseChoices({ guestCar: 'hovercraft' }).guestCar).toBeNull();
+  });
+
   it('runs a staggered heat first and grids the main by its result', () => {
     const plan = planEvent('quick', { ...choices, heat: true, opponents: 2, length: '5m' }, ride, assists, 4);
     expect(plan.first.start).toBe('staggered');

@@ -1,7 +1,7 @@
 /** Turns what the player picked on the setup screen into sessions. No DOM here. */
 import { formatTime } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
-import { carById, defaultSetup, powertrainSpec, ruggedGrip } from '@/features/cars';
+import { carById, CARS, defaultSetup, powertrainSpec, ruggedGrip } from '@/features/cars';
 import type { CarLook, CarSetup } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
@@ -29,6 +29,8 @@ export interface Choices {
   readonly length: Length;
   readonly opponents: number;
   readonly guest: Guest;
+  /** The model the second person drives, null for the same as the player's. */
+  readonly guestCar: string | null;
   readonly difficulty: Difficulty;
   /** A staggered qualifying heat before the main. */
   readonly heat: boolean;
@@ -42,6 +44,7 @@ export const DEFAULT_CHOICES: Choices = {
   length: '2m',
   opponents: 5,
   guest: 'none',
+  guestCar: null,
   difficulty: 'easy',
   heat: false,
   openClass: false,
@@ -66,6 +69,7 @@ export const parseChoices = (data: unknown): Choices => {
     length: oneOf(d['length'], LENGTHS, DEFAULT_CHOICES.length),
     opponents: typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < GRID ? n : DEFAULT_CHOICES.opponents,
     guest: oneOf(d['guest'], ['none', 'electric', 'nitro'], DEFAULT_CHOICES.guest),
+    guestCar: CARS.some((c) => c.id === d['guestCar']) ? (d['guestCar'] as string) : DEFAULT_CHOICES.guestCar,
     difficulty: oneOf(d['difficulty'], ['easy', 'medium', 'hard'], DEFAULT_CHOICES.difficulty),
     heat: d['heat'] === true,
     openClass: d['openClass'] === true,
@@ -97,14 +101,15 @@ export const playerEntry = (ride: Ride): EntryConfig => ({
   skill: 0,
 });
 
-/** The friend's car: the same model as the player's in other colours, with the tyres a club member would lend them. */
-const guestEntry = (ride: Ride, power: PowerType, tire: TireId): EntryConfig => {
-  const spec = carById(ride.carId);
+/** The friend's car, lent by the club: never in the colours of the player's when both drive the same, on the tyres a club member would fit. */
+const guestEntry = (ride: Ride, carId: string, power: PowerType, tire: TireId): EntryConfig => {
+  const spec = carById(carId);
   const livery = spec.liveries.find((l) => l.id !== ride.look.livery) ?? spec.liveries[0];
   return {
     ...playerEntry(ride),
     name: 'Player 2',
     driver: 'guest',
+    carId,
     power,
     setup: { ...defaultSetup(spec), tire },
     look: { livery: livery?.id ?? ride.look.livery, custom: null, number: ride.look.number === 2 ? 1 : 2 },
@@ -121,7 +126,7 @@ const fieldFor = (track: TrackDef, choices: Choices, ride: Ride, seed: number, w
   const field = createField(track, me, opponents, seed, { openClass: choices.openClass, lots: true, weather });
   if (choices.guest === 'none') return field;
   // The two start side by side at the back; the seed says who of them is ahead.
-  const pair = [{ ...me, name: 'Player 1' }, guestEntry(ride, choices.guest, bestTire(track, weather))];
+  const pair = [{ ...me, name: 'Player 1' }, guestEntry(ride, choices.guestCar ?? ride.carId, choices.guest, bestTire(track, weather))];
   return [...field.slice(0, -1), ...(seed % 2 === 0 ? pair : pair.reverse())];
 };
 

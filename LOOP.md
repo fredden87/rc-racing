@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 101 · Status: baseline playable, independent review approved · Last push: iteration 99
+Iteration: 102 · Status: baseline playable, independent review approved · Last push: iteration 102
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 101 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-92. The nitro Needle spun in the same hairpin every lap at Lanternfield (15% behind its electric twin) and skipped over the washboard in the hall.
-    Tuning: 30 mm of travel instead of 24, springs 340 instead of 420, more damping. It is quicker with both motors, no longer falls, and nitro is
-    within 2.5% on every track. `every-car.test.ts` holds all six cars to 5%. Tried and dropped: roller speeds by travel, learning from flights in the AI (all slower).
 93. Rain was only in quick races, where nobody has to plan for it. The finale of the Five Grounds Season (Lanternfield at night) and the clay round of the
     Lantern Endurance are run after rain now, printed on the calendar with the tyres for it. One press fits the quickest set from the setup screen
     or the next round, or buys and fits it (`menu/ui/tyres.ts`); it took a trip to the garage and back before.
@@ -74,6 +71,8 @@ Iteration: 101 · Status: baseline playable, independent review approved · Last
     it the driver building 48 shaders; asking for them all at once first (`renderer.compile`) gained nothing and made it swing up to 2.2 s, so not kept.
 101. What a car can bump into now holds up from half a metre away: straw bales with a texture of stalks and twine, round-shouldered tyres with a hole in them,
     crates of nailed boards or flight cases in aluminium edges, clay pots with a rim, leaves and flowers. One more draw call, on the clay park only.
+102. The second driver picks a car of their own, any of the six, lent by the club on the right tyres (`Choices.guestCar`). On tall screens the list of tracks and the
+    plan stay in sight while the options scroll.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
