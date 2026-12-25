@@ -151,6 +151,8 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 
 ## Known pitfalls
 - Hull corners hit the ground in left/right pairs on the same velocity; solving them one by one spins the car.
+- Grip can change during a race (`race/tyres.ts`: drying track, tyre change). It is written into `params.tires.table` in place; whoever plans with it reads it
+  again (`feelGrip`). Ask `session.wetness` and `competitor.tire`, not the config or the setup.
 - Traction control looks at wheelspin only. Reacting to sideways slip too slows nitro out of every corner.
 - Changing motors, brakes, tyres or AI moves the nitro/electric balance: run `src/features/championship/balance.test.ts`.
 - One simulated drive proves little: a 0.005% change in grip makes another race of it. Compare means over several seeds or
