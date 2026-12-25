@@ -85,7 +85,8 @@ export const tireById = (id: TireId): Tire => {
 };
 
 /** Dry, raced on after rain, the sun coming out over a soaked track, or a shower in mid-race. */
-export type Weather = 'dry' | 'wet' | 'drying' | 'shower';
+export const WEATHER_KINDS = ['dry', 'wet', 'drying', 'shower'] as const;
+export type Weather = (typeof WEATHER_KINDS)[number];
 
 /** The share of a race after which a drying track is dry. */
 const DRY_BY = 0.85;

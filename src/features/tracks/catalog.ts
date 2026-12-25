@@ -7,6 +7,7 @@ import { quayside } from './data/quayside';
 import { saltpan } from './data/saltpan';
 import { touchline } from './data/touchline';
 import type { Weather } from '@/features/surfaces';
+import { WEATHER_KINDS } from '@/features/surfaces';
 import type { TrackDef } from './types';
 
 export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline, larchhollow];
@@ -28,4 +29,4 @@ export const trackById = (id: string): TrackDef => {
 };
 
 /** The weather a track can have: no rain gets into the hall, and in the winter wood it freezes. */
-export const weathersOf = (track: TrackDef): readonly Weather[] => (track.venue === 'hall' || track.venue === 'winter' ? ['dry'] : ['dry', 'wet', 'drying', 'shower']);
+export const weathersOf = (track: TrackDef): readonly Weather[] => (track.venue === 'hall' || track.venue === 'winter' ? ['dry'] : WEATHER_KINDS);

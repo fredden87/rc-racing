@@ -7,7 +7,7 @@ import type { PowerType } from '@/features/powertrain';
 import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
 import { bestTire, createField, gridFromResults } from '@/features/race';
 import type { TireId, Weather } from '@/features/surfaces';
-import { beforeTheChange } from '@/features/surfaces';
+import { beforeTheChange, WEATHER_KINDS } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
 import { trackById, weathersOf } from '@/features/tracks';
 import type { ClubNight } from './club-night';
@@ -69,7 +69,7 @@ export const parseChoices = (data: unknown): Choices => {
   return {
     trackId: typeof d['trackId'] === 'string' && d['trackId'].length < 64 ? d['trackId'] : DEFAULT_CHOICES.trackId,
     time: oneOf(d['time'], ['morning', 'noon', 'dusk', 'night'], DEFAULT_CHOICES.time),
-    weather: oneOf(d['weather'], ['dry', 'wet', 'drying', 'shower'], DEFAULT_CHOICES.weather),
+    weather: oneOf(d['weather'], WEATHER_KINDS, DEFAULT_CHOICES.weather),
     length: oneOf(d['length'], LENGTHS, DEFAULT_CHOICES.length),
     opponents: typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < GRID ? n : DEFAULT_CHOICES.opponents,
     guest: oneOf(d['guest'], ['none', 'electric', 'nitro'], DEFAULT_CHOICES.guest),
