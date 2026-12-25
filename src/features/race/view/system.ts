@@ -5,6 +5,7 @@ import { PlayerInputService } from '@/features/input';
 import type { CarModel } from '@/features/cars';
 import type { Pose } from '@/features/vehicle-dynamics';
 import { createResumeCount, needsCount } from '../resume';
+import { createDragSession } from '../drag';
 import { createSession } from '../session';
 import type { Session, SessionConfig } from '../types';
 import type { RaceControl, SessionLayer, SessionLayerFactory } from './control';
@@ -42,7 +43,7 @@ export const registerRace = (ctx: SliceContext): void => {
   const start = (config: SessionConfig): Session => {
     stop();
     const input = ctx.services.get(PlayerInputService);
-    const next = createSession(config, ctx.bus, (car, seat) => {
+    const next = (config.mode === 'drag' ? createDragSession : createSession)(config, ctx.bus, (car, seat) => {
       const hands = seat === 'guest' ? input.guest : input.own;
       hands.step(FIXED_DT);
       car.input.steer = hands.steer;

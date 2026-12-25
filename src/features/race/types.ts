@@ -8,8 +8,11 @@ import type { Assists, ContactKind, VehicleBody } from '@/features/vehicle-dynam
 import type { Vec3 } from '@/shared';
 import { defineEvent } from '@/shared';
 
-/** 'freestyle' is one car in the jump yard, or two with a friend: tricks count, and the time limit ends it on the spot. */
-export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial' | 'freestyle';
+/**
+ * 'freestyle' is one car in the jump yard, or two with a friend: tricks count, and the time limit ends it on the spot.
+ * 'drag' is one pass of two cars down the strip, see `drag.ts`.
+ */
+export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial' | 'freestyle' | 'drag';
 
 /** Real RC races run on time: when it is up, everyone finishes the lap they are on. */
 export type RaceLimit =
@@ -143,7 +146,34 @@ export interface Chase extends Gap {
   readonly trend: number | null;
 }
 
+/** One lane of a drag strip. Times are in seconds, null until they are known. */
+export interface Lane {
+  /** Its green light on the race clock, which starts with the first of the two. */
+  readonly green: number;
+  /** What this car needs from line to line when everything is right. The slower of two gets the difference as a head start. */
+  readonly ideal: number;
+  /** From the green light to leaving the line. Below 0 the light turned red. */
+  readonly reaction: number | null;
+  /** From leaving the line to the end of the first 60 feet of a full-size strip, and to the finish. */
+  readonly early: number | null;
+  readonly elapsed: number | null;
+  /** Speed at the finish, m/s. */
+  readonly speed: number | null;
+  /** Why this pass is lost whatever the clock says. */
+  readonly foul: 'red' | 'lane' | null;
+}
+
+/** The pass on a drag strip. */
+export interface DragPass {
+  /** In the order of the entries. */
+  readonly lanes: readonly [Lane, Lane];
+  /** Race clock with the seconds before the first green light counted down from below 0. */
+  readonly clock: number;
+}
+
 export interface Session {
+  /** Only on a drag strip. */
+  readonly drag?: DragPass;
   readonly config: SessionConfig;
   readonly track: Track;
   readonly competitors: readonly Competitor[];

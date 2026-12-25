@@ -7,6 +7,7 @@ import { larchhollow } from './data/larchhollow';
 import { levelnine } from './data/levelnine';
 import { quayside } from './data/quayside';
 import { saltpan } from './data/saltpan';
+import { strip } from './data/strip';
 import { touchline } from './data/touchline';
 import { yard } from './data/yard';
 import type { Weather } from '@/features/surfaces';
@@ -18,6 +19,8 @@ export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan,
 
 /** For freestyle, not for racing: it is in no list of tracks. */
 export const JUMP_YARD: TrackDef = yard;
+/** For drag nights, likewise. */
+export const DRAG_STRIP: TrackDef = strip;
 
 let own: readonly TrackDef[] = [];
 /** The player's own layouts. They can be raced like the others, but have no part in the club's series, paid lap boards and club nights. */
@@ -27,7 +30,7 @@ export const setOwnTracks = (tracks: readonly TrackDef[]): void => {
 };
 
 /** A track of the catalog or of the player's own, null for one that is gone. */
-export const findTrack = (id: string): TrackDef | null => TRACKS.find((t) => t.id === id) ?? own.find((t) => t.id === id) ?? (id === yard.id ? yard : null);
+export const findTrack = (id: string): TrackDef | null => TRACKS.find((t) => t.id === id) ?? own.find((t) => t.id === id) ?? [yard, strip].find((t) => t.id === id) ?? null;
 
 export const trackById = (id: string): TrackDef => {
   const t = findTrack(id);
