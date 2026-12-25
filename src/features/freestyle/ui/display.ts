@@ -62,6 +62,7 @@ export const createJamDisplay = (judge: Judge, rivals: readonly Rival[]): JamDis
   let told = 0;
   let left = 0;
   let written = -1;
+  let live = '';
   return {
     update: (dt, visible) => {
       node.hidden = !visible;
@@ -76,6 +77,7 @@ export const createJamDisplay = (judge: Judge, rivals: readonly Rival[]): JamDis
         nextScore.textContent = target ? String(target.score) : '';
       }
       left -= dt;
+      const before = told;
       const last = judge.notes[judge.notes.length - 1];
       if (last && judge.notes.length > told) {
         told = judge.notes.length;
@@ -84,7 +86,19 @@ export const createJamDisplay = (judge: Judge, rivals: readonly Rival[]): JamDis
         head.replaceChildren(last.kind === 'crashed' ? (last.wide ? 'Wide' : 'Crash') : last.name, ...(last.kind === 'landed' ? [el('i', { text: `+${last.points}` })] : []));
         note.textContent = why(last);
       }
-      call.hidden = left <= 0;
+      // In the air: what it is worth calling already.
+      const { flight } = judge;
+      const now = flight && flight.counted > 0 ? flight.name : '';
+      if (now !== live) {
+        live = now;
+        if (now) {
+          left = 0;
+          call.classList.remove('is-crash');
+          head.replaceChildren(now);
+          note.textContent = 'Let go and land it';
+        } else if (judge.notes.length === before) left = 0.8; // Down, and the judges are still looking.
+      }
+      call.hidden = left <= 0 && !live;
     },
     dispose: () => node.remove(),
   };
