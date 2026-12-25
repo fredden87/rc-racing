@@ -38,7 +38,7 @@ sounds: everything you see and hear is generated in code.
 - **Nine championships**, two of them for trucks or road cars only, from short club nights to endurance races and a triple A-main final.
 - **Changing weather.** Wet and drying tracks, showers in mid-race, and snowfall in the winter wood.
 - **Split screen** for two players on one computer.
-- **More than racing.** Time trials against a ghost, freestyle flips, drag nights off a start tree, rock crawling between numbered gates, marshal duty, guided driving lessons and a new club night
+- **More than racing.** Time trials against a ghost, freestyle flips, drag nights off a start tree, rock crawling between numbered gates, rallies with spoken pace notes, marshal duty, guided driving lessons and a new club night
   every day.
 - **Your own tracks.** Draw a layout on the drawing board and race it straight away.
 - **Garage.** Paint, tyres, chassis and engine tuning, paid for with prize money.

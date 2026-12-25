@@ -29,6 +29,7 @@ import type { SliceContext } from '@/shared';
 import { UiSound } from '@/shared';
 import { createCaller } from '../caller';
 import { sliderGain } from '../mix';
+import { Spoken } from '../spoken';
 import type { Desk } from './desk';
 import { createDesk, glide } from './desk';
 import type { EngineFactory } from './engines';
@@ -170,6 +171,9 @@ export const registerAudio = (ctx: SliceContext): void => {
     if (context?.state === 'running') trackside?.hit(e.index, e.kind, e.speed);
   });
 
+  const loudness = (): number => sliderGain(ctx.settings.number('audio.master')) * ctx.settings.number('audio.voice');
+  ctx.bus.on(Spoken, (call) => voice.say(call, loudness()));
+
   ctx.systems.add({
     id: 'audio',
     order: 35,
@@ -217,7 +221,7 @@ export const registerAudio = (ctx: SliceContext): void => {
           const screen = ctx.nav.current;
           const call = caller?.next() ?? null;
           if (race.paused || (screen !== 'race' && screen !== 'podium')) voice.hush();
-          else if (call) voice.say(call, sliderGain(ctx.settings.number('audio.master')) * ctx.settings.number('audio.voice'));
+          else if (call) voice.say(call, loudness());
           // The first frames of a session may come before the gesture or the worklet.
           if (!built) {
             if (!desk || !engines) return;

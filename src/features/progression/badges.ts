@@ -3,7 +3,7 @@ import type { LapLog, ResultRow, SessionConfig } from '@/features/race';
 import { TRACKS } from '@/features/tracks';
 import type { LineItem } from './types';
 
-export type BadgeId = 'pole' | 'electric' | 'nitro' | 'medium' | 'hard' | 'from-back' | 'photo' | 'fastest' | 'untouched' | 'metronome' | 'stop' | 'tour' | 'helping-hand' | 'hundred' | 'both-ways' | 'twice-round' | 'yard' | 'quick-thumb' | 'strip' | 'sure-footed' | 'all-rocks';
+export type BadgeId = 'pole' | 'electric' | 'nitro' | 'medium' | 'hard' | 'from-back' | 'photo' | 'fastest' | 'untouched' | 'metronome' | 'stop' | 'tour' | 'helping-hand' | 'hundred' | 'both-ways' | 'twice-round' | 'yard' | 'quick-thumb' | 'strip' | 'sure-footed' | 'all-rocks' | 'rally' | 'long-night';
 
 /** What the club hands out once for a piece of good racing. */
 export interface Badge {
@@ -14,7 +14,7 @@ export interface Badge {
   readonly mark: string;
   readonly prize: number;
   /** Where it is won, if not in a race. */
-  readonly at?: 'duty' | 'freestyle' | 'drag' | 'crawl';
+  readonly at?: 'duty' | 'freestyle' | 'drag' | 'crawl' | 'rally';
 }
 
 /** A win counts against this many rivals or more. */
@@ -45,6 +45,8 @@ export const BADGES: readonly Badge[] = [
   { id: 'strip', name: 'Last one standing', how: 'Win a drag night against the regulars', mark: '132', prize: 400, at: 'drag' },
   { id: 'sure-footed', name: 'Sure-footed', how: 'Crawl a boulder course without a single point', mark: '0.', prize: 200, at: 'crawl' },
   { id: 'all-rocks', name: 'Rock hopper', how: 'Reach the last gate of all three boulder courses', mark: '3/3', prize: 300, at: 'crawl' },
+  { id: 'rally', name: 'By the notes', how: 'Win a rally on the sum of its stages', mark: 'SS', prize: 250, at: 'rally' },
+  { id: 'long-night', name: 'Long night', how: 'Win the Long Night Rally', mark: 'SS5', prize: 500, at: 'rally' },
   { id: 'yard', name: 'Talk of the yard', how: 'Win a freestyle evening against the regulars', mark: 'Y', prize: 400, at: 'freestyle' },
 ];
 

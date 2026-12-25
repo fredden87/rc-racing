@@ -203,4 +203,8 @@ export const HUD_CSS = `
   .hud-steer { width: calc(50cqw - 16px); }
   .hud-drive { width: calc(50cqw - 16px); }
 }
+/* On a rally stage the notes hang below the clock, and everything else that is called out goes below them. */
+.hud.is-rally .hud-ticker { margin-top: 132px; }
+.hud.is-rally .hud-calls { top: 250px; }
+@container hud (max-height: 480px) { .hud.is-rally .hud-ticker { margin-top: 82px; } .hud.is-rally .hud-calls { top: 178px; } }
 `;

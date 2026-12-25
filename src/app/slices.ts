@@ -13,6 +13,7 @@ import { podiumSlice } from '@/features/podium';
 import { progressionSlice } from '@/features/progression';
 import { raceSlice } from '@/features/race';
 import { racingLineSlice } from '@/features/racing-line';
+import { rallySlice } from '@/features/rally';
 import { replaySlice } from '@/features/replay';
 import { rockCrawlSlice } from '@/features/rock-crawl';
 import { saveLoadSlice } from '@/features/save-load';
@@ -42,6 +43,7 @@ export const SLICES: readonly Slice[] = [
   freestyleSlice,
   dragNightSlice,
   rockCrawlSlice,
+  rallySlice,
   menuSlice,
   saveLoadSlice,
 ];

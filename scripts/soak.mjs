@@ -1,5 +1,5 @@
 /* global window, document, gc */
-// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, wins every other one, marshals after every fourth jumps in the yard after every other fourth, and drives a drag pass and a go on the boulders after the others.
+// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, wins every other one, marshals after every fourth jumps in the yard after every other fourth, and drives a drag pass and a go on the boulders after the others, and a stage of a rally after every series.
 // node scripts/soak.mjs [--url http://localhost:5199] [--races 20]
 // Prints memory after each and fails on an error, a lost car or anything that keeps growing.
 import { chromium } from '@playwright/test';
@@ -25,6 +25,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     const { beginnersHeat } = await import('/src/features/marshal-duty/index.ts');
     const { freestyleRun } = await import('/src/features/freestyle/index.ts');
     const { crawlRun, RockCrawlService } = await import('/src/features/rock-crawl/index.ts');
+    const { RALLIES, RallyService } = await import('/src/features/rally/index.ts');
     const { DragNightService } = await import('/src/features/drag-night/index.ts');
     const { PodiumService } = await import('/src/features/podium/index.ts');
     const wait = (ms) => new Promise((r) => window.setTimeout(r, ms));
@@ -114,6 +115,18 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
       while (go.phase !== 'finished') go.step(1 / 240);
       await wait(200);
       if (ctx.services.get(RockCrawlService).last?.session !== go) after = 'no crawl';
+    }
+    if (i % 4 === 0) {
+      // A stage of a rally, with its notes and the runs of the others.
+      const rallies = ctx.services.get(RallyService);
+      const entry = control.session.config.entries.find((e) => e.driver === 'player');
+      rallies.open(RALLIES[(i >> 2) % RALLIES.length], i + 1);
+      control.start(rallies.next(entry, { steering: 0.5, stability: 0.5 }));
+      ctx.nav.go('race');
+      await wait(1500);
+      const stage = control.session;
+      ctx.bus.emit(SessionFinished, { session: stage, results: stage.results().map((r) => ({ ...r, time: 70 })) });
+      if (rallies.last?.session !== stage || rallies.last.rally.driven[0].length !== 6) after = 'no rally';
     }
     ctx.nav.go('menu');
     // The menu drives a race of its own on any of the tracks, and those differ by 25 MB. The garage has none.

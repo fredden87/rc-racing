@@ -67,6 +67,14 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - **House rules:** five minutes for a go and 10 points for every gate not reached (no source found for a limit); a marshal puts the car back at the last gate, not where it got stuck, and so does one that drove over
   the edging, for the 10 points of a boundary marker. No driving assists.
 
+## Rally
+- Real: RC rallies borrow the format of full size ones. Cars drive stages one at a time against the clock on closed roads or tracks, and the lowest sum of the stage times wins
+  (*convention*, no rulebook found that covers them all).
+- Game: three rallies of 3 to 5 stages, each two or three laps alone on a track that is in the calendar anyway, against five others in the same kind of car who drive the same stage out of sight.
+  Tyres and setup may be changed between stages. A jump start costs 10 s, as in a main.
+- **House rule:** a friend with the plan reads pace notes, which RC drivers on a stand have no need of. Bends are graded by the radius of the fast line, 1 the slowest and 6 flat out, plus hairpins, as in
+  the numbered systems of full size rallying (*convention*).
+
 ## Penalties
 - Real: cutting a marked corner 10 s, short-coursing one lap, nothing if the car goes back to where it left
   [R 8.15.6]. Driving against the race direction one lap [R 8.15.9]. Unsafe re-entry 10 s [R 8.15.7]. Deliberate
