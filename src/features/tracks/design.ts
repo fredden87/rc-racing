@@ -35,6 +35,8 @@ export interface Survey {
   readonly def: TrackDef;
   readonly length: number;
   readonly faults: readonly DesignFault[];
+  /** Jumps the club builds lower than usual, as a bend comes soon after a fast straight. */
+  readonly lowered: number;
   readonly sketch: Sketch;
 }
 /** What to draw of a design, everything where it was drawn. */
@@ -77,6 +79,37 @@ const obstacle = (kind: ObstacleKind, at: number, ground: TrackDef): TrackFeatur
   if (kind === 'double') return { kind, at, up: 1.2 * k, gap: 1.4 * k, down: 1.6 * k, height: small ? 0.09 : 0.18, ...cover };
   if (kind === 'kicker') return { kind, at, up: small ? 0.8 : 0.9, height: small ? 0.07 : 0.1, ...cover };
   return { kind, at, count: 4, spacing: small ? 0.85 : 1.1, height: small ? 0.045 : 0.07 };
+};
+
+/** The highest bank for each metre it is long: a steeper end is a ramp that throws the car off the bend. */
+const BANK_RISE = 0.035;
+/** Speed at which a quick car comes out of a bend and flat out, m/s, and how it gathers speed in between, m/s2. */
+const OUT_OF_BEND = 5;
+const FLAT_OUT = 16;
+const PULL = 8;
+/** A car lands at this share of the distance a stone would fly: the springs swallow the rest of the ramp. */
+const FLIGHT = 0.55;
+/** Seconds on the ground a driver needs between the landing and the next bend. */
+const SETTLE = 0.25;
+/** The lip of a ramp is steeper than the whole of it. */
+const LIP = 1.65;
+/** Sharper than this is a bend, 1/m, in which nobody can land. A jump is lowered to this share at most, or it is none. */
+const NO_LANDING = 0.2;
+const LOWEST = 0.35;
+
+/** Builds a jump no higher than the ground behind it allows: at the end of a fast straight cars would fly on into the bend. */
+const levelled = (f: TrackFeature, line: Line): TrackFeature => {
+  if (f.kind === 'rollers' || f.kind === 'berm') return f;
+  const lip = line.nodeS(f.at) + f.up;
+  const clear = (way: 1 | -1): number => {
+    let d = 0;
+    while (d < line.length && Math.abs(k(line, lip + way * d)) < NO_LANDING) d += line.step;
+    return d;
+  };
+  const speed = Math.min(FLAT_OUT, Math.sqrt(OUT_OF_BEND ** 2 + 2 * PULL * clear(-1)));
+  const flight = (FLIGHT * 2 * LIP * f.height * speed ** 2) / (f.up * 9.81);
+  const share = Math.max(LOWEST, (clear(1) - SETTLE * speed) / flight);
+  return share >= 1 ? f : { ...f, height: Math.round(f.height * share * 1000) / 1000 };
 };
 
 const k = (line: Line, s: number): number => line.k[wrap(Math.round(s / line.step), line.n)] ?? 0;
@@ -145,9 +178,12 @@ const seedOf = (id: string): number => {
   return n + 200;
 };
 
+/** Raise this when the same drawing is built another way: laps on the old track are no laps on the new one. */
+const BUILT = 2;
+
 /** Short, and another one after every change to the track itself. */
 const shapeOf = ({ ground, points, obstacles, start }: TrackDesign): string => {
-  const text = JSON.stringify([ground, points.map((p) => [p.x, p.z]), obstacles.map((o) => [o.kind, o.at]), ...(start === undefined ? [] : [start])]);
+  const text = JSON.stringify([BUILT, ground, points.map((p) => [p.x, p.z]), obstacles.map((o) => [o.kind, o.at]), ...(start === undefined ? [] : [start])]);
   let a = 2166136261;
   let b = 5381;
   for (let i = 0; i < text.length; i++) {
@@ -161,11 +197,13 @@ const shapeOf = ({ ground, points, obstacles, start }: TrackDesign): string => {
 export const survey = (drawn: TrackDesign): Survey => {
   const design = clockwise(drawn.points) ? drawn : turned(drawn);
   const ground = groundOf(design.ground);
-  const features = design.obstacles.map((o) => obstacle(o.kind, o.at, ground));
   // A layout is drawn as it is; what the track of the catalog has besides its ground stays there.
   const plain: TrackDef = { ...ground, nodes: design.points, features: [] };
   const line = layLine(plain);
   const { length } = line;
+  const usual = design.obstacles.map((o) => obstacle(o.kind, o.at, ground));
+  const features = usual.map((f) => levelled(f, line));
+  const lowered = features.filter((f, n) => f !== usual[n]).length;
   const wish = design.start === undefined ? null : line.nodeS(design.start);
   const straight = startStraight(line, wish);
   const middle = straight.from + straight.length / 2;
@@ -196,7 +234,7 @@ export const survey = (drawn: TrackDesign): Survey => {
     width: Math.max(3, ground.width),
     edge: ground.edge,
     nodes,
-    features: [...features, ...(bank > 0 ? bends(line).map((b): TrackFeature => ({ kind: 'berm', at: line.nodeAt(b.from), to: line.nodeAt(b.to), height: bank })) : [])],
+    features: [...features, ...(bank > 0 ? bends(line).map((b): TrackFeature => ({ kind: 'berm', at: line.nodeAt(b.from), to: line.nodeAt(b.to), height: Math.min(bank, BANK_RISE * (b.to - b.from)) })) : [])],
     terrain: ground.terrain,
     pit: { at: line.nodeAt(middle - pitLength / 2), to: line.nodeAt(middle + pitLength / 2), side: 1 },
     start: line.nodeAt(start),
@@ -301,7 +339,7 @@ export const survey = (drawn: TrackDesign): Survey => {
       return { at: design === drawn ? at : wrap(drawn.points.length - 1 - at, drawn.points.length), away: least };
     },
   };
-  return { def, length, faults, sketch };
+  return { def, length, faults, lowered, sketch };
 };
 
 /** Where another obstacle fits: the middle of the longest stretch that takes it, or null when there is none. */

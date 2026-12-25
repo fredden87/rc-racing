@@ -263,7 +263,8 @@ export const registerBuilderScreen = (ctx: SliceContext, store: LayoutStore): vo
     const length = el('b');
     const verdict = el('span');
     const faultList = el('ol');
-    const state = el('div', { class: 'tb-state', attrs: { 'aria-live': 'polite' } }, length, verdict, faultList);
+    const lowered = el('p');
+    const state = el('div', { class: 'tb-state', attrs: { 'aria-live': 'polite' } }, length, verdict, lowered, faultList);
     const undo = button('Undo', () => travel(past, future));
     const redo = button('Redo', () => travel(future, past));
 
@@ -345,6 +346,8 @@ export const registerBuilderScreen = (ctx: SliceContext, store: LayoutStore): vo
       const wrong = s.faults.length;
       verdict.textContent = wrong === 0 ? 'Ready to race' : wrong === 1 ? 'One thing to put right' : `${wrong} things to put right`;
       state.dataset['faults'] = String(wrong > 0);
+      lowered.hidden = wrong > 0 || s.lowered === 0;
+      lowered.textContent = s.lowered === 1 ? 'One jump is built lower: a bend follows soon after it.' : `${s.lowered} jumps are built lower: a bend follows soon after them.`;
       faultList.replaceChildren(...s.faults.map((f, i) => el('li', {}, el('i', { text: String(i + 1) }), el('span', { text: f.text }))));
       undo.disabled = past.length === 0;
       redo.disabled = future.length === 0;
