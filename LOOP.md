@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 193 · Status: baseline playable, independent review approved · Last push: iteration 193
+Iteration: 194 · Status: baseline playable, independent review approved · Last push: iteration 194
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 193 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-184. A box under the lap times calls what a mechanic calls from the pit wall: the car ahead and the car behind by name, the gap in seconds, and what the last lap did to it, green when it goes your way. In mains only, as heats and practice are driven against the clock; left out under the thumbs of touch players.
 185. Health. The book of gaps moved from the HUD into the race itself (session.gap, session.chase), where it is kept once for both halves of a split screen, on the right clock in a heat, and where the voice can read it too. The text audit found two menu entries of 183 touching in a wide typeface: fixed. Twenty races in a row leak nothing (heap 80 MB), no unused exports, no known holes in the packages; three still waits for postprocessing.
 186. From the second lap on the voice of race control also reads out the nearest fight as the lap ends: who is within 3 s ahead or 1.5 s behind, by how much, and whether the gap closes. Nobody near, nothing said; not in heats, nor with two at the controls. House rule noted, as real timing leaves this on the screen. Listened in on a whole race in text: one short sentence a lap.
 187. Whoever is about to be lapped is told so: 'Marsh is lapping you: leave room' on the board while the car is right behind, and one call from the voice for a whole train of cars. The AI has always made way for faster cars; the player never knew they were coming. session.lappedBy says who. Watched with a slow driver in a hard field.
@@ -55,6 +54,7 @@ Iteration: 193 · Status: baseline playable, independent review approved · Last
 191. Past the flag the car has always driven itself home, and the driver had nothing to do but look at its back until everybody was in, up to a whole lap. Now the cameras of the race behind the menu take over: four seconds of the own car, then the closest fight among those who still race, with place and name where the speedometer was, on behind the result sheet. A director shared with the menu (menu/ui/broadcaster.ts) leaves the on-board view when that car needs a marshal. Split screens and people who want less motion stay behind their cars. Checked through podium, results, replay, race again and garage.
 192. Whoever is home first no longer has to wait for the others, which took up to 40 s: two seconds after the flag a button offers 'On to the result' (Enter, A or a click), and the rest of the race runs by at six times the speed, exactly as it would have gone. On a split screen once both are home. The soak presses it too, and measures that the race really hurries.
 193. Counting what rivals do in whole races found one that never got home: a slip with the finger off the throttle lasted for 1.4 m of road, so a car that came to rest in the middle of one had a third of its throttle for ever, and a marshal who put it back only made the way longer. One race in Larch Hollow lost a Haulaway to that from the second lap on, fifteen calls for a marshal. A slip now ends when the car stops or is handled. Swept 360 races on all tracks, dry and wet: 128 calls for a marshal, no car three times. Balance unchanged.
+194. 194. The calendar lacked a real finals venue. Kettledrum Arena is the ninth track: some 155 m of clay built in a city arena, with a big double in front of the main stand, a rhythm lane and full stands on all four sides. At night the house lights are down and spotlights shine through the dust. The Masters now end there. The beginner tests threw out the first layout: jumps right after a bend sent swaying cars over the pipe, 3 to 9 calls a race; hairpins drawn with two points instead of one, wider exits, a smooth lane into the next bend and later, flatter take-offs brought that to about 1, as at Foxhole. A fade that strayed below 0 inside pow gave NaN pixels and a black picture. Far rows are light figures and the crowd casts no shadow: 2.0M triangles a frame, as at Touchline. indoors(venue) now says what has a roof, and club nights rain a little more often, as two tracks of nine stay dry.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

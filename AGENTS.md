@@ -116,7 +116,7 @@ Hard constraints:
 - Freestyle (`freestyle`): session mode of its own on `JUMP_YARD`, which is in no list of tracks. `assists.tricks` lets the trigger turn a car right over; upside down its yaw points
   backwards, so whatever follows its course asks `courseOf`. The judge (`tricks.ts`) only watches, one for each car: two friends jump at the same time (`RunReport.duel`), off the book. Changing ramps or the turn rate moves what a double takes: run its tests.
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`, `garden.ts`), called from `dressVenue` in `venues.ts`; the type checker
-  points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand. Onlookers go through `kit.spectators`, so that they cheer. `createShapes(fine, true)` dresses everybody for winter.
+  points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand. What has a roof belongs in `indoors` (`tracks/venue.ts`): no weather, no sun, no birds. Onlookers go through `kit.spectators`, so that they cheer. `createShapes(fine, true)` dresses everybody for winter.
 
 ## Direction and quality bar
 - Look: a warm, realistic miniature. Low sun, shallow haze, glossy polycarbonate shells, rubber and
@@ -180,6 +180,6 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 - Ribs and edges thinner than a pixel sparkle in the sun from across the track. Far relief is flat quads in two tones, not boxes.
 - Firefox in the tests has a real window here: when every click misses, take a picture of the whole Xvfb screen, a bar of the browser may have pushed the page down.
 - Full screen (`menu/ui/fullscreen.ts`) cannot be tested in Firefox under Xvfb: without a window manager it never answers. Headless it does, but has no WebGL.
-- A black picture with bloom on, and none without, means one NaN pixel somewhere. Never put a whole triangle on one texture coordinate:
+- A black picture with bloom on, and none without, means one NaN pixel somewhere. Clamp a varying before `pow`: at the edge of a triangle it strays below 0. Never put a whole triangle on one texture coordinate:
   some drivers cannot filter it.
 - three stays below 0.188 until `postprocessing` supports it; TypeScript below 6.1 for typescript-eslint.

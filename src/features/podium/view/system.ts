@@ -4,7 +4,7 @@ import { paintOf } from '@/features/cars';
 import { createMenuInput } from '@/features/input';
 import type { Session } from '@/features/race';
 import { CarModelsService, CrowdRoused, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
-import { podiumOf } from '@/features/tracks';
+import { indoors, podiumOf } from '@/features/tracks';
 import type { SliceContext } from '@/shared';
 import { clamp01, lerp, quat, smoothstep, UiSound, vec3 } from '@/shared';
 import type { Stage } from '@/shared/render';
@@ -139,7 +139,7 @@ export const registerPodium = (ctx: SliceContext): void => {
         // The rest of the field has gone back to the pits.
         for (const m of cars.models) m.group.visible = false;
         light = { direction: stage.sunDirection.clone(), intensity: stage.sun.intensity };
-        if (session.config.time === 'night' || session.track.def.venue === 'hall') {
+        if (session.config.time === 'night' || indoors(session.track.def.venue)) {
           const lamp = lampOn(place.yaw);
           stage.sunDirection.copy(lamp);
           stage.sun.intensity = lamp.intensity;

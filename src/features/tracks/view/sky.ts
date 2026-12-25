@@ -3,6 +3,7 @@ import { clamp01, lerp } from '@/shared';
 import type { Weather } from '@/features/surfaces';
 import type { Stage } from '@/shared/render';
 import type { TimeOfDay, VenueStyle } from '../types';
+import { indoors } from '../venue';
 
 /** Everything that makes a time of day: sky, key light, haze and lens settings. */
 export interface Mood {
@@ -52,7 +53,7 @@ const LAST_LIGHT: Mood = {
 const EVENING = 540;
 
 /** The mood a time of day turns into while people race, null when it stays as it is. */
-const laterMood = (venue: VenueStyle, time: TimeOfDay): Mood | null => (time === 'dusk' && venue !== 'hall' ? LAST_LIGHT : null);
+const laterMood = (venue: VenueStyle, time: TimeOfDay): Mood | null => (time === 'dusk' && !indoors(venue) ? LAST_LIGHT : null);
 
 /** How far the evening has fallen after this many seconds of racing, 0..1. */
 const eveningAt = (seconds: number): number => clamp01(seconds / EVENING);
@@ -60,6 +61,12 @@ const eveningAt = (seconds: number): number => clamp01(seconds / EVENING);
 const HALL: Record<'day' | 'night', Mood> = {
   day: { ...DAY.noon, sunDirection: [0.26, 0.9, -0.34], sun: '#fff3e2', sunIntensity: 1.9, fog: '#8b8d92', fogNear: 30, fogFar: 140, exposure: 1.02, bloom: 0.42, environment: 1.05 },
   night: { ...DAY.night, sunDirection: [0.26, 0.9, -0.34], sun: '#e6ecff', sunIntensity: 1.8, fog: '#23262f', fogNear: 20, fogFar: 110, exposure: 1.4, bloom: 0.6, environment: 0.95 },
+};
+
+/** By day the house lights are on for practice; at night they are down and the spots are up. */
+const ARENA: Record<'day' | 'night', Mood> = {
+  day: { ...HALL.day, sunIntensity: 2, fog: '#6d6f76', exposure: 1.14, environment: 0.9 },
+  night: { ...HALL.night, sun: '#e4ecff', sunIntensity: 2.3, fog: '#15171d', fogNear: 26, fogFar: 120, exposure: 1.3, environment: 0.95 },
 };
 
 /** The colour with this share of its saturation left. */
@@ -101,11 +108,11 @@ const winter = (m: Mood): Mood => ({
 });
 
 const moodOf = (venue: VenueStyle, time: TimeOfDay): Mood =>
-  venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : venue === 'winter' ? winter(DAY[time]) : DAY[time];
+  venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : venue === 'arena' ? ARENA[time === 'night' ? 'night' : 'day'] : venue === 'winter' ? winter(DAY[time]) : DAY[time];
 
 /** How much the air over the ground shimmers in the noon sun. Watered clay and lawn stay cooler than gravel. */
 export const heatOf = (venue: VenueStyle, time: TimeOfDay): number =>
-  time === 'noon' ? { beach: 1, claypark: 0.45, backyard: 0.45, floodlit: 0.45, harbour: 0.8, pitch: 0.35, hall: 0, winter: 0 }[venue] : 0;
+  time === 'noon' ? { beach: 1, claypark: 0.45, backyard: 0.45, floodlit: 0.45, harbour: 0.8, pitch: 0.35, hall: 0, winter: 0, arena: 0 }[venue] : 0;
 
 const VERTEX = /* glsl */ `
 varying vec3 vDirection;
@@ -213,11 +220,11 @@ const LIT_GROUND = '#6b5648';
 
 const environmentScene = (mood: Mood, venue: VenueStyle, night: boolean): THREE.Scene => {
   const scene = new THREE.Scene();
-  if (venue === 'hall') {
+  if (indoors(venue)) {
     const room = new THREE.Mesh(new THREE.BoxGeometry(60, 24, 44), new THREE.MeshBasicMaterial({ color: night ? '#14161f' : '#7d7a74', side: THREE.BackSide }));
     room.position.y = 9;
     scene.add(room);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 44), new THREE.MeshBasicMaterial({ color: night ? '#34384a' : '#3f4148' }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 44), new THREE.MeshBasicMaterial({ color: venue === 'arena' ? (night ? '#4a3026' : '#6b4837') : night ? '#34384a' : '#3f4148' }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -2.5;
     scene.add(floor);

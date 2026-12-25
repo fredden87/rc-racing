@@ -352,6 +352,8 @@ export interface Sets {
   readonly paint: Builder;
   /** Lettering from the sign atlas. */
   readonly signs: Builder;
+  /** Lettering from the same atlas that shines by itself. */
+  readonly screens: Builder;
   /** Lettering painted on the ground. */
   readonly stencils: Builder;
 }
@@ -365,6 +367,7 @@ export const createSets = (): Sets => ({
   straw: new Builder(),
   paint: new Builder(),
   signs: new Builder(),
+  screens: new Builder(),
   stencils: new Builder(),
 });
 
@@ -415,6 +418,7 @@ export const meshSets = (sets: Sets, atlas: THREE.Texture, root: THREE.Object3D,
   const stencils = standard({ roughness: 0.6, map: atlas, alphaTest: 0.5, transparent: snowy, ...offset });
   add(sets.paint, paint, false, true);
   add(sets.signs, standard({ roughness: 0.7, map: atlas, alphaTest: 0.5 }), false, true);
+  add(sets.screens, new THREE.MeshBasicMaterial({ vertexColors: true, map: atlas }), false, false);
   add(sets.stencils, stencils, false, true);
   return (fresh) => {
     if (!snowy) return;

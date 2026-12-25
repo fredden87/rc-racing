@@ -1,6 +1,7 @@
 import { backyard } from './data/backyard';
 import { boxwood } from './data/boxwood';
 import { foxhole } from './data/foxhole';
+import { kettledrum } from './data/kettledrum';
 import { lanternfield } from './data/lanternfield';
 import { larchhollow } from './data/larchhollow';
 import { quayside } from './data/quayside';
@@ -10,8 +11,9 @@ import { yard } from './data/yard';
 import type { Weather } from '@/features/surfaces';
 import { WEATHER_KINDS } from '@/features/surfaces';
 import type { TrackDef } from './types';
+import { indoors } from './venue';
 
-export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline, larchhollow];
+export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline, larchhollow, kettledrum];
 
 /** For freestyle, not for racing: it is in no list of tracks. */
 export const JUMP_YARD: TrackDef = yard;
@@ -32,8 +34,8 @@ export const trackById = (id: string): TrackDef => {
   return t;
 };
 
-/** The weather a track can have: no rain gets into the hall, and in the winter wood it freezes. */
-export const weathersOf = (track: TrackDef): readonly Weather[] => (track.venue === 'hall' ? ['dry'] : snows(track) ? ['dry', 'shower'] : WEATHER_KINDS);
+/** The weather a track can have: no rain gets under a roof, and in the winter wood it freezes. */
+export const weathersOf = (track: TrackDef): readonly Weather[] => (indoors(track.venue) ? ['dry'] : snows(track) ? ['dry', 'shower'] : WEATHER_KINDS);
 
 /** Whether a shower comes down as snow here. */
 export const snows = (track: TrackDef): boolean => track.venue === 'winter';

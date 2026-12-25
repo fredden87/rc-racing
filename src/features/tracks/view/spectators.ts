@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { clamp01 } from '@/shared';
 import { Builder } from './kit';
 import type { Shapes } from './kit';
-import { figure, STICK } from './people';
+import { figure, remoteFigure, STICK } from './people';
 import type { Look, Pose } from './people';
 import { createUmbrellas } from './umbrellas';
 
 /** The onlookers of a venue. Whoever is roused gets up for a moment, everybody at a time of their own. */
 export interface Spectators {
-  /** Somebody at a place, who when roused steps `forward` metres to get up from a seat. */
-  add(x: number, y: number, z: number, yaw: number, look: Look, seated: boolean, scale: number, roll: number): void;
+  /** Somebody at a place, who when roused steps `forward` metres to get up from a seat. `remote` is for those nobody sees from close by. */
+  add(x: number, y: number, z: number, yaw: number, look: Look, seated: boolean, scale: number, roll: number, remote?: boolean): void;
   finish(root: THREE.Object3D): void;
   /** 0..1: how many get up, and for how long. */
   cheer(strength: number): void;
@@ -36,7 +36,8 @@ else if (up) {
 }
 `;
 
-export const createSpectators = (shapes: Shapes, rainComing = false): Spectators => {
+/** `rainComing` lets some bring umbrellas. Without `shadows` a full house costs half as much, where nobody would see them. */
+export const createSpectators = (shapes: Shapes, rainComing = false, shadows = true): Spectators => {
   const umbrellas = createUmbrellas();
   const tip = new THREE.Vector3();
   const down = new THREE.Vector3();
@@ -58,28 +59,29 @@ export const createSpectators = (shapes: Shapes, rainComing = false): Spectators
     material.customProgramCacheKey = () => key;
     return material;
   };
-  const place = (x: number, y: number, z: number, yaw: number, look: Look, pose: Pose, scale: number, when: number, beat: number): void => {
-    figure(builder, shapes, x, y, z, yaw, look, pose, scale, beat);
+  const place = (x: number, y: number, z: number, yaw: number, look: Look, pose: Pose, scale: number, when: number, beat: number, remote: boolean): void => {
+    if (remote) remoteFigure(builder, shapes, x, y, z, yaw, look, pose === 'sit' ? 'sit' : 'cheer', scale, beat);
+    else figure(builder, shapes, x, y, z, yaw, look, pose, scale, beat);
     while (fans.length < builder.count * 3) fans.push(when, beat, y);
   };
 
   return {
-    add: (x, y, z, yaw, look, seated, scale, roll) => {
+    add: (x, y, z, yaw, look, seated, scale, roll, remote = false) => {
       // From the keen ones to those who only get up for a win.
       const when = 0.08 + 0.84 * roll;
       const beat = (roll * 97.31) % 1;
       // Those who listened to the forecast. With an umbrella in hand nobody jumps about.
       if (rainComing && !seated && beat < PREPARED) {
-        place(x, y, z, yaw, look, 'shelter', scale, 2, beat);
+        place(x, y, z, yaw, look, 'shelter', scale, 2, beat, false);
         const [grip, top] = STICK;
         tip.set(...top);
         down.set(...grip).sub(tip).normalize().applyAxisAngle(up, yaw);
         umbrellas.add(tip.multiplyScalar(scale).applyAxisAngle(up, yaw).add(down.clone().multiplyScalar(-0.03)).add(new THREE.Vector3(x, y, z)), down, scale, beat / PREPARED);
         return;
       }
-      place(x, y, z, yaw, look, seated ? 'sit' : 'stand', scale, when, beat);
+      place(x, y, z, yaw, look, seated ? 'sit' : 'stand', scale, when, beat, remote);
       const step = seated ? UP_FROM_SEAT : 0;
-      place(x + Math.sin(yaw) * step, y, z + Math.cos(yaw) * step, yaw, look, beat < 0.4 ? 'win' : beat < 0.75 ? 'cheer' : 'clap', scale, -when, beat);
+      place(x + Math.sin(yaw) * step, y, z + Math.cos(yaw) * step, yaw, look, beat < 0.4 ? 'win' : beat < 0.75 ? 'cheer' : 'clap', scale, -when, beat, remote);
     },
     finish: (root) => {
       umbrellas.finish(root);
@@ -88,8 +90,8 @@ export const createSpectators = (shapes: Shapes, rainComing = false): Spectators
       geometry.setAttribute('aFan', new THREE.Float32BufferAttribute(fans, 3));
       fans.length = 0;
       const mesh = new THREE.Mesh(geometry, moving(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 }), 'tenths-fans'));
-      mesh.customDepthMaterial = moving(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'tenths-fans-depth');
-      mesh.castShadow = true;
+      if (shadows) mesh.customDepthMaterial = moving(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'tenths-fans-depth');
+      mesh.castShadow = shadows;
       mesh.receiveShadow = true;
       root.add(mesh);
     },

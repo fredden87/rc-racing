@@ -15,6 +15,7 @@ export type {
   VenueStyle,
 } from './types';
 export { findTrack, JUMP_YARD, ownTracks, setOwnTracks, snows, TRACKS, trackById, weathersOf } from './catalog';
+export { indoors } from './venue';
 export { buildTrack } from './build';
 export { EDGE_GAP } from './clearance';
 export type { DesignFault, DesignPoint, ObstacleKind, Sketch, Survey, TrackDesign } from './design';

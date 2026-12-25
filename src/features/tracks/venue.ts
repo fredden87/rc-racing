@@ -1,7 +1,10 @@
 import type { Rect, TrackDef, VenueStyle } from './types';
 
 /** Metres between the centre line at its widest and the fence or wall around the ground. */
-const APRON: Readonly<Record<VenueStyle, number>> = { claypark: 6, hall: 4.6, backyard: 5.5, beach: 5.5, floodlit: 6.5, harbour: 5.5, pitch: 5.5, winter: 5.5 };
+const APRON: Readonly<Record<VenueStyle, number>> = { claypark: 6, hall: 4.6, backyard: 5.5, beach: 5.5, floodlit: 6.5, harbour: 5.5, pitch: 5.5, winter: 5.5, arena: 5.5 };
+
+/** Whether there is a roof over it: lamps instead of a sun, and no weather. */
+export const indoors = (venue: VenueStyle): boolean => venue === 'hall' || venue === 'arena';
 
 /** Half the depth of a clipped hedge, and how far the one in the garden and the seats in the hall reach in from the far wall, m. */
 export const HEDGE_DEEP = 0.3;
