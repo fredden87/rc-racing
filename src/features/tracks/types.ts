@@ -54,6 +54,8 @@ export interface TrackDef {
   /** What a battery is asked for here, next to Foxhole's clay: slippery ground takes less power. */
   readonly draw: number;
   readonly seed: number;
+  /** On a layout of the player's own, which changes: tells one shape of it from another. */
+  readonly shape?: string;
 }
 
 export interface LinePoint {

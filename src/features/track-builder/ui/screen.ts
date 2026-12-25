@@ -1,11 +1,12 @@
 import type { SliceContext } from '@/shared';
-import { addStyles, clamp, el, UiSound, wrap } from '@/shared';
+import { addStyles, clamp, el, filePicker, saveFile, UiSound, wrap } from '@/shared';
 import { GarageService } from '@/features/garage';
 import { createMenuInput } from '@/features/input';
 import { RaceControlService } from '@/features/race';
 import type { DesignPoint, TrackDesign } from '@/features/tracks';
 import { DESIGN_LIMITS, TRACKS } from '@/features/tracks';
 import { addObstacle, insertPoint, moveObstacle, movePoint, removeObstacle, removePoint, SHEET } from '../edit';
+import { openLayout, packLayout } from '../share';
 import type { LayoutStore } from '../store';
 import { NAME_LENGTH, OBSTACLES, tidyName } from '../store';
 import type { Selection } from './board';
@@ -89,6 +90,7 @@ export const registerBuilderScreen = (ctx: SliceContext, store: LayoutStore): vo
       future = [];
       selected = null;
       sure = 0;
+      news = '';
       update();
     };
     const turnTo = (by: number): void => {
@@ -191,6 +193,37 @@ export const registerBuilderScreen = (ctx: SliceContext, store: LayoutStore): vo
       store.remove(design.id);
       open(store.designs.at(-1) ?? store.draft(design.ground, seed()));
     });
+    /** What came of the last file opened here. */
+    let news = '';
+    const picker = filePicker(
+      (text) => {
+        try {
+          const theirs = openLayout(text, store.nextId);
+          // The same one again is not kept twice.
+          const { shape } = store.survey(theirs).def;
+          const known = store.designs.find((d) => store.survey(d).def.shape === shape);
+          if (!known && store.full) throw new Error('The drawer is full: delete a layout first.');
+          if (!known) store.put(theirs);
+          open(known ?? theirs);
+          news = known ? 'You have this layout already.' : `${theirs.name} is in your drawer now.`;
+          ctx.bus.emit(UiSound, 'accept');
+        } catch (error) {
+          news = error instanceof Error ? error.message : 'That file holds no layout.';
+          ctx.bus.emit(UiSound, 'deny');
+        }
+        update();
+      },
+      () => {
+        news = 'That file could not be read.';
+        update();
+      },
+    );
+    const send = button('Save as a file', () => saveFile(`tenths-layout-${design.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`, packLayout(design)));
+    const take = button('Open a file', () => {
+      picker.value = '';
+      picker.click();
+    });
+    const message = el('p', { attrs: { 'aria-live': 'polite' } });
     const grounds = TRACKS.map((t) => ({ id: t.id, node: button(t.name, () => commit(design.ground === t.id ? null : { ...design, ground: t.id })) }));
     const kinds = OBSTACLES.map(({ kind, name: label }) =>
       button(label, () => {
@@ -316,6 +349,10 @@ export const registerBuilderScreen = (ctx: SliceContext, store: LayoutStore): vo
         jumpTools,
         el('h2', { text: 'The line' }),
         pointTools,
+        el('h2', { text: 'Share' }),
+        el('div', { class: 'tb-two' }, send, take),
+        message,
+        picker,
       ),
       state,
       el('div', { class: 'tb-actions' }, undo, redo, drive),
@@ -329,6 +366,7 @@ export const registerBuilderScreen = (ctx: SliceContext, store: LayoutStore): vo
       const all = store.designs;
       const at = all.findIndex((d) => d.id === design.id);
       count.textContent = at < 0 ? 'A new layout. It is kept as soon as you change it.' : `Layout ${at + 1} of ${all.length}. Changes are kept as you make them.`;
+      message.textContent = news || 'A file to send to a friend, with everything on the drawing.';
       fresh.disabled = store.full;
       discard.disabled = at < 0;
       discard.textContent = sure > 0 ? 'Press again to delete' : 'Delete';

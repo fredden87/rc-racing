@@ -1,4 +1,4 @@
-import { el } from '@/shared';
+import { el } from './dom';
 
 /** Lets the browser save a text as a file. */
 export const saveFile = (name: string, text: string): void => {

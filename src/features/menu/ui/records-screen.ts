@@ -7,7 +7,7 @@ import { beaten, marksOf, nextMark, TimeTrialService } from '@/features/time-tri
 import type { Badge } from '@/features/progression';
 import { BADGES, ProgressionService, RankingService } from '@/features/progression';
 import type { TrackDef } from '@/features/tracks';
-import { TRACKS } from '@/features/tracks';
+import { ownTracks, TRACKS } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { trophy } from './trophy';
@@ -32,24 +32,24 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
     const marks = marksOf(track.id, power.id);
     const got = beaten(marks, record?.time ?? null);
     const next = nextMark(marks, record?.time ?? null);
-    const goal = next ? `Next ${formatTime(next.time)}, ${next.prize} credits` : 'Track record is yours';
+    const goal = next ? `Next ${formatTime(next.time)}, ${next.prize} credits` : marks.length > 0 ? 'Track record is yours' : '';
     return kit.button(
       [
         el('span', { class: 'record-power', text: power.name }),
         el('b', { text: formatTime(record?.time ?? null) }),
         el('span', { class: 'pips', attrs: { 'aria-hidden': 'true' } }, ...marks.map((_, i) => el('i', { class: i < got ? 'is-on' : '' }))),
         el('small', { text: record ? carById(record.carId).name : 'No time yet' }),
-        el('small', { class: 'record-goal', text: goal }),
-      ],
+        goal !== '' && el('small', { class: 'record-goal', text: goal }),
+      ].filter((n) => n instanceof Node),
       () => {
         env.choose({ trackId: track.id });
         garage.setPower(flow.ride().carId, power.id);
         ctx.nav.go('setup', { mode: 'trial', from: 'records' });
       },
       {
-        class: `record ${next ? '' : 'is-complete'}`,
+        class: `record ${next || marks.length === 0 ? '' : 'is-complete'}`,
         key: `record:${track.id}:${power.id}`,
-        label: `${track.name}, ${power.name}: ${record ? formatTime(record.time) : 'no time yet'}, ${got} of ${marks.length} marks beaten. ${goal}. Drive a time trial`,
+        label: `${track.name}, ${power.name}: ${record ? formatTime(record.time) : 'no time yet'}, ${marks.length > 0 ? `${got} of ${marks.length} marks beaten. ${goal}. ` : ''}Drive a time trial`,
       },
     );
   };
@@ -98,9 +98,10 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
     const boards = TRACKS.flatMap((t) => POWERS.map((p) => ({ marks: marksOf(t.id, p.id), time: trials.record(t.id, p.id)?.time ?? null })));
     const total = boards.reduce((sum, b) => sum + b.marks.length, 0);
     const got = boards.reduce((sum, b) => sum + beaten(b.marks, b.time), 0);
-    const rows = TRACKS.map((track) =>
-      el('div', { class: 'record-row' }, el('div', { class: 'record-track' }, el('b', { text: track.name }), el('small', { text: track.place })), ...POWERS.map((p) => lap(track, p))),
-    );
+    const row = (track: TrackDef): HTMLElement =>
+      el('div', { class: 'record-row' }, el('div', { class: 'record-track' }, el('b', { text: track.name }), el('small', { text: track.place })), ...POWERS.map((p) => lap(track, p)));
+    const rows = TRACKS.map(row);
+    const own = ownTracks();
     const first = rows[0]?.querySelector('button');
     if (first) first.dataset['main'] = '';
     return [
@@ -111,7 +112,7 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
         el(
           'div',
           { class: 'page-body records', attrs: { 'data-scroll': '' } },
-          el('section', {}, el('h3', { text: `Lap boards: ${got} of ${total} marks beaten` }), ...rows),
+          el('section', {}, el('h3', { text: `Lap boards: ${got} of ${total} marks beaten` }), ...rows, own.length > 0 && el('h3', { text: 'Your own layouts' }), ...own.map(row)),
           el(
             'div',
             {},

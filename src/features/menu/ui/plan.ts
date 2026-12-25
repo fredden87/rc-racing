@@ -3,7 +3,7 @@ import { buildTrack } from '@/features/tracks';
 import { trackPlan } from '@/features/hud';
 
 /** Building a track takes a while, so each one is built once, when first looked at. */
-const built = new Map<string, Track>();
+const built = new WeakMap<TrackDef, Track>();
 
 export interface PlanDrawing {
   readonly node: HTMLElement;
@@ -12,8 +12,8 @@ export interface PlanDrawing {
 }
 
 export const drawPlan = (def: TrackDef): PlanDrawing => {
-  let track = built.get(def.id);
-  if (!track) built.set(def.id, (track = buildTrack(def)));
+  let track = built.get(def);
+  if (!track) built.set(def, (track = buildTrack(def)));
   const plan = trackPlan(track);
   const { x, y, width, height } = plan.viewBox;
   const node = document.createElement('figure');
@@ -43,7 +43,7 @@ const drawNext = (): void => {
 
 /** For a page with many plans: it opens at once, and tracks not built yet are drawn into it one after the other. */
 export const planSoon = (def: TrackDef): HTMLElement => {
-  if (built.has(def.id)) return drawPlan(def).node;
+  if (built.has(def)) return drawPlan(def).node;
   const figure = document.createElement('figure');
   figure.className = 'plan';
   figure.innerHTML = '<svg aria-hidden="true"></svg>';

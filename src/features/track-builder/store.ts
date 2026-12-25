@@ -18,6 +18,8 @@ export interface LayoutStore {
   survey(design: TrackDesign): Survey;
   /** A layout ready to be changed. It is not kept until it is put in. */
   draft(ground: string, seed: number): TrackDesign;
+  /** The number for the next one. */
+  readonly nextId: string;
   /** Keeps a layout, in the place of the one with the same id. */
   put(design: TrackDesign): void;
   remove(id: string): void;
@@ -84,6 +86,9 @@ export const createLayoutStore = (changed: () => void = () => undefined): Layout
     },
     get full() {
       return designs.length >= MOST_LAYOUTS;
+    },
+    get nextId() {
+      return `own-${next}`;
     },
     survey: surveyed,
     draft: (ground, seed) => {

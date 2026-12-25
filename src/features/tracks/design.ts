@@ -131,6 +131,18 @@ const seedOf = (id: string): number => {
   return n + 200;
 };
 
+/** Short, and another one after every change to the track itself. */
+const shapeOf = ({ ground, points, obstacles }: TrackDesign): string => {
+  const text = JSON.stringify([ground, points.map((p) => [p.x, p.z]), obstacles.map((o) => [o.kind, o.at])]);
+  let a = 2166136261;
+  let b = 5381;
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 16777619) >>> 0;
+    b = (Math.imul(b, 33) + text.charCodeAt(i)) >>> 0;
+  }
+  return `${a.toString(36)}-${b.toString(36)}`;
+};
+
 /** Everything a race needs of a design, and what is wrong with it. */
 export const survey = (drawn: TrackDesign): Survey => {
   const design = clockwise(drawn.points) ? drawn : turned(drawn);
@@ -176,6 +188,7 @@ export const survey = (drawn: TrackDesign): Survey => {
     laps: { short: laps(950, 4), normal: laps(1800, 8), long: laps(3600, 20) },
     draw: ground.draw,
     seed: seedOf(design.id),
+    shape: shapeOf(drawn),
   };
 
   const faults: DesignFault[] = [];

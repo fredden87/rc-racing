@@ -1,5 +1,6 @@
 import { CARS } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
+import { findTrack } from '@/features/tracks';
 import { decodeGhost, MAX_LAP_SECONDS, SAMPLE_HZ } from './codec';
 import type { TrialRecord } from './types';
 
@@ -7,11 +8,16 @@ import type { TrialRecord } from './types';
 export interface StoredRecord extends TrialRecord {
   readonly livery: string;
   readonly number: number;
+  /** The shape the track had, on a layout of the player's own: a lap of another shape is no lap of this one. */
+  readonly shape?: string;
   /** Encoded poses, see codec.ts. */
   readonly ghost: string;
 }
 
 const MAX_RECORDS = 64;
+/** Of layouts of the player's own: the oldest go first, as layouts come and go. */
+const MAX_OWN = 24;
+const isOwn = (name: string): boolean => name.startsWith('own-');
 
 export interface RecordStore {
   get(trackId: string, power: PowerType): StoredRecord | null;
@@ -34,7 +40,7 @@ const object = (v: unknown, what: string): Record<string, unknown> =>
 /** Checks a stored lap. Throws if any of it is not valid. */
 export const parseRecord = (value: unknown): StoredRecord => {
   const o = object(value, 'record');
-  const { time, carId, livery, number, ghost } = o;
+  const { time, carId, livery, number, ghost, shape } = o;
   if (typeof time !== 'number' || !(time > 1 && time <= MAX_LAP_SECONDS)) return fail('time');
   if (typeof carId !== 'string' || !CARS.some((c) => c.id === carId)) return fail('car');
   if (typeof livery !== 'string' || livery.length > 40) return fail('livery');
@@ -42,7 +48,8 @@ export const parseRecord = (value: unknown): StoredRecord => {
   if (typeof ghost !== 'string') return fail('ghost');
   // The samples have to cover the lap they claim to be.
   if (Math.abs(decodeGhost(ghost).count - time * SAMPLE_HZ) > 4) return fail('ghost length');
-  return { time, carId, livery, number, ghost };
+  if (shape !== undefined && (typeof shape !== 'string' || !/^[a-z0-9-]{3,20}$/.test(shape))) return fail('shape');
+  return { time, carId, livery, number, ghost, ...(shape === undefined ? {} : { shape }) };
 };
 
 /** Grows when a track is laid out anew: a lap of the old layout is no lap of the new one. */
@@ -62,17 +69,27 @@ export const migrateRecords = (data: unknown, from: number): unknown => {
 export const createRecordStore = (): RecordStore => {
   let records = new Map<string, StoredRecord>();
   const key = (trackId: string, power: PowerType): string => `${trackId}|${power}`;
+  const get = (trackId: string, power: PowerType): StoredRecord | null => {
+    const lap = records.get(key(trackId, power));
+    return lap && lap.shape === findTrack(trackId)?.shape ? lap : null;
+  };
+  const put = (trackId: string, power: PowerType, lap: StoredRecord): void => {
+    const shape = findTrack(trackId)?.shape;
+    const name = key(trackId, power);
+    records.delete(name);
+    records.set(name, shape === undefined ? lap : { ...lap, shape });
+    const own = [...records.keys()].filter(isOwn);
+    for (const old of own.slice(0, Math.max(0, own.length - MAX_OWN))) records.delete(old);
+  };
   return {
-    get: (trackId, power) => records.get(key(trackId, power)) ?? null,
+    get,
     offer: (trackId, power, lap) => {
-      const held = records.get(key(trackId, power));
+      const held = get(trackId, power);
       if (held && held.time <= lap.time) return false;
-      records.set(key(trackId, power), lap);
+      put(trackId, power, lap);
       return true;
     },
-    put: (trackId, power, lap) => {
-      records.set(key(trackId, power), lap);
-    },
+    put,
     dump: () => ({ records: Object.fromEntries(records) }),
     load: (data) => {
       const entries = Object.entries(object(object(data, 'data')['records'], 'records'));

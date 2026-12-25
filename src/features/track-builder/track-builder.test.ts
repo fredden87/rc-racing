@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { TrackDesign } from '@/features/tracks';
 import { DESIGN_LIMITS, drawLayout, ownTracks, setOwnTracks, survey } from '@/features/tracks';
 import { addObstacle, insertPoint, moveObstacle, movePoint, removeObstacle, removePoint, SHEET } from './edit';
+import { openLayout, packLayout } from './share';
 import { createLayoutStore, MOST_LAYOUTS, NAME_LENGTH, parseDesign } from './store';
 
 const drawn = drawLayout('own-1', 'Home', 'foxhole', 5);
@@ -110,6 +111,18 @@ describe('the layouts of the player', () => {
     expect(store.designs).toEqual([good]);
     expect(parseDesign({ ...good, name: '  A   very long name for a track ' }, 'own-9')).toMatchObject({ id: 'own-9', name: 'A very long name f' });
     expect(NAME_LENGTH).toBe(18);
+  });
+
+  it('travel as files', () => {
+    const theirs = openLayout(packLayout(drawn), 'own-8');
+    expect(theirs).toEqual({ ...drawn, id: 'own-8' });
+    // By its shape a lap finds the layout it was driven on, whatever its number or name.
+    expect(survey({ ...theirs, name: 'Other' }).def.shape).toBe(survey(drawn).def.shape);
+    expect(survey(moveObstacle(theirs, 0, 1)).def.shape).not.toBe(survey(drawn).def.shape);
+    expect(() => openLayout('hello', 'own-8')).toThrow('holds no layout');
+    expect(() => openLayout('{"kind":"tenths-lap"}', 'own-8')).toThrow('holds a lap');
+    expect(() => openLayout('{"kind":"tenths-layout","version":2}', 'own-8')).toThrow('newer version');
+    expect(() => openLayout('{"kind":"tenths-layout","version":1,"layout":{"name":"x"}}', 'own-8')).toThrow('damaged');
   });
 
   it('are twelve at most', () => {

@@ -205,6 +205,7 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 /* The choice of track and its plan stay in sight while the options scroll, where there is height for them. */
 @media (min-width: 1021px) and (min-height: 760px) {
   .track-list, .setup-preview { position: sticky; top: 0; }
+  .track-list { max-height: calc(100vh - 170px); overflow-y: auto; }
 }
 @media (max-width: 1020px) {
   .setup-body { grid-template-columns: minmax(170px, 0.7fr) 1.3fr; }
