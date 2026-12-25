@@ -8,6 +8,7 @@ import { podiumOf } from '@/features/tracks';
 import type { SliceContext } from '@/shared';
 import { clamp01, lerp, quat, smoothstep, UiSound, vec3 } from '@/shared';
 import type { Stage } from '@/shared/render';
+import { lampOn, sunOn } from '../light';
 import type { Honoured } from '../places';
 import { earnsCeremony, faceOf, podiumRows, raceHonours, seriesHonours } from '../places';
 import type { Placing } from '../types';
@@ -26,9 +27,6 @@ const LENS = Math.tan((20 * Math.PI) / 180);
 /** The cars lie across their step in front of the drivers' feet, nose a little to the viewer. */
 const CAR_AHEAD = 0.17;
 const CAR_TURN = 1.25;
-
-/** At night and in the hall a lamp is turned on them: where it hangs, seen from the podium (aside, up, in front), and how bright it is. */
-const FLOODLIGHT = { aside: -0.5, up: 0.75, front: 0.8, intensity: 3.4 } as const;
 
 interface Ceremony {
   readonly due: boolean;
@@ -140,14 +138,12 @@ export const registerPodium = (ctx: SliceContext): void => {
         );
         // The rest of the field has gone back to the pits.
         for (const m of cars.models) m.group.visible = false;
+        light = { direction: stage.sunDirection.clone(), intensity: stage.sun.intensity };
         if (session.config.time === 'night' || session.track.def.venue === 'hall') {
-          light = { direction: stage.sunDirection.clone(), intensity: stage.sun.intensity };
-          const { aside, up, front, intensity } = FLOODLIGHT;
-          const s = Math.sin(place.yaw);
-          const c = Math.cos(place.yaw);
-          stage.sunDirection.set(s * front + c * aside, up, c * front - s * aside).normalize();
-          stage.sun.intensity = intensity;
-        }
+          const lamp = lampOn(place.yaw);
+          stage.sunDirection.copy(lamp);
+          stage.sun.intensity = lamp.intensity;
+        } else stage.sunDirection.copy(sunOn(light.direction, place.yaw));
         rows.forEach((r, i) => {
           const step = place.steps[i];
           const model = cars.models[r.index];

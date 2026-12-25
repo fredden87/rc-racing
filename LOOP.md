@@ -1,10 +1,9 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 130 · Status: baseline playable, independent review approved · Last push: iteration 129
+Iteration: 131 · Status: baseline playable, independent review approved · Last push: iteration 129
 
 ## Backlog (in priority order)
-- At noon the winners stand in the shadow of their own podium wall, darker than at night.
-(otherwise empty: play critically and add what is weak)
+(empty: play critically and add what is weak)
 
 ## Blocked
 (nothing)
@@ -46,9 +45,6 @@ Iteration: 130 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-121. The start line of an own layout goes where the player drags it (`TrackDesign.start`), to the nearest straight with room for the grid, and stays there when the
-    track changes elsewhere. New layouts come in four kinds (folds, a long S, a bay, angles), also mirrored, in 40 ms on average. A field races all of them: one
-    marshal call in 105 laps.
 122. Seen while driving: "Down to P3" over a board that said P4. A place is now called once it has held for 0.6 s (before, 0.6 s after the first change, whatever came
     after), and the call goes as soon as the place does (`createPlaceCaller` in `hud/timing.ts`).
 123. TUNING DECISION. Rivals set their motors up for the race (`race/forecast.ts`, moved there from the menu): finalists as the setup screen advises, regulars half as
@@ -71,6 +67,8 @@ Iteration: 130 · Status: baseline playable, independent review approved · Last
 130. Health: twelve races leak nothing, no dead code, no vulnerable packages, frame time as before. Then the view from the drivers' stand: a seated onlooker, the race
     control table, marshals (up to 3 m of track) and the wall of the podium could hide the car. `tracks/sight.ts` counts the metres of track a thing hides, and
     whatever is tall now stands elsewhere. Marshal posts moved by a few metres at most, balance and AI tests as before. 893 tests, Chrome 10/10.
+131. The winners stood in the shadow of their own wall by day, darker than at night. The sun comes round to their front for the ceremony (`podium/light.ts`), low
+    enough to light faces. The dune grass that covered the numbers on the steps is trodden down. Looked at seven grounds, morning, noon, dusk and night.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

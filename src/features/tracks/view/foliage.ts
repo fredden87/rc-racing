@@ -301,7 +301,10 @@ export const meadow = (site: Site, root: THREE.Object3D, wind: Wind, options: Me
     return g.surfaces[r * g.cols + c] ?? 0;
   };
   const stand = track.def.stand;
-  const underStand = (x: number, z: number): boolean => Math.hypot(x - stand.x, z - stand.z) < 2.6;
+  const podium = track.furniture.find((f) => f.kind === 'podium');
+  /** Trodden bare: under the drivers' stand, and before the podium, where the pictures are taken. */
+  const trodden = (x: number, z: number): boolean =>
+    Math.hypot(x - stand.x, z - stand.z) < 2.6 || (podium !== undefined && Math.hypot(x - podium.x - Math.sin(podium.yaw) * 0.9, z - podium.z - Math.cos(podium.yaw) * 0.9) < 1.7);
   const grassIndex = surfaceIndex('grass');
   const loose = [surfaceIndex('clay'), surfaceIndex('dirt'), surfaceIndex('gravel'), surfaceIndex('sand')];
   const probe = projection();
@@ -323,7 +326,7 @@ export const meadow = (site: Site, root: THREE.Object3D, wind: Wind, options: Me
     // Thick along the edging where the camera sees single blades, thinner further out.
     sweep(dune ? 0.34 : 0.135, (x, z) => {
       const cover = track.coverageAt(x, z);
-      if (cover < 1.02 || cover > 3.2 || underStand(x, z)) return;
+      if (cover < 1.02 || cover > 3.2 || trodden(x, z)) return;
       if (rng.next() > density) return;
       if (options.grass === 'patchy' && noise2(x * 0.45, z * 0.45, track.def.seed + 40) < 0.08) return;
       if (dune && noise2(x * 0.5, z * 0.5, track.def.seed + 41) < 0.22) return;
@@ -333,7 +336,7 @@ export const meadow = (site: Site, root: THREE.Object3D, wind: Wind, options: Me
       near.push({ x, y: site.height(x, z) - 0.004, z, size, tall: dune ? rng.range(0.9, 1.3) : rng.range(0.85, 1.15), yaw: rng.range(0, 6.3), color: shade(palette) });
     });
     sweep(dune ? 0.9 : 0.46, (x, z) => {
-      if (underStand(x, z) || rng.next() > density) return;
+      if (trodden(x, z) || rng.next() > density) return;
       const cover = track.coverageAt(x, z);
       if (cover < 2) return;
       if ((options.grass === 'patchy' || dune) && noise2(x * 0.45, z * 0.45, track.def.seed + 40) < 0.1) return;
@@ -363,7 +366,7 @@ export const meadow = (site: Site, root: THREE.Object3D, wind: Wind, options: Me
     const x = rng.range(bounds.x0 + 1, bounds.x1 - 1);
     const z = rng.range(bounds.z0 + 1, bounds.z1 - 1);
     const cover = track.coverageAt(x, z);
-    if (cover < 1.1 || cover > 3 || noise2(x * 0.8, z * 0.8, track.def.seed + 60) < 0.25 || underStand(x, z)) continue;
+    if (cover < 1.1 || cover > 3 || noise2(x * 0.8, z * 0.8, track.def.seed + 60) < 0.25 || trodden(x, z)) continue;
     if (site.clearance(x, z) < 0.06) continue;
     for (let n = 0; n < 7; n++, i++) {
       const px = x + rng.range(-0.12, 0.12);
@@ -385,7 +388,7 @@ export const meadow = (site: Site, root: THREE.Object3D, wind: Wind, options: Me
         if (cover > 1 || cover < 0.45 || !loose.includes(surface)) continue;
         track.center.project(x, z, probe);
         if (Math.abs(probe.offset - track.racing.offsetAt(probe.s)) < 0.55) continue;
-      } else if (cover < 1.08 || cover > 3.4 || underStand(x, z) || site.clearance(x, z) < 0.05) continue;
+      } else if (cover < 1.08 || cover > 3.4 || trodden(x, z) || site.clearance(x, z) < 0.05) continue;
       const dust = surface === grassIndex ? '#8a8272' : surface === loose[0] ? '#8d4f30' : surface === loose[3] ? '#c2a878' : '#8b7a63';
       const size = rng.range(minSize, maxSize);
       out.push({ x, y: site.height(x, z) + size * 0.25, z, size, tall: rng.range(0.45, 0.8), yaw: rng.range(0, 6.3), color: shade([dust]), tilt: rng.range(-0.4, 0.4) });
@@ -400,7 +403,7 @@ export const meadow = (site: Site, root: THREE.Object3D, wind: Wind, options: Me
   for (let tries = 0; fallen.length < options.leaves * density && tries < options.leaves * 20; tries++) {
     const x = rng.range(bounds.x0 + 1, bounds.x1 - 1);
     const z = rng.range(bounds.z0 + 1, bounds.z1 - 1);
-    if (track.coverageAt(x, z) < 1.08 || underStand(x, z) || noise2(x * 0.3, z * 0.3, track.def.seed + 70) < 0 || site.clearance(x, z) < 0.05) continue;
+    if (track.coverageAt(x, z) < 1.08 || trodden(x, z) || noise2(x * 0.3, z * 0.3, track.def.seed + 70) < 0 || site.clearance(x, z) < 0.05) continue;
     fallen.push({ x, y: site.height(x, z) + 0.012, z, size: rng.range(0.022, 0.04), tall: 1, yaw: rng.range(0, 6.3), color: shade(['#a9651f', '#8a4b1c', '#b08a2c', '#6f5a26']), tilt: rng.range(-0.25, 0.25) });
   }
   const leaf = new THREE.BufferGeometry();
