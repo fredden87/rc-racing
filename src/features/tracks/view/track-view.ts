@@ -75,6 +75,8 @@ interface Marshals {
   dispose(): void;
 }
 
+/** How many different people there are among the marshals. */
+const MARSHALS = 3;
 /** Step used to work out where a marshal called some time ago has got to. */
 const CATCH_UP = 1 / 30;
 const NOWHERE = new THREE.Vector3(0, 0, 0);
@@ -84,11 +86,12 @@ const NOWHERE = new THREE.Vector3(0, 0, 0);
  * is called leaves the post, runs to the car and comes back.
  */
 const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object3D): Marshals => {
-  const { standing, kneeling, running } = marshalPoses(shapes, site.track.def.seed + 900);
+  const people = Array.from({ length: Math.min(MARSHALS, site.track.marshals.length) }, (_, i) => marshalPoses(shapes, site.track.def.seed + 900 + i * 13));
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  const posts = site.track.marshals.map((m) => {
+  const posts = site.track.marshals.map((m, i) => {
+    const who = people[i % people.length] as (typeof people)[number];
     const home = facingTrack(kit, m.x, m.z);
-    return { x: m.x, y: site.height(m.x, m.z), z: m.z, home, yaw: home, run: createMarshalRun(m.x, m.z), car: null as Readonly<Vec3> | null, runner: new THREE.Mesh(standing, material) };
+    return { who, x: m.x, y: site.height(m.x, m.z), z: m.z, home, yaw: home, run: createMarshalRun(m.x, m.z), car: null as Readonly<Vec3> | null, runner: new THREE.Mesh(who.standing, material) };
   });
   for (const p of posts) {
     p.runner.castShadow = true;
@@ -96,8 +99,8 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
     p.runner.visible = false;
     root.add(p.runner);
   }
-  const mesh = castInstanced(new THREE.InstancedMesh(standing, material.clone(), posts.length));
-  mesh.receiveShadow = true;
+  const still = material.clone();
+  const meshes = people.map((who, k) => castInstanced(new THREE.InstancedMesh(who.standing, still, posts.filter((_, i) => i % people.length === k).length)));
   const m = new THREE.Matrix4();
   const place = (i: number): void => {
     const p = posts[i];
@@ -105,11 +108,16 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
     m.makeRotationY(p.yaw).setPosition(p.x, p.y, p.z);
     // Away from the post: the runner is drawn on its own.
     if (p.car) m.scale(NOWHERE);
-    mesh.setMatrixAt(i, m);
+    const mesh = meshes[i % people.length];
+    mesh?.setMatrixAt(Math.floor(i / people.length), m);
+    if (mesh) mesh.instanceMatrix.needsUpdate = true;
   };
   posts.forEach((_, i) => place(i));
-  mesh.computeBoundingSphere();
-  root.add(mesh);
+  for (const mesh of meshes) {
+    mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
+    root.add(mesh);
+  }
 
   const backAtPost = (i: number): void => {
     const p = posts[i];
@@ -117,7 +125,6 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
     p.car = null;
     p.runner.visible = false;
     place(i);
-    mesh.instanceMatrix.needsUpdate = true;
   };
   const follow = (i: number, dt: number): void => {
     const p = posts[i];
@@ -129,7 +136,7 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
       return;
     }
     p.yaw += wrapAngle(yaw - p.yaw) * damp(12, dt);
-    p.runner.geometry = pose === 'run' ? frameOf(running, phase) : pose === 'kneel' ? kneeling : standing;
+    p.runner.geometry = pose === 'run' ? frameOf(p.who.running, phase) : pose === 'kneel' ? p.who.kneeling : p.who.standing;
     p.runner.position.set(x, site.height(x, z), z);
     p.runner.rotation.y = p.yaw;
   };
@@ -142,7 +149,6 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
     if (passed) for (let t = CATCH_UP; t <= passed.seconds; t += CATCH_UP) p.run.update(CATCH_UP, passed.from.x, passed.from.z);
     follow(post, 0);
     place(post);
-    mesh.instanceMatrix.needsUpdate = true;
   };
 
   const update = (dt: number, eye: Readonly<Vec3>): void => {
@@ -157,7 +163,6 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
         near = i;
       }
     }
-    let moved = false;
     for (let i = 0; i < posts.length; i++) {
       const p = posts[i];
       if (!p) continue;
@@ -170,13 +175,11 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
       if (Math.abs(turn) < 0.002) continue;
       p.yaw += turn * damp(3.5, dt);
       place(i);
-      moved = true;
     }
-    if (moved) mesh.instanceMatrix.needsUpdate = true;
   };
   const dispose = (): void => {
     // Runners share these, whichever they show now.
-    for (const g of [standing, kneeling, ...running]) g.dispose();
+    for (const { standing, kneeling, running } of people) for (const g of [standing, kneeling, ...running]) g.dispose();
   };
   const recall = (): void => {
     posts.forEach((p, i) => {

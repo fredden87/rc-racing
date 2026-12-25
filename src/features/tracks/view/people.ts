@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Rng } from '@/shared';
+import { clamp01 } from '@/shared';
 import type { Builder, Shapes } from './kit';
 
 /** Grown-ups at their real height, about 1.75 m, next to cars of 40 cm. */
@@ -46,11 +47,14 @@ export const randomLook = (rng: Rng): Look => {
   };
 };
 
-/** What else sets people apart, always the same for the same look: how stout they are, 0 to 1, and what they wear. */
-const habits = (look: Look): { readonly stout: number; readonly shorts: boolean; readonly sleeves: boolean; readonly long: boolean } => {
+/** What people do with their arms while they wait. */
+const STANCES = ['easy', 'hips', 'folded', 'pocket', 'behind'] as const;
+
+/** What else sets people apart, always the same for the same look: how stout they are, 0 to 1, what they wear, how they stand and where they look, radians. */
+const habits = (look: Look): { readonly stance: (typeof STANCES)[number]; readonly leg: 1 | -1; readonly turn: number; readonly stout: number; readonly shorts: boolean; readonly sleeves: boolean; readonly long: boolean } => {
   let n = 11;
   for (const letter of look.pants + look.skin + look.hair + (look.cap ?? '')) n = (n * 31 + (letter.codePointAt(0) ?? 0)) % 100_003;
-  return { stout: ((n % 89) / 88) ** 2, shorts: !look.vest && n % 7 < 2, sleeves: n % 5 === 0, long: n % 3 === 0 };
+  return { stance: STANCES[n % STANCES.length] ?? 'easy', leg: n % 4 < 2 ? 1 : -1, turn: ((n % 41) / 40 - 0.5) * 0.7, stout: ((n % 89) / 88) ** 2, shorts: !look.vest && n % 7 < 2, sleeves: n % 5 === 0, long: n % 3 === 0 };
 };
 
 /** A ring of a limb: how far along the two bones (0 to 1 the first, 1 to 2 the second), half width and half depth. */
@@ -67,7 +71,7 @@ const HAND: readonly Ring[] = [[1.8, 0.024, 0.02], [1.92, 0.036, 0.021], [2.06, 
 const HEAD = [[-0.122, 0.03, 0.02, 0.022], [-0.108, 0.026, 0.044, 0.05], [-0.075, 0.013, 0.061, 0.076], [-0.03, 0.004, 0.073, 0.094], [0.02, 0, 0.078, 0.1], [0.06, -0.004, 0.07, 0.09], [0.088, -0.008, 0.045, 0.058], [0.104, -0.01, 0.01, 0.013]] as const;
 const BEARD = [[-0.134, 0.032, 0.02, 0.024], [-0.115, 0.028, 0.049, 0.057], [-0.078, 0.014, 0.066, 0.081], [-0.045, 0.003, 0.069, 0.088]] as const;
 /** Shirt, hem to neck: metres up the back from the hips, half width and half depth; the last is how much a belly adds. */
-const TORSO = [[-0.064, 0.13, 0.09, 0.02], [-0.06, 0.16, 0.115, 0.036], [-0.045, 0.161, 0.116, 0.037], [0, 0.16, 0.116, 0.04], [0.12, 0.149, 0.109, 0.05], [0.25, 0.159, 0.115, 0.03], [0.36, 0.175, 0.121, 0.01], [0.43, 0.178, 0.112, 0], [0.485, 0.152, 0.092, 0], [0.525, 0.102, 0.073, 0], [0.55, 0.066, 0.06, 0]] as const;
+const TORSO = [[-0.064, 0.13, 0.09, 0.02], [-0.06, 0.16, 0.115, 0.036], [-0.045, 0.161, 0.116, 0.037], [0, 0.16, 0.116, 0.04], [0.12, 0.149, 0.109, 0.05], [0.25, 0.159, 0.115, 0.03], [0.36, 0.178, 0.121, 0.01], [0.43, 0.187, 0.112, 0], [0.475, 0.176, 0.096, 0], [0.515, 0.122, 0.078, 0], [0.55, 0.066, 0.06, 0]] as const;
 
 /** Lengths of a runner's leg, hip to knee and knee to ankle. */
 const THIGH = 0.43;
@@ -114,6 +118,10 @@ export const figure = (
   const shoe = '#1b1a19';
   const own = habits(look);
   const { stout, long } = own;
+  /** Nobody waits at attention: the weight is on one leg, the hips lean over it and the other knee gives. */
+  const waits = pose === 'stand';
+  const stance = waits ? own.stance : null;
+  const sway = waits ? own.leg * 0.028 : 0;
   // In the cold everybody wears long trousers, a padded jacket, gloves, a scarf and a woolly hat.
   const { cold } = s;
   const shorts = own.shorts && !cold;
@@ -151,7 +159,13 @@ export const figure = (
     let ankle: number[] = [side * 0.12, 0.09, 0];
     /** How far the toes point down. */
     let toes = 0;
-    if (sits) {
+    if (waits && side === own.leg) {
+      knee = [side * 0.112, 0.5, -0.01];
+      ankle = [side * 0.1, 0.09, -0.015];
+    } else if (waits) {
+      knee = [side * 0.13, 0.5, 0.075];
+      ankle = [side * 0.17, 0.09, 0.05];
+    } else if (sits) {
       knee = [side * 0.12, 0.56, 0.42];
       ankle = [side * 0.13, 0.09, 0.45];
     } else if (pose === 'kneel') {
@@ -169,7 +183,7 @@ export const figure = (
       ankle = [side * 0.1, (knee[1] ?? 0) - SHIN * Math.cos(shin), (knee[2] ?? 0) + SHIN * Math.sin(shin)];
       toes = Math.max(0, -shin * 0.8 - 0.1);
     }
-    const hip = [side * 0.088, hipY - 0.01, 0];
+    const hip = [side * 0.088 + sway, hipY - 0.01, 0];
     limb(look.pants, hip, knee, ankle, shorts ? SHORTS : LEG);
     if (shorts) limb(look.skin, hip, knee, ankle, CALF);
     // The shoe turns about the ankle: a pale sole, a rounded toe and a heel cup.
@@ -182,12 +196,12 @@ export const figure = (
     shoePart(s.ball, shoe, -0.05, 0.095, 0.05, 0.042, 0.09);
     shoePart(s.ball, shoe, -0.032, 0, 0.05, 0.062, 0.075);
   }
-  skin(look.pants, [[0, hipY + 0.04, 0, 0.14, 0.1], [0, hipY - 0.02, 0, 0.156, 0.116], [0, hipY - 0.075, 0, 0.15, 0.112], [0, hipY - 0.115, 0, 0.1, 0.08], [0, hipY - 0.135, 0, 0.03, 0.03]]);
+  skin(look.pants, [[sway, hipY + 0.04, 0, 0.14, 0.1], [sway, hipY - 0.02, 0, 0.156, 0.116], [sway, hipY - 0.075, 0, 0.15, 0.112], [sway, hipY - 0.115, 0, 0.1, 0.08], [sway, hipY - 0.135, 0, 0.03, 0.03]]);
   /** Rings round the back at a distance up from the hips, `more` wider than the shirt. */
   const back = Math.hypot(chestY - hipY, lean);
   const round = ([up, rx, rz, belly]: readonly [number, number, number, number], more = 0): readonly [number, number, number, number, number] => {
     const t = up / 0.47;
-    return [0, hipY + t * (chestY - hipY), t * lean + belly * stout * 0.5, rx + belly * stout * 0.8 + more, rz + belly * stout + more];
+    return [sway * (1 - clamp01(t)), hipY + t * (chestY - hipY), t * lean + belly * stout * 0.5, rx + belly * stout * 0.8 + more, rz + belly * stout + more];
   };
   skin(look.shirt, TORSO.map((r) => round(r, padded)));
   // A collar in a darker shade.
@@ -197,11 +211,22 @@ export const figure = (
     skin(look.vest, TORSO.slice(1, 10).map((r) => round(r, 0.011 + padded)));
     // The band leans with the back.
     skin('#d9dde0', [round([0.19, 0.154, 0.112, 0.04], 0.01 + padded), round([0.195, 0.154, 0.112, 0.04], 0.017 + padded), round([0.235, 0.158, 0.114, 0.032], 0.017 + padded), round([0.24, 0.158, 0.114, 0.032], 0.01 + padded)]);
+    // Two bands up the front and down the back, and the zip between them.
+    const stripe = (c: string, across: number, wide: number, face: 1 | -1, rings: typeof TORSO | readonly (typeof TORSO)[number][]): void =>
+      skin(c, rings.map((r) => {
+        const [mx, my, mz, rx, rz] = round(r, 0.013 + padded);
+        return [mx + across, my, mz + face * rz * Math.sqrt(Math.max(0, 1 - (across / rx) ** 2)), wide, 0.005] as const;
+      }));
+    for (const face of [1, -1] as const) for (const side of [1, -1]) stripe('#d9dde0', side * 0.082, 0.017, face, TORSO.slice(1, 9));
+    stripe('#2a2d33', 0, 0.004, 1, TORSO.slice(1, 10));
   }
   const headY = chestY + (reach ? 0.15 : 0.25);
-  const headZ = reach || pose === 'kneel' ? lean + 0.1 : lean * 1.35;
+  const neckZ = reach || pose === 'kneel' ? lean + 0.1 : lean * 1.35;
   const up = back > 0 ? lean / back : 0;
-  link(s.rod, look.skin, [0, chestY + 0.05, lean + 0.05 * up], [0, headY - 0.08, headZ - 0.006], 0.052);
+  link(s.rod, look.skin, [0, chestY + 0.05, lean + 0.05 * up], [0, headY - 0.08, neckZ - 0.006], 0.052);
+  // The head has a frame of its own, as it looks where it likes.
+  const headZ = 0;
+  b.frame(x + Math.sin(yaw) * neckZ * k, y, z + Math.cos(yaw) * neckZ * k, yaw + (waits ? own.turn : 0));
   const shell = (rings: readonly (readonly [number, number, number, number])[]): (readonly [number, number, number, number, number])[] =>
     rings.map(([h, d, rx, rz]) => [0, headY + h, headZ + d, rx, rz] as const);
   skin(look.skin, shell(HEAD));
@@ -227,12 +252,29 @@ export const figure = (
     part(s.bead, '#231a14', side * 0.031, headY + 0.01, face + 0.004, 0.0065, 0.0075, 0.005);
     part(s.box, look.hair, side * 0.032, headY + 0.03, face - 0.001, 0.03, 0.006, 0.012, 0, side * 0.3);
   }
+  b.frame(x, y, z, yaw);
 
   for (const side of [1, -1]) {
     const raised = pose === 'win' || (pose === 'cheer' && side > 0) ? 0.025 : 0;
-    const shoulder = [side * 0.178, chestY - 0.018 + raised, lean];
+    const shoulder = [side * 0.178, chestY - 0.034 + raised, lean];
     let elbow = [side * 0.27, chestY - 0.3, lean];
     let hand = [side * 0.28, chestY - 0.56, lean + 0.04];
+    if (stance === 'hips') {
+      elbow = [side * 0.36, chestY - 0.22, -0.06];
+      hand = [side * 0.185 + sway, hipY + 0.05, 0.05];
+    } else if (stance === 'folded') {
+      elbow = [side * 0.25, chestY - 0.25, 0.09];
+      hand = side > 0 ? [0.0, chestY - 0.17, 0.2] : [-0.02, chestY - 0.225, 0.165];
+    } else if (stance === 'behind') {
+      elbow = [side * 0.275, chestY - 0.27, -0.07];
+      hand = [side * 0.06 + sway, hipY + 0.02, -0.17];
+    } else if (stance === 'pocket' && side === own.leg) {
+      elbow = [side * 0.285, chestY - 0.27, -0.07];
+      hand = [side * 0.175 + sway, hipY - 0.03, 0.05];
+    } else if (waits) {
+      elbow = [side * 0.25, chestY - 0.29, -0.02];
+      hand = [side * 0.255 + sway * 0.5, chestY - 0.54, 0.06];
+    }
     if (pose === 'drive') {
       elbow = [side * 0.24, chestY - 0.27, 0.06];
       hand = [side * 0.1, chestY - 0.29, 0.27];
@@ -273,7 +315,7 @@ export const figure = (
       elbow = [side * 0.25, chestY - 0.29, 0.05];
       hand = [side * 0.14, hipY + 0.1, 0.28];
     }
-    part(s.ball, look.shirt, shoulder[0] ?? 0, shoulder[1] ?? 0, shoulder[2] ?? 0, 0.06, 0.06, 0.066);
+    part(s.ball, look.shirt, shoulder[0] ?? 0, shoulder[1] ?? 0, shoulder[2] ?? 0, 0.058, 0.056, 0.062);
     limb(look.shirt, shoulder, elbow, hand, cold ? PADDED_SLEEVE : sleeves ? LONG_SLEEVE : SLEEVE);
     if (!sleeves) limb(look.skin, shoulder, elbow, hand, ARM);
     const glove = cold ? '#2a2d33' : look.skin;
