@@ -5,7 +5,7 @@ import { createMenuInput } from '@/features/input';
 import { RaceControlService } from '@/features/race';
 import type { TrackDesign } from '@/features/tracks';
 import { DESIGN_LIMITS, TRACKS } from '@/features/tracks';
-import { addObstacle, insertPoint, moveObstacle, movePoint, removeObstacle, removePoint, SHEET } from '../edit';
+import { addObstacle, insertPoint, moveObstacle, movePoint, moveStart, removeObstacle, removePoint, SHEET } from '../edit';
 import { openLayout, packLayout } from '../share';
 import type { LayoutStore } from '../store';
 import { NAME_LENGTH, OBSTACLES, tidyName } from '../store';
@@ -109,7 +109,7 @@ export const registerBuilderScreen = (ctx: SliceContext, store: LayoutStore): vo
     const drawing = svg.querySelector('g') as SVGGElement;
     board.append(
       el('header', { class: 'tb-head' }, button('Back', () => leave('menu'), { sound: 'back' }), el('h1', { text: 'Drawing board' })),
-      el('p', { class: 'tb-key', text: 'Drag a point to move it, drag the track to bend it. One large square is 5 m.' }),
+      el('p', { class: 'tb-key', text: 'Drag a point to move it, the track to bend it, the start line to another straight. A large square is 5 m.' }),
     );
 
     addHand(board, svg, {
@@ -241,7 +241,8 @@ export const registerBuilderScreen = (ctx: SliceContext, store: LayoutStore): vo
       commit(next);
     };
     const lessPoints = button('Take it away', takeAway);
-    const pointTools = el('div', {}, pointPick.node, across.node, deep.node, el('div', { class: 'tb-row' }, morePoints, lessPoints));
+    const startAt = slider('Start line', 0, 48, 0.05, (v) => v.toFixed(1), (v) => moveStart(design, v));
+    const pointTools = el('div', {}, startAt.node, pointPick.node, across.node, deep.node, el('div', { class: 'tb-row' }, morePoints, lessPoints));
 
     const jumpPick = slider('Obstacle', 1, DESIGN_LIMITS.obstacles, 1, (v) => `${v} of ${design.obstacles.length}`, (v) => {
       selected = { kind: 'obstacle', index: clamp(Math.round(v) - 1, 0, design.obstacles.length - 1) };
@@ -334,6 +335,7 @@ export const registerBuilderScreen = (ctx: SliceContext, store: LayoutStore): vo
       pointPick.show(chosen() + 1, design.points.length);
       across.show(-p.x);
       deep.show(p.z);
+      startAt.show(design.start ?? s.sketch.nearest(s.sketch.start).at, design.points.length);
       morePoints.disabled = design.points.length >= DESIGN_LIMITS.points[1];
       lessPoints.disabled = selected?.kind !== 'point' || design.points.length <= DESIGN_LIMITS.points[0];
       jumpTools.hidden = design.obstacles.length === 0;

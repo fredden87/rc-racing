@@ -1,6 +1,6 @@
 /** Mouse, pen and finger on the drawing: take hold of a point, an obstacle or the track itself and pull. */
 import type { DesignPoint, Survey, TrackDesign } from '@/features/tracks';
-import { insertPoint, moveObstacle, movePoint } from '../edit';
+import { insertPoint, moveObstacle, movePoint, moveStart } from '../edit';
 import type { Selection } from './board';
 import { onGround } from './board';
 
@@ -13,7 +13,7 @@ export interface Sheet {
   letGo(): void;
 }
 interface Grip {
-  readonly kind: 'point' | 'obstacle' | 'track';
+  readonly kind: 'point' | 'obstacle' | 'start' | 'track';
   readonly index: number;
 }
 
@@ -31,6 +31,11 @@ const under = ({ design, survey: { sketch, def } }: Sheet, p: DesignPoint & { re
   const reach = Math.max(0.9, p.pixel * 20);
   const point = closest(design.points, p);
   const obstacle = closest(sketch.obstacles.map((o) => o[o.length >> 1] ?? { x: Infinity, z: Infinity }), p);
+  // The start line is as wide as the track. In its middle there is often a point, which goes first.
+  const { start } = sketch;
+  const ahead = Math.abs((p.x - start.x) * start.tx + (p.z - start.z) * start.tz);
+  const aside = Math.abs((p.x - start.x) * start.tz - (p.z - start.z) * start.tx);
+  if (ahead < Math.max(0.5, p.pixel * 12) && aside < def.width / 2 + 0.4 && point.away > 0.7) return { kind: 'start', index: -1 };
   if (point.away < reach && point.away <= obstacle.away) return { kind: 'point', index: point.index };
   if (obstacle.away < Math.max(reach, 1.4)) return { kind: 'obstacle', index: obstacle.index };
   return sketch.nearest(p).away < def.width / 2 + 0.3 ? { kind: 'track', index: -1 } : null;
@@ -51,13 +56,13 @@ export const addHand = (board: HTMLElement, svg: SVGSVGElement, sheet: Sheet): v
       held = { grip, from: p, moved: false };
       svg.setPointerCapture(e.pointerId);
     }
-    sheet.select(grip && grip.kind !== 'track' ? { kind: grip.kind, index: grip.index } : null);
+    sheet.select(grip?.kind === 'point' || grip?.kind === 'obstacle' ? { kind: grip.kind, index: grip.index } : null);
   });
   svg.addEventListener('pointermove', (e) => {
     const p = onGround(svg, e);
     if (!held) {
       const over = under(sheet, p)?.kind;
-      return show(over === 'obstacle' ? 'point' : (over ?? ''));
+      return show(over === 'track' ? 'track' : over ? 'point' : '');
     }
     show('drag');
     // A click with a shaky hand is still a click.
@@ -66,6 +71,7 @@ export const addHand = (board: HTMLElement, svg: SVGSVGElement, sheet: Sheet): v
     const { design, survey } = sheet;
     if (held.grip.kind === 'point') sheet.pull(movePoint(design, held.grip.index, p));
     else if (held.grip.kind === 'obstacle') sheet.pull(moveObstacle(design, held.grip.index, survey.sketch.nearest(p).at));
+    else if (held.grip.kind === 'start') sheet.pull(moveStart(design, survey.sketch.nearest(p).at));
     else {
       // Pulling the track puts a point there, and from then on it is that point which moves.
       const { at } = survey.sketch.nearest(held.from);

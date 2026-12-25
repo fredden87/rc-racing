@@ -2,6 +2,7 @@
  * Layouts of the player's own. A design is only the way the track runs, its jumps and the ground it is laid on;
  * where the start, the pits, the drivers' stand and the banks go is worked out here, as a club would.
  */
+import type { Rng } from '@/shared';
 import { clamp, createRng, wrap } from '@/shared';
 import type { SurfaceId } from '@/features/surfaces';
 import { TRACKS } from './catalog';
@@ -22,6 +23,8 @@ export interface TrackDesign {
   readonly points: readonly DesignPoint[];
   /** `at` counts points: 3.5 lies halfway between the points 3 and 4. */
   readonly obstacles: readonly { readonly kind: ObstacleKind; readonly at: number }[];
+  /** Where the start line should be, counted in points as well. It goes to the nearest straight that is long enough; without it, to the longest. */
+  readonly start?: number;
 }
 /** Something that keeps a design from being raced, and where. */
 export interface DesignFault {
@@ -79,19 +82,31 @@ const obstacle = (kind: ObstacleKind, at: number, ground: TrackDef): TrackFeatur
 
 const k = (line: Line, s: number): number => line.k[wrap(Math.round(s / line.step), line.n)] ?? 0;
 
-/** The longest stretch without a bend: that is where a race starts. */
-const longestStraight = (line: Line): { from: number; length: number } => {
+interface Straight {
+  readonly from: number;
+  readonly length: number;
+}
+/** The stretches without a bend. */
+const straights = (line: Line): Straight[] => {
+  const out: Straight[] = [];
   let first = 0;
   while (first < line.n && Math.abs(line.k[first] ?? 0) <= STRAIGHT) first++;
-  let best = { from: 0, length: 0 };
   let run = 0;
   for (let i = 1; i <= line.n; i++) {
-    if (Math.abs(line.k[(first + i) % line.n] ?? 0) <= STRAIGHT) {
-      run++;
-      if (run * line.step > best.length) best = { from: wrap(first + i - run + 1, line.n) * line.step, length: run * line.step };
-    } else run = 0;
+    if (Math.abs(line.k[(first + i) % line.n] ?? 0) <= STRAIGHT) run++;
+    else if (run > 0) {
+      out.push({ from: wrap(first + i - run, line.n) * line.step, length: run * line.step });
+      run = 0;
+    }
   }
-  return best;
+  return out;
+};
+/** Where a race starts: the straight chosen, or the nearest one with room for the grid, or the longest. */
+const startStraight = (line: Line, chosen: number | null): Straight => {
+  const all = straights(line).sort((a, b) => b.length - a.length);
+  const away = (s: Straight, d: number): number => (wrap(d - s.from, line.length) <= s.length ? 0 : Math.min(wrap(s.from - d, line.length), wrap(d - s.from - s.length, line.length)));
+  const fit = chosen === null ? [] : all.filter((s) => s.length >= SHORTEST_STRAIGHT).sort((a, b) => away(a, chosen) - away(b, chosen));
+  return fit[0] ?? all[0] ?? { from: 0, length: 0 };
 };
 
 /** Bends sharp and long enough to be banked, from their beginning to their end. */
@@ -122,7 +137,7 @@ const clockwise = (points: readonly DesignPoint[]): boolean =>
 /** The same layout drawn the other way round. */
 const turned = (d: TrackDesign): TrackDesign => {
   const last = d.points.length - 1;
-  return { ...d, points: [...d.points].reverse(), obstacles: d.obstacles.map((o) => ({ ...o, at: wrap(last - o.at, d.points.length) })) };
+  return { ...d, points: [...d.points].reverse(), obstacles: d.obstacles.map((o) => ({ ...o, at: wrap(last - o.at, d.points.length) })), ...(d.start === undefined ? {} : { start: wrap(last - d.start, d.points.length) }) };
 };
 
 const seedOf = (id: string): number => {
@@ -132,8 +147,8 @@ const seedOf = (id: string): number => {
 };
 
 /** Short, and another one after every change to the track itself. */
-const shapeOf = ({ ground, points, obstacles }: TrackDesign): string => {
-  const text = JSON.stringify([ground, points.map((p) => [p.x, p.z]), obstacles.map((o) => [o.kind, o.at])]);
+const shapeOf = ({ ground, points, obstacles, start }: TrackDesign): string => {
+  const text = JSON.stringify([ground, points.map((p) => [p.x, p.z]), obstacles.map((o) => [o.kind, o.at]), ...(start === undefined ? [] : [start])]);
   let a = 2166136261;
   let b = 5381;
   for (let i = 0; i < text.length; i++) {
@@ -152,7 +167,8 @@ export const survey = (drawn: TrackDesign): Survey => {
   const plain: TrackDef = { ...ground, nodes: design.points, features: [] };
   const line = layLine(plain);
   const { length } = line;
-  const straight = longestStraight(line);
+  const wish = design.start === undefined ? null : line.nodeS(design.start);
+  const straight = startStraight(line, wish);
   const middle = straight.from + straight.length / 2;
   const i = Math.round(middle / line.step) % line.n;
   // Turned so that the start straight runs along x with the drivers in front of it, like on every other ground.
@@ -165,7 +181,9 @@ export const survey = (drawn: TrackDesign): Survey => {
   const xs = nodes.map((n) => n.x);
   const zs = nodes.map((n) => n.z);
   const pitLength = clamp(straight.length + 1, 15.5, 24);
-  const start = straight.from + Math.max(5.7, Math.min(straight.length - 4.2, straight.length * 0.58));
+  // Room for the grid behind the line and for the first metres in front of it.
+  const into = wish === null || wrap(wish - straight.from + 2, length) > straight.length + 4 ? straight.length * 0.58 : wrap(wish - straight.from + 2, length) - 2;
+  const start = straight.from + Math.max(5.7, Math.min(straight.length - 4.2, into));
   const bank = BANKS[ground.surface] ?? 0;
   const laps = (metres: number, least: number): number => Math.max(least, Math.round(metres / length));
   const def: TrackDef = {
@@ -303,44 +321,147 @@ export const roomFor = (design: TrackDesign, kind: ObstacleKind): number | null 
   return best && wrap((best.from + Math.floor((best.count - 1) / 2)) / 4, n);
 };
 
-/** Fits a new layout somebody could have drawn on this ground: a straight along the drivers and the infield in folds. */
+/** Puts points down one after the other, each up to `loose` metres off its place. The first five are the straight in front. */
+type Family = (rng: Rng, pen: { add(x: number, z: number, loose?: number): void }) => void;
+
+/** The infield in folds that run away from the drivers. */
+const folds: Family = (rng, { add }) => {
+  const half = rng.range(8, 15);
+  const lanes = rng.next() < 0.15 ? 2 : 4;
+  const span = half * 2 + rng.range(5, 8);
+  const gap = span / (lanes - 1);
+  for (let i = 0; i <= 4; i++) add(-half + (half * i) / 2, 0);
+  let from = 4;
+  for (let lane = 0; lane < lanes; lane++) {
+    const x = span / 2 - lane * gap;
+    const down = lane % 2 === 0;
+    const last = lane === lanes - 1;
+    // Two lanes go out and back round a long loop, which gets a kink in the middle.
+    const to = down ? rng.range(13, 24) : last ? 4 : rng.range(6.4, 9);
+    const mid = (from + to) / 2;
+    add(x, from + (down ? 0.5 : -0.5), 0.3);
+    add(x, mid, 1.3);
+    if (last) add(x, to, 0.2);
+    else {
+      add(x, to, 0.4);
+      if (lanes === 2) {
+        add(x - gap * 0.25, to + rng.range(2, 4), 0.8);
+        add(x - gap * 0.5, to + rng.range(-5, 3), 0.8);
+        add(x - gap * 0.75, to + rng.range(1, 4), 0.8);
+      } else add(x - gap / 2, to + (down ? 1 : -1) * Math.min(3.4, gap * 0.42), 0.3);
+    }
+    from = to;
+  }
+};
+
+/** Out along the edge and home in a long S, with the lanes side by side in front of the drivers. */
+const sweeps: Family = (rng, { add }) => {
+  const half = rng.range(10, 13);
+  const gap = rng.range(5.8, 7);
+  const top = gap * 3;
+  const left = -half + 1;
+  /** Round a hairpin between two lanes: out to one side and back. */
+  const hairpin = (x: number, z: number, side: 1 | -1, up: 1 | -1): void => {
+    add(x + side * gap * 0.43, z + up * gap * 0.25);
+    add(x + side * gap * 0.43, z - up * gap * 0.25);
+  };
+  for (let i = 0; i <= 4; i++) add(-half + (half * i) / 2, 0);
+  add(half + 2.8, 1.2);
+  add(half + 4, 4);
+  add(half + 4 + rng.range(-1.6, 1.2), top / 2, 0.6);
+  add(half + 4, top - 4);
+  add(half + 2.8, top - 1.2);
+  add(half - 0.5, top);
+  add(rng.range(-0.2, 0.2) * half, top + rng.range(-1.2, 2));
+  add(left + 3.4, top);
+  add(left, top);
+  hairpin(left, gap * 2.5, -1, 1);
+  const reach = rng.range(0.1, 0.55) * half;
+  add(left, gap * 2);
+  add((left + reach) / 2, gap * 2 + rng.range(-0.4, 0.4));
+  add(reach, gap * 2);
+  hairpin(reach, gap * 1.5, 1, 1);
+  add(reach, gap);
+  add((reach - half) / 2, gap + rng.range(-0.4, 0.4));
+  add(-half, gap);
+  hairpin(-half, gap * 0.5, -1, 1);
+};
+
+/** Once round the ground, with a deep bay in the far side that comes in towards the drivers. */
+const bay: Family = (rng, { add }) => {
+  const half = rng.range(10.5, 13);
+  for (let i = 0; i <= 4; i++) add(-half + (half * i) / 2, 0);
+  const wide = half + rng.range(4.5, 6);
+  const deep = rng.range(20, 25);
+  const at = rng.range(-0.35, 0.35) * half;
+  const mouth = rng.range(4, 5.5);
+  const low = rng.range(6.5, 10);
+  add(wide, 5, 0.6);
+  add(wide + 0.8, deep * 0.5, 0.8);
+  add(wide - 1, deep * 0.82, 0.8);
+  add((wide + at + mouth) / 2, deep + 0.5, 0.7);
+  add(at + mouth, deep * 0.8, 0.5);
+  add(at + mouth * 0.8, (deep * 0.8 + low) / 2 + 1, 0.5);
+  add(at, low, 0.4);
+  add(at - mouth * 0.8, (deep * 0.8 + low) / 2 + 1, 0.5);
+  add(at - mouth, deep * 0.8, 0.5);
+  add((at - mouth - wide) / 2, deep + rng.range(-3, 1), 0.7);
+  add(-wide + 1, deep * 0.75, 0.8);
+  add(-wide - 0.5, deep * 0.45, 0.8);
+  add(-wide + 0.6, 4.5, 0.6);
+};
+
+/** A corner of the ground each: long legs with a chicane in one of them. */
+const angles: Family = (rng, { add }) => {
+  const half = rng.range(10.5, 13);
+  for (let i = 0; i <= 4; i++) add(-half + (half * i) / 2, 0);
+  const wide = half + rng.range(5, 8);
+  const deep = rng.range(21, 26);
+  const peak = rng.range(0.1, 0.6) * half;
+  const kink = rng.range(1.6, 2.6);
+  add(wide, 4.4, 0.5);
+  add(wide - 1, 9, 0.6);
+  add(peak + (wide - peak) * 0.55, deep * 0.62, 0.6);
+  add(peak + 2.4, deep - 1.5, 0.5);
+  add(peak - 1.4, deep, 0.5);
+  add(peak - 4.6, deep - 3.6, 0.4);
+  add(peak - 5.4, deep - 7.6, 0.4);
+  add(peak - 8.6, deep - 10 + kink, 0.4);
+  add(-wide + 4.4, deep - 8.4 + kink, 0.5);
+  add(-wide + 0.6, deep - 9, 0.5);
+  add(-wide, 4.6, 0.5);
+};
+/** Rounds a sketch off, all but the straight in front: the first five points. */
+const ease = (points: readonly DesignPoint[], times: number): DesignPoint[] => {
+  let now = [...points];
+  for (let n = 0; n < times; n++)
+    now = now.map((p, i) => {
+      const a = now[i - 1];
+      const b = now[(i + 1) % now.length];
+      if (i < 5 || !a || !b) return p;
+      return { x: p.x + ((a.x + b.x) / 2 - p.x) * 0.3, z: p.z + ((a.z + b.z) / 2 - p.z) * 0.3 };
+    });
+  return now;
+};
+/** The kinds of layout, and how much each is rounded off. */
+const FAMILIES: readonly { readonly lay: Family; readonly rounds: number }[] = [{ lay: folds, rounds: 1 }, { lay: sweeps, rounds: 0 }, { lay: sweeps, rounds: 0 }, { lay: bay, rounds: 3 }, { lay: angles, rounds: 1 }];
+
+/** Fits a new layout somebody could have drawn on this ground: a straight along the drivers and something of an infield. */
 export const drawLayout = (id: string, name: string, ground: string, seed: number): TrackDesign => {
   const rng = createRng(seed);
   let found: TrackDesign | null = null;
+  const family = rng.pick(FAMILIES);
+  const turn = rng.next() < 0.5;
   for (let attempt = 0; attempt < 400; attempt++) {
-    const half = rng.range(8, 15);
-    const lanes = rng.next() < 0.15 ? 2 : 4;
-    const span = half * 2 + rng.range(5, 8);
-    const gap = span / (lanes - 1);
-    const points: DesignPoint[] = [];
-    const add = (x: number, z: number, loose = 0): void => {
-      points.push({ x: Math.round((x + rng.range(-loose, loose)) * 100) / 100, z: Math.round((z + rng.range(-loose, loose)) * 100) / 100 });
-    };
-    for (let i = 0; i <= 4; i++) add(-half + (half * i) / 2, 0);
-    let from = 4;
-    for (let lane = 0; lane < lanes; lane++) {
-      const x = span / 2 - lane * gap;
-      const down = lane % 2 === 0;
-      const last = lane === lanes - 1;
-      // Two lanes go out and back round a long loop, which gets a kink in the middle.
-      const to = down ? rng.range(13, 24) : last ? 4 : rng.range(6.4, 9);
-      const mid = (from + to) / 2;
-      add(x, from + (down ? 0.5 : -0.5), 0.3);
-      add(x, mid, 1.3);
-      if (last) add(x, to, 0.2);
-      else {
-        add(x, to, 0.4);
-        if (lanes === 2) {
-          add(x - gap * 0.25, to + rng.range(2, 4), 0.8);
-          add(x - gap * 0.5, to + rng.range(-5, 3), 0.8);
-          add(x - gap * 0.75, to + rng.range(1, 4), 0.8);
-        } else add(x - gap / 2, to + (down ? 1 : -1) * Math.min(3.4, gap * 0.42), 0.3);
-      }
-      from = to;
-    }
-    const plain: TrackDesign = { id, name, ground, points, obstacles: [] };
+    const sketched: DesignPoint[] = [];
+    family.lay(rng, { add: (x, z, loose = 0) => sketched.push({ x: x + rng.range(-loose, loose), z: z + rng.range(-loose, loose) }) });
+    let points = ease(sketched, family.rounds).map((p) => ({ x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100 }));
+    // Seen in a mirror it is another track, still clockwise when the order is turned too.
+    if (turn) points = points.reverse().map((p) => ({ x: p.x === 0 ? 0 : -p.x, z: p.z }));
+    // The start goes on the straight in front, also when there is a longer one at the side.
+    const front = points.findIndex((p) => p.x === 0 && p.z === 0);
+    const plain: TrackDesign = { id, name, ground, points, obstacles: [], start: front };
     const { faults, sketch } = survey(plain);
-    // The start goes on the straight in front, not on a longer one at the side.
     if (faults.length > 0 || sketch.start.tx < 0.95) continue;
     found = plain;
     // Whatever is straight enough gets something to jump.

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { TrackDesign } from '@/features/tracks';
 import { DESIGN_LIMITS, drawLayout, ownTracks, setOwnTracks, survey } from '@/features/tracks';
-import { addObstacle, insertPoint, moveObstacle, movePoint, removeObstacle, removePoint, SHEET } from './edit';
+import { addObstacle, insertPoint, moveObstacle, movePoint, moveStart, removeObstacle, removePoint, SHEET } from './edit';
 import { openLayout, packLayout } from './share';
 import { createLayoutStore, MOST_LAYOUTS, NAME_LENGTH, parseDesign } from './store';
 
@@ -55,6 +55,34 @@ describe('changing a drawing', () => {
   });
 });
 
+describe('the start line', () => {
+  it('goes to the straight it is put on, and stays there when the line changes elsewhere', () => {
+    // A rounded square: four straights as good as each other.
+    const side = [-9, -4.5, 0, 4.5, 9];
+    const r = 4;
+    const points = [
+      ...side.map((x) => ({ x, z: 0 })), { x: 11.8, z: 1.2 },
+      ...side.map((x) => ({ x: 9 + r, z: x + 9 + r })), { x: 11.8, z: 24.8 },
+      ...side.map((x) => ({ x: -x, z: 18 + 2 * r })), { x: -11.8, z: 24.8 },
+      ...side.map((x) => ({ x: -9 - r, z: 9 + r - x })), { x: -11.8, z: 1.2 },
+    ];
+    const square: TrackDesign = { id: 'own-1', name: 'Square', ground: 'foxhole', points, obstacles: [] };
+    const at = (d: TrackDesign): { x: number; z: number } => survey(d).sketch.start;
+    for (const [start, x, z] of [[2, 0, 0], [8, 13, 13], [14, 0, 26], [20, -13, 13]] as const) {
+      const put = moveStart(square, start);
+      expect(survey(put).faults, `start at ${start}`).toEqual([]);
+      expect(Math.hypot(at(put).x - x, at(put).z - z), `start at ${start}`).toBeLessThan(2.5);
+      const more = insertPoint(put, 6.5, { x: 13, z: 6.2 });
+      expect(more && Math.hypot(at(more).x - x, at(more).z - z), `a point more, start at ${start}`).toBeLessThan(2.7);
+      const less = removePoint(put, 23);
+      expect(less && Math.hypot(at(less).x - x, at(less).z - z), `a point less, start at ${start}`).toBeLessThan(2.7);
+    }
+    // In a bend there is no room for the grid: it goes to a straight beside it, and leaves room for the cars behind the line.
+    expect(survey(moveStart(square, 5)).faults).toEqual([]);
+    expect(survey(moveStart(square, 5)).def.stand).toBeDefined();
+  });
+});
+
 describe('the layouts of the player', () => {
   it('lets those without faults be raced, and only those', () => {
     let saved = 0;
@@ -104,6 +132,7 @@ describe('the layouts of the player', () => {
       { next: 2, designs: [{ ...good, ground: 'moon' }] },
       { next: 2, designs: [{ ...good, points: good.points.slice(0, 3) }] },
       { next: 2, designs: [{ ...good, points: good.points.map((p) => ({ ...p, x: NaN })) }] },
+      { next: 2, designs: [{ ...good, start: -3 }] },
       { next: 2, designs: [{ ...good, obstacles: [{ kind: 'loop', at: 1 }] }] },
       { next: 2, designs: [{ ...good, obstacles: [{ kind: 'kicker', at: 400 }] }] },
     ];
