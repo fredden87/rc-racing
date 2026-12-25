@@ -66,6 +66,15 @@ const round = (champ: Championships, order: readonly string[], fastest?: string)
 };
 
 describe('championship data', () => {
+  it('gives a newcomer two series to learn on, and never a step down after that', () => {
+    const { defs } = game().champ;
+    const step = defs.map((d) => ['easy', 'medium', 'hard'].indexOf(d.difficulty));
+    expect(step.slice(0, 3)).toEqual([0, 0, 1]);
+    expect(step).toEqual([...step].sort((a, b) => a - b));
+    const pay = defs.map((d) => d.prizes[0] ?? 0);
+    expect(pay).toEqual([...pay].sort((a, b) => a - b));
+  });
+
   it('has several series on tracks that exist, one of them in three-leg format', () => {
     const { champ } = game();
     expect(champ.defs.length).toBeGreaterThanOrEqual(3);

@@ -5,6 +5,7 @@ import type { ChampionshipDef, ChampionshipRound, Stage } from './types';
 
 const minutes = (m: number): RaceLimit => ({ kind: 'time', seconds: m * 60 });
 
+/** In the order of a career: two easy ones to learn on, as a newcomer comes last in a medium field, then harder and better paid step by step. */
 export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
   {
     id: 'club-cup',
@@ -20,6 +21,20 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
     prizes: [900, 500, 250],
   },
   {
+    id: 'grass-roots',
+    name: 'Grass Roots League',
+    blurb: 'A lawn, a football ground and a clay park on Sunday mornings. Longer mains, room to jump, and one of them in the wet.',
+    difficulty: 'easy',
+    scoring: 'points',
+    rounds: [
+      { trackId: 'touchline', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'backyard', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'touchline', time: 'noon', weather: 'wet', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'foxhole', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+    ],
+    prizes: [1200, 700, 350],
+  },
+  {
     id: 'tarmac-trophy',
     name: 'Tarmac Trophy',
     blurb: 'Asphalt, carpet and an evening at Lanternfield. Low cars and slick tyres come into their own.',
@@ -31,20 +46,6 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
       { trackId: 'lanternfield', time: 'dusk', qualifying: minutes(1.25), limit: minutes(5) },
     ],
     prizes: [1500, 900, 450],
-  },
-  {
-    id: 'grass-roots',
-    name: 'Grass Roots League',
-    blurb: 'A lawn, a football ground and a clay park on Sunday mornings. Pins or blocks, and room to jump.',
-    difficulty: 'medium',
-    scoring: 'points',
-    rounds: [
-      { trackId: 'touchline', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
-      { trackId: 'backyard', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
-      { trackId: 'touchline', time: 'noon', weather: 'wet', qualifying: minutes(1.25), limit: minutes(3) },
-      { trackId: 'foxhole', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
-    ],
-    prizes: [1700, 1000, 500],
   },
   {
     id: 'frost-cup',
