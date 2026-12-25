@@ -105,8 +105,8 @@ Hard constraints:
   run over the whole catalog, so they cover it automatically. A new `BodyStyle` needs its width (`view/dims.ts`), rims (`view/wheels.ts`) and shape
   (`view/shapes.ts`). Compare its laps with the fleet on every track (the report of `trial-marks`): each ground has its own leaders and should keep them.
 - New track: add a `TrackDef` in `src/features/tracks/data/` and list it in the catalog. Set `draw` from the
-  report of `DRIVE_REPORT=1 npx vitest run src/features/menu --disable-console-intercept`. Add its lap board times in
-  `time-trial/board.ts` (`DRIVE_REPORT=1 npx vitest run src/features/championship/trial-marks --disable-console-intercept` measures them). Track
+  report of `DRIVE_REPORT=1 npx vitest run src/features/menu --disable-console-intercept`. Add its lap board times and its two
+  quickest cars (`QUICKEST`) in `time-trial/board.ts` (`DRIVE_REPORT=1 npx vitest run src/features/championship/trial-marks --disable-console-intercept` measures them). Track
   validity and AI race tests run over the whole catalog.
   Changing a layout: the same, and raise `RECORDS_VERSION` with the track in `RELAID` (`time-trial/records.ts`), as old laps no longer count.
 - Own layouts: `survey(design)` in `tracks/design.ts` turns a drawing into a `TrackDef` and lists its faults. A rule for tracks belongs there too, or players can draw what the game cannot race.
@@ -154,7 +154,7 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 ## Testing and definition of done
 - Vitest next to the code, through public APIs. Handling ranges are design decisions.
 - Test files run side by side, the tests in one file do not. Keep files that race under half a minute; split the longest by power or
-  seeds with a `*.testkit.ts` (see `championship/`). `scripts/bundle-tests.ts` bundles each file first, which makes races 3 times faster.
+  seeds with a `*.testkit.ts` (see `championship/`), or deal out the tracks with `share`. `scripts/bundle-tests.ts` bundles each file first, which makes races 3 times faster.
 - Done means: `npm run check` and `npm run e2e` pass, the game was driven in a browser, screenshots
   were judged critically, docs match the code, and the work is committed.
 
