@@ -1,11 +1,13 @@
 import type { PowerType } from '@/features/powertrain';
 import { DRIVERS, localAt } from '@/features/race';
+import { findTrack } from '@/features/tracks';
 
 /** A time on the club's lap board, and what the club pays whoever gets under it first time. */
 export interface Mark {
   readonly id: 'newcomer' | 'regular' | 'record';
   readonly name: string;
   readonly time: number;
+  /** Nothing on a layout of the player's own. */
   readonly prize: number;
   /** What it was driven in, and the number on that car. */
   readonly carId: string;
@@ -37,10 +39,26 @@ const TIMES: Readonly<Record<string, Readonly<Record<PowerType, readonly [number
   touchline: { electric: [26, 22, 18.8], nitro: [26.4, 22, 18.8] },
 };
 
+/** Boards of the player's own layouts, by shape and power: club members have to drive there first, see `own-marks.ts`. */
+const own = new Map<string, readonly Mark[]>();
+const ownKey = (trackId: string, power: PowerType): string | null => {
+  const shape = findTrack(trackId)?.shape;
+  return shape === undefined ? null : `${shape}|${power}`;
+};
+export const keepMarks = (trackId: string, power: PowerType, marks: readonly Mark[]): void => {
+  const key = ownKey(trackId, power);
+  if (key !== null) own.set(key, marks);
+};
+/** Whether this is a layout of the player's own that nobody has a time on yet. */
+export const isUntried = (trackId: string, power: PowerType): boolean => {
+  const key = ownKey(trackId, power);
+  return key !== null && !own.has(key);
+};
+
 /** Slowest first. Empty for a track without a board. */
 export const marksOf = (trackId: string, power: PowerType): Mark[] => {
   const times = TIMES[trackId]?.[power];
-  if (!times) return [];
+  if (!times) return [...(own.get(ownKey(trackId, power) ?? '') ?? [])];
   const local = localAt(trackId);
   return [
     { id: 'newcomer', name: 'Newcomers', time: times[0], prize: 100, carId: 'skitter', number: 52 },

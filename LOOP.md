@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 125 · Status: baseline playable, independent review approved · Last push: iteration 123
+Iteration: 126 · Status: baseline playable, independent review approved · Last push: iteration 126
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 125 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-116. Club ranking: every main moves points between the player and the five regulars, more for beating a stronger driver or a harder field, and the regulars drift
-    back to what they are worth (`progression/ranking.ts`). The result sheet says whom you pass or how far the next one is, Records shows the table with how
-    often you beat each, the menu your place. A newcomer starts last and needs a dozen medium wins to lead. 830 tests, Chrome 9/9, text audit clean.
 117. Track builder, step 1, without a screen yet: `tracks/design.ts` turns a drawing (points, obstacles, whose ground) into a complete track. Start, pits, stand,
     banks and lap counts are worked out, always clockwise and turned like the club's grounds. `survey` says in plain words what is wrong and where, `drawLayout`
     draws random layouts without faults in under 100 ms. A field of five races them on all seven grounds (`own-layouts.test.ts`). The centre line moved to
@@ -72,6 +69,9 @@ Iteration: 125 · Status: baseline playable, independent review approved · Last
     (`asphalt` in `tracks/view/layers.ts`). Compared before and after at dusk and noon, and driven at night and in the wet.
 125. Health. The checker of own layouts and the hand that draws them are two files now (`tracks/design.ts`, `tracks/sketches.ts`). No vulnerable packages; three 0.188 and
     TypeScript 7 are out but stay out for the reasons in AGENTS.md. Frame time as before (36 ms on the test laptop, high).
+126. Own layouts have a lap board. A newcomer, a club regular and a finalist go round it in a kit Skitter the first time its time trial is opened
+    (`time-trial/own-marks.ts`, 0.15 s per layout and power), so there is a ghost to chase from the first lap. The times belong to the shape, and pay nothing.
+    865 tests, all three browsers 10/10.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

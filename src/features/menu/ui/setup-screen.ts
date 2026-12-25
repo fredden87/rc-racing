@@ -4,7 +4,7 @@ import { carById, CARS } from '@/features/cars';
 import { GarageService } from '@/features/garage';
 import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime } from '@/features/race';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
-import { marksOf, TimeTrialService } from '@/features/time-trial';
+import { marksOf, TimeTrialService, tryOut } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
 import { ownTracks, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
@@ -88,12 +88,13 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       ];
     };
     const ghost = ctx.settings.choice('trial.ghost');
+    if (mode === 'trial') tryOut(plan.track, ride.power);
     const marks = marksOf(track.id, ride.power);
     const friend = mode === 'trial' ? trials.friend(track.id, ride.power) : null;
     /** The club's lap board for the power chosen, with the player's best among the marks. */
     const board = (): Node => {
       const record = trials.record(track.id, ride.power);
-      const lines = marks.map((m) => ({ name: m.name, car: carById(m.carId).name, time: m.time, me: false, note: record && record.time < m.time ? 'Beaten' : `${m.prize} credits` }));
+      const lines = marks.map((m) => ({ name: m.name, car: carById(m.carId).name, time: m.time, me: false, note: record && record.time < m.time ? 'Beaten' : m.prize > 0 ? `${m.prize} credits` : '' }));
       if (friend) lines.push({ name: 'A friend', car: carById(friend.carId).name, time: friend.time, me: false, note: record && record.time < friend.time ? 'Beaten' : '' });
       if (record) lines.push({ name: 'You', car: carById(record.carId).name, time: record.time, me: true, note: '' });
       lines.sort((a, b) => a.time - b.time);

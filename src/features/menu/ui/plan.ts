@@ -6,6 +6,7 @@ import { trackPlan } from '@/features/hud';
 const built = new WeakMap<TrackDef, Track>();
 
 export interface PlanDrawing {
+  readonly track: Track;
   readonly node: HTMLElement;
   /** Lap length along the centre line, metres. */
   readonly length: number;
@@ -29,7 +30,7 @@ export const drawPlan = (def: TrackDef): PlanDrawing => {
     <rect class="stand" x="${plan.stand.x - 2}" y="${plan.stand.y - 0.4}" width="4" height="0.8"/>
   </svg>`;
   node.querySelector('svg')?.setAttribute('aria-label', `Plan of ${def.name}`);
-  return { node, length: track.center.length };
+  return { node, track, length: track.center.length };
 };
 
 const waiting: { readonly def: TrackDef; readonly figure: HTMLElement }[] = [];
