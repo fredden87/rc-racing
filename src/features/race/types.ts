@@ -130,6 +130,19 @@ export interface ResultRow {
   readonly lapLog: readonly LapLog[];
 }
 
+export interface Gap {
+  /** Whole laps behind the leader, 0 on the lead lap. */
+  readonly laps: number;
+  /** Seconds behind at the last gate this car passed, or more once the leader's time at its next gate is longer ago. */
+  readonly seconds: number;
+}
+
+/** Two cars that follow each other in the order. */
+export interface Chase extends Gap {
+  /** Seconds the gap grew over the last lap, negative while it shrinks, null before both have a lap to compare. */
+  readonly trend: number | null;
+}
+
 export interface Session {
   readonly config: SessionConfig;
   readonly track: Track;
@@ -153,6 +166,10 @@ export interface Session {
   weatherAt(time: number): { readonly wetness: number; readonly rain: number };
   /** Seconds left in a timed race for this car, null without a time limit. */
   remaining(index: number): number | null;
+  /** How far a car is behind another at the timing gates, each on its own clock in a heat. Null before its first gate, or while it is ahead. */
+  gap(index: number, leader: number): Gap | null;
+  /** The same with what the last lap did to it. */
+  chase(rear: number, front: number): Chase | null;
   /** Seconds until race control closes a timed race, null as long as the time runs or nobody is home. */
   readonly closesIn: number | null;
   step(dt: number): void;

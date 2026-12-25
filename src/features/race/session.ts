@@ -10,6 +10,7 @@ import { buildTrack, EDGE_GAP, trackById } from '@/features/tracks';
 import { collideVehicles } from '@/features/vehicle-dynamics';
 import { createTyreCare } from './tyres';
 import type { Competitor, EntryConfig, ResultRow, Seat, Session, SessionConfig, SessionPhase } from './types';
+import { createGapBook } from './gaps';
 import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, HelpWanted, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
 
 const COUNTDOWN = 3.8;
@@ -99,6 +100,9 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
 
   /** Race time used up. A penalty counts at once, so ten seconds can never cost less than ten seconds of racing. */
   const used = (r: Competitor): number => (freestyle ? time : (r.clock ?? 0) + r.penalty);
+  const gaps = createGapBook(gates);
+  /** In a staggered heat every car is timed on its own clock, which starts at its first gate. */
+  const clockOf = (r: Competitor | undefined): number => (staggered ? (r?.clock ?? 0) : time);
   const signed = (a: number): number => a - length * Math.round(a / length);
 
   const tyres = createTyreCare(track, config, solo);
@@ -206,6 +210,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       const r = racers[index];
       return limit.kind === 'time' && r ? Math.max(0, limit.seconds - used(r)) : null;
     },
+    gap: (index, leader) => gaps.gap(index, leader, clockOf(racers[index])),
+    chase: (rear, front) => gaps.chase(rear, front, clockOf(racers[rear])),
     get closesIn() {
       return limit.kind === 'time' && phase === 'racing' && waited > 0 ? Math.max(0, LAST_LAP_LIMIT - waited) : null;
     },
@@ -315,6 +321,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   const passGate = (r: Racer): void => {
     const gate = r.gate;
     r.gate = (gate + 1) % gates;
+    gaps.pass(r.index, clockOf(r));
     bus.emit(GatePassed, { session, index: r.index, gate });
     if (gate !== 0) return;
     if (r.lapTime === null) {
