@@ -102,7 +102,8 @@ Hard constraints:
 - New slice: create `src/features/<name>/index.ts` exporting a `Slice`, add it to `src/app/slices.ts`.
 - New screen: give it `createMenuInput` from the input slice (`attach` on mount and on leaving, `poll` every frame), or a gamepad cannot use it.
 - New car: add a `CarSpec` in `src/features/cars/data/` and list it in the catalog. The driving tests
-  run over the whole catalog, so they cover it automatically.
+  run over the whole catalog, so they cover it automatically. A new `BodyStyle` needs its width (`view/dims.ts`), rims (`view/wheels.ts`) and shape
+  (`view/shapes.ts`). Compare its laps with the fleet on every track (the report of `trial-marks`): each ground has its own leaders and should keep them.
 - New track: add a `TrackDef` in `src/features/tracks/data/` and list it in the catalog. Set `draw` from the
   report of `DRIVE_REPORT=1 npx vitest run src/features/menu --disable-console-intercept`. Add its lap board times in
   `time-trial/board.ts` (`DRIVE_REPORT=1 npx vitest run src/features/championship/trial-marks --disable-console-intercept` measures them). Track

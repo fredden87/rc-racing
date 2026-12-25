@@ -14,17 +14,17 @@ export interface Mark {
   readonly number: number;
 }
 
-/** The car the track record was set in: quick there, though not always the quickest money can buy. */
+/** The car the track record was set in: among the quickest there, within one percent of the best. */
 const RECORD_CARS: Readonly<Record<string, Readonly<Record<PowerType, string>>>> = {
   foxhole: { electric: 'quadrel', nitro: 'quadrel' },
-  boxwood: { electric: 'quadrel', nitro: 'quadrel' },
+  boxwood: { electric: 'needle', nitro: 'whippet' },
   backyard: { electric: 'haulaway', nitro: 'haulaway' },
-  saltpan: { electric: 'brackish', nitro: 'brackish' },
-  lanternfield: { electric: 'quadrel', nitro: 'quadrel' },
+  saltpan: { electric: 'thunderbox', nitro: 'brackish' },
+  lanternfield: { electric: 'needle', nitro: 'quadrel' },
   quayside: { electric: 'needle', nitro: 'whippet' },
   touchline: { electric: 'quadrel', nitro: 'quadrel' },
   kettledrum: { electric: 'quadrel', nitro: 'quadrel' },
-  larchhollow: { electric: 'haulaway', nitro: 'haulaway' },
+  larchhollow: { electric: 'thunderbox', nitro: 'haulaway' },
 };
 
 /**

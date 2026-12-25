@@ -39,6 +39,8 @@ export const trialMarkTests = (power: PowerType): void => {
     const kit = bestLap(track, 'skitter', power, 'hard');
     const laps = CARS.map((c) => ({ id: c.id, time: bestLap(track, c.id, power, 'hard') })).sort((a, b) => a.time - b.time);
     const fleet = laps[0]?.time ?? 0;
+    const holder = marksOf(id, power).find((m) => m.id === 'record')?.carId;
+    expect((laps.find((l) => l.id === holder)?.time ?? Infinity) / fleet, holder).toBeLessThan(1.01);
     if (REPORT) console.log(id.padEnd(13), power.padEnd(9), 'easy', easy.toFixed(2), newcomer, 'medium', medium.toFixed(2), regular, 'kit car', kit.toFixed(2), 'fleet', fleet.toFixed(2), record, laps.map((l) => `${l.id} ${l.time.toFixed(2)}`).join(', '));
     expect(newcomer / easy).toBeGreaterThan(0.98);
     expect(newcomer / easy).toBeLessThan(1.07);
