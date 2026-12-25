@@ -22,7 +22,7 @@ import { createReplayBar } from '../ui/bar';
 import { createReplayCamera } from './cameras';
 
 const SPEEDS = [1, 2, 0.25, 0.5];
-const CHOICES: readonly CameraChoice[] = ['auto', 'stand', 'trackside', 'post', 'flyby', 'orbit'];
+const CHOICES: readonly CameraChoice[] = ['auto', 'stand', 'trackside', 'post', 'flyby', 'orbit', 'onboard'];
 const STEPS_PER_FRAME = Math.round(1 / (REPLAY_HZ * FIXED_DT));
 /** Recording stops this long after the results: the replay is about the race, not the cool-down lap. */
 const AFTER_FINISH = 5;
@@ -194,7 +194,11 @@ export const registerReplay = (ctx: SliceContext): void => {
         stage.cut();
       }
       rig.target = car;
-      director.frame(dt, pose.position, vehicle.velocity, choice === 'auto' ? time - shot.start : time);
+      if (kind === 'onboard') director.ride(dt, pose, vehicle);
+      else director.frame(dt, pose.position, vehicle.velocity, choice === 'auto' ? time - shot.start : time);
+      rig.sharp = director.sharp;
+      // An aerial would stand right in front of a camera on the roof.
+      cars.models.forEach((m, i) => m.showAerial(kind !== 'onboard' || i !== car));
     };
 
     const self: Controller & { record(): void; update(): void; dispose(): void } = {
@@ -289,6 +293,8 @@ export const registerReplay = (ctx: SliceContext): void => {
         }
         scenery?.recallMarshals();
         rig.override = false;
+        rig.sharp = null;
+        for (const m of ctx.services.get(CarModelsService).models) m.showAerial(true);
         rig.target = target;
         race.setTimeScale(1);
         race.setPaused(wasPaused);

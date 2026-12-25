@@ -20,13 +20,13 @@ export interface LiveShot {
   readonly ahead: number;
 }
 
-const HOLD: Readonly<Record<ShotKind, number>> = { orbit: 5, trackside: 4, post: 5, flyby: 3.6, stand: 5 };
+const HOLD: Readonly<Record<ShotKind, number>> = { orbit: 5, trackside: 4, post: 5, flyby: 3.6, stand: 5, onboard: 5 };
 /** Seconds of driving before a car reaches the camera. */
 const APPROACH = 1.3;
 /** Metres to a jump at which a car is still worth waiting for: beyond, it is a speck behind the edging. */
 const FAR = 7.5;
-/** Wide and close shots take turns. Not the stand: race control and the gantry are in the way of it too often. */
-const ORDER: readonly ShotKind[] = ['post', 'trackside', 'orbit', 'trackside'];
+/** Wide and close shots take turns, and one is from the roof of the car behind. Not the stand: race control and the gantry are in the way of it too often. */
+const ORDER: readonly ShotKind[] = ['post', 'trackside', 'onboard', 'trackside', 'orbit'];
 
 /** The next shot of a live race: a car on the grid, then jumps as they come and the closest fight in between. */
 export const nextShot = (n: number, previous: ShotKind | null, cars: readonly OnAir[], track: Track): LiveShot => {

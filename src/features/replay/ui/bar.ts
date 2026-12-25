@@ -11,6 +11,7 @@ const NAMES: Readonly<Record<CameraChoice, string>> = {
   post: 'Marshal post',
   flyby: 'Jump',
   orbit: 'Orbit',
+  onboard: 'On board',
   free: 'Free',
 };
 

@@ -124,14 +124,15 @@ describe('replay moments and shots', () => {
     expect(momentAt(list, 20)).toBeUndefined();
   });
 
-  it('tells the camera where a long flight began, and lets the stand have every other one', () => {
+  it('tells the camera where a long flight began, and shows the next ones from the stand and from on board', () => {
     const jump = (time: number, strength: number) => ({ kind: 'jump' as const, time, end: time + strength, car: 0, strength });
-    const { shots } = planShots(60, [jump(10, 1.4), jump(25, 1.4), jump(40, 0.6)], { cars: 1, hero: 0, seed: 3 });
+    const { shots } = planShots(60, [jump(10, 1.4), jump(25, 1.4), jump(40, 0.6), jump(52, 1.4)], { cars: 1, hero: 0, seed: 3 });
     const at = (t: number) => shots[shotAt(shots, t)];
     expect(at(10.5)).toMatchObject({ kind: 'flyby', from: 10 });
     expect(at(25.5)).toMatchObject({ kind: 'stand' });
     expect(at(40.3)).toMatchObject({ kind: 'flyby' });
     expect(at(40.3)?.from).toBeUndefined();
+    expect(at(52.5)).toMatchObject({ kind: 'onboard' });
   });
 
   it('covers the whole recording with shots and slows the big jump', () => {
