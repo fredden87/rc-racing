@@ -64,9 +64,19 @@ export const ruggedness = ({ chassis: c }: CarSpec): number =>
 const REFERENCE = 0.56;
 const RUGGED_GRIP = 0.22;
 
-/** Grip a car keeps on each surface because its wheels follow the ruts, 1 on everything up to clay. */
+/** Low cars on slicks: they need smooth ground. */
+export const isRoadCar = ({ style }: Pick<CarSpec, 'style'>): boolean => style === 'touring' || style === 'formula';
+
+/** Grip a road car loses at least on anything coarser than asphalt: its floor skims the ground and small wheels drop into every hollow. */
+const ROAD_CAR_LOSS = 0.06;
+const COARSE = 0.0011;
+
+/** Grip a car keeps on each surface because its wheels follow the ruts. Up to clay it is 1 for all but road cars. */
 export const ruggedGrip = (spec: CarSpec): Float32Array =>
-  Float32Array.from(SURFACES, ({ bumps }) => 1 + RUGGED_GRIP * (ruggedness(spec) - REFERENCE) * clamp01((bumps - KIT_BUMPS) / 0.004));
+  Float32Array.from(SURFACES, ({ bumps }) => {
+    const ruts = 1 + RUGGED_GRIP * (ruggedness(spec) - REFERENCE) * clamp01((bumps - KIT_BUMPS) / 0.004);
+    return isRoadCar(spec) && bumps > COARSE ? Math.min(ruts, 1 - ROAD_CAR_LOSS) : ruts;
+  });
 
 /** Grip of a car on each surface with this much water about, 0..1. Written into `out` if there is one, for another `tire` than the setup's if that is on. */
 export const gripTable = (spec: CarSpec, setup: CarSetup, wetness = 0, out?: Float32Array, tire = setup.tire): Float32Array => {

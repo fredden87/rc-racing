@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEventBus, FIXED_DT } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
-import { CARS, carById, defaultSetup } from '@/features/cars';
+import { CARS, carById, defaultSetup, isRoadCar } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import { bestTire, createSession } from '@/features/race';
 import { marksOf } from '@/features/time-trial';
@@ -47,6 +47,10 @@ export const trialMarkTests = (power: PowerType): void => {
     // Out of reach for the car everybody starts with, unless driven better than the finalists do; not for the best of the garage.
     expect(record).toBeLessThanOrEqual(kit * 1.002);
     expect(record).toBeGreaterThan(fleet);
+    // Every kind of ground has its own cars: low ones lead on asphalt and carpet, and nowhere else.
+    const lead = carById(laps[0]?.id ?? '');
+    if (def.surface === 'carpet' || id === 'quayside') expect(isRoadCar(lead), lead.id).toBe(true);
+    else if (def.surface !== 'asphalt') expect(isRoadCar(lead), lead.id).toBe(false);
   });
 });
 };
