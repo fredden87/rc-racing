@@ -3,6 +3,7 @@ import { createRng, fbm2, lerp, smoothstep } from '@/shared';
 import type { SurfaceId, Weather } from '@/features/surfaces';
 import { surfaceAt } from '@/features/surfaces';
 import { snows } from '../catalog';
+import { carriedOn, HARD } from './carried';
 import type { Raster, Pool } from './detail';
 import { detailMap, PALETTE, splatMaps, surfacesOn } from './detail';
 import type { Site } from './kit';
@@ -163,6 +164,24 @@ void groundLayer(int l, vec2 p, float turn, out vec4 colour, out vec2 slope, out
 }
 `;
 
+const DECLARE_CARRIED = /* glsl */ `
+uniform sampler2D uCarried;
+uniform int uSoil;
+uniform float uSwept;
+uniform float uTakes[${PALETTE}];
+`;
+
+// Soil the wheels bring along from loose ground: it fills the pores first and lies on top where there is much of it.
+const CARRIED = /* glsl */ `
+float brought = texture(uCarried, (gp - uDetailAt.xy) * uDetailAt.zw).r * uSwept * mix(uTakes[i0], uTakes[i1], share);
+if (brought > 0.0) {
+  vec4 soil = textureGrad(uAlbedo, vec3(gp / uShape[uSoil].x, float(uSoil)), dFdx(gp) / uShape[uSoil].x, dFdy(gp) / uShape[uSoil].x);
+  float lies = smoothstep(0.28, 0.62, brought + (0.5 - mix(r0, r1, share)) * 0.35 + (nNear.a - 0.5) * 0.5 + (nMid.a - 0.5) * 0.35) * (0.5 + 0.45 * brought);
+  base = mix(base, soil.rgb * mix(vec3(1.0), uGroove[uSoil].rgb, 0.55) * (0.86 + 0.3 * nBroad.r), lies);
+  rough = mix(rough, 0.95, lies);
+}
+`;
+
 const SURFACE = /* glsl */ `
 vec2 gp = vGround.xz;
 vec4 nBroad = texture(uNoise, gp * 0.046);
@@ -218,6 +237,7 @@ float damp = extra.x * smoothstep(0.5, 0.72, nBroad.b);
 base *= 1.0 - damp * 0.8;
 // Damp ground has a soft sheen, never the mirror of standing water, and is pressed smoother than dry.
 rough = mix(rough, min(rough, 0.56), clamp(damp * 4.0, 0.0, 1.0));
+#CARRIED
 base *= 1.0 - det.g * extra.y;
 rough = mix(rough, rough * 0.8, det.g * extra.y);
 
@@ -305,6 +325,8 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
   const layers = bakeLayers(quality === 'low' ? 256 : 512, track.def.venue === 'hall', surfaces);
   const splat = splatMaps(site, palette);
   const detail = detailMap(site, pools);
+  const carried = carriedOn(site, detail);
+  const soil = carried ? surfaces.indexOf(carried.soil) : -1;
   const textures = {
     uAlbedo: arrayTexture(layers.albedo, layers.size, surfaces.length, true),
     uBump: arrayTexture(layers.bump, layers.size, surfaces.length, false),
@@ -312,6 +334,7 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
     uSplatB: mapTexture(splat.second),
     uDetail: mapTexture(detail),
     uNoise: noiseTexture(),
+    ...(carried && { uCarried: mapTexture(carried.raster) }),
   };
   const channels = Array.from({ length: PALETTE }, (_, i) => surfaces[i]);
   const finishes = channels.map((id) => {
@@ -341,6 +364,10 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
     uMown: { value: channels.map((id) => new THREE.Vector2(id === 'grass' && track.def.venue === 'pitch' ? 0.2 : 0, 1.9)) },
     uCut: { value: finishes.map((v) => v.cut) },
     uLamp: { value: new THREE.Vector3(lamp.r, lamp.g, lamp.b) },
+    ...(textures.uCarried && { uCarried: { value: textures.uCarried } }),
+    uSoil: { value: soil },
+    uSwept: { value: 1 },
+    uTakes: { value: channels.map((id) => (id && HARD.includes(id) ? 1 : 0)) },
   };
   const material = new THREE.MeshStandardMaterial({ metalness: 0 });
   material.onBeforeCompile = (shader) => {
@@ -349,13 +376,13 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
       .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying vec3 vUpward;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvUpward = normalize(mat3(modelMatrix) * objectNormal);');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${DECLARE}`)
-      .replace('#include <map_fragment>', SURFACE)
+      .replace('#include <common>', `#include <common>\n${DECLARE}${carried ? DECLARE_CARRIED : ''}`)
+      .replace('#include <map_fragment>', SURFACE.replace('#CARRIED', carried ? CARRIED : ''))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(vUpward + vec3(slope.x, 0.0, slope.y)), 0.0)).xyz);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uLamp * det.a;');
   };
-  material.customProgramCacheKey = () => 'tenths-ground';
+  material.customProgramCacheKey = () => (carried ? 'tenths-ground-carried' : 'tenths-ground');
 
   const size = step * g.cell;
   const lastC = Math.floor((g.cols - 1) / step);
@@ -405,6 +432,7 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
         const { damp, marks, marbles } = finishes[i] ?? f({});
         v.set(damp * (1 - washed), marks * (1 - 0.5 * washed), marbles * (1 - washed), v.w);
       });
+      uniforms.uSwept.value = 1 - 0.75 * washed;
       uniforms.uSoak.value = wetness;
       uniforms.uFresh.value = snows(track.def) ? wetness : 0;
     },
