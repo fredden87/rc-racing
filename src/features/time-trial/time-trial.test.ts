@@ -6,6 +6,7 @@ import type { SessionConfig } from '@/features/race';
 import { buildTrack, trackById, TRACKS } from '@/features/tracks';
 import type { Pose } from '@/features/vehicle-dynamics';
 import { beaten, marksOf, newlyBeaten, nextMark } from './board';
+import { openLap, packLap } from './challenge';
 import { decodeGhost, encodeGhost, SAMPLE_HZ, STRIDE, writeSample } from './codec';
 import { createGhost } from './ghost';
 import { createPacer } from './pacer';
@@ -58,6 +59,23 @@ describe('records', () => {
     store.load(migrateRecords(JSON.parse(JSON.stringify(store.dump())), 1));
     expect(store.get('quayside', 'nitro')).toBeNull();
     expect(store.get('foxhole', 'nitro')?.time).toBe(20);
+  });
+
+  it('travel to a friend and back unchanged', () => {
+    const sent = { trackId: 'boxwood', power: 'nitro' as const, lap: record(15.25) };
+    expect(openLap(packLap(sent))).toEqual(sent);
+  });
+
+  it('say in plain words what is wrong with a lap that cannot be raced', () => {
+    const file = (change: object): string => JSON.stringify({ ...(JSON.parse(packLap({ trackId: 'foxhole', power: 'electric', lap: record(20) })) as object), ...change });
+    expect(() => openLap(file({}))).not.toThrow();
+    expect(() => openLap('hello')).toThrow('holds no lap');
+    expect(() => openLap('{"kind":"tenths-save"}')).toThrow('holds no lap');
+    expect(() => openLap(file({ version: RECORDS_VERSION + 1 }))).toThrow('newer version');
+    expect(() => openLap(file({ trackId: 'moon' }))).toThrow('newer version');
+    expect(() => openLap(file({ trackId: 'lanternfield', version: 6 }))).toThrow('laid out anew');
+    expect(() => openLap(file({ power: 'steam' }))).toThrow('damaged');
+    expect(() => openLap(file({ lap: { ...record(20), time: 12 } }))).toThrow('damaged');
   });
 
   it('takes a save through every version in between', () => {
