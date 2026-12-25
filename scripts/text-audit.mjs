@@ -13,8 +13,9 @@ const shots = args.includes('--shots');
 const DESKTOP = [[1600, 900], [1280, 720], [1024, 768]];
 const PHONE = [[667, 375], [390, 844]];
 const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'club', 'championship', 'calendar', 'garage', 'records', 'settings', 'track-builder'];
-const RACES = ['race nitro', 'race electric'];
-const JOBS = [[DESKTOP, MENUS], [DESKTOP, RACES], [DESKTOP, ['race two']], [PHONE, MENUS], [PHONE, RACES]];
+/** What needs a race before it: the result sheet, and a replay of some free practice. */
+const AFTER = ['race nitro', 'results', 'replay'];
+const JOBS = [[DESKTOP, MENUS], [DESKTOP, ['race electric', 'race two']], [DESKTOP, AFTER], [PHONE, MENUS], [PHONE, ['race electric']], [PHONE, AFTER]];
 
 /** Runs in the page. */
 const look = () => {
@@ -82,7 +83,29 @@ await Promise.all(
           const { nav } = window.tenths.ctx;
           const wait = (ms) => new Promise((r) => setTimeout(r, ms));
           const press = (t) => [...document.querySelectorAll('button')].find((b) => b.textContent.toUpperCase().startsWith(t))?.click();
-          if (name !== 'race') nav.go(name, name === 'setup' ? { mode: detail } : undefined);
+          if (name === 'results') {
+            // Everybody home after five laps, the player first.
+            const { RaceControlService, SessionFinished } = await import('/src/features/race/index.ts');
+            const { bus, services } = window.tenths.ctx;
+            const { session } = services.get(RaceControlService);
+            const lapLog = [28.31, 27.4, 31.877, 27.512, 27.9].map((time) => ({ time, note: 'clean' }));
+            const rows = session.results().map((r) => {
+              const place = r.isPlayer ? 1 : r.place + 1;
+              return { ...r, laps: 5, lapLog, bestLap: 27.4, time: 143 + place * 9.5, penalty: 10, place };
+            });
+            bus.emit(SessionFinished, { session, results: rows.sort((a, b) => a.place - b.place) });
+            await wait(3500);
+            nav.go('results');
+          } else if (name === 'replay') {
+            nav.go('setup', { mode: 'practice' });
+            await wait(150);
+            press('GO PRACTISE');
+            // Side by side the pages run slower than the clock on the wall.
+            const { ReplayService } = await import('/src/features/replay/index.ts');
+            const replay = window.tenths.ctx.services.get(ReplayService);
+            for (let i = 0; i < 100 && !(nav.current === 'race' && replay.available); i++) await wait(200);
+            nav.go('replay');
+          } else if (name !== 'race') nav.go(name, name === 'setup' ? { mode: detail } : undefined);
           else {
             nav.go('setup', { mode: 'quick' });
             await wait(150);
@@ -95,6 +118,11 @@ await Promise.all(
         [name, detail],
       );
       await page.waitForTimeout(name === 'race' ? 5000 : 700);
+      const shown = await page.evaluate(() => window.tenths.ctx.nav.current);
+      if (shown !== name) {
+        count++;
+        console.log(`${screen} did not open, but ${shown}`);
+      }
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         await page.waitForTimeout(350);

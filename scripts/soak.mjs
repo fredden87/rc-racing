@@ -36,7 +36,8 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     const race = planEvent('quick', choices, ride, { steering: 0.5, stability: 0.5 }, i).first;
     control.start(last ? { ...race, mode: 'championship' } : race);
     ctx.nav.go('race');
-    await wait(4000);
+    // The first ten only have to fill the caches.
+    await wait(i < 10 ? 700 : 2500);
     const lost = control.session.competitors.some((c) => !Number.isFinite(c.car.position.x + c.car.position.y + c.car.position.z));
     let after = 'menu';
     if (i % 2 === 0) {
@@ -46,7 +47,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
       ctx.bus.emit(SessionFinished, { session, results: rows });
       if (last) ctx.services.get(PodiumService).celebrate('Soak Cup', rows.sort((a, b) => a.place - b.place).map((r) => ({ name: r.name, isPlayer: r.isPlayer, points: 9 - r.place })));
       if (last) ctx.nav.go('podium');
-      await wait(3200);
+      await wait(2800);
       after = ctx.nav.current;
       document.querySelector('[data-key="podium-results"]')?.click();
       await wait(200);

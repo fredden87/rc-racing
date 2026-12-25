@@ -66,6 +66,14 @@ const CSS = `
   .replay-bar .replay-camera { min-width: 0; }
   .replay-hint { display: none; }
 }
+@media (max-height: 480px) {
+  .replay-top { height: 30px; font-size: 12px; }
+  .replay-bottom { min-height: 0; padding: 2px 8px; }
+  .replay-bar { gap: 4px 5px; padding: 3px 8px; font-size: 12px; }
+  .replay-bar button { padding: 4px 6px; letter-spacing: 0.02em; }
+  .replay-track { height: 24px; }
+  .replay-play, .replay-speed, .replay-clock, .replay-bar .replay-car, .replay-bar .replay-camera { min-width: 0; }
+}
 `;
 
 const clock = (seconds: number): string => formatTime(seconds, 1);
