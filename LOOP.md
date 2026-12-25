@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 136 · Status: baseline playable, independent review approved · Last push: iteration 135
+Iteration: 137 · Status: baseline playable, independent review approved · Last push: iteration 135
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 136 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-127. Clay under the floodlights glistened like cling film: a damp patch in the groove came down to the roughness of a mirror. Damp clay has a soft sheen now and is
-    pressed smoother (`tracks/view/ground.ts`). Dirt looked like crocodile leather for the same reason as the asphalt: it is trodden flat with loose crumbs now.
-    Compared before and after at night, dusk and noon, and looked at in the wet.
 128. Against a low sun the trees had bleached, cream blotches: at a grazing angle every leaf was a mirror. Leaves and blades of grass let the light through now, warm and
     green, most at the rim of a crown (`swaying` in `tracks/view/foliage.ts`). Compared at three grounds, morning and dusk.
 129. Plywood, carpet and turf end in a clean line. They had the ragged border of loose ground, as if boards had been poured (`cut` in `tracks/view/ground.ts`).
@@ -70,6 +67,8 @@ Iteration: 136 · Status: baseline playable, independent review approved · Last
     Compared on all 18 liveries. 903 tests, all three browsers 10/10.
 136. A lap chart on the result sheet of every main: a line per car in its colours from the grid to its place at the end of each lap, dots for pit stops, and a line that
     names the lap that won or cost the player the most places (`lapChart` in `menu/laps.ts`, `menu/ui/lap-chart.ts`). Looked at with a real seven minute race in three sizes.
+137. Grass looked like wrinkled velvet from the chase camera: folds of noise. It is laid blade by blade now, some 33 000 short ones to a tile, leaning together in patches,
+    dark below and straw where it is worn down to the soil (`tracks/view/sward.ts`). Looked at in the garden, Touchline and Foxhole, morning, noon and dusk.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

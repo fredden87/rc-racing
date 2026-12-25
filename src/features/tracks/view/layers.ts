@@ -1,5 +1,7 @@
 import { clamp01, createRng, fbm2, lerp, noise2, smoothstep } from '@/shared';
 import type { SurfaceId } from '@/features/surfaces';
+import type { Sward } from './sward';
+import { laySward } from './sward';
 
 /** The baked, tiling textures of some surfaces, one array layer each in the order they were asked for. */
 export interface Layers {
@@ -83,6 +85,9 @@ interface Noise {
   /** Same pebble fields at twice the frequency, for aggregate and crumbs. */
   smallNear: number;
   smallStone: number;
+  /** Index of the texel, and the blades of a lawn at each. */
+  at: number;
+  lawn: Sward;
 }
 
 type Paint = (n: Noise, out: Sample) => void;
@@ -119,12 +124,18 @@ const dirt: Paint = (n, out) => {
 };
 
 const grass: Paint = (n, out) => {
-  // Thatch and soil seen between the blades, streaked in two directions.
-  const streak = Math.max(noise2(n.u * 260 + n.medium * 20, n.v * 46, 51, 0), noise2(n.u * 46, n.v * 260 + n.medium * 20, 53, 0));
-  const k = 1 + n.broad * 0.45 + n.grain * 0.25 + streak * 0.45;
-  const dry = smoothstep(0.05, 0.5, n.medium);
-  tone(out, lerp(0.055, 0.16, dry), lerp(0.105, 0.14, dry), lerp(0.022, 0.05, dry), k);
-  out.h = streak * 2.2 + n.medium * 2 + n.grain * 0.6;
+  // Blades trodden flat over dark thatch. Where feet and wheels wore it thin they are straw and the soil shows.
+  const blade = n.lawn.height[n.at] ?? 0;
+  const shade = n.lawn.shade[n.at] ?? 0;
+  const dry = smoothstep(0.05, 0.5, n.medium + (shade - 0.5) * 0.5);
+  const worn = smoothstep(0.1, 0.55, n.medium) * 0.45;
+  const k = 1 + n.broad * 0.4 + n.grain * 0.12;
+  if (blade > worn) {
+    // Low blades lie in the shade of those above them.
+    const light = (0.5 + blade * 0.68) * (0.7 + shade * 0.6);
+    tone(out, lerp(0.062, 0.19, dry), lerp(0.122, 0.165, dry), lerp(0.024, 0.062, dry), k * light);
+  } else tone(out, 0.075, 0.062, 0.034, k * 0.7);
+  out.h = Math.max(blade, worn) * 2.4 + n.medium * 1.6 + n.grain * 0.3;
   out.rough = 0.92;
 };
 
@@ -231,6 +242,8 @@ interface Layer {
 const cache = new Map<string, Layer>();
 let fieldCache: { size: number; fields: Fields } | null = null;
 
+const BARE: Sward = { height: new Float32Array(0), shade: new Float32Array(0) };
+
 /** Bakes a material once per size. */
 const bake = (size: number, paint: Paint): Layer => {
   if (fieldCache?.size !== size) fieldCache = { size, fields: makeFields(size) };
@@ -240,7 +253,7 @@ const bake = (size: number, paint: Paint): Layer => {
   const bump = new Uint8Array(texels * 4);
   const height = new Float32Array(texels);
   const out: Sample = { r: 0, g: 0, b: 0, h: 0, rough: 1 };
-  const n: Noise = { u: 0, v: 0, broad: 0, medium: 0, fine: 0, grain: 0, near: 0, stone: 0, smallNear: 0, smallStone: 0 };
+  const n: Noise = { u: 0, v: 0, broad: 0, medium: 0, fine: 0, grain: 0, near: 0, stone: 0, smallNear: 0, smallStone: 0, at: 0, lawn: paint === grass ? laySward(size) : BARE };
   // Heights are in texels, so a smaller texture needs smaller numbers for the same slopes.
   const relief = size / 512;
   let low = Infinity;
@@ -249,6 +262,7 @@ const bake = (size: number, paint: Paint): Layer => {
     for (let x = 0; x < size; x++) {
       const i = y * size + x;
       const small = ((y * 2) % size) * size + ((x * 2) % size);
+      n.at = i;
       n.u = x / size;
       n.v = y / size;
       n.broad = f.broad[i] ?? 0;
