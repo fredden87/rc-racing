@@ -1,6 +1,7 @@
 import type { ContactKind, Vehicle } from '@/features/vehicle-dynamics';
 import type { Vec3 } from '@/shared';
 import { defineEvent, defineService } from '@/shared';
+import type { MomentKind } from './moments';
 
 export interface Replay {
   /** True once the last session recorded enough to watch. Screen 'replay' plays it and returns to 'results'. */
@@ -26,6 +27,13 @@ export const SEEK = 5;
 
 export type CameraChoice = 'auto' | 'stand' | 'trackside' | 'post' | 'flyby' | 'orbit' | 'free';
 
+export interface Highlight {
+  readonly kind: MomentKind;
+  /** Seconds into the recording. */
+  readonly time: number;
+  readonly driver: string;
+}
+
 /** What the replay screen reads and controls. */
 export interface ReplayDeck {
   readonly time: number;
@@ -38,10 +46,20 @@ export interface ReplayDeck {
   /** Driver of the car on screen. */
   readonly driver: string;
   readonly slow: boolean;
+  /** The car the viewer picked, null while the edit chooses. */
+  readonly watched: string | null;
+  /** The best moments, for marks on the time bar. */
+  readonly highlights: readonly Highlight[];
+  /** What is going on right now, if it is one of them. */
+  readonly happening: Highlight | null;
   toggle(): void;
   seek(time: number): void;
   cycleSpeed(): void;
   nextCamera(): void;
+  /** The next or previous car in the order of the race, with the edit's own choice in between. */
+  nextCar(step: 1 | -1): void;
+  /** Jumps to just before the next of the highlights. */
+  nextMoment(): void;
   /** Takes the camera in hand and turns it round the car, radians. `zoom` scales the distance. */
   look(turn: number, tilt: number, zoom: number): void;
   /** Downloads the picture as it is now, without the bars. */

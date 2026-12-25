@@ -21,6 +21,8 @@ export interface SlowSegment {
 export interface Cut {
   readonly shots: readonly Shot[];
   readonly slow: readonly SlowSegment[];
+  /** The best moments in order of time, few enough to mark on the time bar. */
+  readonly highlights: readonly Moment[];
 }
 
 export interface CutOptions {
@@ -28,6 +30,8 @@ export interface CutOptions {
   /** The car the story is about: the player's, or the winner's. */
   readonly hero: number;
   readonly seed: number;
+  /** Shows this car alone, whatever the others are up to. */
+  readonly only?: number | undefined;
 }
 
 const LEAD = 1.6;
@@ -37,6 +41,10 @@ const MAX_FILL = 6;
 const SLOW_AIR = 0.45;
 const SLOW_RATE = 0.35;
 const SLOW_EVERY = 10;
+/** More marks than this and none of them stands out. */
+const HIGHLIGHTS = 12;
+/** Seconds round a moment in which it counts as going on. */
+const AROUND = 1.2;
 const FILLERS: readonly ShotKind[] = ['stand', 'trackside', 'post', 'orbit', 'trackside', 'stand', 'post'];
 
 const score = (m: Moment, hero: number): number => {
@@ -45,16 +53,18 @@ const score = (m: Moment, hero: number): number => {
 };
 
 /** Edits the recording: shots around its best moments, the hero's lap in between. Covers 0..duration. */
-export const planShots = (duration: number, moments: readonly Moment[], { cars, hero, seed }: CutOptions): Cut => {
+export const planShots = (duration: number, moments: readonly Moment[], { cars, hero: star, seed, only }: CutOptions): Cut => {
   const rng = createRng(seed);
+  const hero = only ?? star;
   const picked: { from: number; to: number; m: Moment }[] = [];
   for (const m of [...moments].sort((a, b) => score(b, hero) - score(a, hero))) {
-    if (m.car < 0 || m.car >= cars) continue;
+    if (m.car < 0 || m.car >= cars || (only !== undefined && m.car !== only)) continue;
     const from = Math.max(0, m.time - LEAD);
     const to = Math.min(duration, m.end + TAIL);
     if (to - from < 1.5 || picked.some((p) => from < p.to && to > p.from)) continue;
     picked.push({ from, to, m });
   }
+  const highlights = picked.slice(0, HIGHLIGHTS).map((p) => p.m).sort((a, b) => a.time - b.time);
   picked.sort((a, b) => a.from - b.from);
 
   const shots: { start: number; end: number; car: number; kind: ShotKind; anchor: number }[] = [];
@@ -79,7 +89,7 @@ export const planShots = (duration: number, moments: readonly Moment[], { cars, 
     for (let i = 0; i < count; i++) {
       const start = from + (gap * i) / count;
       const end = i === count - 1 ? to : from + (gap * (i + 1)) / count;
-      const car = cars > 1 && rng.next() < 0.2 ? rng.int(0, cars - 1) : hero;
+      const car = only === undefined && cars > 1 && rng.next() < 0.2 ? rng.int(0, cars - 1) : hero;
       shots.push({ start, end, car, kind: nextFiller(), anchor: start + Math.min(2, (end - start) / 2) });
     }
   };
@@ -109,7 +119,16 @@ export const planShots = (duration: number, moments: readonly Moment[], { cars, 
     slow.push({ start: Math.max(0, p.m.time - 0.05), end: Math.min(duration, p.m.end + 0.2), rate: SLOW_RATE });
     last = p.m.time;
   }
-  return { shots, slow };
+  return { shots, slow, highlights };
+};
+
+/** The moment going on at `time`, or none. */
+export const momentAt = (moments: readonly Moment[], time: number): Moment | undefined => moments.find((m) => time > m.time - AROUND && time < m.end + AROUND);
+
+/** Where to start watching to see the next moment after `time`; back to the first one after the last. */
+export const nextMoment = (moments: readonly Moment[], time: number): number | null => {
+  const next = moments.find((m) => m.time - LEAD > time + 0.1) ?? moments[0];
+  return next ? Math.max(0, next.time - LEAD) : null;
 };
 
 /** Index of the shot showing at `time`. */
