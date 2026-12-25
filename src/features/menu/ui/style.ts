@@ -5,10 +5,12 @@ export const MENU_CSS = `
   display: flex; flex-direction: column; gap: 14px; background: var(--panel); border-right: 3px solid var(--signal);
   padding: max(20px, env(safe-area-inset-top)) 22px max(16px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); }
 .wordmark h1 { margin: 0; font-size: clamp(52px, 7.4vw, 96px); font-weight: 900; font-style: italic; line-height: 0.86; letter-spacing: -0.015em; text-transform: uppercase; }
-.wordmark h1::after { content: ''; display: block; height: 9px; margin-top: 8px;
+.wordmark h1::after { content: ''; display: block; width: 90%; height: 9px; margin-top: 8px;
   background: linear-gradient(90deg, var(--signal) 0 46%, transparent 46% 49%, var(--paper) 49% 61%, transparent 61% 64%, var(--paper) 64% 69%, transparent 69% 72%, var(--paper) 72% 74%, transparent 74%);
   transform: skewX(-18deg); }
-.wordmark p { margin: 8px 0 0; font-size: 13px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--muted); }
+.wordmark p { margin: 8px 0 0; font-size: 12px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.wordmark { position: relative; }
+.wordmark-settings { position: absolute; right: 0; bottom: -6px; }
 .wordmark p b { color: var(--paper); margin-right: 4px; }
 .ride { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 10px 0; border-block: 1px solid var(--line); text-transform: uppercase; }
 .ride-number { grid-row: span 2; min-width: 56px; padding: 0 8px; text-align: center; font-size: 36px; font-weight: 900; font-style: italic; background: var(--paper); color: var(--ink); border-radius: 2px; }
@@ -303,13 +305,20 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 /* The lowest windows */
 @media (max-height: 600px) {
   /* The name beside the car, and the entries two abreast, so that all of them are on the screen. */
-  .menu-side { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: start; column-gap: 14px; }
+  .menu-side { display: grid; grid-template-columns: auto 1fr auto; align-items: center; align-content: start; column-gap: 12px; }
+  .wordmark { display: contents; }
+  .wordmark-settings { position: static; order: 2; padding-inline: 8px; }
+  .menu-list { order: 3; }
+  .ride-name small, .ride-credits small { display: none; }
   .menu-list { grid-column: 1 / -1; }
   .menu-side .wordmark h1 { font-size: 34px; }
   .wordmark p { display: none; }
   .menu-side { top: 0; right: auto; width: 420px; max-height: none; border-top: 0; border-right: 3px solid var(--signal); }
   .menu-list .btn.menu-entry { min-height: 40px; padding-block: 1px; }
-  .menu-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+  .menu-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+  .menu-entry-note { display: none; }
+  .menu-entry-name { font-size: 20px; }
+  .ride-number { font-size: 26px; min-width: 42px; }
   .menu-group { display: contents; }
   .menu-group-name { display: none; }
   .menu-group .btn.menu-entry { min-height: 40px; padding-block: 1px; }

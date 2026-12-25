@@ -12,7 +12,7 @@ import { defineEvent } from '@/shared';
  * 'freestyle' is one car in the jump yard, or two with a friend: tricks count, and the time limit ends it on the spot.
  * 'drag' is one pass of two cars down the strip, see `drag.ts`. 'crawl' is one car on a boulder course, see `crawl.ts`.
  */
-export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial' | 'freestyle' | 'drag' | 'crawl';
+export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial' | 'freestyle' | 'drag' | 'crawl' | 'rally';
 
 /** Real RC races run on time: when it is up, everyone finishes the lap they are on. */
 export type RaceLimit =

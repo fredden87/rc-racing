@@ -56,6 +56,8 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
   const racing = config.limit.kind !== 'open' && competitors.length > 1;
   const freestyle = config.mode === 'freestyle';
   const heat = config.start === 'staggered';
+  /** On a stage the air belongs to the notes. */
+  const rally = config.mode === 'rally';
   const drivers = [player, guest].filter((c): c is Competitor => c !== null);
   const name = (c: Competitor): string => `car ${c.entry.look.number}`;
   const driver = (index: number): Competitor | undefined => drivers.find((c) => c.index === index);
@@ -119,7 +121,7 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
   return {
     lap: (index, time, best) => {
       const c = driver(index);
-      if (!c || c.finished || freestyle) return;
+      if (!c || c.finished || freestyle || rally) return;
       const fastest = racing && best && competitors.every((o) => o === c || o.bestLap === null || o.bestLap > time);
       const praise = c.lap > 1 && best ? (fastest ? 'Fastest lap, ' : 'Best lap, ') : '';
       laps.set(index, `${praise}${spokenTime(time)}`);

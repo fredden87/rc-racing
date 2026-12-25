@@ -21,6 +21,7 @@ import { watchFullscreen } from './fullscreen';
 import { createKit } from './kit';
 import { mainScreen } from './main-screen';
 import { raceScreen } from './race-screen';
+import { rallyScreen, stageScreen } from './rally-screen';
 import { recordsScreen } from './records-screen';
 import { resultsScreen } from './results-screen';
 import { settingsScreen } from './settings-screen';
@@ -28,7 +29,7 @@ import { setupScreen } from './setup-screen';
 import { MENU_CSS } from './style';
 
 /** Screens the background race plays behind. */
-const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'calendar', 'records', 'settings', 'freestyle', 'drag', 'crawl'];
+const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'calendar', 'records', 'settings', 'freestyle', 'drag', 'crawl', 'rally'];
 
 export const registerMenu = (ctx: SliceContext): void => {
   addStyles('menu', MENU_CSS);
@@ -113,6 +114,8 @@ export const registerMenu = (ctx: SliceContext): void => {
   add('slip', slipScreen);
   add('crawl', crawlScreen);
   add('crawl-card', crawlCardScreen);
+  add('rally', rallyScreen);
+  add('stage', stageScreen);
 
   ctx.systems.add({
     id: 'menu',

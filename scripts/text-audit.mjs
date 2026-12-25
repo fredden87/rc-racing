@@ -12,9 +12,9 @@ const shots = args.includes('--shots');
 /** Pages side by side: windows with a mouse and phones, menus and races. Each is resized through its sizes. */
 const DESKTOP = [[1600, 900], [1280, 720], [1024, 768]];
 const PHONE = [[667, 375], [390, 844]];
-const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'setup duty', 'freestyle', 'drag', 'crawl', 'club', 'championship', 'calendar', 'garage', 'records', 'settings', 'track-builder'];
+const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'setup duty', 'freestyle', 'drag', 'crawl', 'rally', 'club', 'championship', 'calendar', 'garage', 'records', 'settings', 'track-builder'];
 /** What needs a race before it: the result sheet, and a replay of some free practice. */
-const AFTER = ['race nitro', 'results', 'replay', 'slip', 'crawl-card'];
+const AFTER = ['race nitro', 'results', 'replay', 'slip', 'crawl-card', 'stage'];
 const JOBS = [[DESKTOP, MENUS], [DESKTOP, ['race electric', 'race two']], [DESKTOP, AFTER], [PHONE, MENUS], [PHONE, ['race electric']], [PHONE, AFTER]];
 
 /** Runs in the page. */
@@ -123,6 +123,15 @@ await Promise.all(
             session.requestReset(0);
             while (session.phase !== 'finished') session.step(1 / 240);
             for (let i = 0; i < 100 && nav.current !== 'crawl-card'; i++) await wait(200);
+          } else if (name === 'stage') {
+            nav.go('rally');
+            await wait(150);
+            press('TO THE FIRST STAGE');
+            const { RaceControlService, SessionFinished } = await import('/src/features/race/index.ts');
+            const { bus, services } = window.tenths.ctx;
+            const { session } = services.get(RaceControlService);
+            bus.emit(SessionFinished, { session, results: session.results().map((r) => ({ ...r, time: 61.3 })) });
+            for (let i = 0; i < 100 && nav.current !== 'stage'; i++) await wait(200);
           } else if (name !== 'race') nav.go(name, name === 'setup' ? { mode: detail } : undefined);
           else {
             nav.go('setup', { mode: 'quick' });
