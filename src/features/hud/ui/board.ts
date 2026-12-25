@@ -12,6 +12,7 @@ import { hazardAhead } from '../hazard';
 import { keyLabel } from '../keys';
 import { startNote } from '../start';
 import { createPlaceCaller, createEnergyBook, createGapBook, formatClock, fillState, needsStop, tyreState } from '../timing';
+import { createDuelBoard } from './duel';
 import { createGauge } from './gauge';
 import { createMiniMap } from './map';
 import { createOrderBoard, shortName } from './order';
@@ -82,7 +83,9 @@ export const createBoard = (
   const delta = timeRow('Delta', 'is-now');
   recordTime.node.hidden = markTime.node.hidden = delta.node.hidden = !trial;
   const times = el('div', { class: 'hud-times hud-box' }, nowTime.node, lastTime.node, bestTime.node, recordTime.node, markTime.node, delta.node);
-  const tr = el('div', { class: 'hud-tr' }, times);
+  // In a heat and in practice everybody drives against the clock, so nobody is chased.
+  const duel = solo || heat || practice ? null : createDuelBoard(competitors, me, gaps);
+  const tr = el('div', { class: 'hud-tr' }, times, duel?.node);
 
   // Calls in the upper third, never over the car.
   const call = el('div', { class: 'hud-call' });
@@ -428,6 +431,7 @@ export const createBoard = (
       if (orderSince >= 0.25 && !solo) {
         orderSince = 0;
         order.update();
+        duel?.update(session.time);
         const [next] = weatherCalls;
         if (next?.when()) {
           announce(next.text, 4);

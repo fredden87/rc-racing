@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 183 · Status: baseline playable, independent review approved · Last push: iteration 181
+Iteration: 184 · Status: baseline playable, independent review approved · Last push: iteration 184
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 183 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-174. Judges sit at a table past each landing in the jump yard and hold up score cards from 0 to 10, and the crowd there is larger; the trick call moved up under the clock so that it no longer hides them (on small phones it still does). Playing it showed that a jump that came down beside the track got no answer at all: it is now called wide, pays nothing and ends the row. Race control says 'No points' for both kinds of miss.
 175. Health. The soak now drives a freestyle run in the yard as well: twenty races, nothing leaks. No unused exports, no known holes in the packages, and the yard costs less per frame than a race track (17.5 against 20 ms here). Pictures at five sizes showed that the trick call from 174 lay over the calls for a marshal, and that the score covered the clock on upright phones: the call now stands beside the clock, the score ends where the clock begins, and a crash says in a few words what was lost.
 176. In the air the game now says what a jump is already worth calling: the name of the trick stands beside the clock from the moment the turn counts, with a click, so that whoever watches the car hears when to let go of the trigger. Before, one learned only after landing whether a turn had counted.
 177. Replays of long jumps: the cameras stood low behind the ramp and looked at clay for a second before every take-off. A flight of 0.9 s or more now gets a camera on a pole beside the middle of it, on the side without people, that holds run-up, flight and landing in one shot; every other one is seen from the drivers' stand, whose aim now leads up and down as well, so that it no longer loses a car that drops. Trackside cameras prefer a spot that also sees the car leave. The judges in the jump yard hold up their cards again in the replay.
@@ -55,6 +54,7 @@ Iteration: 183 · Status: baseline playable, independent review approved · Last
 181. A fourth camera, on board: on a short mast over the roof, with the bonnet, the front wheels and the springs at work in the picture. It takes over six tenths of the car's lean and nod, and turns right over with it in a flip. The car's own aerial is left out while somebody rides on it. Works on every car, looking back and on a split screen; C or X on the pad goes round chase, low, on board and the stand.
 182. The on-board camera takes turns with the others in replays, where every third long flight is seen from the car itself, and can be picked by hand for any car. The race behind the menu rides on the roof of the car behind in the closest fight. Known and next: at 1280x720 the main menu does not fit any more.
 183. The main menu fits a 1280x720 window again: the four ways to race stand on top as full rows, the other eight below in two labelled groups, two abreast. Higher windows get more air, low ones drop the small notes. Text audit clean.
+184. A box under the lap times calls what a mechanic calls from the pit wall: the car ahead and the car behind by name, the gap in seconds, and what the last lap did to it, green when it goes your way. In mains only, as heats and practice are driven against the clock; left out under the thumbs of touch players.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
