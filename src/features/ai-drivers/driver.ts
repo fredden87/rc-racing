@@ -102,6 +102,7 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
     idle = 0;
     speedBefore = 0;
     rolling = -1;
+    slip = Slip.None;
     if (novice) frozen = 0;
   };
 
@@ -159,7 +160,8 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
         slipUntil = travelled + (slip === Slip.Lift ? 1.4 : 3);
       }
     }
-    if (travelled >= slipUntil) slip = Slip.None;
+    // It is over when the car all but stands still, too: with half the throttle it might never get to the end of it.
+    if (travelled >= slipUntil || car.speed < 1) slip = Slip.None;
   };
 
   /** Looks away as a corner comes, never with somebody alongside to run into. Alone, on a lap for the board, a driver takes care. */
