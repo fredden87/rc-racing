@@ -50,6 +50,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
 ## Freestyle
 - **Freestyle** is no part of race meetings: clubs run it as a show, with jumps far beyond what a race track may have, and it has its own yard behind the clay park. A run
   takes 90 s and is scored on turns, air, landings and variety. Cars turn over at 1.4 revolutions a second and find their wheels when the trigger is let go: easier than life.
+- **House rule:** two friends jump at the same time and are judged against each other only. A jump that comes down beside the track pays nothing, however well it was turned.
 
 ## Penalties
 - Real: cutting a marked corner 10 s, short-coursing one lap, nothing if the car goes back to where it left
