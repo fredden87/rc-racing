@@ -61,6 +61,27 @@ const started = (laps = 3): { s: Session; bus: EventBus } => {
   return { s, bus };
 };
 
+describe('the timing loop', () => {
+  it('agrees with the order on the track, and compares laps once there are any', () => {
+    const s = createSession(config([1, 2, 3, 4].map((i) => entry('ai', i)), 5), createEventBus(), null);
+    run(s, 30, () => s.time > 12);
+    const inOrder = (): number[] => [...s.competitors].sort((a, b) => a.place - b.place).map((c) => c.index);
+    const [first = 0, second = 0] = inOrder();
+    expect(s.gap(first, first)).toEqual({ laps: 0, seconds: 0 });
+    expect(s.chase(second, first)?.trend).toBeNull();
+    run(s, 50, () => s.competitors.every((c) => c.lap >= 2));
+    const order = inOrder();
+    for (const [i, rear] of order.slice(1).entries()) {
+      const chase = s.chase(rear, order[i] ?? 0);
+      if (!chase) continue;
+      expect(chase.seconds).toBeGreaterThanOrEqual(0);
+      expect(chase.seconds).toBeLessThan(25);
+      if (chase.laps === 0) expect(Math.abs(chase.trend ?? NaN)).toBeLessThan(25);
+    }
+    expect(s.chase(order[3] ?? 0, order[0] ?? 0)?.seconds).toBeGreaterThan(0);
+  });
+});
+
 describe('two drivers at one machine', () => {
   const pair = (over: Partial<SessionConfig> = {}, control: PlayerControl = () => undefined): { s: Session; bus: EventBus } => {
     const bus = createEventBus();

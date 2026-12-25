@@ -1,7 +1,6 @@
 import type { Competitor, Session } from '@/features/race';
 import { paintOf } from '@/features/cars';
 import { el, formatTime } from '@/shared';
-import type { GapBook } from '../timing';
 import { byBestLap } from '../timing';
 import { text } from './text';
 
@@ -15,7 +14,7 @@ export interface OrderBoard {
 }
 
 /** The order of the field with the gaps to its leader. `practice` goes by the quickest laps instead. */
-export const createOrderBoard = (session: Session, me: Competitor, heat: boolean, practice: boolean, gaps: GapBook, clockOf: (car: Competitor) => number): OrderBoard => {
+export const createOrderBoard = (session: Session, me: Competitor, heat: boolean, practice: boolean): OrderBoard => {
   const { competitors } = session;
   const solo = competitors.length === 1;
   const sorted = [...competitors];
@@ -38,7 +37,7 @@ export const createOrderBoard = (session: Session, me: Competitor, heat: boolean
       if (car.lap < leader.lap) return `+${leader.lap - car.lap}L`;
       return `+${((car.finishTime ?? 0) + car.penalty - (leader.finishTime ?? 0) - leader.penalty).toFixed(1)}`;
     }
-    const gap = gaps.gap(car.index, leader.index, clockOf(car));
+    const gap = session.gap(car.index, leader.index);
     if (!gap) return '';
     if (gap.laps > 0) return `+${gap.laps}L`;
     // Cars in a heat run against their own clocks, so their order is not one on the road.

@@ -11,7 +11,7 @@ import type { Obstacle } from '../hazard';
 import { hazardAhead } from '../hazard';
 import { keyLabel } from '../keys';
 import { startNote } from '../start';
-import { createPlaceCaller, createEnergyBook, createGapBook, formatClock, fillState, needsStop, tyreState } from '../timing';
+import { createPlaceCaller, createEnergyBook, formatClock, fillState, needsStop, tyreState } from '../timing';
 import { createDuelBoard } from './duel';
 import { createGauge } from './gauge';
 import { createMiniMap } from './map';
@@ -42,9 +42,6 @@ export const createBoard = (
   const length = track.center.length;
   const number = (c: Competitor): number => c.entry.look.number;
 
-  const gaps = createGapBook(track.checkpoints.length);
-  /** In a staggered heat every car is timed on its own clock, which starts at its first gate. */
-  const clockOf = (car: Competitor): number => (heat ? (car.clock ?? 0) : session.time);
   const energy = createEnergyBook();
 
   // Position, lap and running order.
@@ -56,7 +53,7 @@ export const createBoard = (
   const sessionName = el('span', { class: 'hud-label', text: session.guest ? me.entry.name : mode === 'trial' ? 'Time trial' : mode === 'practice' ? 'Practice' : mode === 'tutorial' ? 'How to drive' : heat ? 'Heat' : mode === 'championship' ? 'Championship' : (config.title ?? 'Main') });
   const penalty = text('hud-penalty');
   const pos = el('div', { class: 'hud-pos hud-box' }, posNumber, el('div', { class: 'hud-lap' }, sessionName, lapText.node, penalty.node));
-  const order = createOrderBoard(session, me, heat, practice, gaps, clockOf);
+  const order = createOrderBoard(session, me, heat, practice);
   const tl = el('div', { class: 'hud-tl' }, pos, order.node);
 
   // Clock and race control.
@@ -84,7 +81,7 @@ export const createBoard = (
   recordTime.node.hidden = markTime.node.hidden = delta.node.hidden = !trial;
   const times = el('div', { class: 'hud-times hud-box' }, nowTime.node, lastTime.node, bestTime.node, recordTime.node, markTime.node, delta.node);
   // In a heat and in practice everybody drives against the clock, so nobody is chased.
-  const duel = solo || heat || practice ? null : createDuelBoard(competitors, me, gaps);
+  const duel = solo || heat || practice ? null : createDuelBoard(session, me);
   const tr = el('div', { class: 'hud-tr' }, times, duel?.node);
 
   // Calls in the upper third, never over the car.
@@ -175,10 +172,7 @@ export const createBoard = (
       }
     }),
     ctx.bus.on(GatePassed, (e) => {
-      const car = e.session === session ? competitors[e.index] : undefined;
-      if (!car) return;
-      gaps.pass(car.index, clockOf(car));
-      if (car === me && e.gate === 0) energy.lineCrossed(me.car.powertrain.state.energy);
+      if (mine(e) && e.gate === 0) energy.lineCrossed(me.car.powertrain.state.energy);
     }),
     ctx.bus.on(CarFinished, (e) => {
       const car = e.session === session ? competitors[e.index] : undefined;
@@ -431,7 +425,7 @@ export const createBoard = (
       if (orderSince >= 0.25 && !solo) {
         orderSince = 0;
         order.update();
-        duel?.update(session.time);
+        duel?.update();
         const [next] = weatherCalls;
         if (next?.when()) {
           announce(next.text, 4);

@@ -1,16 +1,15 @@
 import { el } from '@/shared';
-import type { Competitor } from '@/features/race';
-import type { GapBook } from '../timing';
+import type { Competitor, Session } from '@/features/race';
 import { shortName } from './order';
 import { text } from './text';
 
 export interface DuelBoard {
   readonly node: HTMLElement;
-  update(now: number): void;
+  update(): void;
 }
 
 /** What a mechanic calls from the pit wall: the car ahead, the car behind, and what a lap does to both gaps. */
-export const createDuelBoard = (competitors: readonly Competitor[], me: Competitor, gaps: GapBook): DuelBoard => {
+export const createDuelBoard = (session: Session, me: Competitor): DuelBoard => {
   const row = (label: string) => {
     const name = text('hud-duel-name');
     const gap = text('', 'b');
@@ -22,9 +21,9 @@ export const createDuelBoard = (competitors: readonly Competitor[], me: Competit
   const node = el('div', { class: 'hud-duel hud-box' }, ahead.node, behind.node);
   node.hidden = true;
 
-  const show = (to: ReturnType<typeof row>, rival: Competitor | undefined, now: number): boolean => {
+  const show = (to: ReturnType<typeof row>, rival: Competitor | undefined): boolean => {
     const chasing = to === ahead;
-    const chase = !rival || rival.finished ? null : chasing ? gaps.chase(me.index, rival.index, now) : gaps.chase(rival.index, me.index, now);
+    const chase = !rival || rival.finished ? null : chasing ? session.chase(me.index, rival.index) : session.chase(rival.index, me.index);
     to.node.hidden = !rival || !chase;
     if (!rival || !chase) return false;
     to.name.set(shortName(rival));
@@ -40,10 +39,10 @@ export const createDuelBoard = (competitors: readonly Competitor[], me: Competit
 
   return {
     node,
-    update: (now) => {
-      const at = (place: number): Competitor | undefined => competitors.find((c) => c.place === place);
-      const front = show(ahead, at(me.place - 1), now);
-      const rear = show(behind, at(me.place + 1), now);
+    update: () => {
+      const at = (place: number): Competitor | undefined => session.competitors.find((c) => c.place === place);
+      const front = show(ahead, at(me.place - 1));
+      const rear = show(behind, at(me.place + 1));
       node.hidden = me.finished || !(front || rear);
     },
   };
