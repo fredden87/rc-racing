@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { wrap } from '@/shared';
 import { surfaceIndex } from '@/features/surfaces';
-import { featureSpans } from './build';
+import { featureSpans } from './line';
 import { buildTrack, TRACKS, trackById } from './index';
 import type { LinePoint, Projection, Track } from './index';
 

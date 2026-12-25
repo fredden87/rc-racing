@@ -1,37 +1,19 @@
 import type { Barrier } from '@/shared';
 import { clamp, createBarrierField, createHeightGrid, createRng, fbm2, lerp, noise2, smoothstep, wrap } from '@/shared';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
-import type { CenterLine, GridSlot, JumpInfo, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef, TrackFeature } from './types';
+import type { CenterLine, GridSlot, JumpInfo, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef } from './types';
+import { at, layLine } from './line';
+import type { Line } from './line';
 import { createClearance, EDGE_GAP, PIT_WIDTH } from './clearance';
 import { furnish, outlines } from './furniture';
 import { farEnd, venueOf } from './venue';
 
-const STEP = 0.1;
 const CELL = 0.0625;
 const MARGIN = 7;
 /** Fence posts stand proud of the line the fence is drawn on. */
 const FENCE_POST = 0.06;
 const PIT_TAPER = 3;
 const EDGE_HEIGHT = { pipe: 0.075, board: 0.11, hose: 0.045, curb: 0.06 } as const;
-
-const at = (a: ArrayLike<number>, i: number): number => a[((i % a.length) + a.length) % a.length] ?? 0;
-
-const catmull = (a: number, b: number, c: number, d: number, t: number): number => {
-  const t2 = t * t;
-  return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t2 * t);
-};
-
-/** Slope through a node that never overshoots its neighbours. */
-const slopeAt = (before: number, after: number): number => (before * after > 0 ? (2 * before * after) / (before + after) : 0);
-
-/** Height from node b to node c: a steady climb through several nodes stays steady instead of stepping. */
-const climb = (a: number, b: number, c: number, d: number, t: number): number => {
-  const m0 = slopeAt(b - a, c - b);
-  const m1 = slopeAt(c - b, d - c);
-  const t2 = t * t;
-  const t3 = t2 * t;
-  return (2 * t3 - 3 * t2 + 1) * b + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * c + (t3 - t2) * m1;
-};
 
 /**
  * The level of the land the track is laid on. Every part of the line pulls the ground around it to its
@@ -67,98 +49,6 @@ const landscape = (line: Line, x0: number, z0: number, width: number, depth: num
     const q = r * cols + c;
     return lerp(lerp(field[q] ?? 0, field[q + 1] ?? 0, gx - c), lerp(field[q + cols] ?? 0, field[q + cols + 1] ?? 0, gx - c), gz - r);
   };
-};
-
-interface Line {
-  readonly n: number;
-  readonly step: number;
-  readonly length: number;
-  readonly x: Float64Array;
-  readonly z: Float64Array;
-  readonly y: Float64Array;
-  readonly tx: Float64Array;
-  readonly tz: Float64Array;
-  readonly half: Float64Array;
-  readonly k: Float64Array;
-  readonly surface: Uint8Array;
-  /** Distance of a node position such as 3.5. */
-  nodeS(node: number): number;
-}
-
-const layLine = (def: TrackDef): Line => {
-  const nodes = def.nodes;
-  const count = nodes.length;
-  const node = (i: number) => nodes[wrap(i, count)] ?? { x: 0, z: 0 };
-  const fine: { x: number; z: number; u: number; s: number }[] = [];
-  let s = 0;
-  const SUB = 64;
-  for (let i = 0; i <= count * SUB; i++) {
-    const u = i / SUB;
-    const k = Math.min(Math.floor(u), count - 1);
-    const t = u - k;
-    const [a, b, c, d] = [node(k - 1), node(k), node(k + 1), node(k + 2)];
-    const x = catmull(a.x, b.x, c.x, d.x, t);
-    const z = catmull(a.z, b.z, c.z, d.z, t);
-    const last = fine[fine.length - 1];
-    if (last) s += Math.hypot(x - last.x, z - last.z);
-    fine.push({ x, z, u, s });
-  }
-  const length = s;
-  const n = Math.round(length / STEP);
-  const step = length / n;
-  const mk = (): Float64Array => new Float64Array(n);
-  const line = { x: mk(), z: mk(), y: mk(), tx: mk(), tz: mk(), half: mk(), k: mk(), surface: new Uint8Array(n) };
-  let j = 0;
-  for (let i = 0; i < n; i++) {
-    const want = i * step;
-    while ((fine[j + 1]?.s ?? Infinity) < want) j++;
-    const p = fine[j] as (typeof fine)[number];
-    const q = fine[j + 1] ?? p;
-    const t = q.s > p.s ? (want - p.s) / (q.s - p.s) : 0;
-    line.x[i] = lerp(p.x, q.x, t);
-    line.z[i] = lerp(p.z, q.z, t);
-    const u = lerp(p.u, q.u, t);
-    const k = Math.min(Math.floor(u), count - 1);
-    const f = u - k;
-    const e = f * f * (3 - 2 * f);
-    line.y[i] = climb(node(k - 1).y ?? 0, node(k).y ?? 0, node(k + 1).y ?? 0, node(k + 2).y ?? 0, f);
-    line.half[i] = lerp(node(k).width ?? def.width, node(k + 1).width ?? def.width, e) / 2;
-    line.surface[i] = surfaceIndex(node(k).surface ?? def.surface);
-  }
-  for (let i = 0; i < n; i++) {
-    const dx = at(line.x, i + 1) - at(line.x, i - 1);
-    const dz = at(line.z, i + 1) - at(line.z, i - 1);
-    const l = Math.hypot(dx, dz);
-    line.tx[i] = dx / l;
-    line.tz[i] = dz / l;
-  }
-  for (let i = 0; i < n; i++) {
-    const a = 3;
-    const cr = at(line.tz, i - a) * at(line.tx, i + a) - at(line.tx, i - a) * at(line.tz, i + a);
-    line.k[i] = Math.asin(clamp(cr, -1, 1)) / (2 * a * step);
-  }
-  return {
-    n,
-    step,
-    length,
-    ...line,
-    nodeS: (u) => {
-      const w = wrap(u, count) * SUB;
-      const i = Math.floor(w);
-      return lerp(fine[i]?.s ?? 0, fine[i + 1]?.s ?? length, w - i);
-    },
-  };
-};
-
-/** Where each jump and set of rollers begins along the lap and how far it runs, in metres. */
-export const featureSpans = (def: TrackDef): { readonly kind: TrackFeature['kind']; readonly from: number; readonly length: number }[] => {
-  const line = layLine(def);
-  return def.features.flatMap((f) => {
-    if (f.kind === 'berm') return [];
-    const length =
-      f.kind === 'tabletop' ? f.up + f.flat + f.down : f.kind === 'double' ? f.up + f.gap + f.down : f.kind === 'kicker' ? f.up + 0.25 : f.count * f.spacing;
-    return [{ kind: f.kind, from: line.nodeS(f.at), length }];
-  });
 };
 
 /** Raises the profile for jumps and rollers, and returns the jumps for the AI. */
