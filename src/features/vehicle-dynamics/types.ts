@@ -71,6 +71,8 @@ export interface Assists {
   steering: number;
   /** 0..1. Traction control, yaw damping and self-levelling in the air. */
   stability: number;
+  /** Freestyle: in the air the trigger turns the car right over, and letting go of it brings the wheels down again. */
+  tricks?: boolean;
 }
 
 export interface WheelState {

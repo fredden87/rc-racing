@@ -99,7 +99,7 @@ export const createBoard = (
   const map = createMiniMap(session, me);
   const touch = createTouchControls(input);
   // A lesson has its own panel: the race boards would only crowd it.
-  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, map.node, gauge.node, touch.node);
+  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' ? 'hud is-jam' : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, map.node, gauge.node, touch.node);
   root.hidden = true;
   document.body.append(root);
 
@@ -162,7 +162,7 @@ export const createBoard = (
       else if (car) announce(`Car ${number(car)} is off, marshal ${e.post + 1} on the way`, 2.5);
     }),
     ctx.bus.on(LapCompleted, (e) => {
-      if (!mine(e) || me.finished) return;
+      if (!mine(e) || me.finished || mode === 'freestyle') return;
       if (e.best && e.lap > 1) {
         const fastest = !solo && competitors.every((c) => c === me || c.bestLap === null || c.bestLap > e.time);
         say(`${fastest ? 'Fastest lap' : 'Best lap'} ${formatTime(e.time)}`, 'is-good', 2.4, 2);

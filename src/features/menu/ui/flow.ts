@@ -12,6 +12,7 @@ import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { ResultRow, Session, SessionConfig } from '@/features/race';
 import { RaceControlService, SessionFinished, SessionStarted, withHandicap } from '@/features/race';
 import { marksOf, TimeTrialService } from '@/features/time-trial';
+import { freestyleRun } from '@/features/freestyle';
 import { beginnersHeat } from '@/features/marshal-duty';
 import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
@@ -51,6 +52,8 @@ export interface Flow {
   startMain(): void;
   /** A beginners' heat with the player as marshal. */
   startDuty(track: TrackDef, time: TimeOfDay, weather: Weather): void;
+  /** The player alone in the jump yard. */
+  startFreestyle(time: TimeOfDay): void;
   startChampionship(): void;
   /** The same event again, from the heat if it had one, or against another field. */
   again(difficulty?: Difficulty): void;
@@ -63,7 +66,7 @@ export interface Flow {
 /** Seconds between the flag and what follows: the podium or the result sheet. */
 const RESULT_DELAY = 2.5;
 /** Screens on which the session stays alive. */
-const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'duty', 'replay', 'settings'];
+const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'duty', 'judges', 'replay', 'settings'];
 
 export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces: PaceBook): Flow => {
   const race = ctx.services.get(RaceControlService);
@@ -119,7 +122,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
   ctx.bus.on(CreditsEarned, ({ items }) => earned.push(...items));
   ctx.bus.on(SessionFinished, ({ session, results: rows }) => {
     const { mode } = session.config;
-    if (session.config.duty) {
+    if (session.config.duty || mode === 'freestyle') {
       pending = RESULT_DELAY;
       return;
     }
@@ -200,6 +203,11 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
       main = null;
       start(beginnersHeat(track, time, weather, Math.floor(Math.random() * 1e9) + 1));
     },
+    startFreestyle: (time) => {
+      plan = null;
+      main = null;
+      start(freestyleRun(playerEntry(ride()), time, assists(), Math.floor(Math.random() * 1e9) + 1));
+    },
     startChampionship,
     again: (difficulty = plan?.first.difficulty) => {
       if (!plan || !difficulty) return;
@@ -227,7 +235,8 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
           pending -= dt;
           if (pending <= 0) {
             pending = null;
-            ctx.nav.go(race.session?.config.duty ? 'duty' : ctx.services.get(PodiumService).due ? 'podium' : 'results');
+            const config = race.session?.config;
+            ctx.nav.go(config?.duty ? 'duty' : config?.mode === 'freestyle' ? 'judges' : ctx.services.get(PodiumService).due ? 'podium' : 'results');
           }
         }
       } else if (driven && !KEEPS_SESSION.includes(screen)) {

@@ -47,6 +47,10 @@ marked **House rule** with the reason. Things we could not source are marked *co
   seconds the nearest post takes over. Beginners steer the wrong way when the car comes towards them, and shout for help when they hit something.
   Race control calls out every car that is off, and warns a driver who comes up to one that stands still.
 
+## Freestyle
+- **Freestyle** is no part of race meetings: clubs run it as a show, with jumps far beyond what a race track may have, and it has its own yard behind the clay park. A run
+  takes 90 s and is scored on turns, air, landings and variety. Cars turn over at 1.4 revolutions a second and find their wheels when the trigger is let go: easier than life.
+
 ## Penalties
 - Real: cutting a marked corner 10 s, short-coursing one lap, nothing if the car goes back to where it left
   [R 8.15.6]. Driving against the race direction one lap [R 8.15.9]. Unsafe re-entry 10 s [R 8.15.7]. Deliberate

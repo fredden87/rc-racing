@@ -29,7 +29,7 @@ export const raceScreen: ScreenBuilder = (env, root) => {
     const finished = session.phase === 'finished' && flow.results !== null;
     const resume = item('Resume', 'resume', () => race.resume(), 'btn-primary');
     resume.dataset['main'] = '';
-    const restartName = start === 'staggered' ? 'Restart heat' : mode === 'practice' || mode === 'trial' ? 'Restart' : 'Restart race';
+    const restartName = start === 'staggered' ? 'Restart heat' : mode === 'practice' || mode === 'trial' || mode === 'freestyle' ? 'Restart' : 'Restart race';
     root.replaceChildren(
       el(
         'div',

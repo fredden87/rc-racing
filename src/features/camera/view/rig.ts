@@ -8,6 +8,7 @@ import type { Hands } from '@/features/input';
 import type { Competitor } from '@/features/race';
 import { CarContact, CarModelsService, SessionLayers } from '@/features/race';
 import { standEyes } from '@/features/tracks';
+import { courseOf, inTrick } from '@/features/vehicle-dynamics';
 import { gazeInto, lensFor } from '../gaze';
 import { stayInside, tallWalls } from '../walls';
 import { registerQuality } from './quality';
@@ -77,6 +78,7 @@ export const registerCamera = (ctx: SliceContext): void => {
         const want = new THREE.Vector3();
         let heading = 0;
         let gaze = 0;
+        let room = 0;
         let height = 0;
         let fov = 58;
         let shake = 0;
@@ -113,20 +115,25 @@ export const registerCamera = (ctx: SliceContext): void => {
               const k = CHASE[mode];
               const moving = Math.hypot(car.velocity.x, car.velocity.z);
               const travel = moving > 1 && car.forwardSpeed > 0 ? Math.atan2(car.velocity.x, car.velocity.z) : car.yaw;
+              const show = inTrick(car);
+              const course = courseOf(car);
               const mix = clamp((moving - 1) / 4, 0, 0.55);
-              const face = car.yaw + wrapAngle(travel - car.yaw) * mix + (hands.lookingBack && c === driver ? Math.PI : 0);
+              const face = course + (show ? 0 : wrapAngle(travel - course) * mix) + (hands.lookingBack && c === driver ? Math.PI : 0);
               if (fresh) {
                 heading = face;
                 height = p.y;
                 gaze = 0;
+                room = 0;
               }
               heading += wrapAngle(face - heading) * (hands.lookingBack ? 1 : damp(8.5, dt));
               // Slow on the way up so jumps read as jumps.
-              height = lerp(height, p.y, damp(p.y > height ? 5 : 9, dt));
+              height = lerp(height, p.y, damp(p.y > height && !show ? 5 : 9, dt));
+              // A step back for a trick, so that all of it is in the picture.
+              room += ((show ? 0.35 : 0) - room) * damp(show ? 5 : 2.5, dt);
               const speed = clamp(moving / 18, 0, 1);
               // A narrow picture shows little to the sides: stand further back as well.
               const narrow = clamp((1 - cam.aspect) * 0.8, 0, 0.4);
-              const back = k.back * (1 + speed * 0.12 + narrow);
+              const back = k.back * (1 + speed * 0.12 + narrow + room);
               const sx = Math.sin(heading);
               const sz = Math.cos(heading);
               eye.set(p.x - sx * back, height + k.up * (1 + narrow), p.z - sz * back);

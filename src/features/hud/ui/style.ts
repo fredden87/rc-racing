@@ -5,7 +5,7 @@ export const HUD_CSS = `
   --edge-l: max(10px, env(safe-area-inset-left)); --edge-r: max(10px, env(safe-area-inset-right)); }
 /* Two drivers: a rule of ink between the halves. */
 .hud.is-half { box-shadow: 0 0 0 2px var(--ink); }
-.hud[hidden], .hud [hidden], .hud.is-lesson .hud-map, .hud.is-lesson .hud-times, .hud.is-lesson .hud-call { display: none !important; }
+.hud[hidden], .hud [hidden], .hud.is-jam .hud-tl, .hud.is-jam .hud-times, .hud.is-lesson .hud-map, .hud.is-lesson .hud-times, .hud.is-lesson .hud-call { display: none !important; }
 .hud-marker { position: fixed; left: -13px; top: -20px; z-index: 1; width: 26px; height: 19px; pointer-events: none; will-change: transform; background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .hud-marker[hidden] { display: none; }
 .hud-marker::after { content: ''; position: absolute; inset: 2px 4px 4px; background: var(--signal); clip-path: inherit; }

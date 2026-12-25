@@ -198,6 +198,23 @@ test('puts the player on marshal duty, on foot, with a pause and a way home', as
   expect(problems).toEqual([]);
 });
 
+test('lets the player into the jump yard and out again', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^freestyle/i);
+  await press(page, /into the yard/i);
+  await expect(page.locator('.jam-score')).toBeVisible();
+  await expect(page.locator('.jam-score')).toContainText(/6th of 6/i);
+  await expect(page.locator('.hud-order')).toBeHidden();
+  await page.keyboard.down('KeyW');
+  await expect(page.locator('.jam-call')).toBeVisible({ timeout: 25_000 });
+  await page.keyboard.up('KeyW');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await press(page, /quit to menu/i);
+  await expect(page.locator('.jam')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test('says what is wrong when there is no 3D graphics', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;

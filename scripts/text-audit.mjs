@@ -12,7 +12,7 @@ const shots = args.includes('--shots');
 /** Pages side by side: windows with a mouse and phones, menus and races. Each is resized through its sizes. */
 const DESKTOP = [[1600, 900], [1280, 720], [1024, 768]];
 const PHONE = [[667, 375], [390, 844]];
-const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'setup duty', 'club', 'championship', 'calendar', 'garage', 'records', 'settings', 'track-builder'];
+const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'setup duty', 'freestyle', 'club', 'championship', 'calendar', 'garage', 'records', 'settings', 'track-builder'];
 /** What needs a race before it: the result sheet, and a replay of some free practice. */
 const AFTER = ['race nitro', 'results', 'replay'];
 const JOBS = [[DESKTOP, MENUS], [DESKTOP, ['race electric', 'race two']], [DESKTOP, AFTER], [PHONE, MENUS], [PHONE, ['race electric']], [PHONE, AFTER]];

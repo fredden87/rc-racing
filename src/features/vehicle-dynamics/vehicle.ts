@@ -25,6 +25,8 @@ const GRAVITY = 9.81;
 /** Below this speed slip is measured against a constant, which keeps standing cars calm. */
 const SLIP_FLOOR = 1;
 const PEAK_LONG = 0.13;
+/** How fast a freestyle car turns over with the trigger held, rad/s. */
+const FLIP_RATE = 9;
 
 interface Body {
   readonly position: Vec3;
@@ -453,7 +455,8 @@ export const createVehicle = (
     if (touching === 0) {
       airTime += dt;
       reversing = false;
-      if (up.y > -0.2) flyControl(throttle, brake);
+      if (assists.tricks) trickControl(throttle, brake);
+      else if (up.y > -0.2) flyControl(throttle, brake);
     } else {
       if (airTime > 0.18 && self.onContact) self.onContact('landing', Math.max(0, -velocity.y), wheels[2].contact);
       airTime = 0;
@@ -508,6 +511,22 @@ export const createVehicle = (
       if (!command) addScaled(torque, left, (nose * 30 - pitchRate * 6) * ix * a);
       addScaled(torque, up, -dot(angularVelocity, up) * 2.5 * iy * a);
     }
+  };
+
+  /** The same twist, by a car made for it: a full turn takes three quarters of a second. */
+  const trickControl = (throttle: number, brake: number): void => {
+    const pitchRate = dot(angularVelocity, left);
+    const command = brake - Math.max(0, throttle);
+    // A hop over a bump on the throttle is no trick yet.
+    if (Math.abs(command) > 0.2 && airTime > 0.08) addScaled(torque, left, clamp((command * FLIP_RATE - pitchRate) * 8, -70, 70) * ix * p.airControl);
+    else {
+      // The short way round to wheels down, nose along the flight path.
+      const path = Math.atan2(velocity.y, Math.max(2, Math.hypot(velocity.x, velocity.z)));
+      const nose = Math.atan2(fwd.y, up.y) - clamp(path, -0.5, 0.35);
+      addScaled(torque, left, (Math.atan2(Math.sin(nose), Math.cos(nose)) * 55 - pitchRate * 12) * ix);
+    }
+    addScaled(torque, fwd, (-left.y * 170 - dot(angularVelocity, fwd) * 20) * iz);
+    addScaled(torque, up, -dot(angularVelocity, up) * 2.5 * iy);
   };
 
   const self: VehicleBody = {

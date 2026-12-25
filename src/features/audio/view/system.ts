@@ -187,7 +187,7 @@ export const registerAudio = (ctx: SliceContext): void => {
       session = next;
       const replay = ctx.services.get(ReplayService);
       let built: Trackside | null = null;
-      const caller = next.config.mode !== 'tutorial' && (next.player || next.config.duty) ? createCaller(next) : null;
+      const caller = next.config.mode !== 'tutorial' && next.config.mode !== 'freestyle' && (next.player || next.config.duty) ? createCaller(next) : null;
       if (caller && ctx.settings.number('audio.voice') > 0) voice.prepare();
       const here = (e: { session: Session }): boolean => e.session === next;
       const offs = caller && [

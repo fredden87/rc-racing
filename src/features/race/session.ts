@@ -21,6 +21,8 @@ const LAST_LAP_LIMIT = 40;
 /** Lap races have no such rule: cars a lap down get longer before they are classified as they are. */
 const LAP_RACE_WAIT = 75;
 const STAGGER = 1.5;
+/** Seconds after which a landing in freestyle is one. */
+export const SETTLED = 0.6;
 /** Practice starts at once, or as soon as a nitro engine has caught. */
 const SOLO_COUNTDOWN = { electric: 0.6, nitro: 1.6 };
 /** A gate crossed off the track still counts when the car is back on it within this many metres. */
@@ -82,7 +84,8 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   const { limit } = config;
   const endless = limit.kind === 'open';
   const staggered = config.start === 'staggered';
-  const solo = config.mode === 'practice' || config.mode === 'trial' || config.mode === 'tutorial';
+  const solo = config.mode === 'practice' || config.mode === 'trial' || config.mode === 'tutorial' || config.mode === 'freestyle';
+  const freestyle = config.mode === 'freestyle';
   const p: Projection = { s: 0, offset: 0, distance: 0 };
   const line: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
 
@@ -90,10 +93,12 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   let countdown = solo ? SOLO_COUNTDOWN[config.entries.some((e) => e.power === 'nitro') ? 'nitro' : 'electric'] : COUNTDOWN;
   let time = 0;
   let waited = 0;
+  /** Freestyle: how long the car has been on its wheels. */
+  let landed = 0;
   let final: ResultRow[] | null = null;
 
   /** Race time used up. A penalty counts at once, so ten seconds can never cost less than ten seconds of racing. */
-  const used = (r: Competitor): number => (r.clock ?? 0) + r.penalty;
+  const used = (r: Competitor): number => (freestyle ? time : (r.clock ?? 0) + r.penalty);
   const signed = (a: number): number => a - length * Math.round(a / length);
 
   const tyres = createTyreCare(track, config, solo);
@@ -110,6 +115,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     const isPerson = entry.driver !== 'ai';
     car.assists.steering = isPerson ? config.assists.steering : 0.6;
     car.assists.stability = isPerson ? config.assists.stability : 0.6;
+    car.assists.tricks = freestyle;
     const stop = createPitStop(track.pit, index, length);
     return {
       index,
@@ -331,7 +337,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     r.lapTime = 0;
     bus.emit(LapCompleted, { session, index: r.index, lap: r.lap, time: t, best });
     const clock = r.clock ?? time;
-    const done = limit.kind === 'laps' ? r.lap >= limit.laps : limit.kind === 'time' && used(r) >= limit.seconds;
+    const done = freestyle ? false : limit.kind === 'laps' ? r.lap >= limit.laps : limit.kind === 'time' && used(r) >= limit.seconds;
     if (done) {
       r.finished = true;
       r.finishTime = clock;
@@ -430,6 +436,13 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
     return Math.max(0, total - r.progress);
   };
 
+  const close = (): void => {
+    phase = 'finished';
+    rank(settle);
+    final = classify();
+    bus.emit(SessionFinished, { session, results: final });
+  };
+
   const step = (dt: number): void => {
     if (phase === 'grid') phase = 'countdown';
     if (phase === 'countdown') {
@@ -465,7 +478,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         if (!staggered && !solo) r.clock = time;
         else if (r.clock !== null) r.clock += dt;
         if (r.lapTime !== null) r.lapTime += dt;
-        if (!r.lastLapCalled)
+        if (!r.lastLapCalled && !freestyle)
           r.lastLapCalled =
             limit.kind === 'laps' ? r.lapTime !== null && r.lap === limit.laps - 1 : limit.kind === 'time' && r.clock !== null && used(r) >= limit.seconds;
       }
@@ -524,7 +537,14 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       }
     }
     rank();
-    if (phase === 'racing' && !endless) {
+    if (phase === 'racing' && freestyle && limit.kind === 'time') {
+      // A jump begun in time counts: the horn waits until the car is down and rolling, or beyond help.
+      landed = racers.every((r) => r.car.airTime === 0) ? landed + dt : 0;
+      if (time >= limit.seconds && (landed > SETTLED || time > limit.seconds + 4)) {
+        for (const r of racers) r.finished = true;
+        close();
+      }
+    } else if (phase === 'racing' && !endless) {
       // Also when nobody has made it home a last lap's time after the clock ran out.
       const stranded = limit.kind === 'time' && time > limit.seconds + LAST_LAP_LIMIT + (staggered ? STAGGER * racers.length : 0);
       // An early starter may be home before the time is up, which must not shorten the others' last lap.
@@ -534,10 +554,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       // The last lap of a timed race has a limit for everybody. A lap race waits for the people in it.
       const over = limit.kind === 'time' ? waited > LAST_LAP_LIMIT : waited > LAP_RACE_WAIT && people.every((r) => r.finished);
       if (home || over) {
-        phase = 'finished';
-        rank(settle);
-        final = classify();
-        bus.emit(SessionFinished, { session, results: final });
+        close();
       }
     }
   };

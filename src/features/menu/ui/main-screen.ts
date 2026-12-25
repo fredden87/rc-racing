@@ -54,6 +54,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
           entry('Championship', 'Heats, mains, prizes', () => ctx.nav.go('championship')),
           entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
           entry('Marshal duty', 'Turn over the beginners\' cars', () => ctx.nav.go('setup', { mode: 'duty' })),
+          entry('Freestyle', 'Flips in the jump yard', () => ctx.nav.go('freestyle')),
           entry('Garage', 'Cars, paint, setup', () => flow.leaveTo('garage')),
           entry('Drawing board', 'Lay out your own track', () => flow.leaveTo('track-builder')),
           entry('How to drive', 'Short guided laps', () => flow.leaveTo('tutorial')),

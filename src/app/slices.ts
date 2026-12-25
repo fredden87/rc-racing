@@ -2,6 +2,7 @@ import { audioSlice } from '@/features/audio';
 import { cameraSlice } from '@/features/camera';
 import { championshipSlice } from '@/features/championship';
 import { effectsSlice } from '@/features/effects';
+import { freestyleSlice } from '@/features/freestyle';
 import { garageSlice } from '@/features/garage';
 import { hudSlice } from '@/features/hud';
 import { inputSlice } from '@/features/input';
@@ -36,6 +37,7 @@ export const SLICES: readonly Slice[] = [
   trackBuilderSlice,
   tutorialSlice,
   marshalDutySlice,
+  freestyleSlice,
   menuSlice,
   saveLoadSlice,
 ];
