@@ -390,7 +390,7 @@ export const createVehicle = (
     const drivenSpeed = awd
       ? (wheels[0].omega + wheels[1].omega + wheels[2].omega + wheels[3].omega) / 4
       : (wheels[2].omega + wheels[3].omega) / 2;
-    powertrain.step(dt, throttle, brake, drivenSpeed, drive);
+    powertrain.step(dt, throttle, brake, drivenSpeed, drive, assists.revs);
     const motorInertia = drive.inertia / (awd ? 4 : 2);
 
     for (let i = 0; i < 4; i++) {

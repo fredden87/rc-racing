@@ -167,7 +167,8 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
   What keeps a car on its wheels once it is off the ground, or half off it, is in `vehicle-dynamics/balance.ts`.
 - Rivals (`ai-drivers/tuning.ts`) use a share of grip and brakes: change those and they change pace, and with them lap boards, forecasts and heat.
 - Traction control looks at wheelspin only. Reacting to sideways slip too slows nitro out of every corner.
-- Changing motors, brakes, tyres or AI moves the nitro/electric balance: run `src/features/championship/balance.test.ts`.
+- Changing motors, brakes, tyres or AI moves the nitro/electric balance: run `src/features/championship/balance.test.ts`. It races the AI,
+  which feathers the trigger: a person on keys feels lag that it never does.
 - One simulated drive proves little: a 0.005% change in grip makes another race of it. Compare means over several seeds or
   drivers, before and after, and never tune to a single run.
 - Gaps come from the race: `session.gap`, `session.chase` (with the trend of a lap) and `session.lappedBy`. Do not measure them again in a view.

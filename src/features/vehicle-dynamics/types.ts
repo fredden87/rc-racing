@@ -73,6 +73,8 @@ export interface Assists {
   stability: number;
   /** Freestyle: in the air the trigger turns the car right over, and letting go of it brings the wheels down again. */
   tricks?: boolean;
+  /** Keeps a nitro engine on its toes while the car rolls, so that it pulls as soon as the trigger does. */
+  revs?: boolean;
 }
 
 export interface WheelState {

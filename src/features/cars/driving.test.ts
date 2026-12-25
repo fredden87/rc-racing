@@ -74,6 +74,28 @@ describe.each(cases)('$name', ({ name, spec, power }) => {
     expect(car.upright).toBeGreaterThan(0.95);
   });
 
+  if (power === 'nitro') {
+    it('pulls at once after a lift when the revs are kept up, and never while the trigger is off', () => {
+      const lift = (revs: boolean): readonly [coasting: number, gained: number] => {
+        const car = make();
+        car.assists.revs = revs;
+        car.input.throttle = 1;
+        run(car, 4, () => car.forwardSpeed > 5);
+        car.input.throttle = 0;
+        run(car, 0.8);
+        const coasting = car.forwardSpeed;
+        car.input.throttle = 1;
+        run(car, 0.12);
+        return [coasting, car.forwardSpeed - coasting];
+      };
+      const [idling, late] = lift(false);
+      const [ready, prompt] = lift(true);
+      if (REPORT) console.log(name.padEnd(22), 'coasting', idling.toFixed(2), ready.toFixed(2), 'gained', late.toFixed(2), prompt.toFixed(2));
+      expect(ready).toBeLessThan(idling + 0.05);
+      expect(prompt).toBeGreaterThan(late + 0.25);
+    });
+  }
+
   it('corners hard without rolling over', () => {
     const car = make();
     car.input.throttle = 0.35;

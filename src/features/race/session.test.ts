@@ -534,3 +534,14 @@ describe('race session', () => {
     expect(clean?.bestLap).not.toBeNull();
   });
 });
+
+describe('help on the throttle', () => {
+  it('keeps the revs up for people who want help, not for rivals and not in the raw car', () => {
+    const revs = (stability: number): readonly (boolean | undefined)[] => {
+      const setting = { ...config([entry('player'), entry('ai', 1)], 3), assists: { steering: stability, stability } };
+      return createSession(setting, createEventBus(), () => undefined).competitors.map((c) => c.car.assists.revs);
+    };
+    expect(revs(0.5)).toEqual([true, false]);
+    expect(revs(0)).toEqual([false, false]);
+  });
+});

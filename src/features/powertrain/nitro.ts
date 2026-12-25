@@ -4,6 +4,9 @@ import type { NitroSpec, Powertrain, PowertrainState } from './types';
 const AMBIENT = 24;
 const RAD_TO_RPM = 60 / (2 * Math.PI);
 const CRANK_TIME = 1.2;
+/** Wheel speed from which a car counts as rolling, rad/s, and where the revs are then kept, as a share of the clutch's bite. */
+const ROLLING = 15;
+const READY = 0.98;
 
 /** Two-stroke torque as a fraction of the peak: lazy below the pipe, then it comes alive. */
 const torqueCurve = (spec: NitroSpec, rpm: number): number => {
@@ -35,7 +38,7 @@ export const createNitro = (spec: NitroSpec): Powertrain => {
   return {
     state,
     fuelMass: () => state.energy * spec.tankMass,
-    step: (dt, throttle, brake, wheelSpeed, out) => {
+    step: (dt, throttle, brake, wheelSpeed, out, keepRevs = false) => {
       out.torque = 0;
       out.inertia = 0;
       if (crank > 0) {
@@ -87,9 +90,11 @@ export const createNitro = (spec: NitroSpec): Powertrain => {
       const lock = (slip / RAD_TO_RPM) * spec.crankInertia * 60 + crankTorque;
       const through = clamp(lock, -capacity, capacity);
       state.clutch = capacity > 0 ? clamp01(1 - Math.abs(slip) / 6000) * clamp01(over * 4) : 0;
+      // One trigger does both, so nobody holds the revs up while braking.
+      const ready = keepRevs && !starving && !reverse && wheelSpeed > ROLLING && brake <= 0.05;
       state.rpm = clamp(
         state.rpm + ((crankTorque - through) / spec.crankInertia) * RAD_TO_RPM * dt,
-        spec.idleRpm * 0.6,
+        ready ? spec.clutchRpm * READY : spec.idleRpm * 0.6,
         spec.maxRpm * 1.06,
       );
       state.load = clamp01(state.throttle * lerp(0.6, 1, state.clutch));
