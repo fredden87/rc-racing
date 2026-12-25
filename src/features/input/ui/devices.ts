@@ -80,6 +80,8 @@ export const createPlayerInput = (ctx: SliceContext): PlayerInput => {
     const read = (typed: Positions, back: boolean, pad: Gamepad | null, glass: Positions | null, reset: () => void): void => {
       state.pad = pad;
       if (pad && touched(pad)) state.device = 'pad';
+      // Unplugged, or in the other driver's hands now.
+      else if (!pad && state.device === 'pad') state.device = 'keys';
       state.lookingBack = back || (pad !== null && button(pad, 1) > 0.5);
       edge(pad, 3, reset);
       edge(pad, 2, () => press('camera'));
