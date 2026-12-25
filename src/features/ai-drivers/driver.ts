@@ -109,7 +109,9 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
   const incident = (s: number, factor = 0.92): void => {
     if (sinceIncident < 1.5 || travelled - launchAt < 4 || crowded(0.8)) return;
     sinceIncident = 0;
-    profile.ease(s, factor);
+    // Lost under braking: slower at the same spot would mean braking harder still, and losing it again.
+    if (car.input.brake > 0.3 && car.forwardSpeed > 3) profile.brakeEarlier(s);
+    else profile.ease(s, factor);
   };
 
   /** Throttle lifts the nose and brake drops it: match the ground the car will come down on. */

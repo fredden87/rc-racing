@@ -5,6 +5,7 @@ import { buildCar, carById, defaultSetup } from '@/features/cars';
 import { buildTrack, trackById } from '@/features/tracks';
 import { createAiDriver } from './driver';
 import { flightSpeed, planJumps } from './jumps';
+import { createPitPlanner } from './pit';
 import { createSpeedProfile } from './profile';
 import { STYLES } from './tuning';
 import type { AiSituation, Difficulty } from './types';
@@ -58,6 +59,25 @@ describe('speed profile', () => {
     expect(safe).toBeGreaterThan(track.center.length * 0.5);
   });
 
+  it.each(['easy', 'medium', 'hard'] as const)('reaches every gap fast enough to clear it, and never asks for more than it can land (%s)', (difficulty) => {
+    const jumps = planJumps(track, STYLES[difficulty].overshoot);
+    const p = profile(difficulty);
+    for (const j of jumps) {
+      expect(p.at(j.lip)).toBeGreaterThanOrEqual(j.min * 0.98);
+      expect(p.at(j.lip + j.flight / 2)).toBeLessThanOrEqual(j.max + 0.01);
+    }
+  });
+
+  it('brakes earlier, not harder, where the car broke away on the brakes', () => {
+    const p = profile('hard');
+    let hardest = 0;
+    const slowing = (s: number) => p.at(s) - p.at(s + 0.5);
+    for (let s = 0; s < track.center.length; s += 0.25) if (slowing(s) > slowing(hardest)) hardest = s;
+    const [before, effort] = [p.at(hardest), slowing(hardest)];
+    p.brakeEarlier(hardest + 0.5);
+    expect(p.at(hardest)).toBeLessThan(before);
+    expect(slowing(hardest)).toBeLessThan(effort);
+  });
 
   it('brakes ahead of corners instead of stepping down', () => {
     const p = profile('hard');
@@ -89,6 +109,22 @@ describe('speed profile', () => {
     const before = p.at(apex);
     p.ease(apex, 0.8);
     expect(p.at(apex)).toBeLessThan(before);
+  });
+});
+
+describe('pit planner', () => {
+  const after = (past: number) => {
+    const { pit, center } = track;
+    const s = (pit.entry + past) % center.length;
+    const offset = Math.abs(pit.laneOffset(s)) > 0 ? pit.side * (center.at(s, { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 }).half + 0.2) : 0;
+    const planner = createPitPlanner(track, car('nitro'), 0, []);
+    planner.update(FIXED_DT, { ...situation(s), offset }, 30, { offset: 0, cap: 20, push: 1 });
+    return planner.busy;
+  };
+
+  it('steers back onto the track when a full car runs wide at the mouth of the lane, and drives on through behind the divider', () => {
+    expect(after(2.5)).toBe(false);
+    expect(after(6)).toBe(true);
   });
 });
 

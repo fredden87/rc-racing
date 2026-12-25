@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 95 · Status: baseline playable, independent review approved · Last push: iteration 93
+Iteration: 96 · Status: baseline playable, independent review approved · Last push: iteration 96
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 95 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-86. Whoever held the throttle during the count got 10 s, and nothing had said so. Easy fields are held on the grid until the tone now (house rule),
-    a trigger already down gives a clean launch; in medium and hard fields the board names the price while the count runs.
 87. Resume threw the player back into a car at full speed. A three beat count (1.7 s) runs first now, in races and lessons, with the touch controls
     already up; pausing again breaks it off. A car at rest goes on at once. `RaceControl.resume` and `togglePause` are the way in.
 88. In Safari's engine on Linux medium quality was black: 504 triangles of plain paint lay on a single point of the livery, its texture filter
@@ -73,6 +71,10 @@ Iteration: 95 · Status: baseline playable, independent review approved · Last 
     `View`; half the pixels each, so two pictures cost only a tenth of the frame rate. Quick races only: championship and trials stay the player's own.
 95. Health. Processor time is 17% of a frame in a six car race, with two pictures as well (190 and 391 draw calls); no leak over 12 mixed races and nothing dead.
     `scripts/soak.mjs` keeps that check in the repo. Fixed on the way: with one gamepad and two drivers, the first was still told to press Y.
+96. Rivals braked at the lip of every double and then floored it: the crest rule for rollers also held them back at jumps, below the speed the gap needs. In easy
+    nitro fields that cost 7 to 9% on Foxhole, now 2 to 4%. Who lost the car on the brakes learns to brake earlier now instead of harder, the plan no longer
+    speeds up in mid-air, and running wide at the mouth of the pit lane is no reason to drive through it. Lap boards measured again. Lifting as soon
+    as the wheel is at its stop was tried: up to 0.9% slower, not kept. Next: the electric Skitter in hard fields is slower than in medium ones in the hall.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
