@@ -150,9 +150,10 @@ test('gets a gamepad into the garage and the lessons, and out again', async ({ p
   const tap = async (button: number): Promise<void> => {
     for (const value of [1, 0]) {
       await page.evaluate(([i, v]) => ((window as unknown as { pad: { buttons: { value: number }[] } }).pad.buttons[i] = { value: v }), [button, value] as const);
-      // The game reads the pad once a frame, however long a frame takes on a busy machine.
+      // The game reads the pad once a frame, however long a frame takes on a busy machine. Held for more
+      // frames than needed, slow ones add up to the 0.4 s after which a direction repeats and skips a button.
       await page.evaluate(async () => {
-        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
       });
     }
   };
@@ -160,6 +161,7 @@ test('gets a gamepad into the garage and the lessons, and out again', async ({ p
   const go = async (name: RegExp): Promise<void> => {
     const target = page.getByRole('button', { name }).first();
     for (let i = 0; i < 12 && !(await target.evaluate((n) => n === document.activeElement)); i++) await tap(DOWN);
+    await expect(target).toBeFocused();
     await tap(A);
   };
   const problems = await open(page);
