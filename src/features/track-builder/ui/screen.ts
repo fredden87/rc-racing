@@ -3,14 +3,15 @@ import { addStyles, clamp, el, filePicker, saveFile, UiSound, wrap } from '@/sha
 import { GarageService } from '@/features/garage';
 import { createMenuInput } from '@/features/input';
 import { RaceControlService } from '@/features/race';
-import type { DesignPoint, TrackDesign } from '@/features/tracks';
+import type { TrackDesign } from '@/features/tracks';
 import { DESIGN_LIMITS, TRACKS } from '@/features/tracks';
 import { addObstacle, insertPoint, moveObstacle, movePoint, removeObstacle, removePoint, SHEET } from '../edit';
 import { openLayout, packLayout } from '../share';
 import type { LayoutStore } from '../store';
 import { NAME_LENGTH, OBSTACLES, tidyName } from '../store';
 import type { Selection } from './board';
-import { boardFrame, drawBoard, onGround } from './board';
+import { boardFrame, drawBoard } from './board';
+import { addHand } from './hand';
 import { BUILDER_CSS } from './style';
 
 const HISTORY = 100;
@@ -111,64 +112,20 @@ export const registerBuilderScreen = (ctx: SliceContext, store: LayoutStore): vo
       el('p', { class: 'tb-key', text: 'Drag a point to move it, drag the track to bend it. One large square is 5 m.' }),
     );
 
-    type Grip = { readonly kind: 'point' | 'obstacle' | 'track'; readonly index: number };
-    /** What the pointer would take hold of. */
-    const under = (p: DesignPoint & { readonly pixel: number }): Grip | null => {
-      const reach = Math.max(0.9, p.pixel * 20);
-      const { sketch, def } = store.survey(design);
-      const closest = (all: readonly DesignPoint[]): { index: number; away: number } =>
-        all.reduce((best, q, index) => {
-          const away = Math.hypot(q.x - p.x, q.z - p.z);
-          return away < best.away ? { index, away } : best;
-        }, { index: -1, away: Infinity });
-      const point = closest(design.points);
-      const middle = closest(sketch.obstacles.map((o) => o[o.length >> 1] ?? { x: 1e3, z: 1e3 }));
-      if (point.away < reach && point.away <= middle.away) return { kind: 'point', index: point.index };
-      if (middle.away < Math.max(reach, 1.4)) return { kind: 'obstacle', index: middle.index };
-      return sketch.nearest(p).away < def.width / 2 + 0.3 ? { kind: 'track', index: -1 } : null;
-    };
-    let held: { grip: Grip; readonly from: DesignPoint; moved: boolean } | null = null;
-    svg.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || held) return;
-      settle();
-      const p = onGround(svg, e);
-      const grip = under(p);
-      if (grip) {
-        held = { grip, from: p, moved: false };
-        svg.setPointerCapture(e.pointerId);
-      }
-      selected = grip && grip.kind !== 'track' ? { kind: grip.kind, index: grip.index } : null;
-      update();
+    addHand(board, svg, {
+      get design() {
+        return design;
+      },
+      get survey() {
+        return store.survey(design);
+      },
+      select: (what) => {
+        selected = what;
+        update();
+      },
+      pull: (next) => nudge('drag', next),
+      letGo: settle,
     });
-    svg.addEventListener('pointermove', (e) => {
-      const p = onGround(svg, e);
-      if (!held) {
-        const over = under(p);
-        board.dataset['over'] = over ? (over.kind === 'track' ? 'track' : 'point') : '';
-        return;
-      }
-      board.dataset['over'] = 'drag';
-      if (!held.moved && Math.hypot(p.x - held.from.x, p.z - held.from.z) < p.pixel * 4) return;
-      held.moved = true;
-      if (held.grip.kind === 'track') {
-        const { at } = store.survey(design).sketch.nearest(held.from);
-        const bent = insertPoint(design, at, p);
-        if (!bent) return;
-        held.grip = { kind: 'point', index: Math.floor(at) + 1 };
-        selected = { kind: 'point', index: held.grip.index };
-        nudge('drag', bent);
-        return;
-      }
-      if (held.grip.kind === 'point') nudge('drag', movePoint(design, held.grip.index, p));
-      else nudge('drag', moveObstacle(design, held.grip.index, store.survey(design).sketch.nearest(p).at));
-    });
-    const drop = (): void => {
-      held = null;
-      board.dataset['over'] = '';
-      settle();
-    };
-    svg.addEventListener('pointerup', drop);
-    svg.addEventListener('pointercancel', drop);
 
     // The panel.
     const name = el('input', { type: 'text', attrs: { maxlength: String(NAME_LENGTH), 'aria-label': 'Name of the layout', spellcheck: 'false', autocomplete: 'off' } });
