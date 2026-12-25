@@ -4,7 +4,8 @@ import type { ResultRow } from '@/features/race';
 import { expectedStops } from '@/features/race';
 import { TRACKS, trackById } from '@/features/tracks';
 import type { Choices, Ride } from './event';
-import { betterField, DEFAULT_CHOICES, gapText, mainAfter, outpaced, parseChoices, planEvent, raceLimit } from './event';
+import { moveUp, RUNGS } from './ladder';
+import { betterField, DEFAULT_CHOICES, gapText, formatFor, mainAfter, outpaced, parseChoices, planEvent, raceLimit } from './event';
 
 const ride: Ride = {
   carId: 'skitter',
@@ -65,7 +66,7 @@ describe('event planning', () => {
   });
 
   it('runs a staggered heat first and grids the main by its result', () => {
-    const plan = planEvent('quick', { ...choices, heat: true, opponents: 2, length: '5m' }, ride, assists, 4);
+    const plan = planEvent('quick', { ...choices, format: 'heat', opponents: 2, length: '5m' }, ride, assists, 4);
     expect(plan.first.start).toBe('staggered');
     expect(plan.first.limit).toEqual({ kind: 'time', seconds: 120 });
     expect(plan.main?.limit).toEqual({ kind: 'time', seconds: 300 });
@@ -74,6 +75,43 @@ describe('event planning', () => {
     const main = mainAfter(plan.first, results, plan.main);
     expect(main.entries.map((e) => e.driver)).toEqual(['player', 'ai', 'ai']);
     expect(main.start).toBe('grid');
+  });
+
+  it('opens a meeting with the C main and lets the first two up into the next', () => {
+    const { first, main, ladder } = planEvent('quick', { ...choices, format: 'ladder', difficulty: 'hard' }, ride, assists, 4);
+    expect(main).toBeNull();
+    expect([first, ...(ladder ?? [])].map((c) => [c.title, c.difficulty])).toEqual(RUNGS.map((r) => [r.name, r.difficulty]));
+    expect(first.entries).toHaveLength(6);
+    const [b, a] = ladder ?? [];
+    if (!b || !a) throw new Error('no ladder');
+    const me = first.entries.length - 1;
+    const second = [row(1, { place: 1 }), row(me, { place: 2, isPlayer: true }), row(0, { place: 3 })];
+    const up = moveUp(first, second, b);
+    expect(up?.title).toBe('B main');
+    expect(up?.entries).toHaveLength(6);
+    expect(up?.entries.slice(-2)).toEqual([first.entries[1], first.entries[me]]);
+    if (!up) throw new Error('did not move up');
+    // Whoever came up with the player may come along again, and nobody is on the list twice.
+    const top = moveUp(up, [row(5, { place: 1, isPlayer: true }), row(4, { place: 2 })], a);
+    expect(new Set(top?.entries.map((e) => e.name)).size).toBe(6);
+    expect(new Set(top?.entries.map((e) => e.look.number)).size).toBe(6);
+    expect(top?.entries.at(-2)?.driver).toBe('player');
+  });
+
+  it('sends nobody up who finished third or never came round', () => {
+    const { first, ladder } = planEvent('quick', { ...choices, format: 'ladder' }, ride, assists, 4);
+    const next = ladder?.[0];
+    if (!next) throw new Error('no ladder');
+    expect(moveUp(first, [row(0), row(1), row(5, { place: 3, isPlayer: true })], next)).toBeNull();
+    expect(moveUp(first, [row(0), row(5, { place: 2, isPlayer: true, laps: 0, time: null })], next)).toBeNull();
+  });
+
+  it('keeps two friends in one main, and reads the format of older saves', () => {
+    expect(formatFor({ format: 'ladder', guest: 'nitro' })).toBe('main');
+    expect(planEvent('quick', { ...choices, format: 'ladder', guest: 'nitro' }, ride, assists, 4).ladder).toBeUndefined();
+    expect(parseChoices({ heat: true }).format).toBe('heat');
+    expect(parseChoices({ format: 'ladder' }).format).toBe('ladder');
+    expect(parseChoices({ heat: false }).format).toBe('main');
   });
 
   it('races on after rain where rain can fall, with the rivals on other tyres', () => {

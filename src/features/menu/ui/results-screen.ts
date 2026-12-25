@@ -4,6 +4,7 @@ import { nextGoal, ProgressionService, RankingService } from '@/features/progres
 import type { LapLog, ResultRow } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import { betterField, gapText, outpaced } from '../event';
+import { RUNGS } from '../ladder';
 import { isSlow, readLaps } from '../laps';
 import { legsTable, standingsTable } from './championship-screen';
 import type { ScreenBuilder } from './env';
@@ -11,7 +12,7 @@ import type { ResultSheet } from './flow';
 
 const title = ({ config, championship, club }: ResultSheet): string => {
   if (club) return config.start === 'staggered' ? `${club.name}: qualifying heat` : club.name;
-  if (!championship) return config.start === 'staggered' ? 'Qualifying heat' : 'Race result';
+  if (!championship) return config.start === 'staggered' ? 'Qualifying heat' : (config.title ?? 'Race result');
   const { before } = championship;
   const round = `${before.def.name}, round ${before.round + 1}`;
   if (before.stage === 'qualifying') return `${round}: qualifying`;
@@ -152,7 +153,8 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
       ),
   );
 
-  const field = sheet.config.mode === 'quick' && !heat && !guest ? betterField(sheet.config.difficulty, rows) : null;
+  const lower = sheet.ladder && sheet.config.title !== RUNGS.at(-1)?.name;
+  const field = sheet.config.mode === 'quick' && !heat && !guest && !sheet.ladder ? betterField(sheet.config.difficulty, rows) : null;
   const advice =
     field &&
     el(
@@ -189,9 +191,9 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
       const label = series.before.stage === 'qualifying' ? 'Go to the main' : series.after.stage === 'main' ? 'Next leg' : 'Next round';
       primary = button(label, 'next', () => flow.startChampionship());
     }
-  } else if (sheet.main) primary = button('Go to the main', 'main', () => flow.startMain());
+  } else if (sheet.main) primary = button(`Go to the ${sheet.main.title ?? 'main'}`, 'main', () => flow.startMain());
   else if (sheet.config.mode === 'championship') primary = button('Standings', 'standings', () => flow.leaveTo('championship'));
-  else primary = button('Race again', 'again', () => flow.again());
+  else primary = button(sheet.ladder ? 'Start again' : 'Race again', 'again', () => flow.again());
   primary.classList.add('btn-primary');
   primary.dataset['main'] = '';
 
@@ -205,6 +207,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
         { class: 'page-body', attrs: { 'data-scroll': '' } },
         el('p', { class: 'headline', text: headline }),
         heat && el('p', { class: 'field-note', text: 'This order is the grid for the main.' }),
+        lower && el('p', { class: 'field-note', text: sheet.main ? `The first two move up. You start the ${sheet.main.title} from the back.` : 'The first two move up, so your meeting ends here.' }),
         !heat && !guest && me && me.time === null && me.laps > 0 && el('p', { class: 'field-note', text: 'The race closed before you were round again. Every lap you completed counts.' }),
         move && rankingLine(move, ctx.services.get(RankingService).table),
         advice,

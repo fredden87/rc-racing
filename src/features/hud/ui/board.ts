@@ -50,7 +50,7 @@ export const createBoard = (
   const posNumber = el('div', { class: 'hud-pos-n' }, posPlace.node, posField);
   posNumber.hidden = solo || practice;
   const lapText = text('', 'div');
-  const sessionName = el('span', { class: 'hud-label', text: session.guest ? me.entry.name : mode === 'trial' ? 'Time trial' : mode === 'practice' ? 'Practice' : mode === 'tutorial' ? 'How to drive' : heat ? 'Heat' : mode === 'championship' ? 'Championship' : 'Main' });
+  const sessionName = el('span', { class: 'hud-label', text: session.guest ? me.entry.name : mode === 'trial' ? 'Time trial' : mode === 'practice' ? 'Practice' : mode === 'tutorial' ? 'How to drive' : heat ? 'Heat' : mode === 'championship' ? 'Championship' : (config.title ?? 'Main') });
   const penalty = text('hud-penalty');
   const pos = el('div', { class: 'hud-pos hud-box' }, posNumber, el('div', { class: 'hud-lap' }, sessionName, lapText.node, penalty.node));
   const order = createOrderBoard(session, me, heat, practice, gaps, clockOf);

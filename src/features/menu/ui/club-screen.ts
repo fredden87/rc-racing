@@ -38,10 +38,10 @@ export const clubScreen: ScreenBuilder = (env, root) => {
     const best = club.best(today);
     const row = (label: string, value: string): Node[] => [el('dt', { text: label }), el('dd', { text: value })];
     const start = kit.button(
-      night.heat ? 'Start the heat' : 'Start race',
+      night.format === 'heat' ? 'Start the heat' : 'Start race',
       () =>
         flow.startEvent({
-          ...planEvent('quick', { ...env.choices(), trackId: night.trackId, time: night.time, weather: night.weather, length: night.length, heat: night.heat, opponents: 5, guest: 'none', openClass: false }, ride, flow.assists(), night.seed),
+          ...planEvent('quick', { ...env.choices(), trackId: night.trackId, time: night.time, weather: night.weather, length: night.length, format: night.format, opponents: 5, guest: 'none', openClass: false }, ride, flow.assists(), night.seed),
           club: night,
         }),
       { class: 'btn-primary', key: 'start' },
@@ -75,7 +75,7 @@ export const clubScreen: ScreenBuilder = (env, root) => {
               'dl',
               { class: 'facts' },
               ...row('Track', `${track.name}, ${surfaceAt(surfaceIndex(track.surface)).name.toLowerCase()}`),
-              ...row('Race', [night.heat && 'Heat and main', length, stops > 0 && `${stops === 1 ? 'a pit stop' : `${stops} pit stops`} to plan`].filter(Boolean).join(', ')),
+              ...row('Race', [night.format === 'heat' && 'Heat and main', length, stops > 0 && `${stops === 1 ? 'a pit stop' : `${stops} pit stops`} to plan`].filter(Boolean).join(', ')),
               ...row('Conditions', `${night.time.charAt(0).toUpperCase()}${night.time.slice(1)}, ${night.weather === 'wet' ? 'after rain' : 'dry'}`),
               ...row('Lent car', `${car.name} on ${tireName(ride.setup.tire).toLowerCase()} tyres`),
             ),

@@ -13,6 +13,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   45 to 60 [E2 2.5]. Results are laps first, then time.
 - Game: the default race is timed, "time plus last lap". A lap-count race is also offered (required by
   PROMPT.md; club fun races do it). A race day can be a qualifying heat followed by a main; the heat sets the grid.
+  Or it is a meeting: C main, B main, A main. *Convention* ("bump-ups", common at club and national meetings): the first two of a lower main start again
+  at the back of the next one. **House rule:** the player always begins in the C main; newcomers race there, club members in the B and the regulars in the A main.
   House rule: without a heat the grid is drawn by lot and the player starts last.
 
 ## Starts

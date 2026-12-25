@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 133 · Status: baseline playable, independent review approved · Last push: iteration 132
+Iteration: 134 · Status: baseline playable, independent review approved · Last push: iteration 132
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 133 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-124. The asphalt looked like leather in low sun: every stone was a dome. It is rolled flat now, level stones of two sizes in dark tar with a few pale ones
-    (`asphalt` in `tracks/view/layers.ts`). Compared before and after at dusk and noon, and driven at night and in the wet.
 125. Health. The checker of own layouts and the hand that draws them are two files now (`tracks/design.ts`, `tracks/sketches.ts`). No vulnerable packages; three 0.188 and
     TypeScript 7 are out but stay out for the reasons in AGENTS.md. Frame time as before (36 ms on the test laptop, high).
 126. Own layouts have a lap board. A newcomer, a club regular and a finalist go round it in a kit Skitter the first time its time trial is opened
@@ -69,6 +67,9 @@ Iteration: 133 · Status: baseline playable, independent review approved · Last
     898 tests, all three browsers 10/10, text audit clean.
 133. Time trial shows where the time goes: the lap on the map is cut into 24 parts, green where the player gains on the ghost, red and wider where they lose, each kept
     until it is driven again (`time-trial/splits.ts`, `hud/ui/map.ts`). `scripts/drive.mjs` can drive a time trial with `--mode trial`.
+134. A meeting with lower mains: "C, B, A main" in the quick race setup. The first two of each main start the next from the back (`menu/ladder.ts`): newcomers in the C,
+    club members in the B, the regulars at their best in the A main, ten new names in all (`race/field.ts`, `Roster`). Moving up pays 50 and 100 credits.
+    Checked in the browser from C to A with made-up results. Text audit clean.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

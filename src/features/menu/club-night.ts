@@ -7,23 +7,23 @@ import { bestTire, suits } from '@/features/race';
 import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay } from '@/features/tracks';
 import { trackById, TRACKS, weathersOf } from '@/features/tracks';
-import type { Length, Ride } from './event';
+import type { Format, Length, Ride } from './event';
 
-interface Format {
+interface Kind {
   readonly name: string;
   readonly note: string;
   readonly length: Length;
-  readonly heat: boolean;
+  readonly format: Format;
 }
 
-const FORMATS: readonly Format[] = [
-  { name: 'Sprint night', note: 'Two minutes and the lap you are on, from the back of a drawn grid.', length: '2m', heat: false },
-  { name: 'Qualifying night', note: 'A two minute heat sets the grid, then the main over the same time.', length: '2m', heat: true },
-  { name: 'Lap race night', note: 'A set number of laps: first one home wins.', length: 'normal', heat: false },
-  { name: 'Long night', note: 'Five minutes and the lap you are on. Look after the car.', length: '5m', heat: false },
+const KINDS: readonly Kind[] = [
+  { name: 'Sprint night', note: 'Two minutes and the lap you are on, from the back of a drawn grid.', length: '2m', format: 'main' },
+  { name: 'Qualifying night', note: 'A two minute heat sets the grid, then the main over the same time.', length: '2m', format: 'heat' },
+  { name: 'Lap race night', note: 'A set number of laps: first one home wins.', length: 'normal', format: 'main' },
+  { name: 'Long night', note: 'Five minutes and the lap you are on. Look after the car.', length: '5m', format: 'main' },
 ];
 
-export interface ClubNight extends Format {
+export interface ClubNight extends Kind {
   /** Days since 1970 on the player's own calendar. */
   readonly day: number;
   readonly trackId: string;
@@ -53,7 +53,7 @@ export const clubNight = (day: number): ClubNight => {
   const track = turnOf(TRACKS, day, 1);
   const weathers = weathersOf(track);
   return {
-    ...turnOf(FORMATS, day, 2),
+    ...turnOf(KINDS, day, 2),
     day,
     trackId: track.id,
     time: rng.pick(track.times),
