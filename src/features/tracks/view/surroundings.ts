@@ -1,31 +1,12 @@
 import * as THREE from 'three';
 import { noise2 } from '@/shared';
+import type { Rect } from '../types';
 import { freeSpot, linePoint, projection } from './kit';
 import { chair, figure, randomLook } from './people';
 import type { Kit } from './props';
 import { bannerStand, BRIGHT, flag, pitTable, sponsor, tent } from './props';
 import { tree } from './foliage';
 import type { Canopy } from './foliage';
-
-export interface Rect {
-  readonly x0: number;
-  readonly z0: number;
-  readonly x1: number;
-  readonly z1: number;
-}
-
-/** The ground the club has fenced off: the track, the pits and the drivers' stand. */
-export const venueRect = (kit: Kit, margin: number): Rect => {
-  const { core, track } = kit.site;
-  const { stand } = track.def;
-  return {
-    x0: Math.min(core.x0 - margin, stand.x - margin - 3),
-    // The stand's stairs reach three and a half metres back.
-    z0: Math.min(core.z0 - margin, stand.z - Math.max(4.4, margin * 0.7)),
-    x1: Math.max(core.x1 + margin, stand.x + margin + 3),
-    z1: Math.max(core.z1 + margin, stand.z + margin * 0.7),
-  };
-};
 
 /** Yaw that turns something at x, z to look at the nearest part of the track. */
 export const facingTrack = (kit: Kit, x: number, z: number): number => {

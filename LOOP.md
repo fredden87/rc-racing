@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 96 · Status: baseline playable, independent review approved · Last push: iteration 96
+Iteration: 97 · Status: baseline playable, independent review approved · Last push: iteration 96
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 96 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-87. Resume threw the player back into a car at full speed. A three beat count (1.7 s) runs first now, in races and lessons, with the touch controls
-    already up; pausing again breaks it off. A car at rest goes on at once. `RaceControl.resume` and `togglePause` are the way in.
 88. In Safari's engine on Linux medium quality was black: 504 triangles of plain paint lay on a single point of the livery, its texture filter
     returned NaN there and bloom spread that over the picture. Macs were never affected. Every such triangle has an area now, and a test keeps it so.
 89. The clumsy keyboard driver only ever drove the Skitter. In the other five cars the garden cost 2 to 5 marshal calls a race, the salt pan 1.5 to 5:
@@ -75,6 +73,10 @@ Iteration: 96 · Status: baseline playable, independent review approved · Last 
     nitro fields that cost 7 to 9% on Foxhole, now 2 to 4%. Who lost the car on the brakes learns to brake earlier now instead of harder, the plan no longer
     speeds up in mid-air, and running wide at the mouth of the pit lane is no reason to drive through it. Lap boards measured again. Lifting as soon
     as the wheel is at its stop was tried: up to 0.9% slower, not kept. Next: the electric Skitter in hard fields is slower than in medium ones in the hall.
+97. Off the track cars drove through the garden fence and the hall's walls, and the chase camera looked at planks from behind: the physics had its own rectangle, 6 m
+    out. The track owns one now (`Track.venue`, `venue.ts`), drawn and driven against alike, and `camera/walls.ts` keeps the lens on the car's side, higher
+    and looking down the closer it stands. Before that, three attempts at the drivers' learning (a limit for S-bends, caution that wears off, smaller or
+    bigger steps; 13 variants over all cars and tracks) came out within 0.2% on average: reverted, they are on a plateau.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

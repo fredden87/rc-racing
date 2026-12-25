@@ -6,7 +6,7 @@ import type { Builder } from './kit';
 import type { VenueLife } from './outskirts';
 import { BRIGHT, crate, trackCone, tyreStack } from './props';
 import type { Kit } from './props';
-import { crowd, dressing, paddock, spots, venueRect } from './surroundings';
+import { crowd, dressing, paddock, spots } from './surroundings';
 
 /** Metres of open quay between the club's ground and the water. */
 export const QUAY = 7;
@@ -140,7 +140,7 @@ const shed = (kit: Kit, x: number, z: number, length: number, color: string, lit
 export const harbour = (kit: Kit, root: THREE.Object3D): VenueLife => {
   const { site, sets, shapes, rng } = kit;
   const { bounds } = site;
-  const rect = venueRect(kit, 5.5);
+  const rect = site.track.venue;
   const lit = site.time === 'dusk' || site.time === 'night';
   const edge = bounds.z1 + QUAY;
   const middle = (rect.x0 + rect.x1) / 2;

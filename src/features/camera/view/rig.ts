@@ -8,6 +8,7 @@ import type { Hands } from '@/features/input';
 import type { Competitor } from '@/features/race';
 import { CarContact, CarModelsService, SessionLayers } from '@/features/race';
 import { gazeInto, lensFor } from '../gaze';
+import { stayInside, tallWalls } from '../walls';
 
 export type CameraMode = 'chase' | 'low' | 'stand';
 const MODES: readonly CameraMode[] = ['chase', 'low', 'stand'];
@@ -67,6 +68,7 @@ export const registerCamera = (ctx: SliceContext): void => {
       const stand = session.track.def.stand;
       const standY = session.track.ground.heightAt(stand.x, stand.z) + stand.height + 1.15;
       const { player, guest } = session;
+      const walls = tallWalls(session.track.barriers.all, session.track.ground);
 
       /** The camera behind one car: whatever `who` names, seen by the driver whose hands these are. */
       const createFollower = (view: View, driver: Competitor | null, hands: Hands, who: () => number) => {
@@ -131,12 +133,15 @@ export const registerCamera = (ctx: SliceContext): void => {
               eye.set(p.x - sx * back, height + k.up * (1 + narrow), p.z - sz * back);
               const ground = session.track.ground.heightAt(eye.x, eye.z) + 0.1;
               eye.y = Math.max(eye.y, ground);
+              const cornered = stayInside(walls, p, eye);
               const free = hands.lookingBack || c.wrongWay || c.pit.inLane || session.phase === 'countdown';
               const bend = free ? 0 : gazeInto(session.track, p, c.s, moving, heading) * ctx.settings.number('camera.gaze');
               gaze += (bend - gaze) * damp(3.2, dt);
               // Only the eyes turn, about the camera: the car keeps its place on the road.
               const reach = back + k.ahead;
               aim.set(eye.x + Math.sin(heading + gaze) * reach, lerp(height, p.y, 0.5) + k.aim, eye.z + Math.cos(heading + gaze) * reach);
+              // Back against a fence it stands right over the car, and has to look down to see it.
+              if (cornered > 0) aim.lerp(want.set(p.x, p.y + k.aim, p.z), Math.min(1, cornered * 1.1));
               fov = lerp(fov, lensFor(k.fov, cam.aspect) + speed * 12 * (1 - narrow * 2), fresh ? 1 : damp(4, dt));
             }
             const s = shake * ctx.settings.number('camera.shake') * 0.02;

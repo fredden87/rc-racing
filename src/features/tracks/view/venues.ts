@@ -11,8 +11,9 @@ import { harbour, QUAY } from './harbour';
 import { openWater, outside } from './outskirts';
 import type { Terrain, VenueLife } from './outskirts';
 import type { Kit } from './props';
-import { crowd, dressing, facingTrack, hedge, paddock, spots, treeLine, venueRect } from './surroundings';
-import type { Rect } from './surroundings';
+import { crowd, dressing, facingTrack, hedge, paddock, spots, treeLine } from './surroundings';
+import type { Rect } from '../types';
+import { groundsAround } from '../venue';
 
 const hills: Horizon = (x, z, beyond) => {
   const rise = smoothstep(7, 22, beyond) * 0.8 + smoothstep(28, 80, beyond) * 5.5;
@@ -80,7 +81,7 @@ const still: VenueLife = { update: () => undefined, dispose: () => undefined };
 
 const clayPark = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
   const { site, sets, shapes, rng } = kit;
-  const rect = venueRect(kit, 6);
+  const rect = site.track.venue;
   const taken: [number, number, number][] = [];
   paddock(kit, rect, 4, taken);
   crowd(kit, rect, 12, taken);
@@ -130,7 +131,7 @@ const postAndRail = (kit: Kit, rect: Rect, color: string): void => {
 
 const hall = (kit: Kit, night: boolean): VenueLife => {
   const { site, sets, shapes, rng } = kit;
-  const rect = venueRect(kit, 4.6);
+  const rect = site.track.venue;
   const top = 6.4;
   const w = rect.x1 - rect.x0;
   const d = rect.z1 - rect.z0;
@@ -186,7 +187,7 @@ const hall = (kit: Kit, night: boolean): VenueLife => {
     sets.glow.part(shapes.box, new THREE.Color('#f4f7ff').multiplyScalar(night ? 4 : 2.6), 0, 6.02, 0, 1.45, 0.025, 0.32);
   }
   // Court lines of the sports floor, painted under everything and visible around the carpet.
-  const court = venueRect(kit, 3.2);
+  const court = groundsAround(site.core, site.track.def.stand, 3.2);
   const floorLine = (ax: number, az: number, bx: number, bz: number): void => {
     const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25);
     for (let i = 0; i < n; i++) {
@@ -217,7 +218,7 @@ const hall = (kit: Kit, night: boolean): VenueLife => {
     }
   }
   const taken: [number, number, number][] = [];
-  const floor = venueRect(kit, 4.1);
+  const floor = groundsAround(site.core, site.track.def.stand, 4.1);
   for (const [x, z] of spots(kit, floor, 8, 0.95, taken)) pitTable(kit, x, site.height(x, z), z, Math.round(facingTrack(kit, x, z) / (Math.PI / 2)) * (Math.PI / 2));
   for (const [x, z] of spots(kit, floor, 10, 0.5, taken)) {
     const yaw = facingTrack(kit, x, z);
@@ -231,10 +232,9 @@ const hall = (kit: Kit, night: boolean): VenueLife => {
 
 const garden = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
   const { site, sets, shapes, rng, cloth } = kit;
-  const rect = venueRect(kit, 5.5);
+  const yard = site.track.venue;
   const stand = site.track.def.stand;
-  const houseZ = Math.min(rect.z0, stand.z - 5);
-  const yard: Rect = { ...rect, z0: houseZ };
+  const houseZ = yard.z0;
   const taken: [number, number, number][] = [];
   const { matte, gloss, shell, metal } = sets;
   // The house behind the drivers.
@@ -355,7 +355,7 @@ const garden = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
 const beach = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object3D): VenueLife => {
   const { site, sets, shapes, rng } = kit;
   const sea = shore(site);
-  const rect = venueRect(kit, 5.5);
+  const rect = site.track.venue;
   const ground = (x: number, z: number): number => outside(site, terrain, x, z);
   const taken: [number, number, number][] = [];
   const water = openWater(root, sea - 4, -0.5);
@@ -459,7 +459,7 @@ void main() {
 const floodlit = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object3D): VenueLife => {
   const { site, sets, shapes, rng, cloth } = kit;
   const night = site.time === 'night';
-  const rect = venueRect(kit, 6.5);
+  const rect = site.track.venue;
   const ground = (x: number, z: number): number => outside(site, terrain, x, z);
   const centre = new THREE.Vector3((site.core.x0 + site.core.x1) / 2, 0, (site.core.z0 + site.core.z1) / 2);
   const beam = new THREE.ShaderMaterial({

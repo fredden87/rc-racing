@@ -65,6 +65,19 @@ describe.each(TRACKS.map((def) => [def.id, def] as const))('track %s', (_, def) 
   const walls = track.barriers.all.filter((b) => b.top < 10);
   const clearOfWalls = (x: number, z: number): number => Math.min(...walls.map((b) => segmentDistance(x, z, b.ax, b.az, b.bx, b.bz)));
 
+  it('stops a car where the fence or wall around the ground is drawn, not behind it', () => {
+    const sides = track.barriers.all.filter((b) => b.top >= 10);
+    expect(sides).toHaveLength(4);
+    for (const x of sides.flatMap((b) => [b.ax, b.bx])) {
+      expect(x).toBeGreaterThan(track.venue.x0);
+      expect(x).toBeLessThan(track.venue.x1);
+    }
+    for (const z of sides.flatMap((b) => [b.az, b.bz])) {
+      expect(z).toBeGreaterThan(track.venue.z0);
+      expect(z).toBeLessThan(track.venue.z1);
+    }
+  });
+
   it('is a closed loop of racing length and legal width', () => {
     expect(length).toBeGreaterThanOrEqual(95);
     expect(length).toBeLessThanOrEqual(190);

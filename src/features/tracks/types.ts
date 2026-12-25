@@ -97,6 +97,14 @@ export interface JumpInfo {
   readonly height: number;
 }
 
+/** A piece of ground with straight sides along the axes. */
+export interface Rect {
+  readonly x0: number;
+  readonly z0: number;
+  readonly x1: number;
+  readonly z1: number;
+}
+
 export interface GridSlot {
   readonly x: number;
   readonly z: number;
@@ -119,6 +127,8 @@ export interface Track {
   readonly def: TrackDef;
   readonly ground: HeightGrid;
   readonly barriers: BarrierField;
+  /** What the club has fenced off: the track, the pits and the drivers' stand. Its sides are where the fence or wall is drawn. */
+  readonly venue: Rect;
   readonly center: CenterLine;
   readonly racing: RacingLine;
   readonly jumps: readonly JumpInfo[];
