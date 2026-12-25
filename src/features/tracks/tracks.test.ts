@@ -62,7 +62,7 @@ describe('track catalog', () => {
 describe.each(TRACKS.map((def) => [def.id, def] as const))('track %s', (_, def) => {
   const track = buildTrack(def);
   const { length } = track.center;
-  const walls = track.barriers.all.filter((b) => b.top < 10);
+  const walls = track.edging;
   const clearOfWalls = (x: number, z: number): number => Math.min(...walls.map((b) => segmentDistance(x, z, b.ax, b.az, b.bx, b.bz)));
 
   it('stops a car where the fence or wall around the ground is drawn, not behind it', () => {

@@ -24,8 +24,7 @@ interface Run {
 const runs = (site: Site, spacing: number): Run[] => {
   const chains: Barrier[][] = [];
   let chain: Barrier[] = [];
-  for (const b of site.track.barriers.all) {
-    if (b.top > 10) continue;
+  for (const b of site.track.edging) {
     const last = chain[chain.length - 1];
     if (!last || last.bx !== b.ax || last.bz !== b.az) {
       chain = [b];

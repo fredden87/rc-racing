@@ -15,7 +15,8 @@ export type {
   VenueStyle,
 } from './types';
 export { TRACKS, trackById, weathersOf } from './catalog';
-export { buildTrack, EDGE_GAP } from './build';
+export { buildTrack } from './build';
+export { EDGE_GAP } from './clearance';
 export type { TrackView } from './view/track-view';
 export { createTrackView } from './view/track-view';
 export { postBoard } from './posts';

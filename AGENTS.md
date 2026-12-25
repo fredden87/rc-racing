@@ -159,6 +159,8 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
 - `stage.warmUp()` compiles shaders while a session loads. Add meshes in a layer's `create`, hidden if need be, not in mid-race.
 - Vitest's `fsModuleCache` stays off: it goes by the test file alone and then tests the code of an earlier day. If a number does not move
   when the game does, suspect the harness first.
+- What a car can hit belongs to the track, not to the scenery: `track.venue` (fence), `track.furniture` (bales, crates, pots) and `track.edging` are
+  drawn from the same lists the physics uses. `barriers.all` holds them all together.
 - An instanced and a plain mesh must never share a material, nor three's own depth material: three then works out the shader anew
   at every switch, every frame. Cast shadows from instanced meshes with `castInstanced`.
 - Ribs and edges thinner than a pixel sparkle in the sun from across the track. Far relief is flat quads in two tones, not boxes.

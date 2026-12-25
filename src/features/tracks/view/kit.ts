@@ -2,11 +2,8 @@ import * as THREE from 'three';
 import type { Rng } from '@/shared';
 import { clamp, createRng } from '@/shared';
 import type { Quality } from '@/shared/render';
-import { EDGE_GAP } from '../build';
+import { createClearance } from '../clearance';
 import type { LinePoint, Projection, TimeOfDay, Track } from '../types';
-
-/** Width of the pit lane beside the edging, as the builder lays it out. */
-export const PIT_WIDTH = 1.7;
 
 export const linePoint = (): LinePoint => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 });
 export const projection = (): Projection => ({ s: 0, offset: 0, distance: 0 });
@@ -71,25 +68,7 @@ export const createSite = (track: Track, time: TimeOfDay, quality: Quality): Sit
     return { x, y: height(x, z), z, tx, tz, yaw: Math.atan2(tx, tz) };
   };
 
-  const pitPoints: { x: number; z: number }[] = [];
   const length = track.center.length;
-  const pitRun = (((track.pit.exit - track.pit.entry) % length) + length) % length;
-  for (let d = 0; d <= pitRun; d += 0.4) {
-    const s = track.pit.entry + d;
-    const middle = track.pit.laneOffset(s);
-    if (Math.abs(middle) < 0.1) continue;
-    const spot = beside(s, middle);
-    pitPoints.push({ x: spot.x, z: spot.z });
-  }
-  const probe = projection();
-  const near = linePoint();
-  const clearance = (x: number, z: number): number => {
-    track.center.project(x, z, probe);
-    track.center.at(probe.s, near);
-    let free = probe.distance - near.half - EDGE_GAP;
-    for (const p of pitPoints) free = Math.min(free, Math.hypot(x - p.x, z - p.z) - PIT_WIDTH / 2 - 0.05);
-    return free;
-  };
 
   let x0 = Infinity;
   let x1 = -Infinity;
@@ -110,7 +89,7 @@ export const createSite = (track: Track, time: TimeOfDay, quality: Quality): Sit
     rng: createRng(track.def.seed * 977 + 5),
     step,
     height,
-    clearance,
+    clearance: createClearance(track.center, track.pit),
     beside,
     bounds: { x0: g.originX, z0: g.originZ, x1: g.originX + (g.cols - 1) * g.cell, z1: g.originZ + (g.rows - 1) * g.cell },
     core: { x0, z0, x1, z1 },

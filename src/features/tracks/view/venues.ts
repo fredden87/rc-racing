@@ -6,12 +6,12 @@ import type { Horizon } from './ground';
 import { freeSpot } from './kit';
 import type { Site } from './kit';
 import { chair, figure, randomLook } from './people';
-import { BRIGHT, crate, flag, hayBale, pitTable, sponsor, tyreStack } from './props';
+import { BRIGHT, flag, pitTable, sponsor } from './props';
 import { harbour, QUAY } from './harbour';
 import { openWater, outside } from './outskirts';
 import type { Terrain, VenueLife } from './outskirts';
 import type { Kit } from './props';
-import { crowd, dressing, facingTrack, hedge, paddock, spots, treeLine } from './surroundings';
+import { crowd, dressing, facingTrack, hedge, loose, occupied, paddock, spots, treeLine } from './surroundings';
 import type { Rect } from '../types';
 import { groundsAround, HEDGE_IN, SEATS_IN } from '../venue';
 
@@ -80,18 +80,14 @@ export const venueTerrain = (site: Site): Terrain => {
 const still: VenueLife = { update: () => undefined, dispose: () => undefined };
 
 const clayPark = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
-  const { site, sets, shapes, rng } = kit;
+  const { site, sets, shapes } = kit;
   const rect = site.track.venue;
-  const taken: [number, number, number][] = [];
-  paddock(kit, rect, 4, taken);
+  const taken = occupied(kit);
+  paddock(kit);
+  loose(kit);
   crowd(kit, rect, 12, taken);
   dressing(kit, rect, true);
   postAndRail(kit, rect, '#8b6b46');
-  for (const [x, z] of spots(kit, rect, 14, 0.75, taken)) {
-    const yaw = facingTrack(kit, x, z) + Math.PI / 2;
-    hayBale(kit, x, site.height(x, z), z, yaw);
-  }
-  for (const [x, z] of spots(kit, rect, 6, 0.55, taken)) tyreStack(kit, x, site.height(x, z), z, rng.int(2, 3), rng.pick(BRIGHT));
   // The water bowser that keeps the clay damp between rounds, parked well off the track.
   for (const [x, z] of spots(kit, rect, 1, 1.4, taken)) {
     const y = site.height(x, z);
@@ -102,7 +98,6 @@ const clayPark = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
     sets.matte.frame(x, y, z, 0.6);
     for (let i = 0; i < 5; i++) sets.matte.part(shapes.wheel, i % 2 ? '#2e6a3c' : '#255831', 0.95, 0.03 + i * 0.022, 0.1, 0.32 - i * 0.02, 0.025, 0.32 - i * 0.02);
   }
-  for (const [x, z] of spots(kit, rect, 8, 0.6, taken)) crate(kit, x, site.height(x, z), z, rng.range(0, 3), rng.range(0.4, 0.65));
   treeLine(kit, canopy, rect, 40, '#8aa35a', (x, z) => outside(site, terrain, x, z), () => true);
   hedge(kit, canopy, rect.x0 - 1.4, rect.z1 + 1.4, rect.x1 + 1.4, rect.z1 + 1.4, 1.25);
   return still;
@@ -217,7 +212,8 @@ const hall = (kit: Kit, night: boolean): VenueLife => {
       figure(sets.matte, shapes, x, y - 0.46, z, Math.PI, randomLook(rng), 'sit', rng.range(0.93, 1.02));
     }
   }
-  const taken: [number, number, number][] = [];
+  const taken = occupied(kit);
+  loose(kit);
   const floor = groundsAround(site.core, site.track.def.stand, 4.1);
   for (const [x, z] of spots(kit, floor, 8, 0.95, taken)) pitTable(kit, x, site.height(x, z), z, Math.round(facingTrack(kit, x, z) / (Math.PI / 2)) * (Math.PI / 2));
   for (const [x, z] of spots(kit, floor, 10, 0.5, taken)) {
@@ -225,7 +221,6 @@ const hall = (kit: Kit, night: boolean): VenueLife => {
     chair(sets.matte, shapes, x, site.height(x, z), z, yaw, rng.pick(BRIGHT));
     if (rng.next() < 0.7) figure(sets.matte, shapes, x, site.height(x, z), z, yaw, randomLook(rng), 'sit');
   }
-  for (const [x, z] of spots(kit, floor, 10, 0.5, taken)) crate(kit, x, site.height(x, z), z, rng.range(0, 3), rng.range(0.35, 0.6));
   crowd(kit, floor, 5, taken);
   return still;
 };
@@ -235,7 +230,7 @@ const garden = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
   const yard = site.track.venue;
   const stand = site.track.def.stand;
   const houseZ = yard.z0;
-  const taken: [number, number, number][] = [];
+  const taken = occupied(kit);
   const { matte, gloss, shell, metal } = sets;
   // The house behind the drivers.
   const hx = stand.x + 1;
@@ -273,7 +268,7 @@ const garden = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
     for (let i = 0; i < 9; i++) matte.part(shapes.bead, bloom, rng.range(-0.4, 0.4) * size, size * rng.range(1.25, 1.55), rng.range(-0.4, 0.4) * size, size * 0.1, size * 0.07, size * 0.1);
   };
   for (const x of [-6.1, -3.5, -0.9, 1.4, 3.8, 6.1]) pot(hx + x, outside(site, terrain, hx + x, houseZ), houseZ + 0.45, rng.range(0.28, 0.45));
-  for (const [x, z] of spots(kit, yard, 16, 0.55, taken)) pot(x, site.height(x, z), z, rng.range(0.2, 0.42));
+  for (const f of site.track.furniture) if (f.kind === 'pot') pot(f.x, site.height(f.x, f.z), f.z, f.size);
 
   // Larch-lap fence on three sides.
   const panel = (ax: number, az: number, bx: number, bz: number): void => {
@@ -357,7 +352,7 @@ const beach = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object3D)
   const sea = shore(site);
   const rect = site.track.venue;
   const ground = (x: number, z: number): number => outside(site, terrain, x, z);
-  const taken: [number, number, number][] = [];
+  const taken = occupied(kit);
   const water = openWater(root, sea - 4, -0.5);
   // Foam where the sea runs up the sand.
   for (let x = -70; x < 70; x += 1.1) {
@@ -373,7 +368,8 @@ const beach = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object3D)
       sets.matte.part(shapes.rock, rng.pick(rocks), rng.range(-size, size), r * 0.35, rng.range(-size, size), r, r * rng.range(0.55, 0.85), r * rng.range(0.7, 1.2), rng.range(0, 3), rng.range(0, 3), rng.range(0, 1));
     }
   };
-  for (const [x, z] of spots(kit, rect, 14, 0.9, taken)) cluster(x, z, rng.range(0.25, 0.55));
+  for (const f of site.track.furniture) if (f.kind === 'rocks') cluster(f.x, f.z, f.size);
+  loose(kit);
   for (let i = 0; i < 40; i++) {
     const x = rng.range(rect.x0 - 16, rect.x1 + 16);
     cluster(x, sea - rng.range(2.6, 4.6), rng.range(0.3, 0.9));
@@ -425,7 +421,6 @@ const beach = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object3D)
   }
   crowd(kit, rect, 8, taken);
   dressing(kit, rect, true);
-  for (const [x, z] of spots(kit, rect, 6, 0.55, taken)) tyreStack(kit, x, site.height(x, z), z, rng.int(2, 3), rng.pick(BRIGHT));
   treeLine(kit, canopy, rect, 12, '#7d8c52', ground, (_x, z) => z < sea - 8);
   return {
     update: water,
@@ -548,11 +543,11 @@ const floodlit = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Object
     sets.glow.frame(x, y, z, towards);
     sets.glow.part(shapes.box, new THREE.Color(rng.pick(['#ffcb7a', '#ffe0a8', '#bcd4ff'])).multiplyScalar(night ? 1.7 : 0.5), rng.range(-1.4, 1.4), rng.range(0.9, 3.4), 1.55, 0.4, 0.5, 0.02);
   }
-  paddock(kit, rect, 3, taken);
+  paddock(kit);
+  loose(kit);
   crowd(kit, rect, 11, taken);
   dressing(kit, rect, true);
   postAndRail(kit, rect, '#6c6f75');
-  for (const [x, z] of spots(kit, rect, 10, 0.55, taken)) tyreStack(kit, x, site.height(x, z), z, rng.int(2, 3), rng.pick(BRIGHT));
   for (const [x, z] of spots(kit, rect, 6, 0.5, taken)) flag(kit, x, site.height(x, z), z, rng.pick(BRIGHT));
   treeLine(kit, canopy, rect, 30, '#6f8457', ground, () => true);
   return {

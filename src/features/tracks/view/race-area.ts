@@ -1,7 +1,7 @@
 import { bannerRect, plateRect, sign, stencil, stencilRect } from './atlas';
 import type { Builder, Spot } from './kit';
-import { freeSpot, linePoint, PIT_WIDTH, projection } from './kit';
-import { EDGE_GAP } from '../build';
+import { freeSpot, linePoint, projection } from './kit';
+import { EDGE_GAP, PIT_WIDTH } from '../clearance';
 import { postBoard } from '../posts';
 import { chair, figure, randomLook } from './people';
 import { bannerStand, pitTable, trackCone } from './props';

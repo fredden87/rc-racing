@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 98 · Status: baseline playable, independent review approved · Last push: iteration 96
+Iteration: 99 · Status: baseline playable, independent review approved · Last push: iteration 99
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,9 +45,6 @@ Iteration: 98 · Status: baseline playable, independent review approved · Last 
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-89. The clumsy keyboard driver only ever drove the Skitter. In the other five cars the garden cost 2 to 5 marshal calls a race, the salt pan 1.5 to 5:
-    ramps stood right behind a bend, so cars took off sideways. They stand further down a straighter run now and are lower in the garden: 1.9
-    and 0.5 calls (garden laps are 2 s quicker). Every car is tested on every track, with the ramp of the real keys. A limit on lock at speed was tried and brought nothing. `scripts/drive.mjs` is new.
 90. Health. **The tests of iterations 85 to 89 partly ran on old code**: since the bundling of 84 Vitest kept each bundle in a cache that only looked at
     the test file itself. The cache is off and everything ran afresh. All that had slipped through came from 89: the lap boards of the garden and salt pan, the
     garden's battery forecast, and newcomers on their roofs at Lanternfield, now that they steer with the real keys. Its rollers and jumps are lower (1.6 to
@@ -77,6 +74,9 @@ Iteration: 98 · Status: baseline playable, independent review approved · Last 
     bigger steps; 13 variants over all cars and tracks) came out within 0.2% on average: reverted, they are on a plateau.
 98. The hedges were a dark box with a few tufts on it. `Canopy.clipped` covers them in leaves, front and top, and in the garden a car stops at the hedge now, in the hall
     at the seats, instead of at the wall behind them (`farEnd` in `venue.ts`). Next: tyre stacks, bales and crates beside the track are air to a car.
+99. Bales, tyre stacks, crates, flower pots and rocks were pictures that cars drove through. The track places them now (`furniture.ts`, seeded, clear of the
+    marshals' posts), the physics gets their outlines and the scenery draws the same list. Banners, chairs, tables, tents and people stay
+    air: they are light or step aside. The lap boards still hold.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
