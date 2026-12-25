@@ -69,6 +69,8 @@ const colour = (v: unknown): string => {
   return v;
 };
 
+const later = (v: unknown, what: string): number => (v === undefined ? 0 : slider(v, what));
+
 const parseSetup = (v: unknown): CarSetup => {
   const s = record(v, 'setup');
   const tire = TIRES.find((t) => t.id === s['tire']);
@@ -78,8 +80,10 @@ const parseSetup = (v: unknown): CarSetup => {
     gearing: slider(s['gearing'], 'gearing'),
     stiffness: slider(s['stiffness'], 'stiffness'),
     rideHeight: slider(s['rideHeight'], 'ride height'),
-    // Saves from before the drag brake could be set.
-    dragBrake: s['dragBrake'] === undefined ? 0 : slider(s['dragBrake'], 'drag brake'),
+    // Saves from before these could be set.
+    dragBrake: later(s['dragBrake'], 'drag brake'),
+    timing: later(s['timing'], 'timing'),
+    needle: later(s['needle'], 'needle'),
   };
 };
 
@@ -118,7 +122,7 @@ export const createGarageStore = (owned: () => Ownership, changed: () => void = 
     const own = owned();
     const plain = defaultSetup(spec);
     const usable = <K extends keyof CarSetup>(key: K): CarSetup[K] => (own.allows(carId, { ...plain, [key]: k.setup[key] }) ? k.setup[key] : plain[key]);
-    const setup: CarSetup = { tire: usable('tire'), gearing: usable('gearing'), stiffness: usable('stiffness'), rideHeight: usable('rideHeight'), dragBrake: usable('dragBrake') };
+    const setup: CarSetup = { tire: usable('tire'), gearing: usable('gearing'), stiffness: usable('stiffness'), rideHeight: usable('rideHeight'), dragBrake: usable('dragBrake'), timing: usable('timing'), needle: usable('needle') };
     const livery = own.ownsLivery(carId, k.look.livery) ? k.look.livery : (spec.liveries[0]?.id ?? '');
     return { carId, power: k.power, setup, look: { ...k.look, livery } };
   };
@@ -157,6 +161,8 @@ export const createGarageStore = (owned: () => Ownership, changed: () => void = 
           stiffness: clamp(setup.stiffness, -1, 1),
           rideHeight: clamp(setup.rideHeight, -1, 1),
           dragBrake: clamp(setup.dragBrake, -1, 1),
+          timing: clamp(setup.timing, -1, 1),
+          needle: clamp(setup.needle, -1, 1),
         },
       });
       return true;

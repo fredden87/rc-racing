@@ -36,6 +36,10 @@ export interface CarSetup {
   readonly rideHeight: number;
   /** Electric only: how hard the motor slows the car off the throttle. -1 off .. 1 double. */
   readonly dragBrake: number;
+  /** Electric only: motor timing. -1 mild and cool .. 1 advanced: more revs, more current, more heat. */
+  readonly timing: number;
+  /** Nitro only: the main needle. -1 rich: cool, thirsty and lazy .. 1 lean: sharp, frugal and hot. */
+  readonly needle: number;
 }
 
 export interface CarSpec {

@@ -14,17 +14,30 @@ export const defaultSetup = (spec: CarSpec): CarSetup => ({
   stiffness: 0,
   rideHeight: 0,
   dragBrake: 0,
+  timing: 0,
+  needle: 0,
 });
 
-/** The motor or engine with the chosen gearing and drag brake. */
+/** The motor or engine with the chosen gearing, drag brake and tune. */
 export const powertrainSpec = (spec: CarSpec, power: PowerType, setup: CarSetup): PowertrainSpec => {
   const k = 1 - setup.gearing * 0.14;
   if (power === 'electric') {
     const motor = spec.electric.spec;
-    return { ...motor, gearRatio: motor.gearRatio * k, dragBrake: motor.dragBrake * (1 + setup.dragBrake) };
+    // Timing trades torque per ampere for revs, and the losses all end up as heat.
+    return { ...motor, kv: motor.kv * (1 + setup.timing * 0.06), heat: motor.heat * (1 + setup.timing * 0.25), gearRatio: motor.gearRatio * k, dragBrake: motor.dragBrake * (1 + setup.dragBrake) };
   }
-  const [first, second] = spec.nitro.spec.ratios;
-  return { ...spec.nitro.spec, ratios: [first * k, second * k] };
+  const engine = spec.nitro.spec;
+  const [first, second] = engine.ratios;
+  const lean = setup.needle;
+  // Less fuel in the mixture burns hotter and answers sharper; too much of it cools the engine and drowns it.
+  return {
+    ...engine,
+    ratios: [first * k, second * k],
+    peakTorque: engine.peakTorque * (1 + lean * 0.16),
+    lag: engine.lag * (1 - lean * 0.18),
+    burn: engine.burn * (1 - lean * 0.1),
+    heat: engine.heat * (1 + lean * 0.22),
+  };
 };
 
 /** Grip the right springs, or the right ride height, are worth over the kit where it matters most. */
@@ -36,7 +49,7 @@ const KIT_BUMPS = 0.003;
  * How well the chassis lets the tyres work on each surface, 1 for the kit. Smooth ground wants stiff
  * and low, rough ground soft and high, and too much of either loses more than the right amount gains.
  */
-export const setupGrip = (setup: CarSetup): Float32Array => {
+export const setupGrip = (setup: Pick<CarSetup, 'stiffness' | 'rideHeight'>): Float32Array => {
   const gain = (value: number, ideal: number): number => SETUP_GRIP * (2 * ideal * value - value * value);
   return Float32Array.from(SURFACES, ({ bumps }) => {
     const smooth = Math.max(-1, 1 - bumps / KIT_BUMPS) * 0.9;
