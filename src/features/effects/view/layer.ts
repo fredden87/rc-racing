@@ -8,7 +8,7 @@ import { surfaceAt, SURFACES } from '@/features/surfaces';
 import { snows } from '@/features/tracks';
 import type { ContactKind, Vehicle, WheelState } from '@/features/vehicle-dynamics';
 import type { Rng, SliceContext, Vec3 } from '@/shared';
-import { clamp, createRng, rotate, set3, vec3 } from '@/shared';
+import { clamp, createRng, rotate, set3, unrotate, vec3 } from '@/shared';
 import type { Quality, Stage } from '@/shared/render';
 import {
   CLIP_RATE,
@@ -29,6 +29,7 @@ import {
   splashing,
   throwing,
   throwOf,
+  wearOf,
 } from '../emission';
 import { createMarks } from '../marks';
 import { createEmission, createParticles } from '../particles';
@@ -96,6 +97,7 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
   const fwd = vec3();
   const left = vec3();
   const port = vec3();
+  const knock = vec3();
   const replay = ctx.services.get(ReplayService);
   let revision = replay.revision ?? 0;
   let age = 0;
@@ -299,8 +301,21 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
     }
   };
 
+  /** A hard knock scrapes the shell where it was hit. */
+  const scrape = (index: number, kind: ContactKind, speed: number, at: Readonly<Vec3>): void => {
+    const car = session.competitors[index]?.car;
+    const amount = wearOf(kind, speed);
+    if (!car || amount <= 0) return;
+    set3(knock, at.x - car.position.x, at.y - car.position.y, at.z - car.position.z);
+    unrotate(knock, car.rotation, knock);
+    // A car that bottoms out scrapes its chassis plate, which nobody sees.
+    if (kind === 'ground' && knock.y < 0) return;
+    ctx.services.get(CarModelsService).models[index]?.scrape(knock.x, knock.y, knock.z, amount);
+  };
+
   const offContact = ctx.bus.on(CarContact, (e) => {
     if (e.session !== session || replay.active === true) return;
+    scrape(e.index, e.kind, e.speed, e.point);
     impact(e.index, e.kind, e.speed, e.point);
     for (const f of fists) if (e.index === f.me.index) f.rumble.knock(e.kind, e.speed);
   });

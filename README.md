@@ -52,6 +52,8 @@ sounds: everything you see and hear is generated in code.
 | **The garage** | **The drawing board** |
 | ![The main menu](docs/images/menu.jpg) | ![The first three on the podium](docs/images/podium.jpg) |
 | **Main menu** | **The podium** |
+| ![A rally stage with pace notes below the clock](docs/images/rally.jpg) | ![The crawler with its nose down between two boulders](docs/images/rockcrawl.jpg) |
+| **A rally stage, by the notes** | **Rock crawling** |
 
 ## Cars
 

@@ -149,6 +149,7 @@ describe.each(cases)('$name model', ({ spec, power }) => {
     const w = vehicle.wheels[0];
     expect(wheelCentre(car.group, 0).y).toBeCloseTo(w.mount.y + w.compression, 5);
     car.setDirt(0.7, [0.4, 0.2, 0.1]);
+    car.scrape(0.3, 0.2, -0.2, 0.5);
     expect(allFinite(car.group)).toBe(true);
     car.dispose();
   });
