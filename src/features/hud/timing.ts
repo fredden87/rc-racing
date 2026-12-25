@@ -91,3 +91,38 @@ export const formatClock = (seconds: number): string => {
 /** The order of a practice: the quickest lap first, who has none yet at the end. */
 export const byBestLap = <C extends { readonly bestLap: number | null; readonly index: number }>(a: C, b: C): number =>
   a.bestLap === b.bestLap ? a.index - b.index : (a.bestLap ?? Infinity) - (b.bestLap ?? Infinity);
+
+/** Seconds a place has to hold before it is called out: cars side by side swap it many times. */
+const SETTLED = 0.6;
+
+export interface PlaceCaller {
+  /** The place to call out now, once it has settled, or null. */
+  step(place: number, dt: number): { readonly place: number; readonly up: boolean } | null;
+  /** Takes the place as known, without a call. */
+  know(place: number): void;
+  /** Whether the place last called is no longer the one the car is in. */
+  readonly stale: boolean;
+}
+
+export const createPlaceCaller = (first: number): PlaceCaller => {
+  let known = first;
+  let seen = first;
+  let held = 0;
+  return {
+    know: (place) => {
+      known = seen = place;
+      held = 0;
+    },
+    step: (place, dt) => {
+      held = place === seen ? held + dt : 0;
+      seen = place;
+      if (place === known || held < SETTLED) return null;
+      const up = place < known;
+      known = place;
+      return { place, up };
+    },
+    get stale() {
+      return seen !== known;
+    },
+  };
+};
