@@ -80,6 +80,8 @@ Seven classes, each in nitro and electric.
 | **Saltpan Pit**<br>Gravel and sand | **Lanternfield**<br>Asphalt and clay | **Cordage Quay**<br>Flat asphalt |
 | ![Touchline Park](docs/images/touchline.jpg) | ![Larch Hollow](docs/images/larchhollow.jpg) | ![Kettledrum Arena](docs/images/kettledrum.jpg) |
 | **Touchline Park**<br>Artificial turf | **Larch Hollow**<br>Snow and ice | **Kettledrum Arena**<br>Indoor clay |
+| ![Level Nine](docs/images/levelnine.jpg) | | |
+| **Level Nine**<br>Asphalt on a roof | | |
 
 ## Quick start
 

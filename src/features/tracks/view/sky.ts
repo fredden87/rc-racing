@@ -107,12 +107,15 @@ const winter = (m: Mood): Mood => ({
   bloom: m.bloom * 0.8,
 });
 
+/** Over a city the night is never black: its own light hangs in the haze behind the towers. */
+const CITY_NIGHT: Mood = { ...DAY.night, zenith: '#060a18', horizon: '#4a3f58', cloud: '#3a3650', stars: 0.35, fog: '#2f2d42', fogNear: 26, fogFar: 115 };
+
 const moodOf = (venue: VenueStyle, time: TimeOfDay): Mood =>
-  venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : venue === 'arena' ? ARENA[time === 'night' ? 'night' : 'day'] : venue === 'winter' ? winter(DAY[time]) : DAY[time];
+  venue === 'hall' ? HALL[time === 'night' ? 'night' : 'day'] : venue === 'arena' ? ARENA[time === 'night' ? 'night' : 'day'] : venue === 'rooftop' && time === 'night' ? CITY_NIGHT : venue === 'winter' ? winter(DAY[time]) : DAY[time];
 
 /** How much the air over the ground shimmers in the noon sun. Watered clay and lawn stay cooler than gravel. */
 export const heatOf = (venue: VenueStyle, time: TimeOfDay): number =>
-  time === 'noon' ? { beach: 1, claypark: 0.45, backyard: 0.45, floodlit: 0.45, harbour: 0.8, pitch: 0.35, hall: 0, winter: 0, arena: 0 }[venue] : 0;
+  time === 'noon' ? { beach: 1, claypark: 0.45, backyard: 0.45, floodlit: 0.45, harbour: 0.8, rooftop: 0.8, pitch: 0.35, hall: 0, winter: 0, arena: 0 }[venue] : 0;
 
 const VERTEX = /* glsl */ `
 varying vec3 vDirection;

@@ -93,7 +93,7 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
   {
     id: 'low-flyers',
     name: 'Low Flyers Cup',
-    blurb: 'Touring cars against formula cars, on asphalt and carpet only. Millimetres off the ground, tenths apart, and rain at the harbour.',
+    blurb: 'Touring cars against formula cars, on asphalt and carpet only. Millimetres off the ground, tenths apart, rain at the harbour and a finale above the lights of the city.',
     difficulty: 'hard',
     scoring: 'points',
     cars: ['needle', 'whippet'],
@@ -101,7 +101,7 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
       { trackId: 'quayside', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
       { trackId: 'boxwood', time: 'noon', qualifying: minutes(1.25), limit: minutes(3) },
       { trackId: 'quayside', time: 'dusk', weather: 'shower', qualifying: minutes(1.25), limit: minutes(4) },
-      { trackId: 'boxwood', time: 'night', qualifying: minutes(1.25), limit: minutes(4) },
+      { trackId: 'levelnine', time: 'night', qualifying: minutes(1.25), limit: minutes(4) },
     ],
     prizes: [2700, 1600, 850],
   },

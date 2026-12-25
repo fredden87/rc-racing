@@ -56,8 +56,9 @@ export const trialMarkTests = (power: PowerType): void => {
     expect(record).toBeGreaterThan(fleet);
     // Every kind of ground has its own cars: low ones lead on asphalt and carpet, and nowhere else.
     const lead = carById(laps[0]?.id ?? '');
-    if (def.surface === 'carpet' || id === 'quayside') expect(isRoadCar(lead), lead.id).toBe(true);
-    else if (def.surface !== 'asphalt') expect(isRoadCar(lead), lead.id).toBe(false);
+    const smooth = def.surface === 'carpet' || def.surface === 'asphalt';
+    if (smooth && def.nodes.every((n) => !n.surface)) expect(isRoadCar(lead), lead.id).toBe(true);
+    else if (!smooth) expect(isRoadCar(lead), lead.id).toBe(false);
   });
 });
 };

@@ -4,6 +4,7 @@ import { foxhole } from './data/foxhole';
 import { kettledrum } from './data/kettledrum';
 import { lanternfield } from './data/lanternfield';
 import { larchhollow } from './data/larchhollow';
+import { levelnine } from './data/levelnine';
 import { quayside } from './data/quayside';
 import { saltpan } from './data/saltpan';
 import { touchline } from './data/touchline';
@@ -13,7 +14,7 @@ import { WEATHER_KINDS } from '@/features/surfaces';
 import type { TrackDef } from './types';
 import { indoors } from './venue';
 
-export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline, larchhollow, kettledrum];
+export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline, larchhollow, kettledrum, levelnine];
 
 /** For freestyle, not for racing: it is in no list of tracks. */
 export const JUMP_YARD: TrackDef = yard;
