@@ -23,7 +23,7 @@ export const thunderbox: CarSpec = {
     suspension: { travel: 0.092, stiffness: 270, bump: 8, rebound: 12, antiRollFront: 120, antiRollRear: 90, rollCenter: 0.62 },
     steering: { maxAngle: 0.5, rate: 7.5 },
     drive: { front: 0.5, lock: 0.5 },
-    brakes: { torque: 1.9, front: 0.5 },
+    brakes: { torque: 3.42, front: 0.5 },
     aero: { drag: 0.014, downforce: 0.004 },
     hull: { halfWidth: 0.165, halfLength: 0.235, floor: -0.035, roof: 0.13 },
     airControl: 1.1,

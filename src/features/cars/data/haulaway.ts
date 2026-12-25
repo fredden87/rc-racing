@@ -23,7 +23,7 @@ export const haulaway: CarSpec = {
     suspension: { travel: 0.056, stiffness: 275, bump: 7, rebound: 10, antiRollFront: 90, antiRollRear: 70, rollCenter: 0.55 },
     steering: { maxAngle: 0.5, rate: 8.5 },
     drive: { front: 0.42, lock: 0.4 },
-    brakes: { torque: 1.2, front: 0.52 },
+    brakes: { torque: 2.16, front: 0.52 },
     aero: { drag: 0.0125, downforce: 0.007 },
     hull: { halfWidth: 0.147, halfLength: 0.27, floor: -0.032, roof: 0.1 },
     airControl: 0.9,

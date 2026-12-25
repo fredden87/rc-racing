@@ -9,7 +9,7 @@ export const electric = (v: Partial<ElectricSpec> & Pick<ElectricSpec, 'name' | 
   capacity: 3700,
   rotorInertia: 4e-6,
   dragBrake: 0.12,
-  heat: 0.023,
+  heat: 0.02,
   cooling: 0.0055,
   ...v,
 });

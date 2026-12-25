@@ -130,6 +130,10 @@ marked **House rule** with the reason. Things we could not source are marked *co
   the crew fits other tyres at a stop by itself if they bring 3% more grip over the rest of the race (2.6 s more in the box, the club lends the set),
   and the lap board counts dry laps only.
 
+## Driving aids
+- **House rule:** the driving assists brake without locking a wheel, damp spins and line a flying car up with its course. A real driver does part of that with a
+  proportional trigger and years of practice; a keyboard is on or off. Tyres grip about a fifth more than the ground would give. The assists can be turned off.
+
 ## Classes and sound of the event
 - Real: 2WD buggy, 4WD buggy, trucks and touring cars race in separate classes [E3 6; R 1-2].
 - Game: opponents drive the player's class by default ("Class race"); "Open class" mixes them.

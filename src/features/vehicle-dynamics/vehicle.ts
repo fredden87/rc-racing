@@ -27,6 +27,22 @@ const SLIP_FLOOR = 1;
 const PEAK_LONG = 0.13;
 /** How fast a freestyle car turns over with the trigger held, rad/s. */
 const FLIP_RATE = 9;
+/** Slip angle the steering help allows the front tyres, over the one at which they peak: more lock than that only scrubs speed. */
+const FRONT_REACH = 1.2;
+/** Part of that lock taken away flat out, where a thumb is always late. It costs next to no grip, but the car weaves less. */
+const FAST_EASE = 0.3;
+/** How firmly stability control holds the car to the turn the wheel asks for, 1/s. Soft, a car with this much grip sways across the track. */
+const YAW_HOLD = 60;
+/** At speed the help lets that much of it in at once and the rest while the wheel is held, over so many seconds: a tap corrects, a hold turns. */
+const TAP = 0.25;
+const TAP_TIME = 0.45;
+/** Share of the tyre's hold the anti-lock brakes use. The rest keeps the wheels turning over bumps. */
+const ANTI_LOCK = 0.92;
+/** Part of it that is there for braking however hard the car corners. */
+const TRAIL_BRAKE = 0.35;
+/** How firmly the stability help lines a flying car up with its course, 1/s2, and how it settles there, 1/s. */
+const NOSE_HOME = 140;
+const NOSE_CALM = 20;
 
 interface Body {
   readonly position: Vec3;
@@ -98,6 +114,8 @@ export const createVehicle = (
 
   let airTime = 0;
   let steerAngle = 0;
+  /** How long the wheel has been held to one side, -1..1. */
+  let leaning = 0;
   let reversing = false;
 
   // Scratch, reused every step.
@@ -163,13 +181,24 @@ export const createVehicle = (
   const steerWheels = (dt: number, forwardSpeed: number): void => {
     const speed = Math.abs(forwardSpeed);
     const a = assists.steering;
+    const wheel = clamp(input.steer, -1, 1);
+    if (leaning * wheel < 0) leaning = 0;
+    leaning += clamp(wheel - leaning, -dt / TAP_TIME, dt / TAP_TIME);
     let limit = p.steering.maxAngle / (1 + (0.35 + 0.65 * a) * Math.max(0, speed - 3) * 0.085);
-    let target = -clamp(input.steer, -1, 1) * limit;
+    let target = -wheel * limit;
     if (a > 0 && forwardSpeed > 2.5 && airTime === 0) {
       // Countersteer into a slide, the way a good driver would.
       const drift = Math.atan2(dot(velocity, left), Math.max(1, forwardSpeed));
       target += clamp(drift, -0.5, 0.5) * 0.75 * a;
       limit = p.steering.maxAngle;
+      target = clamp(target, -limit, limit);
+      // No more lock than the front tyres can use, seen from where the front axle is really going.
+      const flow = Math.atan2(dot(velocity, left) + dot(angularVelocity, up) * wheels[0].mount.z, forwardSpeed);
+      // Out of a bend, or into the other one, all of it is there at once: only winding on more turn is gradual.
+      const winding = wheel === 0 ? 0 : clamp01(1 - (Math.sign(wheel) * dot(angularVelocity, up)) / 0.6);
+      const tap = (1 - TAP) * (1 - Math.abs(leaning)) * clamp01((speed - 4) / 4) * winding;
+      const reach = FRONT_REACH * (1 - FAST_EASE * clamp01((speed - 6) / 3)) * (1 - tap) * surfaceAt(wheels[0].surface).peakSlip;
+      target += (clamp(target, flow - reach, flow + reach) - target) * Math.min(1, a * 2);
       target = clamp(target, -limit, limit);
     }
     const max = p.steering.rate * dt;
@@ -405,6 +434,14 @@ export const createVehicle = (
         w.slip = s;
         w.slideSpeed = Math.hypot(w.omega * w.radius - vLong, vLat);
         stiffness = (mu * load * perSlip) / (PEAK_LONG * ref);
+        if (brake > 0 && assists.stability > 0) {
+          // Anti-lock: cornering has first call on the grip, so a car on the brakes still steers and keeps its tail behind it.
+          const spare = Math.max(TRAIL_BRAKE, Math.sqrt(Math.max(0, 1 - sy * sy)));
+          const hold = ANTI_LOCK * mu * load * w.radius * spare * clamp01(2 - Math.abs(sx));
+          // The motor's own drag brakes the wheel too.
+          const most = Math.max(0, hold + Math.min(0, driveTorque));
+          if (brakeTorque > most) brakeTorque += (most - brakeTorque) * Math.min(1, assists.stability * 2);
+        }
         brakeTorque += surf.rolling * load * w.radius;
 
         // Normal force at the contact, side force raised to the roll centre.
@@ -465,7 +502,7 @@ export const createVehicle = (
         const grip = surfaceAt(wheels[2].surface).grip * GRAVITY;
         const want = clamp((forwardSpeed * Math.tan(steerAngle)) / p.wheelbase, -grip / speed, grip / speed);
         const yawRate = dot(angularVelocity, up);
-        addScaled(torque, up, clamp((want - yawRate) * 9, -40, 40) * iy * assists.stability);
+        addScaled(torque, up, clamp((want - yawRate) * YAW_HOLD, -200, 200) * iy * assists.stability);
       }
     }
 
@@ -509,7 +546,10 @@ export const createVehicle = (
       const rollRate = dot(angularVelocity, fwd);
       addScaled(torque, fwd, (-left.y * 170 - rollRate * 20) * iz * a);
       if (!command) addScaled(torque, left, (nose * 30 - pitchRate * 6) * ix * a);
-      addScaled(torque, up, -dot(angularVelocity, up) * 2.5 * iy * a);
+      // Taken with lock on, a jump leaves the car turning: bring the nose back over its course, or it lands crooked and darts off.
+      const along = dot(velocity, fwd);
+      const astray = along > 2 ? clamp(Math.atan2(dot(velocity, left), along), -0.8, 0.8) : 0;
+      addScaled(torque, up, (astray * NOSE_HOME - dot(angularVelocity, up) * NOSE_CALM) * iy * Math.min(1, a * 2));
     }
   };
 
@@ -565,6 +605,7 @@ export const createVehicle = (
       set3(velocity, 0, 0, 0);
       set3(angularVelocity, 0, 0, 0);
       steerAngle = 0;
+      leaning = 0;
       reversing = false;
       airTime = 0;
       for (const w of wheels) {

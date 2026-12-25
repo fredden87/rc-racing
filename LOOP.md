@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 194 · Status: baseline playable, independent review approved · Last push: iteration 194
+Iteration: 195 · Status: baseline playable, independent review approved · Last push: iteration 195
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -40,12 +40,14 @@ Iteration: 194 · Status: baseline playable, independent review approved · Last
 - So is medium (iteration 59): `spread` 0.22, hard has none. The last of each field laps about like the first of the one below; its best
   driver is as quick as before.
 - Default assists stop wheelspin properly (a full-throttle Skitter used to spin by itself). Off is still the raw car.
+- Handling (iteration 195, tuning, user request): grip 1.2 times on every surface, brake torque 1.8 times, anti-lock from the default assists up. 1.3 times the grip was worse:
+  the car darts, a thumb is late, and jumps are taken askew (twice the marshal calls on tracks with jumps). Judged over 3 x 8 unseen beginners per track, as 4 are mostly noise.
+  Rivals use a smaller share of the grip and brakes, so their laps stayed; heavy electrics pull harder, so motor heat went from 0.023 to 0.020, a lean engine's extra heat from 22 to 32%.
 - Of the 185 kB per frame, three and the drawing take about 105. The 80 left in physics and AI (iteration 45) are numbers boxed by the engine, not objects of ours. Longest frame 16.8 ms:
   not worth rewriting the physics for.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-185. Health. The book of gaps moved from the HUD into the race itself (session.gap, session.chase), where it is kept once for both halves of a split screen, on the right clock in a heat, and where the voice can read it too. The text audit found two menu entries of 183 touching in a wide typeface: fixed. Twenty races in a row leak nothing (heap 80 MB), no unused exports, no known holes in the packages; three still waits for postprocessing.
 186. From the second lap on the voice of race control also reads out the nearest fight as the lap ends: who is within 3 s ahead or 1.5 s behind, by how much, and whether the gap closes. Nobody near, nothing said; not in heats, nor with two at the controls. House rule noted, as real timing leaves this on the screen. Listened in on a whole race in text: one short sentence a lap.
 187. Whoever is about to be lapped is told so: 'Marsh is lapping you: leave room' on the board while the car is right behind, and one call from the voice for a whole train of cars. The AI has always made way for faster cars; the player never knew they were coming. session.lappedBy says who. Watched with a slow driver in a hard field.
 188. Under the headline of a result now stands the race in one sentence: the margin to the car behind or ahead, a photo finish when it was under 0.3 s, and what cost the place if one thing did: a penalty, a stop, a marshal or one bad lap that was dearer than the gap. Heats and duels keep their own line.
@@ -55,6 +57,7 @@ Iteration: 194 · Status: baseline playable, independent review approved · Last
 192. Whoever is home first no longer has to wait for the others, which took up to 40 s: two seconds after the flag a button offers 'On to the result' (Enter, A or a click), and the rest of the race runs by at six times the speed, exactly as it would have gone. On a split screen once both are home. The soak presses it too, and measures that the race really hurries.
 193. Counting what rivals do in whole races found one that never got home: a slip with the finger off the throttle lasted for 1.4 m of road, so a car that came to rest in the middle of one had a third of its throttle for ever, and a marshal who put it back only made the way longer. One race in Larch Hollow lost a Haulaway to that from the second lap on, fifteen calls for a marshal. A slip now ends when the car stops or is handled. Swept 360 races on all tracks, dry and wet: 128 calls for a marshal, no car three times. Balance unchanged.
 194. 194. The calendar lacked a real finals venue. Kettledrum Arena is the ninth track: some 155 m of clay built in a city arena, with a big double in front of the main stand, a rhythm lane and full stands on all four sides. At night the house lights are down and spotlights shine through the dust. The Masters now end there. The beginner tests threw out the first layout: jumps right after a bend sent swaying cars over the pipe, 3 to 9 calls a race; hairpins drawn with two points instead of one, wider exits, a smooth lane into the next bend and later, flatter take-offs brought that to about 1, as at Foxhole. A fade that strayed below 0 inside pow gave NaN pixels and a black picture. Far rows are light figures and the crowd casts no shadow: 2.0M triangles a frame, as at Touchline. indoors(venue) now says what has a roof, and club nights rain a little more often, as two tracks of nine stay dry.
+195. User request: the game was far too hard. All-wheel brakes locked and swung four-wheel-drive cars 70 to 90 degrees round in a bend, and full lock pushed the front tyres to twice their best slip. Now: 20% more grip on every surface, brakes 80% stronger with anti-lock, the wheel gives the front tyres no more than they can use, firmer yaw damping, and in the air the nose follows the course. From 10 m/s cars stop in 3.2 to 5.2 m (was 3.8 to 6.7). Rivals keep their old pace, so all of it is the driver's. A simulated keyboard beginner laps 24% more in the same time with as many calls for a marshal.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

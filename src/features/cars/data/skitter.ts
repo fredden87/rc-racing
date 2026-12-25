@@ -23,7 +23,7 @@ export const skitter: CarSpec = {
     suspension: { travel: 0.052, stiffness: 225, bump: 5.5, rebound: 8, antiRollFront: 70, antiRollRear: 35, rollCenter: 0.5 },
     steering: { maxAngle: 0.52, rate: 9 },
     drive: { front: 0, lock: 0.35 },
-    brakes: { torque: 0.62, front: 0.42 },
+    brakes: { torque: 1.12, front: 0.42 },
     aero: { drag: 0.0068, downforce: 0.007 },
     hull: { halfWidth: 0.11, halfLength: 0.2, floor: -0.029, roof: 0.075 },
     airControl: 1,

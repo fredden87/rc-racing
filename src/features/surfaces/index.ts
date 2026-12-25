@@ -26,18 +26,18 @@ const s = (v: Surface): Surface => v;
 
 /** Index in this list is the surface number stored in height grids. */
 export const SURFACES: readonly Surface[] = [
-  s({ id: 'clay', name: 'Packed clay', grip: 1.3, slide: 0.84, peakSlip: 0.15, rolling: 0.022, bumps: 0.0025, loose: 0.35, dust: [0.42, 0.22, 0.12] }),
-  s({ id: 'dirt', name: 'Loose dirt', grip: 0.98, slide: 0.88, peakSlip: 0.22, rolling: 0.04, bumps: 0.006, loose: 0.8, dust: [0.36, 0.23, 0.13] }),
-  s({ id: 'grass', name: 'Grass', grip: 0.8, slide: 0.86, peakSlip: 0.24, rolling: 0.09, bumps: 0.009, loose: 0.3, dust: [0.2, 0.24, 0.08] }),
-  s({ id: 'carpet', name: 'Racing carpet', grip: 1.6, slide: 0.8, peakSlip: 0.12, rolling: 0.02, bumps: 0, loose: 0, dust: [0.3, 0.3, 0.3] }),
-  s({ id: 'asphalt', name: 'Asphalt', grip: 1.45, slide: 0.8, peakSlip: 0.12, rolling: 0.015, bumps: 0.0008, loose: 0.08, dust: [0.35, 0.33, 0.31] }),
-  s({ id: 'sand', name: 'Sand', grip: 0.86, slide: 0.92, peakSlip: 0.28, rolling: 0.075, bumps: 0.008, loose: 1, dust: [0.62, 0.48, 0.3] }),
-  s({ id: 'gravel', name: 'Gravel', grip: 0.94, slide: 0.88, peakSlip: 0.24, rolling: 0.05, bumps: 0.007, loose: 0.75, dust: [0.45, 0.42, 0.37] }),
-  s({ id: 'wood', name: 'Plywood', grip: 1.15, slide: 0.84, peakSlip: 0.15, rolling: 0.016, bumps: 0, loose: 0, dust: [0.45, 0.33, 0.2] }),
-  s({ id: 'turf', name: 'Artificial turf', grip: 1.48, slide: 0.83, peakSlip: 0.14, rolling: 0.034, bumps: 0.0012, loose: 0.1, dust: [0.42, 0.37, 0.28] }),
-  s({ id: 'snow', name: 'Rolled snow', grip: 0.86, slide: 0.92, peakSlip: 0.26, rolling: 0.034, bumps: 0.0055, loose: 0.6, dust: [0.84, 0.89, 0.96] }),
-  s({ id: 'ice', name: 'Ice', grip: 0.56, slide: 0.86, peakSlip: 0.16, rolling: 0.014, bumps: 0.0006, loose: 0.05, dust: [0.8, 0.88, 0.96] }),
-  s({ id: 'powder', name: 'Deep snow', grip: 0.72, slide: 0.94, peakSlip: 0.32, rolling: 0.12, bumps: 0.009, loose: 1, dust: [0.88, 0.92, 0.98] }),
+  s({ id: 'clay', name: 'Packed clay', grip: 1.56, slide: 0.84, peakSlip: 0.15, rolling: 0.022, bumps: 0.0025, loose: 0.35, dust: [0.42, 0.22, 0.12] }),
+  s({ id: 'dirt', name: 'Loose dirt', grip: 1.18, slide: 0.88, peakSlip: 0.22, rolling: 0.04, bumps: 0.006, loose: 0.8, dust: [0.36, 0.23, 0.13] }),
+  s({ id: 'grass', name: 'Grass', grip: 0.96, slide: 0.86, peakSlip: 0.24, rolling: 0.09, bumps: 0.009, loose: 0.3, dust: [0.2, 0.24, 0.08] }),
+  s({ id: 'carpet', name: 'Racing carpet', grip: 1.92, slide: 0.8, peakSlip: 0.12, rolling: 0.02, bumps: 0, loose: 0, dust: [0.3, 0.3, 0.3] }),
+  s({ id: 'asphalt', name: 'Asphalt', grip: 1.74, slide: 0.8, peakSlip: 0.12, rolling: 0.015, bumps: 0.0008, loose: 0.08, dust: [0.35, 0.33, 0.31] }),
+  s({ id: 'sand', name: 'Sand', grip: 1.03, slide: 0.92, peakSlip: 0.28, rolling: 0.075, bumps: 0.008, loose: 1, dust: [0.62, 0.48, 0.3] }),
+  s({ id: 'gravel', name: 'Gravel', grip: 1.13, slide: 0.88, peakSlip: 0.24, rolling: 0.05, bumps: 0.007, loose: 0.75, dust: [0.45, 0.42, 0.37] }),
+  s({ id: 'wood', name: 'Plywood', grip: 1.38, slide: 0.84, peakSlip: 0.15, rolling: 0.016, bumps: 0, loose: 0, dust: [0.45, 0.33, 0.2] }),
+  s({ id: 'turf', name: 'Artificial turf', grip: 1.78, slide: 0.83, peakSlip: 0.14, rolling: 0.034, bumps: 0.0012, loose: 0.1, dust: [0.42, 0.37, 0.28] }),
+  s({ id: 'snow', name: 'Rolled snow', grip: 1.03, slide: 0.92, peakSlip: 0.26, rolling: 0.034, bumps: 0.0055, loose: 0.6, dust: [0.84, 0.89, 0.96] }),
+  s({ id: 'ice', name: 'Ice', grip: 0.67, slide: 0.86, peakSlip: 0.16, rolling: 0.014, bumps: 0.0006, loose: 0.05, dust: [0.8, 0.88, 0.96] }),
+  s({ id: 'powder', name: 'Deep snow', grip: 0.86, slide: 0.94, peakSlip: 0.32, rolling: 0.12, bumps: 0.009, loose: 1, dust: [0.88, 0.92, 0.98] }),
 ];
 
 export const surfaceIndex = (id: SurfaceId): number => SURFACES.findIndex((x) => x.id === id);
@@ -118,7 +118,7 @@ const RECKONED: Readonly<Record<Weather, number>> = { dry: 0, wet: 1, drying: DR
  * and wet sand packs down and holds better than dry. Where it snows instead, this is what fresh snow does: it hides the polished line.
  */
 const WET: Readonly<Record<TireId, Readonly<Record<SurfaceId, number>>>> = {
-  pin: { clay: 0.8, dirt: 0.86, grass: 0.82, carpet: 1, asphalt: 0.92, sand: 1.12, gravel: 0.97, wood: 0.7, turf: 0.9, snow: 0.86, ice: 0.92, powder: 0.95 },
+  pin: { clay: 0.8, dirt: 0.86, grass: 0.82, carpet: 1, asphalt: 0.93, sand: 1.12, gravel: 0.97, wood: 0.7, turf: 0.9, snow: 0.86, ice: 0.92, powder: 0.95 },
   block: { clay: 0.92, dirt: 0.93, grass: 0.92, carpet: 1, asphalt: 0.9, sand: 1.14, gravel: 1, wood: 0.72, turf: 0.93, snow: 0.92, ice: 0.97, powder: 0.98 },
   slick: { clay: 0.6, dirt: 0.68, grass: 0.62, carpet: 1, asphalt: 0.64, sand: 1.08, gravel: 0.9, wood: 0.5, turf: 0.62, snow: 0.8, ice: 0.84, powder: 0.9 },
 };

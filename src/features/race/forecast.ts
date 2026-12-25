@@ -12,7 +12,7 @@ type Ride = Pick<EntryConfig, 'carId' | 'power' | 'setup'>;
 
 /** How hard each field drives, as a share of what the medium one takes out of a tank or pack. */
 const EFFORT: Readonly<Record<Difficulty, { readonly nitro: number; readonly electric: number }>> = {
-  easy: { nitro: 0.82, electric: 0.68 },
+  easy: { nitro: 0.82, electric: 0.63 },
   medium: { nitro: 1, electric: 1 },
   hard: { nitro: 1.17, electric: 1.29 },
 };
