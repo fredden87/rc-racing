@@ -5,6 +5,7 @@ import { ChampionshipService, heldRounds, OWN_MINUTES, OWN_ROUNDS, OWN_SERIES, r
 import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay } from '@/features/tracks';
 import { ownTracks, trackById, TRACKS, weathersOf } from '@/features/tracks';
+import { weatherOptions } from '../event';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { planSoon } from './plan';
@@ -81,7 +82,7 @@ export const calendarScreen: ScreenBuilder = (env, root) => {
           { class: 'calendar-day' },
           kit.segmented<TimeOfDay>(at('time'), TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: capital(t) })), r.time, (time) => change(i, { ...r, time })),
           weathersOf(track).length > 1 &&
-            kit.segmented<Weather>(at('weather'), [{ value: 'dry', label: 'Dry' }, { value: 'wet', label: 'After rain' }], r.weather, (weather) => change(i, { ...r, weather })),
+            kit.segmented<Weather>(at('weather'), weatherOptions(track), r.weather, (weather) => change(i, { ...r, weather })),
         ),
       );
     };

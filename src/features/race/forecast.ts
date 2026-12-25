@@ -44,7 +44,7 @@ export const runtime = (ride: Ride, track: TrackDef, pace: Difficulty, weather: 
 };
 
 /** Seconds a race takes at the pace of a field. A session without an end is driven lap by lap. */
-const raceSeconds = (track: TrackDef, limit: RaceLimit): number => {
+export const raceSeconds = (track: TrackDef, limit: RaceLimit): number => {
   if (limit.kind === 'open') return 0;
   const lap =
     track.nodes.reduce((sum, a, i) => {

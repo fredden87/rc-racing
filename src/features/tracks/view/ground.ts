@@ -120,6 +120,7 @@ uniform vec4 uShape[${PALETTE}];
 uniform vec4 uGroove[${PALETTE}];
 uniform vec4 uExtra[${PALETTE}];
 uniform vec2 uWater[${PALETTE}];
+uniform float uSoak;
 uniform vec2 uMown[${PALETTE}];
 uniform float uCut[${PALETTE}];
 uniform vec3 uLamp;
@@ -235,9 +236,12 @@ rough = mix(rough, 0.5, seam);
 vec2 water = mix(uWater[i0], uWater[i1], share);
 if (water.x > 0.0) {
   float dried = clamp(wear, 0.0, 1.0);
-  float soak = water.x * (0.82 + 0.18 * nMid.b) * (1.0 - 0.3 * dried);
+  // The line the cars take dries first.
+  float left = clamp(uSoak - (1.0 - uSoak) * dried * 1.4, 0.0, 1.0);
+  float soak = left * water.x * (0.82 + 0.18 * nMid.b) * (1.0 - 0.3 * dried);
   float level = smoothstep(0.985, 0.998, vUpward.y);
-  float puddle = water.y * level * (1.0 - 0.75 * dried) * smoothstep(0.55, 0.6, nBroad.b + (nMid.g - 0.5) * 0.3 - (mix(r0, r1, share) - 0.5) * 0.06);
+  float low = 0.55 + 0.16 * (1.0 - uSoak);
+  float puddle = smoothstep(0.0, 0.25, left) * water.y * level * (1.0 - 0.75 * dried) * smoothstep(low, low + 0.05, nBroad.b + (nMid.g - 0.5) * 0.3 - (mix(r0, r1, share) - 0.5) * 0.06);
   base *= 1.0 - 0.45 * soak;
   rough *= 1.0 - 0.5 * soak;
   base *= 1.0 - 0.35 * puddle;
@@ -252,6 +256,8 @@ diffuseColor.rgb = base;
 export type Horizon = (x: number, z: number, beyond: number) => number;
 
 export interface GroundWork {
+  /** 0..1 how much of the rain is still on it. */
+  soak(wetness: number): void;
   /** Frees what the materials hold in uniforms, which the scene tree cannot see. */
   dispose(): void;
 }
@@ -278,7 +284,7 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
     // Indoors the asphalt layer is the bare concrete round the carpet: nobody has raced on it.
     if (track.def.venue === 'hall' && id === 'asphalt') return f({ tile: 2.2, flat: 0, marks: 0 });
     // The rain takes the crumbs along and most of the rubber.
-    return weather === 'wet' ? { ...FINISHES[id], marbles: 0, damp: 0, marks: FINISHES[id].marks * 0.5 } : FINISHES[id];
+    return weather !== 'dry' ? { ...FINISHES[id], marbles: 0, damp: 0, marks: FINISHES[id].marks * 0.5 } : FINISHES[id];
   });
   const uniforms = {
     uAlbedo: { value: textures.uAlbedo },
@@ -292,7 +298,8 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
     uShape: { value: finishes.map((v) => new THREE.Vector4(v.tile, v.mix, v.seam, v.flat)) },
     uGroove: { value: finishes.map((v) => new THREE.Vector4(v.tint[0], v.tint[1], v.tint[2], v.polish)) },
     uExtra: { value: finishes.map((v) => new THREE.Vector4(v.damp, v.marks, v.marbles, v.ripple)) },
-    uWater: { value: channels.map((id) => new THREE.Vector2(...(id && weather === 'wet' ? WATER[id] : ([0, 0] as const)))) },
+    uWater: { value: channels.map((id) => new THREE.Vector2(...(id && weather !== 'dry' ? WATER[id] : ([0, 0] as const)))) },
+    uSoak: { value: 1 },
     // A football pitch is mown up and down in stripes.
     uMown: { value: channels.map((id) => new THREE.Vector2(id === 'grass' && track.def.venue === 'pitch' ? 0.2 : 0, 1.9)) },
     uCut: { value: finishes.map((v) => v.cut) },
@@ -350,6 +357,9 @@ export const createGround = (site: Site, root: THREE.Object3D, pools: readonly P
 
   root.add(skirt(site, material, heightOf, lastC, lastR, horizon));
   return {
+    soak: (wetness) => {
+      uniforms.uSoak.value = wetness;
+    },
     dispose: () => {
       for (const t of Object.values(textures)) t.dispose();
     },

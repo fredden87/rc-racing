@@ -20,6 +20,8 @@ export interface SpeedProfile {
   ease(s: number, factor: number): void;
   /** Brakes earlier and softer on the way to `s`, after the car broke away under braking there. */
   brakeEarlier(s: number): void;
+  /** Reads the grip of the tyres again: it changes on a drying track. */
+  feelGrip(): void;
 }
 
 /**
@@ -52,28 +54,37 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
   const p: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
   const height = (s: number): number => center.at(s, p).y;
 
+  const ground = new Uint8Array(n);
+  const slope = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const s = i * step;
     center.at(s, p);
-    const surface = surfaceAt(p.surface);
-    // Loose ground needs a bigger slip angle to give its best, which costs speed.
-    const loose = surface.peakSlip > 0.2 ? 0.93 : 1;
-    const mu = surface.grip * (params.tires.table[p.surface] ?? 1) * Math.min(params.tires.front, params.tires.rear);
+    ground[i] = p.surface;
     let curve = 0;
     for (let k = -2; k <= 2; k++) curve += Math.abs(racing.curvatureAt(s + k * 0.2));
-    curve = Math.max(1e-4, curve / 5);
-    bend[i] = curve;
-    grip[i] = mu * share * loose;
-    // v^2 * curve = grip * (g + downforce * v^2)
-    const spare = curve - (grip[i] ?? 0) * downforce;
-    const slide = spare > 1e-4 ? ((grip[i] ?? 0) * GRAVITY) / spare : style.top ** 2;
-    corner[i] = Math.sqrt(Math.min(slide, rollLimit / curve, style.top ** 2));
-
-    const slope = Math.max(-0.18, Math.min(0.18, (height(s + 1) - height(s - 1)) / 2));
-    const stop = style.braking * Math.min(params.brakes.torque / (radius * mass), mu * GRAVITY);
-    brake[i] = Math.max(1.5, stop + GRAVITY * slope * 0.8);
-    drive[i] = mu * GRAVITY * (params.drive.front > 0 ? 0.9 : 0.7);
+    bend[i] = Math.max(1e-4, curve / 5);
+    slope[i] = Math.max(-0.18, Math.min(0.18, (height(s + 1) - height(s - 1)) / 2));
   }
+
+  /** What the tyres hold at every point, as if the road were flat. */
+  const readGrip = (): void => {
+    for (let i = 0; i < n; i++) {
+      const surface = surfaceAt(ground[i] ?? 0);
+      // Loose ground needs a bigger slip angle to give its best, which costs speed.
+      const loose = surface.peakSlip > 0.2 ? 0.93 : 1;
+      const mu = surface.grip * (params.tires.table[ground[i] ?? 0] ?? 1) * Math.min(params.tires.front, params.tires.rear);
+      const curve = bend[i] ?? 0;
+      grip[i] = mu * share * loose;
+      // v^2 * curve = grip * (g + downforce * v^2)
+      const spare = curve - (grip[i] ?? 0) * downforce;
+      const slide = spare > 1e-4 ? ((grip[i] ?? 0) * GRAVITY) / spare : style.top ** 2;
+      corner[i] = Math.sqrt(Math.min(slide, rollLimit / curve, style.top ** 2));
+
+      const stop = style.braking * Math.min(params.brakes.torque / (radius * mass), mu * GRAVITY);
+      brake[i] = Math.max(1.5, stop + GRAVITY * (slope[i] ?? 0) * 0.8);
+      drive[i] = mu * GRAVITY * (params.drive.front > 0 ? 0.9 : 0.7);
+    }
+  };
 
   // Over rollers the wheels skim from crest to crest and only touch part of the time.
   const REACH = 0.3;
@@ -89,24 +100,27 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
   const flown = new Uint8Array(n);
   for (const j of jumps) if (j.min > 0) for (let d = -j.run - 0.7; d <= j.flight + 0.7; d += step) flown[index(j.lip + d)] = 1;
   const near = Math.ceil(0.7 / step);
-  for (let i = 0; i < n; i++) {
-    let sharp = 0;
-    for (let k = -near; k <= near; k++) sharp = Math.max(sharp, crest[(i + k + n) % n] ?? 0);
-    // Contact is lost above the speed at which the crest falls away faster than gravity pulls.
-    const contact = Math.max(0.35, Math.min(1, 1.25 - 0.6 * sharp));
-    brake[i] = (brake[i] ?? 0) * contact;
-    grip[i] = (grip[i] ?? 0) * (0.5 + 0.5 * contact);
-    if (flown[i] === 0) corner[i] = (corner[i] ?? 0) * Math.sqrt(0.5 + 0.5 * contact);
-    // Hit too fast, the first roller throws the car onto the face of the last one.
-    // Skimming the crests it cannot steer either: where the line bends over them it has to go slower.
-    if (sharp > 0.7 && flown[i] === 0) {
-      corner[i] = Math.min(corner[i] ?? 0, (style.rollers * Math.sqrt(GRAVITY / sharp)) / (1 + ROLLER_BEND * (bend[i] ?? 0)));
-      for (let d = 0; d <= HOLD_BACK; d += step) risky[(i - Math.round(d / step) + n) % n] = 1;
+  /** What bumps and jumps leave of it. */
+  const readBumps = (): void => {
+    for (let i = 0; i < n; i++) {
+      let sharp = 0;
+      for (let k = -near; k <= near; k++) sharp = Math.max(sharp, crest[(i + k + n) % n] ?? 0);
+      // Contact is lost above the speed at which the crest falls away faster than gravity pulls.
+      const contact = Math.max(0.35, Math.min(1, 1.25 - 0.6 * sharp));
+      brake[i] = (brake[i] ?? 0) * contact;
+      grip[i] = (grip[i] ?? 0) * (0.5 + 0.5 * contact);
+      if (flown[i] === 0) corner[i] = (corner[i] ?? 0) * Math.sqrt(0.5 + 0.5 * contact);
+      // Hit too fast, the first roller throws the car onto the face of the last one.
+      // Skimming the crests it cannot steer either: where the line bends over them it has to go slower.
+      if (sharp > 0.7 && flown[i] === 0) {
+        corner[i] = Math.min(corner[i] ?? 0, (style.rollers * Math.sqrt(GRAVITY / sharp)) / (1 + ROLLER_BEND * (bend[i] ?? 0)));
+        for (let d = 0; d <= HOLD_BACK; d += step) risky[(i - Math.round(d / step) + n) % n] = 1;
+      }
     }
-  }
 
-  // Brakes do nothing in the air: slowing for what follows a jump has to happen before it.
-  for (const j of jumps) for (let d = 0; d <= j.flight; d += step) brake[index(j.lip + d)] = 0.8;
+    // Brakes do nothing in the air: slowing for what follows a jump has to happen before it.
+    for (const j of jumps) for (let d = 0; d <= j.flight; d += step) brake[index(j.lip + d)] = 0.8;
+  };
   for (const j of jumps) for (let d = -HOLD_BACK; d <= j.flight; d += step) risky[index(j.lip + d)] = 1;
 
   const build = (): void => {
@@ -137,9 +151,15 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
       speed[i] = Math.min(speed[i] ?? 0, Math.sqrt(before * before + 2 * (drive[i] ?? 1) * step));
     }
   };
-  build();
+  const feelGrip = (): void => {
+    readGrip();
+    readBumps();
+    build();
+  };
+  feelGrip();
 
   return {
+    feelGrip,
     at: (s) => {
       let u = (s / step) % n;
       if (u < 0) u += n;

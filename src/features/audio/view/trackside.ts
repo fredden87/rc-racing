@@ -58,7 +58,7 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
     pan.connect(desk.engine);
     const gain = gainTo(ctx, 0, pan);
     voice.node.connect(gain);
-    return { voice, gain, pan, noise: createCarNoise(desk, session.config.weather === 'wet'), params: createEngineParams(), distance: 0, doppler: 1, compression: 0, quiet: 0 };
+    return { voice, gain, pan, noise: createCarNoise(desk), params: createEngineParams(), distance: 0, doppler: 1, compression: 0, quiet: 0 };
   });
   const plan = ambiencePlan(session.track.def.venue, session.config.time);
   const ambience: Ambience = createAmbience(desk, plan);
@@ -141,7 +141,7 @@ export const createTrackside = (desk: Desk, engines: EngineFactory, session: Ses
         out.voice.set(out.params);
         glide(desk, out.gain.gain, level * 0.75 * duck, 0.05);
         glide(desk, out.pan.pan, pan, 0.05);
-        out.noise.update(car, level * duck * (own ? 0.8 : 0.6), pan, carDt);
+        out.noise.update(car, level * duck * (own ? 0.8 : 0.6), pan, carDt, session.wetness);
 
         let compression = 0;
         for (const w of car.wheels) compression += w.compression;

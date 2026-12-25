@@ -5,7 +5,7 @@ import type { Stage } from '@/shared/render';
 import type { TimeOfDay, VenueStyle } from '../types';
 import { createSky } from './sky';
 
-const light = (venue: VenueStyle, time: TimeOfDay, seconds: number, weather: Weather = 'dry') => {
+const light = (venue: VenueStyle, time: TimeOfDay, seconds: number, weather: Weather = 'dry', wetness = weather === 'dry' ? 0 : 1) => {
   const scene = new THREE.Scene();
   const stage = {
     scene,
@@ -17,7 +17,7 @@ const light = (venue: VenueStyle, time: TimeOfDay, seconds: number, weather: Wea
     setExposure: () => undefined,
     setBloom: () => undefined,
   } as unknown as Stage;
-  createSky(new THREE.Group(), stage, venue, time, weather).advance(seconds);
+  createSky(new THREE.Group(), stage, venue, time, weather).advance(seconds, wetness);
   return { height: stage.sunDirection.y, sun: stage.sun.intensity, sky: scene.environmentIntensity, haze: (scene.fog as THREE.Fog).color.getHex(), back: (scene.background as THREE.Color).getHex() };
 };
 
@@ -39,6 +39,13 @@ describe('the light during a race', () => {
       expect(light('claypark', time, 0, 'wet').sun).toBeLessThan(light('claypark', time, 0).sun * 0.8);
       expect(light('claypark', time, 0, 'wet').haze).not.toBe(light('claypark', time, 0).haze);
     }
+  });
+
+  it('clears up while the track dries', () => {
+    const [soaked, half, dry] = [1, 0.5, 0].map((w) => light('claypark', 'noon', 60, 'drying', w));
+    expect(soaked).toEqual(light('claypark', 'noon', 60, 'wet'));
+    expect(half?.sun).toBeGreaterThan(soaked?.sun ?? 9);
+    expect(dry).toEqual(light('claypark', 'noon', 60));
   });
 
   it('stays as it is at any other time and in the hall', () => {

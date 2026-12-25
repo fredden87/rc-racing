@@ -1,13 +1,14 @@
 import { surfaceAt } from '@/features/surfaces';
 import type { Vehicle } from '@/features/vehicle-dynamics';
-import { clamp01 } from '@/shared';
+import { clamp01, lerp } from '@/shared';
 import { TYRE_SOUNDS } from '../mix';
 import type { Desk } from './desk';
 import { filter, gainTo, glide, loop } from './desk';
 
 /** The noises a car makes apart from its motor: tyres, grit, dust and the scrape along an edge. */
 export interface CarNoise {
-  update(car: Vehicle, level: number, pan: number, dt: number): void;
+  /** `wetness` is 0..1 the water on the track. */
+  update(car: Vehicle, level: number, pan: number, dt: number, wetness: number): void;
   /** A hit against an edge: scraping goes on for a moment. */
   scrape(speed: number): void;
   dispose(): void;
@@ -16,7 +17,7 @@ export interface CarNoise {
 /** Lifts the tyres to where they are heard under a nitro engine and beside an electric motor. */
 const PRESENCE = 2.4;
 
-export const createCarNoise = (desk: Desk, wet: boolean): CarNoise => {
+export const createCarNoise = (desk: Desk): CarNoise => {
   const { ctx } = desk;
   const pan = ctx.createStereoPanner();
   pan.connect(desk.effects);
@@ -38,7 +39,7 @@ export const createCarNoise = (desk: Desk, wet: boolean): CarNoise => {
   let scraping = 0;
 
   return {
-    update: (car, level, at, dt) => {
+    update: (car, level, at, dt, wetness) => {
       scraping *= Math.exp(-7 * dt);
       glide(desk, out.gain, level * PRESENCE);
       glide(desk, pan.pan, at);
@@ -74,9 +75,9 @@ export const createCarNoise = (desk: Desk, wet: boolean): CarNoise => {
         glide(desk, scrub.frequency, s.scrub * (0.85 + speed / 60));
         glide(desk, scrub.Q, s.scrubQ);
         // On a film of water tyres hiss instead of squeal.
-        glide(desk, scrubGain.gain, s.scrubGain * slip * (wet ? 0.45 : 1));
-        glide(desk, dustGain.gain, wet ? clamp01((speed - 1) / 11) * 0.13 + slip * 0.08 : ground.loose * (clamp01((speed - 3) / 12) * 0.08 + slip * 0.14), 0.12);
-        glide(desk, gritGain.gain, s.grain * clamp01(speed / 9 + slip) * share * (wet ? 0.35 : 0.7));
+        glide(desk, scrubGain.gain, s.scrubGain * slip * lerp(1, 0.45, wetness));
+        glide(desk, dustGain.gain, lerp(ground.loose * (clamp01((speed - 3) / 12) * 0.08 + slip * 0.14), clamp01((speed - 1) / 11) * 0.13 + slip * 0.08, wetness), 0.12);
+        glide(desk, gritGain.gain, s.grain * clamp01(speed / 9 + slip) * share * lerp(0.7, 0.35, wetness));
         glide(desk, grit.playbackRate, 0.6 + speed / 16);
       }
       glide(desk, scrapeGain.gain, clamp01(scraping / 3) * 0.3, 0.02);

@@ -43,14 +43,26 @@ const BUDGET: Readonly<Record<Quality, { rate: number; puffs: number; chips: num
 /** Seconds into a session during which a nitro engine smokes from being started. */
 const START_FROM = 1.1;
 const START_UNTIL = 3;
+/** Below this much water, 0..1, tyres raise dust instead of spray. */
+const DAMP = 0.2;
 /** Accumulators per car: dust, grain and clippings per wheel, and one for the exhaust. */
 const SLOTS = 13;
 
 export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: Stage): SessionLayer => {
   const count = session.competitors.length;
   const ground = session.track.ground;
-  const wet = session.config.weather === 'wet';
-  const thrown = SURFACES.map((surface) => throwOf(surface, session.config.weather ?? 'dry'));
+  const dusty = SURFACES.map((surface) => throwOf(surface, false));
+  const soaked = SURFACES.map((surface) => throwOf(surface, true));
+  let wet = false;
+  let thrown = dusty;
+  /** How much flies of either: a track that is only damp still throws no dust and hardly any water. */
+  let plenty = 1;
+  const feelWater = (wetness: number): void => {
+    wet = wetness > DAMP;
+    thrown = wet ? soaked : dusty;
+    plenty = wet ? (wetness - DAMP) / (1 - DAMP) : 1 - wetness / DAMP;
+  };
+  feelWater(session.wetness);
   const rng: Rng = createRng(session.config.seed ^ 0x5eed);
   const budget = BUDGET[stage.quality];
   const puffs = createParticles(BUDGET.high.puffs);
@@ -121,7 +133,7 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
     const v = car.velocity;
     // How much faster the tread runs than the ground passes: what it flings backwards.
     const spin = clamp(w.omega * w.radius - (v.x * wx + v.z * wz), -5, 8);
-    const force = (wet ? splashing : throwing)(speed, w.slideSpeed, w.load);
+    const force = (wet ? splashing : throwing)(speed, w.slideSpeed, w.load) * plenty;
     const slot = i * SLOTS + k * 3;
 
     if (wet)
@@ -333,6 +345,7 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
 
   return {
     update: ({ dt }) => {
+      feelWater(session.wetness);
       const replaying = replay.active === true;
       const step = replaying ? (replay.dt ?? 0) : dt;
       if ((replay.revision ?? 0) !== revision) {

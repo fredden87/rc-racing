@@ -10,7 +10,7 @@ describe('wet ground', () => {
   it('gives water instead of dust, and none indoors or where it freezes', () => {
     const never = ['carpet', 'snow', 'ice', 'powder'];
     for (const surface of SURFACES) {
-      const [dry, wet] = [throwOf(surface, 'dry'), throwOf(surface, 'wet')];
+      const [dry, wet] = [throwOf(surface, false), throwOf(surface, true)];
       expect(dry.colour).toBe(surface.dust);
       if (never.includes(surface.id)) expect(wet.dust + wet.grain).toBe(0);
       else expect(wet.colour[2] - wet.colour[0]).toBeGreaterThan(dry.colour[2] - dry.colour[0]);

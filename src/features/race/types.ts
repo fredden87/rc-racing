@@ -136,6 +136,8 @@ export interface Session {
   startsIn(index: number): number;
   /** Race clock in seconds since the start signal. */
   readonly time: number;
+  /** 0..1 how much water lies on the track now. */
+  readonly wetness: number;
   /** Seconds left in a timed race for this car, null without a time limit. */
   remaining(index: number): number | null;
   /** Seconds until race control closes a timed race, null as long as the time runs or nobody is home. */

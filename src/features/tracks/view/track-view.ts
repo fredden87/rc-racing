@@ -47,8 +47,8 @@ export interface TrackView {
   crown(winners: readonly Winner[], champion?: boolean): void;
   /** The onlookers get up and cheer, the more and the longer the stronger, 0..1. */
   cheer(strength: number): void;
-  /** `raced` is the race clock: at dusk the light goes with it. */
-  update(dt: number, cameraPosition: Readonly<Vec3>, raced: number): void;
+  /** `raced` is the race clock: at dusk the light goes with it. `wetness` is what a drying track has left of its water. */
+  update(dt: number, cameraPosition: Readonly<Vec3>, raced: number, wetness: number): void;
   dispose(): void;
 }
 
@@ -199,7 +199,7 @@ interface World {
   crown(winners: readonly Winner[], champion?: boolean): void;
   /** The onlookers get up and cheer, the more and the longer the stronger, 0..1. */
   cheer(strength: number): void;
-  update(dt: number, eye: Readonly<Vec3>, raced: number): void;
+  update(dt: number, eye: Readonly<Vec3>, raced: number, wetness: number): void;
   dispose(): void;
 }
 
@@ -209,7 +209,7 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
   const { def } = track;
   const site = createSite(track, time, stage.quality);
   const sky = createSky(root, stage, def.venue, time, weather);
-  stage.setHeat(weather === 'wet' ? 0 : heatOf(def.venue, time));
+  stage.setHeat(weather !== 'dry' ? 0 : heatOf(def.venue, time));
   const terrain = venueTerrain(site);
   const ground = createGround(site, root, terrain.pools, terrain.lamp, terrain.horizon, weather);
   createEdging(site, root);
@@ -245,9 +245,10 @@ const buildWorld = (track: Track, time: TimeOfDay, weather: Weather, stage: Stag
     serve: crew.serve,
     crown: winners.crown,
     cheer: kit.spectators.cheer,
-    update: (dt, eye, raced) => {
+    update: (dt, eye, raced, wetness) => {
       sky.follow(eye.x, eye.y, eye.z);
-      sky.advance(raced);
+      sky.advance(raced, wetness);
+      ground.soak(wetness);
       venue.update(wind.uTime.value);
       marshals.update(dt, eye);
       crew.update(dt);
@@ -280,9 +281,9 @@ export const createTrackView = (track: Track, time: TimeOfDay, weather: Weather,
     serve: (box, service) => world.serve(box, service),
     crown: (winners, champion) => world.crown(winners, champion),
     cheer: (strength) => world.cheer(strength),
-    update: (dt, cameraPosition, raced) => {
+    update: (dt, cameraPosition, raced, wetness) => {
       wind.uTime.value += dt;
-      world.update(dt, cameraPosition, raced);
+      world.update(dt, cameraPosition, raced, wetness);
     },
     dispose: () => {
       unsubscribe();

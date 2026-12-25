@@ -232,17 +232,16 @@ export interface Sky {
   /** Keeps the dome around the camera. */
   follow(x: number, y: number, z: number): void;
   /** Moves the light on to where it is after this many seconds of racing. */
-  advance(seconds: number): void;
+  advance(seconds: number, wetness: number): void;
 }
 
 /** Slides every colour and number of the sky and the light from one mood to another. */
-const createEvening = (stage: Stage, uniforms: DomeUniforms, from: Mood, to: Mood, fog: THREE.Fog, background: THREE.Color): ((seconds: number) => void) => {
+const createChange = (stage: Stage, uniforms: DomeUniforms, from: Mood, to: Mood, fog: THREE.Fog, background: THREE.Color): ((progress: number) => void) => {
   const a = domeUniforms(from);
   const b = domeUniforms(to);
   const haze = [new THREE.Color(from.fog), new THREE.Color(to.fog)] as const;
   let shown = 0;
-  return (seconds) => {
-    const k = eveningAt(seconds);
+  return (k) => {
     if (k === shown) return;
     shown = k;
     for (const key of ['uZenith', 'uHorizon', 'uSoil', 'uCloud', 'uSunColor'] as const) uniforms[key].value.lerpColors(a[key].value, b[key].value, k);
@@ -262,7 +261,7 @@ const createEvening = (stage: Stage, uniforms: DomeUniforms, from: Mood, to: Moo
 };
 
 export const createSky = (root: THREE.Object3D, stage: Stage, venue: VenueStyle, time: TimeOfDay, weather: Weather): Sky => {
-  const under = (m: Mood): Mood => (weather === 'wet' ? afterRain(m) : m);
+  const under = (m: Mood): Mood => (weather === 'dry' ? m : afterRain(m));
   const mood = under(moodOf(venue, time));
   const uniforms = domeUniforms(mood);
   const dome = createDome(uniforms, 130);
@@ -284,9 +283,12 @@ export const createSky = (root: THREE.Object3D, stage: Stage, venue: VenueStyle,
   const fog = new THREE.Fog(mood.fog, mood.fogNear, mood.fogFar);
   stage.scene.background = background;
   stage.scene.fog = fog;
-  const later = laterMood(venue, time);
+  const evening = laterMood(venue, time);
+  // While a track dries the clouds break up. At dusk the light still goes by the clock.
+  const later = weather === 'drying' ? (evening ?? moodOf(venue, time)) : evening && under(evening);
+  const change = later ? createChange(stage, uniforms, mood, later, fog, background) : null;
   return {
     follow: (x, y, z) => dome.position.set(x, y, z),
-    advance: later ? createEvening(stage, uniforms, mood, under(later), fog, background) : () => undefined,
+    advance: (raced, wetness) => change?.(evening ? eveningAt(raced) : 1 - wetness),
   };
 };
