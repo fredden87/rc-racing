@@ -184,6 +184,27 @@ describe.each(cases)('$name', ({ name, spec, power }) => {
     expect(pitchAfter(0, 1)).toBeGreaterThan(0.3);
   });
 
+  it('comes back onto its wheels when it lands on two', () => {
+    const tilted = (stability: number): number => {
+      const car = make();
+      car.assists.stability = stability;
+      car.input.throttle = 1;
+      run(car, 6, () => car.forwardSpeed > 6);
+      car.input.throttle = 0.2;
+      // Along z a roll is a turn about the axis ahead.
+      car.angularVelocity.z = 25;
+      car.position.y += 0.03;
+      let low = 1;
+      run(car, 1, () => {
+        low = Math.min(low, car.upright);
+      });
+      return low;
+    };
+    const helped = tilted(0.5);
+    if (REPORT) console.log(name.padEnd(22), 'rolled', helped.toFixed(2), 'without help', tilted(0).toFixed(2));
+    expect(helped).toBeGreaterThan(0.72);
+  });
+
   it('is turned away by a garden hose, however high it rides', () => {
     // 4.5 cm, the lowest edging of all, met at a slant and at speed as when running wide.
     const hose = createBarrierField([{ ax: 1, az: -30, bx: 1, bz: 60, top: 0.045 }]);
