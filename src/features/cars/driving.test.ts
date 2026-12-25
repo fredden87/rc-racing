@@ -184,6 +184,22 @@ describe.each(cases)('$name', ({ name, spec, power }) => {
     expect(pitchAfter(0, 1)).toBeGreaterThan(0.3);
   });
 
+  it('is turned away by a garden hose, however high it rides', () => {
+    // 4.5 cm, the lowest edging of all, met at a slant and at speed as when running wide.
+    const hose = createBarrierField([{ ax: 1, az: -30, bx: 1, bz: 60, top: 0.045 }]);
+    const car = buildCar(spec, power, defaultSetup(spec), ground, hose);
+    car.place(0, -28, 0.25);
+    car.powertrain.startWarm();
+    car.velocity.x = Math.sin(0.25) * 9;
+    car.velocity.z = Math.cos(0.25) * 9;
+    let widest = 0;
+    run(car, 1.2, () => {
+      widest = Math.max(widest, car.position.x);
+    });
+    expect(widest).toBeGreaterThan(0.7);
+    expect(widest).toBeLessThan(1);
+  });
+
   it('stands still and settles', () => {
     const car = make();
     const { x, y, z } = car.position;

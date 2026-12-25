@@ -63,6 +63,8 @@ export interface VehicleBody extends Vehicle {
   velocityAt(offset: Readonly<Vec3>, out: Vec3): Vec3;
 }
 
+/** A tyre rolls over an edge up to this share of its radius; anything taller stops it, however high the belly rides. */
+const CLIMB = 0.55;
 /** Nylon and polycarbonate slide easily over dirt and carpet. */
 const HULL_FRICTION = 0.25;
 
@@ -115,6 +117,9 @@ export const createVehicle = (
       hullPoints.push(vec3(sx * p.hull.halfWidth * 0.95, p.hull.floor * 0.3, sz * p.hull.halfLength * 0.95));
       hullPoints.push(vec3(sx * p.hull.halfWidth * 0.6, p.hull.roof, sz * p.hull.halfLength * 0.45));
     }
+
+  /** The lowest part of the car that an edge stops, from the CG. */
+  const underside = Math.min(p.hull.floor, Math.min(p.wheelRadiusFront, p.wheelRadiusRear) * CLIMB - p.cgHeight);
 
   let airTime = 0;
   let steerAngle = 0;
@@ -278,7 +283,7 @@ export const createVehicle = (
     for (let k = -1; k <= 1; k++) {
       const cx = position.x + fwd.x * reach * k;
       const cz = position.z + fwd.z * reach * k;
-      const bottom = position.y + fwd.y * reach * k + p.hull.floor;
+      const bottom = position.y + fwd.y * reach * k + underside;
       for (const b of near) {
         if (bottom > b.top) continue;
         const ex = b.bx - b.ax;
