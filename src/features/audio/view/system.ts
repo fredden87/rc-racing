@@ -7,6 +7,7 @@ import {
   CarReleased,
   CarReset,
   CountdownTick,
+  CrawlJudged,
   CrowdRoused,
   GatePassed,
   HelpWanted,
@@ -126,9 +127,11 @@ export const registerAudio = (ctx: SliceContext): void => {
     // Each driver goes by the lamps of their own lane; the other lane's would only lure them away.
     if (mine(e)) play(e.light === 'green' ? sfx.startTone : e.light === 'red' ? sfx.buzzer : sfx.countdownBeep);
   });
+  ctx.bus.on(CrawlJudged, (e) => play(e.fault.points > 1 ? sfx.buzzer : sfx.countdownBeep));
   ctx.bus.on(PenaltyGiven, () => play(sfx.buzzer));
   ctx.bus.on(GatePassed, (e) => {
-    if (e.gate === 0) play((d) => sfx.loopBeep(d, mine(e), trackside?.place(e.index).pan ?? 0));
+    // Each gate among the boulders is worth a beep.
+    if (e.gate === 0 || e.session.crawl) play((d) => sfx.loopBeep(d, mine(e), trackside?.place(e.index).pan ?? 0));
   });
   ctx.bus.on(LapCompleted, (e) => {
     if (e.best && e.lap > 1 && mine(e)) play(sfx.bestLapChime);

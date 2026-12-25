@@ -4,7 +4,8 @@ import type { LinePoint, Track } from '@/features/tracks';
 
 /** Who gets to see the line. `choice` is the setting: newcomers by default, always or never. */
 export const showsLine = (choice: string, { mode, difficulty }: { readonly mode: SessionConfig['mode']; readonly difficulty: Difficulty }): boolean => {
-  if (choice === 'off') return false;
+  // Among the boulders the way is what the player is there to find.
+  if (choice === 'off' || mode === 'crawl') return false;
   if (choice === 'on') return true;
   // In a time trial the line is part of what there is to find, and the lesson has enough to say already.
   return mode === 'practice' || ((mode === 'quick' || mode === 'championship') && difficulty === 'easy');

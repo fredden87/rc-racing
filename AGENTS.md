@@ -87,7 +87,7 @@ Hard constraints:
 - Dependencies point one way:
   surfaces -> powertrain -> vehicle-dynamics -> cars; surfaces -> tracks; then pit-stop,
   ai-drivers, input -> race -> camera -> podium -> audio, effects, championship, time-trial, replay -> racing-line, progression ->
-  garage, hud, save-load -> track-builder, tutorial, marshal-duty, freestyle, drag-night, menu.
+  garage, hud, save-load -> track-builder, tutorial, marshal-duty, freestyle, drag-night, rock-crawl, menu.
 - Slice anatomy: `index.ts` (public API), data and simulation files at the slice root, `view/` for
   Three.js, `ui/` for DOM, `*.test.ts` next to the code. Small slices skip what they do not need.
 - Only view/ and ui/ may use Three.js, the DOM or unseeded randomness. ESLint enforces this, deep
@@ -121,6 +121,8 @@ Hard constraints:
 - Drag night (`drag-night`): session mode `drag` (`race/drag.ts`) on `DRAG_STRIP`, which is in no list of tracks either: two lanes, a tree, a head start by `idealPass` (a pass
   simulated per car, so new cars and motors need nothing). `session.drag` holds both slips, `TreeLight` tells the lamps. The slice keeps the ladder and really drives the passes of the others.
   How hard the rivals are is `nerveOf`; after a change there print the rounds won with `DRIVE_REPORT=1` in its test.
+- Rock crawl (`rock-crawl`): session mode `crawl` (`race/crawl.ts` judges) on `BOULDERS`, in no list of tracks, with the `CRAWLER`, in no garage. A course is a `TrackDef` with `crawl`: `tracks/rocks.ts` strews
+  the rocks from its seed, looks for a way through that the car can take and sets the gates on it. After a change to rocks, seeds, tyres or the car run `race/crawling.test.ts`: a pilot has to get round clean.
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`, `garden.ts`), called from `dressVenue` in `venues.ts`; the type checker
   points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand. What has a roof belongs in `indoors` (`tracks/venue.ts`): no weather, no sun, no birds. Onlookers go through `kit.spectators`, so that they cheer. `createShapes(fine, true)` dresses everybody for winter.
 

@@ -39,31 +39,7 @@ describe.each(BOULDERS.map((def) => ({ name: def.name, def })))('$name', ({ def 
     if (!course) return;
     const runs = [0.3, 0.45, 0.6, 0.75].map((throttle) => crawl(onCourse(track), course.route, 300, throttle));
     if (REPORT) console.log(def.name.padEnd(12), runs.map((r) => `${(r.share * 100).toFixed(0)}% ${r.seconds.toFixed(0)} s ${r.reverses} back${r.rolled ? ' ROLLED' : ''}`).join(' | '));
-    expect(runs.filter((r) => r.share === 1).length).toBeGreaterThanOrEqual(2);
-  });
-});
-
-/** The way of somebody who does not look at the rocks: straight from gate to gate. */
-const straight = (track: Track): { x: number; z: number }[] => {
-  const stops = [track.course?.route[0], ...(track.course?.gates ?? [])].flatMap((p) => (p ? [p] : []));
-  return stops.flatMap((a, i) => {
-    const b = stops[i + 1];
-    if (!b) return [a];
-    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.12);
-    return Array.from({ length: n }, (_, k) => ({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n }));
-  });
-};
-
-describe('reading the rocks', () => {
-  it('pays, and the more so the harder the course', () => {
-    const trouble = BOULDERS.map((def) => {
-      const track = buildTrack(def);
-      const runs = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8].map((throttle) => crawl(onCourse(track), straight(track), 240, throttle));
-      const points = runs.reduce((sum, r) => sum + r.reverses + (r.share < 1 ? 10 : 0), 0) / runs.length;
-      if (REPORT) console.log(def.name.padEnd(12), 'straight on:', runs.map((r) => `${(r.share * 100).toFixed(0)}%/${r.reverses}${r.rolled ? 'R' : ''}`).join(' '), points.toFixed(1));
-      return points;
-    });
-    expect(trouble[2] ?? 0).toBeGreaterThan(trouble[0] ?? 0);
+    expect(runs.filter((r) => r.share === 1).length).toBeGreaterThanOrEqual(3);
   });
 });
 

@@ -62,7 +62,8 @@ export const startArea = (k: Kit): void => {
   ribbon(sets.paint, line, across(track.startS), 0.05, h);
   ribbon(sets.paint, '#101012', across(track.startS - 0.16), 0.022, h);
 
-  track.grid.forEach((slot, i) => {
+  // Nobody lines up for the boulders.
+  if (!track.course) track.grid.forEach((slot, i) => {
     const fx = Math.sin(slot.yaw);
     const fz = Math.cos(slot.yaw);
     const at = (side: number, along: number): [number, number] => [slot.x + fz * side + fx * along, slot.z - fx * side + fz * along];
@@ -168,6 +169,8 @@ export const startArea = (k: Kit): void => {
 export const pitLane = (k: Kit): void => {
   const { site, sets, shapes, rng } = k;
   const { track } = site;
+  // Among the boulders nobody comes in for fuel.
+  if (track.course) return;
   const { pit } = track;
   const side = pit.side;
   const length = track.center.length;

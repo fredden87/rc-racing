@@ -19,7 +19,7 @@ export const registerAfterFlag = (ctx: SliceContext): void => {
     create: (session, stage) => {
       const { player, guest, config } = session;
       // On a split screen the other half may still be racing, and in the yard there is no flag.
-      if (!player || guest || config.limit.kind === 'open' || config.mode === 'freestyle' || config.mode === 'drag' || config.duty) return null;
+      if (!player || guest || config.limit.kind === 'open' || config.mode === 'freestyle' || config.mode === 'drag' || config.mode === 'crawl' || config.duty) return null;
       // Whoever wants less motion stays behind their car.
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
       const show = createBroadcaster(session, stage, ctx.services.get(CameraRigService), ctx.services.get(CarModelsService));

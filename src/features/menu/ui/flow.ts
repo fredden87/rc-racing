@@ -13,6 +13,7 @@ import type { ResultRow, Session, SessionConfig } from '@/features/race';
 import { RaceControlService, SessionFinished, SessionStarted, withHandicap } from '@/features/race';
 import { marksOf, TimeTrialService } from '@/features/time-trial';
 import { DragNightService } from '@/features/drag-night';
+import { crawlRun } from '@/features/rock-crawl';
 import { freestyleRun } from '@/features/freestyle';
 import { beginnersHeat } from '@/features/marshal-duty';
 import type { Weather } from '@/features/surfaces';
@@ -59,6 +60,8 @@ export interface Flow {
   startDrag(time: TimeOfDay, choices: Choices, company: number): void;
   /** The next round of the drag night under way. */
   nextDrag(): void;
+  /** A go on a boulder course in the club's crawler. */
+  startCrawl(course: TrackDef, time: TimeOfDay): void;
   startChampionship(): void;
   /** The same event again, from the heat if it had one, or against another field. */
   again(difficulty?: Difficulty): void;
@@ -71,7 +74,7 @@ export interface Flow {
 /** Seconds between the flag and what follows: the podium or the result sheet. */
 const RESULT_DELAY = 2.5;
 /** Screens on which the session stays alive. */
-const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'duty', 'judges', 'slip', 'replay', 'settings'];
+const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'duty', 'judges', 'slip', 'crawl-card', 'replay', 'settings'];
 
 export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces: PaceBook): Flow => {
   const race = ctx.services.get(RaceControlService);
@@ -99,7 +102,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
   /** Changed assists take hold at once, not only in the next race. */
   const applyAssists = (): void => {
     const session = race.session;
-    if (!session || session.config.mode === 'tutorial') return;
+    if (!session || session.config.mode === 'tutorial' || session.crawl) return;
     for (const who of [session.player, session.guest]) if (who) Object.assign(who.car.assists, assists());
   };
   ctx.settings.onChange((id) => {
@@ -127,7 +130,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
   ctx.bus.on(CreditsEarned, ({ items }) => earned.push(...items));
   ctx.bus.on(SessionFinished, ({ session, results: rows }) => {
     const { mode } = session.config;
-    if (session.config.duty || mode === 'freestyle' || mode === 'drag') {
+    if (session.config.duty || mode === 'freestyle' || mode === 'drag' || mode === 'crawl') {
       pending = RESULT_DELAY;
       return;
     }
@@ -230,6 +233,11 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
       if (pass) start(pass);
       else api.leaveTo('drag');
     },
+    startCrawl: (course, time) => {
+      plan = null;
+      main = null;
+      start(crawlRun(course, time, ride().look.number, Math.floor(Math.random() * 1e9) + 1));
+    },
     startChampionship,
     again: (difficulty = plan?.first.difficulty) => {
       if (!plan || !difficulty) return;
@@ -258,7 +266,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
           if (pending <= 0) {
             pending = null;
             const config = race.session?.config;
-            ctx.nav.go(config?.duty ? 'duty' : config?.mode === 'freestyle' ? 'judges' : config?.mode === 'drag' ? 'slip' : ctx.services.get(PodiumService).due ? 'podium' : 'results');
+            ctx.nav.go(config?.duty ? 'duty' : config?.mode === 'freestyle' ? 'judges' : config?.mode === 'drag' ? 'slip' : config?.mode === 'crawl' ? 'crawl-card' : ctx.services.get(PodiumService).due ? 'podium' : 'results');
           }
         }
       } else if (driven && !KEEPS_SESSION.includes(screen)) {

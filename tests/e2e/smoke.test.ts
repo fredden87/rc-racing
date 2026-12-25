@@ -262,6 +262,19 @@ test('runs a pass on drag night, from the tree to the slip', async ({ page }) =>
   expect(problems).toEqual([]);
 });
 
+test('takes the crawler to the boulders and is judged there', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^rock crawl/i);
+  await expect(page.locator('.plan .gate').first()).toBeVisible();
+  await press(page, /to the first gate/i);
+  // Backwards as soon as the car is free to go: that is the first point.
+  await page.keyboard.down('KeyS');
+  await expect(page.getByText(/reverse/i).first()).toBeVisible({ timeout: 40_000 });
+  await page.keyboard.up('KeyS');
+  await expect(page.locator('.hud-order')).toBeHidden();
+  expect(problems).toEqual([]);
+});
+
 test('says what is wrong when there is no 3D graphics', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;

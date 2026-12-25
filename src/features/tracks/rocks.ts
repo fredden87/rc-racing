@@ -9,8 +9,10 @@ import type { Course, Gate, TrackDef } from './types';
 const CLEAR = 1.3;
 /** Grid cells per node of the search for a way through, and how far its idea of the ground is smoothed: about a tyre's footprint. */
 const COARSE = 2;
-/** Markers stand this far from the middle of a gate, m. A crawler is 0.27 wide. */
-const GATE_HALF = 0.27;
+/** Markers stand this far from the middle of a gate, m. A crawler is 0.33 wide over its tyres. */
+const GATE_HALF = 0.31;
+/** The way through a gate is straight for so far on either side of it, m. */
+const THROUGH = 0.34;
 
 interface Rock {
   readonly x: number;
@@ -124,30 +126,54 @@ export const layCourse = (def: TrackDef, line: Line, startS: number, grid: Heigh
     const r = Math.round((at(line.z, i) - at(line.tx, i) * off - grid.originZ) / cell);
     return r * cols + c;
   };
-  const stops: number[] = [nodeAt(-0.4, 0)];
   const { gates: count } = def.crawl;
   const gap = (line.length - 1.6) / count;
   let hand = rng.next() < 0.5 ? 1 : -1;
+  /** Nodes to call at in turn: the start, then into, through and out of every gate. */
+  const legs: { readonly start: number; readonly goal: number; readonly through: readonly number[] }[] = [];
+  const places: { readonly q: number; readonly yaw: number }[] = [];
+  let from0 = nodeAt(-0.4, 0);
   for (let g = 0; g < count; g++) {
-    let best = -1;
+    let best: { q: number; way: number[]; yaw: number } | null = null;
     let least = Infinity;
-    for (let tries = 0; tries < 14; tries++) {
+    for (let tries = 0; tries < 18; tries++) {
       const s = 1.6 + (g + 0.75) * gap + rng.range(-0.18, 0.18) * gap;
-      const half = at(line.half, Math.round(wrap(s + startS, line.length) / line.step));
-      const q = nodeAt(s, hand * rng.range(0.25, 0.72) * (half - 0.45));
+      const i = Math.round(wrap(s + startS, line.length) / line.step);
+      // Turned a little towards the side it stands on, as nobody sets a gate square to the course.
+      const yaw = Math.atan2(at(line.tx, i), at(line.tz, i)) + hand * rng.range(-0.1, 0.35);
+      const q = nodeAt(s, hand * rng.range(0.25, 0.72) * (at(line.half, i) - 0.45));
+      const way: number[] = [];
+      for (let d = -THROUGH; d <= THROUGH + 1e-6; d += cell * 0.9) {
+        const n = q + Math.round((Math.cos(yaw) * d) / cell) * cols + Math.round((Math.sin(yaw) * d) / cell);
+        if (way.at(-1) !== n) way.push(n);
+      }
+      if (way.some((n) => (on[n] ?? -1) < 0)) continue;
       // Up on a rock where there is one, but not on the edge of it, or the markers would stand crooked.
-      const c = (tilt[q] ?? 9) - 1.6 * (h[q] ?? 0);
-      if (c < least) [least, best] = [c, q];
+      const c = Math.max(...way.map((n) => tilt[n] ?? 9)) - 1.6 * (h[q] ?? 0);
+      if (c < least) [least, best] = [c, { q, way, yaw }];
     }
-    stops.push(best);
+    if (!best) continue;
+    legs.push({ start: from0, goal: best.way[0] ?? best.q, through: best.way });
+    places.push({ q: best.q, yaw: best.yaw });
+    from0 = best.way.at(-1) ?? best.q;
     hand = -hand;
   }
+  // Wheels stay clear of the posts, those of the other gates as well.
+  for (const { q, yaw } of places)
+    for (const side of [1, -1]) {
+      const c = (q % cols) + (Math.cos(yaw) * GATE_HALF * side) / cell;
+      const r = Math.floor(q / cols) - (Math.sin(yaw) * GATE_HALF * side) / cell;
+      for (let dz = -2; dz <= 2; dz++)
+        for (let dx = -2; dx <= 2; dx++) {
+          const n = (Math.round(r) + dz) * cols + Math.round(c) + dx;
+          if (Math.hypot(Math.round(c) + dx - c, Math.round(r) + dz - r) * cell < 0.24) on[n] = -1;
+        }
+    }
   const cost = new Float64Array(cols * rows);
   const from = new Int32Array(cols * rows);
   const done = new Uint8Array(cols * rows);
   const path: number[] = [];
-  for (let leg = 0; leg + 1 < stops.length; leg++) {
-    const [start, goal] = [stops[leg] ?? 0, stops[leg + 1] ?? 0];
+  for (const { start, goal, through } of legs) {
     cost.fill(Infinity);
     from.fill(-1);
     done.fill(0);
@@ -161,7 +187,7 @@ export const layCourse = (def: TrackDef, line: Line, startS: number, grid: Heigh
         for (let dz = -1; dz <= 1; dz++)
           for (let dx = -1; dx <= 1; dx++) {
             const t = q + dz * cols + dx;
-            if (t === q || (on[t] ?? -1) < 0 || done[t]) continue;
+            if (t === q || ((on[t] ?? -1) < 0 && t !== goal) || done[t]) continue;
             const step = Math.hypot(dx, dz) * cell;
             const steep = Math.abs((h[t] ?? 0) - (h[q] ?? 0)) / step;
             const price = (cost[q] ?? 0) + step * (1 + 5 * steep * steep + 4 * (tilt[t] ?? 0) ** 2 + (steep > 0.9 ? 30 : 0)) * 10;
@@ -175,7 +201,7 @@ export const layCourse = (def: TrackDef, line: Line, startS: number, grid: Heigh
       }
     const way: number[] = [];
     for (let q = goal; q >= 0 && q !== start; q = from[q] ?? -1) way.push(q);
-    path.push(...way.reverse());
+    path.push(...way.reverse(), ...through.slice(1));
   }
   // The nodes step in eighths of a turn: smooth that out.
   let route = path.map((q) => ({ x: grid.originX + (q % cols) * cell, z: grid.originZ + Math.floor(q / cols) * cell }));
@@ -184,11 +210,9 @@ export const layCourse = (def: TrackDef, line: Line, startS: number, grid: Heigh
       const [a, b] = [route[i - 1] ?? p, route[i + 1] ?? p];
       return { x: (a.x + 2 * p.x + b.x) / 4, z: (a.z + 2 * p.z + b.z) / 4 };
     });
-  const gates = stops.slice(1).map((q): Gate => {
-    const i = path.indexOf(q);
-    const p = route[i] ?? { x: 0, z: 0 };
-    const [a, b] = [route[Math.max(0, i - 4)] ?? p, route[Math.min(route.length - 1, i + 4)] ?? p];
-    return { x: p.x, z: p.z, yaw: Math.atan2(b.x - a.x, b.z - a.z), half: GATE_HALF };
+  const gates = places.map(({ q, yaw }): Gate => {
+    const p = route[path.indexOf(q)] ?? { x: grid.originX + (q % cols) * cell, z: grid.originZ + Math.floor(q / cols) * cell };
+    return { x: p.x, z: p.z, yaw, half: GATE_HALF };
   });
   return { gates, route };
 };

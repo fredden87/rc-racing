@@ -83,6 +83,8 @@ export const MENU_CSS = `
 .plan .arrow { fill: var(--signal); }
 .plan .stand { fill: var(--paper); }
 .plan .sign { font-size: 1.2px; font-weight: 800; letter-spacing: 0.08em; text-anchor: middle; fill: var(--ink); }
+.plan .gate { fill: var(--signal); }
+.plan .sign.is-gate { font-size: 0.85px; letter-spacing: 0; }
 .plan .sign.is-pit { fill: var(--muted); }
 .blurb { margin: 10px 0; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 0; font-variant-numeric: tabular-nums; }

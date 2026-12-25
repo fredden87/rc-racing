@@ -60,6 +60,13 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - **House rule:** drivers do not dial in a time: the head start is the difference of what both cars can do at best, so any two cars can meet and there is no breakout.
   Lanes are 1.25 m wide (no rule found). Restarting a pass is not allowed; two friends drive single passes off the book.
 
+## Rock crawl
+- Real: crawlers go one at a time through numbered gates over rocks, slowly, and the lowest score wins. World RC Crawler Association [C1]: reversing 1 point, a gate marker 10,
+  a rollover 5, touching or repositioning the car 10; a marker once touched is dead. The rules in the style of W.E. Rock [C2] use the same numbers, but every gate stays live until it is touched.
+- Game: three courses with 8 or 10 gates, a crawler lent by the club, and those points. A judge's card lists every one of them, beside the best of the club.
+- **House rules:** five minutes for a go and 10 points for every gate not reached (no source found for a limit); a marshal puts the car back at the last gate, not where it got stuck, and so does one that drove over
+  the edging, for the 10 points of a boundary marker. No driving assists.
+
 ## Penalties
 - Real: cutting a marked corner 10 s, short-coursing one lap, nothing if the car goes back to where it left
   [R 8.15.6]. Driving against the race direction one lap [R 8.15.9]. Unsafe re-entry 10 s [R 8.15.7]. Deliberate
@@ -167,4 +174,6 @@ marked **House rule** with the reason. Things we could not source are marked *co
   https://www.rcuniverse.com/forum/rc-1-8th-scale-buggies/3206011-re-fueling-print.html
 - [D1] https://www.horizonhobby.com/blog-article-749754-rc-drag-racing · [D2] https://rctech.net/forum/drag-racing-forum/1122791-66ft-no-prep-rc-drag-racing.html
 - [D3] Full size: https://en.wikipedia.org/wiki/Drag_racing and https://www.nhra.com/nhra101
+- [C1] World RC Crawler Association, rules 2024-2025: https://docs.google.com/document/d/1w23pfh-5eU3EVw_xHwyT4FpYbqhNUs5LeJBRLAwtGak/mobilebasic
+- [C2] Rules after W.E. Rock, 2024: https://rccrawler.com/forums/threads/we-rc-rock-rules-2024.633586
 - IFMAR's own PDFs could not be opened (certificate error on their server), so nothing here is quoted from them.

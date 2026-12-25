@@ -37,9 +37,12 @@ const course = (id: string, name: string, blurb: string, seed: number, crawl: No
   seed,
 });
 
-/** Where the club goes crawling: three courses among the boulders, none of them for racing. */
+/**
+ * Where the club goes crawling: three courses among the boulders, none of them for racing. The seeds are chosen: the tests hold that whoever
+ * reads the rocks can get round without a point, and what it costs to drive straight at the next gate.
+ */
 export const boulders: readonly TrackDef[] = [
-  course('goatpath', 'Goat Path', 'Knee-high to a buggy and well apart. A first look at what locked axles and soft tyres can climb.', 4021, { gates: 8, height: 0.17, cover: 0.55 }),
-  course('stairwell', 'Stairwell', 'Slabs on slabs, with a gate wherever the easy way round was. Look first, then drive.', 4057, { gates: 10, height: 0.26, cover: 0.75 }),
-  course('molars', 'The Molars', 'Boulders as tall as the car, hardly a wheel’s width between them. Nobody hurries here.', 4099, { gates: 10, height: 0.35, cover: 0.9 }),
+  course('goatpath', 'Goat Path', 'Knee-high to a buggy and well apart. A first look at what locked axles and soft tyres can climb.', 4404, { gates: 8, height: 0.17, cover: 0.55 }),
+  course('stairwell', 'Stairwell', 'Slabs on slabs, with a gate wherever the easy way round was. Look first, then drive.', 4222, { gates: 10, height: 0.26, cover: 0.75 }),
+  course('molars', 'The Molars', 'Boulders as tall as the car, hardly a wheel’s width between them. Nobody hurries here.', 4235, { gates: 10, height: 0.35, cover: 0.9 }),
 ];

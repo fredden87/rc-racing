@@ -25,12 +25,13 @@ export const drawPlan = (def: TrackDef, small = false): PlanDrawing => {
     <path class="verge" d="${plan.line}" stroke-width="${def.width + 0.5}"/>
     <path class="road" d="${plan.line}" stroke-width="${def.width}"/>
     <path class="jump" d="${plan.jumps}"/>
-    <path class="pit" d="${plan.pit}"/>
+    ${track.course ? '' : `<path class="pit" d="${plan.pit}"/>`}
     <path class="line" d="${plan.startLine}"/>
     <path class="arrow" d="${plan.arrow}"/>
     ${small ? '' : `<rect class="stand" x="${plan.stand.x - 3}" y="${plan.stand.y - 0.75}" width="6" height="1.5"/>
     <text class="sign" x="${plan.stand.x}" y="${plan.stand.y + 0.43}">DRIVERS</text>
-    <text class="sign is-pit" x="${plan.pitSign.x}" y="${plan.pitSign.y + 0.43}">PITS</text>`}
+    ${track.course ? '' : `<text class="sign is-pit" x="${plan.pitSign.x}" y="${plan.pitSign.y + 0.43}">PITS</text>`}`}
+    ${plan.gates.map((g, i) => `<circle class="gate" cx="${g.x}" cy="${g.y}" r="0.62"/><text class="sign is-gate" x="${g.x}" y="${g.y + 0.3}">${i + 1}</text>`).join('')}
   </svg>`;
   node.querySelector('svg')?.setAttribute('aria-label', `Plan of ${def.name}`);
   return { node, track, length: track.center.length };
