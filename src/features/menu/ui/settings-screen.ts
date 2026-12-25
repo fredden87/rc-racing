@@ -1,12 +1,11 @@
 import type { Setting } from '@/shared';
-import { el } from '@/shared';
+import { el, filePicker, saveFile } from '@/shared';
 import type { Control } from '@/features/input';
 import { PlayerInputService } from '@/features/input';
 import { keyLabel } from '@/features/hud';
 import { SaveService } from '@/features/save-load';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
-import { filePicker, saveFile } from './files';
 
 const GROUPS = ['Driving', 'Graphics', 'Audio', 'Controls', 'Interface'] as const;
 type Tab = (typeof GROUPS)[number] | 'Save data';

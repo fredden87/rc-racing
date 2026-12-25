@@ -3,7 +3,7 @@ import { createEventBus, FIXED_DT, quat, vec3 } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import { createSession } from '@/features/race';
 import type { SessionConfig } from '@/features/race';
-import { buildTrack, trackById, TRACKS } from '@/features/tracks';
+import { buildTrack, drawLayout, setOwnTracks, survey, trackById, TRACKS } from '@/features/tracks';
 import type { Pose } from '@/features/vehicle-dynamics';
 import { beaten, marksOf, newlyBeaten, nextMark } from './board';
 import { openLap, packLap } from './challenge';
@@ -76,6 +76,33 @@ describe('records', () => {
     expect(() => openLap(file({ trackId: 'lanternfield', version: 6 }))).toThrow('laid out anew');
     expect(() => openLap(file({ power: 'steam' }))).toThrow('damaged');
     expect(() => openLap(file({ lap: { ...record(20), time: 12 } }))).toThrow('damaged');
+  });
+
+  it('count on a layout of your own only as long as it keeps its shape', () => {
+    const drawn = drawLayout('own-3', 'Home', 'foxhole', 5);
+    const bent = { ...drawn, obstacles: [] };
+    const put = (d: typeof drawn): void => setOwnTracks([survey(d).def]);
+    put(drawn);
+    const store = createRecordStore();
+    store.offer('own-3', 'electric', record(16));
+    expect(store.get('own-3', 'electric')?.time).toBe(16);
+    const sent = packLap({ trackId: 'own-3', power: 'electric', lap: store.get('own-3', 'electric') ?? record(1) });
+    put(bent);
+    expect(store.get('own-3', 'electric')).toBeNull();
+    expect(() => openLap(sent)).toThrow('a layout you do not have');
+    // A slower lap of the new shape takes its place.
+    expect(store.offer('own-3', 'electric', record(20))).toBe(true);
+    expect(store.get('own-3', 'electric')?.time).toBe(20);
+    // A friend has the same layout under another number.
+    setOwnTracks([survey({ ...drawn, id: 'own-9', name: 'Theirs' }).def]);
+    expect(openLap(sent).trackId).toBe('own-9');
+    // Layouts come and go: old ones do not fill up the save.
+    for (let i = 0; i < 40; i++) store.offer(`own-${100 + i}`, 'nitro', record(20));
+    expect(Object.keys((store.dump() as { records: object }).records)).toHaveLength(24);
+    const back = createRecordStore();
+    back.load(JSON.parse(JSON.stringify(store.dump())));
+    expect(back.dump()).toEqual(store.dump());
+    setOwnTracks([]);
   });
 
   it('takes a save through every version in between', () => {

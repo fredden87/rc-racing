@@ -1,4 +1,4 @@
-import { clamp, el, formatTime } from '@/shared';
+import { clamp, el, filePicker, formatTime, saveFile } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import { carById, CARS } from '@/features/cars';
 import { GarageService } from '@/features/garage';
@@ -6,12 +6,11 @@ import { bestChassis, bestTire, localAt } from '@/features/race';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { marksOf, TimeTrialService } from '@/features/time-trial';
 import type { TimeOfDay } from '@/features/tracks';
-import { TRACKS, weathersOf } from '@/features/tracks';
+import { ownTracks, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
 import { bestTune, expectedStops, opponentRange, HEAT_SECONDS, planEvent, raceLimit, runtime, weatherFor } from '../event';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
-import { filePicker, saveFile } from './files';
 import { drawPlan } from './plan';
 import { swapTires, tireName } from './tyres';
 
@@ -48,7 +47,8 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
 
   const render = (): Node[] => {
     const choices = env.choices();
-    const track = TRACKS.find((t) => t.id === choices.trackId) ?? TRACKS[0];
+    const own = ownTracks();
+    const track = [...TRACKS, ...own].find((t) => t.id === choices.trackId) ?? TRACKS[0];
     if (!track) return [];
     const time = track.times.includes(choices.time) ? choices.time : (track.times[0] ?? 'noon');
     const weather = weatherFor(mode, track, choices.weather);
@@ -65,12 +65,17 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const trackList = el(
       'div',
       { class: 'track-list', attrs: { role: 'group', 'aria-label': 'Track', 'data-scroll': '' } },
-      ...TRACKS.map((t) =>
+      ...[...TRACKS, ...own].map((t) =>
         kit.button(
           [el('b', { text: t.name }), el('small', { text: t.place })],
           () => pick('trackId')(t.id),
           { class: 'track-item', key: `track:${t.id}`, pressed: t.id === track.id },
         ),
+      ),
+      kit.button(
+        [el('b', { text: own.includes(track) ? 'Change this layout' : 'Draw your own' }), el('small', { text: 'At the drawing board' })],
+        () => flow.leaveTo('track-builder', own.includes(track) ? { layout: track.id } : {}),
+        { class: 'track-item btn-quiet', key: 'draw' },
       ),
     );
 
@@ -83,15 +88,16 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       ];
     };
     const ghost = ctx.settings.choice('trial.ghost');
+    const marks = marksOf(track.id, ride.power);
     const friend = mode === 'trial' ? trials.friend(track.id, ride.power) : null;
     /** The club's lap board for the power chosen, with the player's best among the marks. */
     const board = (): Node => {
       const record = trials.record(track.id, ride.power);
-      const marks = marksOf(track.id, ride.power);
       const lines = marks.map((m) => ({ name: m.name, car: carById(m.carId).name, time: m.time, me: false, note: record && record.time < m.time ? 'Beaten' : `${m.prize} credits` }));
       if (friend) lines.push({ name: 'A friend', car: carById(friend.carId).name, time: friend.time, me: false, note: record && record.time < friend.time ? 'Beaten' : '' });
       if (record) lines.push({ name: 'You', car: carById(record.carId).name, time: record.time, me: true, note: '' });
       lines.sort((a, b) => a.time - b.time);
+      if (lines.length === 0) return kit.field('Lap board', el('p', { class: 'field-note', text: 'Nobody has a time on this layout yet. Yours will be the first, and the ghost to beat.' }));
       return el(
         'table',
         { class: 'sheet lap-board' },
@@ -129,7 +135,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       return kit.field(
         'Challenge a friend',
         el('div', { class: 'actions' }, mine && kit.button('Save my lap', send, { key: 'lap-save' }), kit.button("Open a friend's lap", () => open.click(), { key: 'lap-open' }), open),
-        news || (mine ? 'Your best lap as a small file to send. Theirs becomes a ghost here.' : 'Drive a lap to have one to send. Theirs becomes a ghost here.'),
+        news || (mine ? (own.includes(track) ? 'Your best lap as a small file. To open it a friend needs the layout too: save that at the drawing board.' : 'Your best lap as a small file to send. Theirs becomes a ghost here.') : 'Drive a lap to have one to send. Theirs becomes a ghost here.'),
       );
     };
     const tune = bestTune(track, limit);
@@ -183,11 +189,11 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       mode === 'trial' &&
         kit.field(
           'Ghost',
-          kit.segmented('ghost', [{ value: 'mark', label: 'Next mark' }, { value: 'best', label: 'Your best' }, ...(friend ? [{ value: 'friend', label: 'A friend' }] : []), { value: 'off', label: 'None' }], ghost === 'friend' && !friend ? 'mark' : ghost, (v) => {
+          kit.segmented('ghost', [...(marks.length > 0 ? [{ value: 'mark', label: 'Next mark' }] : []), { value: 'best', label: 'Your best' }, ...(friend ? [{ value: 'friend', label: 'A friend' }] : []), { value: 'off', label: 'None' }], (ghost === 'friend' && !friend) || ghost === 'mark' ? (marks.length > 0 ? 'mark' : 'best') : ghost, (v) => {
             ctx.settings.set('trial.ghost', v);
             redraw(env, root, render);
           }),
-          'The next mark is driven by a club member in the car named on the board.',
+          marks.length > 0 ? 'The next mark is driven by a club member in the car named on the board.' : undefined,
         ),
       mode === 'trial' && challenge(),
       kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time')), time === 'dusk' ? 'The light goes while you race: after nine minutes the first stars are out.' : undefined),

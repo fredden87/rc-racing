@@ -8,3 +8,4 @@ export * from './dom';
 export * from './font';
 export * from './format';
 export * from './ui-sound';
+export * from './files';

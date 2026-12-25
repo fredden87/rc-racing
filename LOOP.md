@@ -1,11 +1,10 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 118 · Status: baseline playable, independent review approved · Last push: iteration 117
+Iteration: 119 · Status: baseline playable, independent review approved · Last push: iteration 117
 
 ## Backlog (in priority order)
-1. Track builder: [done, 117] designs, checker, generator; [done, 118] the drawing board, slice `track-builder`; [119] own tracks in quick race, practice and
-   time trial (without club marks; laps on a changed layout must not count, `menu/ui/plan.ts` keeps plans by id), send and open as a file. Then: let the player
-   drag the start line to another straight (`TrackDesign.start`), as now it jumps when two straights are about as long.
+1. Track builder, what is left: let the player drag the start line to another straight (`TrackDesign.start`), as now it jumps when two straights are about as
+   long; more variety in what `drawLayout` draws (nearly always an M).
 
 ## Blocked
 (nothing)
@@ -47,7 +46,6 @@ Iteration: 118 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-109. Tuning decision: heat matters now. Motors never came near their limits, so the temperature on the HUD meant nothing. Heat builds three times slower and higher: the kit stays under the warning in any race, a greedy tune passes it after some four minutes. With it two new sliders, free: motor timing (electric) and main needle (nitro, rich ones smoke more). The setup screen says what suits the race length; `championship/tune.test.ts` keeps the bet honest (0.05 s a lap won early, 0.04 to 0.2 s lost after eight minutes). 820 tests, Chrome 9/9.
 110. Health. The soak test failed on a growing heap: every session kept the numbers its scenery was put together from, and the crowd of iteration 108 made that worse. Builders now let go of them: 10 to 50% less memory, flat over 12 races. No unused exports. Touchline Park draws as fast as Foxhole (1.7M triangles, 155 calls). 820 tests, Chrome 9/9.
 111. Challenge a friend: your best trial lap leaves the game as a small file and a friend's file becomes the ghost, a line on the lap board and a word when you beat
     it (`time-trial/challenge.ts`). A file that is no lap, damaged, from a newer version or from a track laid out since says so in plain words.
@@ -73,6 +71,9 @@ Iteration: 118 · Status: baseline playable, independent review approved · Last
 118. The drawing board, a slice of its own (`track-builder`), on the main menu: drag points, pull the track to bend it, seven grounds, four obstacles, undo, and
     everything that keeps a layout from being raced marked on the drawing in plain words. Sliders do the same for keys and gamepad. Up to twelve layouts,
     kept as they are changed. Test drive, and back to the board from the pause menu. 856 tests, Chrome 10/10, text audit clean with the new screen.
+119. Own layouts in the rest of the game: in the track list of quick race, practice and time trial (with a way to the drawing board), on the records page, and as
+    files to send to a friend. A lap counts for the shape it was driven on (`TrackDef.shape`), so records fall when the track is changed, and a friend's lap finds
+    its layout by shape. The club pays no lap board money and gives no Grand tour for own layouts. Races on them do count for the ranking.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

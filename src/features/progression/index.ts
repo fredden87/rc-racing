@@ -1,6 +1,7 @@
 import type { Slice } from '@/shared';
 import { ChampionshipFinished } from '@/features/championship';
 import { SessionFinished } from '@/features/race';
+import { TRACKS } from '@/features/tracks';
 import { marksOf, newlyBeaten, TrialRecordSet } from '@/features/time-trial';
 import { markAwards, prizeAward, raceAwards, trialAward } from './awards';
 import { badgeLine, badgesFor } from './badges';
@@ -34,7 +35,7 @@ export const progressionSlice: Slice = {
       if (!me || (mode !== 'quick' && mode !== 'championship')) return;
       ranking.race(session.config, results);
       const finishedMain = session.config.start === 'grid' && results.some((r) => r.isPlayer && r.time !== null);
-      const newTrack = finishedMain && results.length > 1 && wallet.visit(session.track.def.id);
+      const newTrack = finishedMain && results.length > 1 && TRACKS.includes(session.track.def) && wallet.visit(session.track.def.id);
       const badges = wallet.honour(badgesFor({ config: session.config, results, power: me.entry.power, resets: me.resets, tracks: wallet.visited }));
       wallet.pay([...raceAwards({ config: session.config, results, resets: me.resets, newTrack, trackName: session.track.def.name }), ...badges.map(badgeLine)]);
     });
@@ -43,6 +44,8 @@ export const progressionSlice: Slice = {
       if (line) wallet.pay([line]);
     });
     ctx.bus.on(TrialRecordSet, ({ trackId, power, time, previous }) => {
+      // The club pays for its own tracks only: a layout can be made as short and easy as one likes.
+      if (!TRACKS.some((t) => t.id === trackId)) return;
       const line = trialAward(time, previous);
       wallet.pay([...(line ? [line] : []), ...markAwards(newlyBeaten(marksOf(trackId, power), time, previous))]);
     });
