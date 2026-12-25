@@ -139,6 +139,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
 ## Classes and sound of the event
 - Real: 2WD buggy, 4WD buggy, trucks and touring cars race in separate classes [E3 6; R 1-2]. Formula cars with open wheels, a wing at each end and drive to the rear are a class at on-road meetings (*convention*). **House rule:** they come in nitro too.
 - Game: opponents drive the player's class by default ("Class race"); "Open class" mixes them.
+  Two series are closed: trucks of three kinds in one, touring and formula cars together in the other. **House rule:** a real club would give each its own main.
   **House rule:** nitro and electric race together, because that choice is the heart of the game.
 - Game: an easy field is a club's newcomers, spread out from one who is nearly a regular to one on their first pack.
   The medium field is a ladder too, and its last driver laps about like the quickest newcomer. Hard is a final: all within a few percent.

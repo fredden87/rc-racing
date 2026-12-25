@@ -76,6 +76,8 @@ interface FieldOptions {
   readonly roster?: Roster;
   /** Cars of every class instead of the player's own. */
   readonly openClass?: boolean;
+  /** The cars an event is open to, shared out among the rivals: each keeps theirs as long as the seed stays. */
+  readonly cars?: readonly string[];
   /** Draw the rivals and their order; otherwise they come in the order of their list. */
   readonly lots?: boolean;
   /** The race they set their motors up for, and how far this field goes with that. Without it they race the kit. */
@@ -93,7 +95,7 @@ export const createField = (
   player: EntryConfig | null,
   opponents: number,
   seed: number,
-  { openClass = false, lots = false, weather = 'dry', tuned, roster = 'regulars' }: FieldOptions = {},
+  { openClass = false, cars, lots = false, weather = 'dry', tuned, roster = 'regulars' }: FieldOptions = {},
 ): EntryConfig[] => {
   const drivers = ROSTERS[roster];
   const rng = createRng(seed);
@@ -103,7 +105,8 @@ export const createField = (
   const order = lots ? drawLots(drivers, seed) : drivers.map((_, i) => i);
   const field = order.slice(0, opponents).map((who, i): EntryConfig => {
     const d = drivers[who] as Driver;
-    const spec = mine && !openClass ? mine : rng.pick(pool);
+    const shared = cars && cars[(who + seed) % cars.length];
+    const spec = shared ? carById(shared) : mine && !openClass ? mine : rng.pick(pool);
     const power = (i + seed) % 2 === 0 ? 'electric' : 'nitro';
     const setup = { ...defaultSetup(spec), tire: bestTire(track, weather) };
     return {

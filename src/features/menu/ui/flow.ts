@@ -4,7 +4,7 @@ import { ordinal } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import { carById, defaultSetup } from '@/features/cars';
 import type { ChampionshipState } from '@/features/championship';
-import { ChampionshipService } from '@/features/championship';
+import { ChampionshipService, mayEnter } from '@/features/championship';
 import { GarageService } from '@/features/garage';
 import type { LineItem } from '@/features/progression';
 import { PodiumService } from '@/features/podium';
@@ -176,7 +176,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
   const startChampionship = (): void => {
     const series = ctx.services.get(ChampionshipService);
     const state = series.active;
-    if (!state || state.round >= state.def.rounds.length) {
+    if (!state || state.round >= state.def.rounds.length || !mayEnter(state.def, ride().carId)) {
       api.leaveTo('championship');
       return;
     }

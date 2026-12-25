@@ -1,12 +1,14 @@
 import { el, ordinal } from '@/shared';
 import { carById } from '@/features/cars';
 import type { ChampionshipDef, ChampionshipRound, ChampionshipState, Stage } from '@/features/championship';
-import { ChampionshipService, OWN_SERIES, roundWeather } from '@/features/championship';
+import { ChampionshipService, mayEnter, OWN_SERIES, roundWeather } from '@/features/championship';
 import type { RaceLimit } from '@/features/race';
 import { bestTire } from '@/features/race';
 import type { TireId } from '@/features/surfaces';
 import { findTrack, trackById } from '@/features/tracks';
 import { weatherName } from '../event';
+import { GarageService } from '@/features/garage';
+import { ownCars, owned } from './car-picker';
 import type { ScreenBuilder } from './env';
 import { planSoon } from './plan';
 import { trophy } from './trophy';
@@ -113,19 +115,30 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
     return place === null ? null : el('p', { class: 'series-best' }, trophy(place, 30), place === 1 ? 'Champion' : `Best so far: ${ordinal(place)} overall`);
   };
 
+  /** Whoever comes with a car that may not enter changes to one that may. */
+  const bringCar = (def: ChampionshipDef): void => {
+    const may = owned(env, (id) => mayEnter(def, id));
+    if (!may.some((c) => c.id === flow.ride().carId) && may[0]) ctx.services.get(GarageService).select(may[0].id);
+  };
+  const namesOf = (cars: readonly string[]): string => new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(cars.map((id) => carById(id).name));
+
   const choose = (): Node[] => [
     el(
       'div',
       { class: 'series-list' },
       ...series.defs.map((def, i) => {
-        const start = kit.button(
-          'Start series',
-          () => {
-            series.begin(def.id);
-            refresh();
-          },
-          { class: 'btn-primary', key: `series:${def.id}` },
-        );
+        const start =
+          owned(env, (id) => mayEnter(def, id)).length > 0
+            ? kit.button(
+                'Start series',
+                () => {
+                  bringCar(def);
+                  series.begin(def.id);
+                  refresh();
+                },
+                { class: 'btn-primary', key: `series:${def.id}` },
+              )
+            : kit.button('Find a car in the garage', () => flow.leaveTo('garage'), { key: `series:${def.id}` });
         if (i === 0) start.dataset['main'] = '';
         return el(
           'article',
@@ -140,6 +153,7 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
               class: 'series-facts',
               text: `${def.rounds.length} rounds / ${def.difficulty} / ${def.scoring === 'legs' ? 'three A main legs, best two count' : 'points'}`,
             }),
+            def.cars && el('p', { class: 'series-facts', text: `Only for ${namesOf(def.cars)}` }),
             el('p', { class: 'series-facts', text: prizes(def) }),
             start,
           ),
@@ -183,7 +197,10 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
         ),
       ),
     );
+    // The garage may have sent the player back with another car.
+    if (!over) bringCar(def);
     const ride = flow.ride();
+    const cars = over ? null : ownCars(env, refresh, (id) => mayEnter(def, id));
     let next: HTMLElement;
     if (over) {
       next = kit.button(
@@ -235,6 +252,7 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
           // Before the first round is over everybody has nothing.
           state.legs.length > 0 && state.round > 0 && el('h3', { text: 'Championship points' }),
           (state.legs.length === 0 || state.round > 0) && standingsTable(state),
+          cars && kit.field('Your car', cars, def.cars ? `Open to ${namesOf(def.cars)}, all in one race.` : 'Your rivals race the same kind of car.'),
         ),
         rounds,
       ),

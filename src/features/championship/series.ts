@@ -61,6 +61,21 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
     prizes: [1600, 950, 480],
   },
   {
+    id: 'big-wheels',
+    name: 'Big Wheel Cup',
+    blurb: 'Trucks only, three kinds of them on one grid. Gravel, a wet lawn and fresh snow: the worse the ground, the better they look.',
+    difficulty: 'medium',
+    scoring: 'points',
+    cars: ['haulaway', 'brackish', 'thunderbox'],
+    rounds: [
+      { trackId: 'saltpan', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'backyard', time: 'noon', weather: 'wet', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'larchhollow', time: 'noon', weather: 'shower', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'saltpan', time: 'dusk', qualifying: minutes(1.25), limit: minutes(4) },
+    ],
+    prizes: [1900, 1100, 580],
+  },
+  {
     id: 'mixed-season',
     name: 'Five Grounds Season',
     blurb: 'Clay, carpet, lawn, sand and a finale under floodlights with rain on the way. One car has to cope with all of it.',
@@ -74,6 +89,21 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
       { trackId: 'lanternfield', time: 'night', weather: 'shower', qualifying: minutes(1.25), limit: minutes(3) },
     ],
     prizes: [2200, 1300, 700],
+  },
+  {
+    id: 'low-flyers',
+    name: 'Low Flyers Cup',
+    blurb: 'Touring cars against formula cars, on asphalt and carpet only. Millimetres off the ground, tenths apart, and rain at the harbour.',
+    difficulty: 'hard',
+    scoring: 'points',
+    cars: ['needle', 'whippet'],
+    rounds: [
+      { trackId: 'quayside', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'boxwood', time: 'noon', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'quayside', time: 'dusk', weather: 'shower', qualifying: minutes(1.25), limit: minutes(4) },
+      { trackId: 'boxwood', time: 'night', qualifying: minutes(1.25), limit: minutes(4) },
+    ],
+    prizes: [2700, 1600, 850],
   },
   {
     id: 'lantern-endurance',

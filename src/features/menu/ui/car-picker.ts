@@ -16,10 +16,16 @@ export const rowsOf = <T>(items: readonly T[]): T[][] => {
 export const carButtons = (kit: Kit, key: string, cars: readonly CarSpec[], current: string, onPick: (carId: string) => void): HTMLElement =>
   el('div', { class: 'stack' }, ...rowsOf(cars).map((row, i) => kit.segmented(`${key}-${i}`, row.map((c) => ({ value: c.id, label: c.name })), current, onPick)));
 
-/** Changes to another car of the player's own on the spot. Null for whoever has only one. */
-export const ownCars = ({ ctx, kit, flow }: Env, changed: () => void): HTMLElement | null => {
+/** The player's cars, all or those that may enter an event. */
+export const owned = ({ ctx }: Pick<Env, 'ctx'>, may: (carId: string) => boolean = () => true): CarSpec[] => {
   const wallet = ctx.services.get(ProgressionService);
-  const own = CARS.filter((c) => wallet.ownsCar(c.id));
+  return CARS.filter((c) => wallet.ownsCar(c.id) && may(c.id));
+};
+
+/** Changes to another car of the player's own on the spot. Null where there is nothing to choose. */
+export const ownCars = (env: Env, changed: () => void, may?: (carId: string) => boolean): HTMLElement | null => {
+  const { ctx, kit, flow } = env;
+  const own = owned(env, may);
   if (own.length < 2) return null;
   return carButtons(kit, 'own-car', own, flow.ride().carId, (id) => {
     ctx.services.get(GarageService).select(id);
