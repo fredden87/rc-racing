@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 137 · Status: baseline playable, independent review approved · Last push: iteration 135
+Iteration: 138 · Status: baseline playable, independent review approved · Last push: iteration 138
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,8 +45,6 @@ Iteration: 137 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-128. Against a low sun the trees had bleached, cream blotches: at a grazing angle every leaf was a mirror. Leaves and blades of grass let the light through now, warm and
-    green, most at the rim of a crown (`swaying` in `tracks/view/foliage.ts`). Compared at three grounds, morning and dusk.
 129. Plywood, carpet and turf end in a clean line. They had the ragged border of loose ground, as if boards had been poured (`cut` in `tracks/view/ground.ts`).
     865 tests, all three browsers 10/10.
 130. Health: twelve races leak nothing, no dead code, no vulnerable packages, frame time as before. Then the view from the drivers' stand: a seated onlooker, the race
@@ -69,6 +67,8 @@ Iteration: 137 · Status: baseline playable, independent review approved · Last
     names the lap that won or cost the player the most places (`lapChart` in `menu/laps.ts`, `menu/ui/lap-chart.ts`). Looked at with a real seven minute race in three sizes.
 137. Grass looked like wrinkled velvet from the chase camera: folds of noise. It is laid blade by blade now, some 33 000 short ones to a tile, leaning together in patches,
     dark below and straw where it is worn down to the soil (`tracks/view/sward.ts`). Looked at in the garden, Touchline and Foxhole, morning, noon and dusk.
+138. Plywood had evenly spaced waves in relief, like sand at low tide. It shows peeled ply now: wide flames where the year rings were cut flat, fine fibre, two sheets of
+    slightly different shade, and no ripples (`wood` in `tracks/view/layers.ts`). Looked at in the garden and the hall. 908 tests, all three browsers 10/10.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
