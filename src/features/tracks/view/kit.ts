@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Rng } from '@/shared';
 import { clamp, createRng } from '@/shared';
 import type { Quality } from '@/shared/render';
+import { canvasTexture } from '@/shared/render';
 import { createClearance } from '../clearance';
 import type { LinePoint, Projection, TimeOfDay, Track } from '../types';
 
@@ -96,6 +97,16 @@ export const createSite = (track: Track, time: TimeOfDay, quality: Quality): Sit
   };
 };
 
+/** A road tyre lying flat: radius 1, height 1, with rounded shoulders, a groove round its tread and a hole in the middle. */
+const tyreRing = (): THREE.BufferGeometry => {
+  const profile = [[0.6, -0.34], [0.72, -0.47], [0.9, -0.42], [0.985, -0.24], [1, -0.06], [0.955, -0.03], [0.955, 0.03], [1, 0.06], [0.985, 0.24], [0.9, 0.42], [0.72, 0.47], [0.6, 0.34], [0.6, -0.34]] as const;
+  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 20);
+};
+
+/** A clay pot of height 1 on the ground, with a thick rim. */
+const flowerPot = (): THREE.BufferGeometry =>
+  new THREE.LatheGeometry([[0, 0], [0.36, 0], [0.38, 0.02], [0.5, 0.76], [0.55, 0.77], [0.56, 0.98], [0.545, 1], [0.49, 1], [0.48, 0.9]].map(([r, y]) => new THREE.Vector2(r, y)), 22);
+
 /** Unit shapes, scaled and placed by the builders. None of them is ever uploaded itself. */
 export const createShapes = () => ({
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -111,6 +122,8 @@ export const createShapes = () => ({
   dome: new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2),
   rock: new THREE.IcosahedronGeometry(1, 1),
   boulder: new THREE.IcosahedronGeometry(1, 2),
+  tyre: tyreRing(),
+  pot: flowerPot(),
 });
 export type Shapes = ReturnType<typeof createShapes>;
 
@@ -268,6 +281,8 @@ export interface Sets {
   readonly glow: Builder;
   /** Large things that must not throw shadows: walls, roof, masts. */
   readonly shell: Builder;
+  /** Pressed straw. */
+  readonly straw: Builder;
   /** Paint on the ground. */
   readonly paint: Builder;
   /** Lettering from the sign atlas. */
@@ -282,10 +297,33 @@ export const createSets = (): Sets => ({
   metal: new Builder(),
   glow: new Builder(),
   shell: new Builder(),
+  straw: new Builder(),
   paint: new Builder(),
   signs: new Builder(),
   stencils: new Builder(),
 });
+
+/** Stalks lying this way and that, pale on dark, to be tinted. */
+const strawTexture = (): THREE.CanvasTexture =>
+  canvasTexture(256, 256, (g) => {
+    const rng = createRng(57);
+    g.fillStyle = '#5a5040';
+    g.fillRect(0, 0, 256, 256);
+    g.lineCap = 'butt';
+    for (let i = 0; i < 1500; i++) {
+      const x = rng.range(0, 256);
+      const y = rng.range(0, 256);
+      const turn = rng.range(-0.55, 0.55) + (rng.next() < 0.15 ? Math.PI / 2 : 0);
+      const long = rng.range(8, 34);
+      const light = 105 + 120 * (i / 1500) + rng.range(-30, 25);
+      g.strokeStyle = `rgb(${Math.round(light)}, ${Math.round(light * 0.96)}, ${Math.round(light * 0.86)})`;
+      g.lineWidth = rng.range(1.2, 3);
+      g.beginPath();
+      g.moveTo(x - Math.cos(turn) * long, y - Math.sin(turn) * long);
+      g.lineTo(x + Math.cos(turn) * long, y + Math.sin(turn) * long);
+      g.stroke();
+    }
+  });
 
 export const meshSets = (sets: Sets, atlas: THREE.Texture, root: THREE.Object3D): void => {
   const add = (builder: Builder, material: THREE.Material, cast: boolean, receive: boolean): void => {
@@ -306,6 +344,7 @@ export const meshSets = (sets: Sets, atlas: THREE.Texture, root: THREE.Object3D)
   add(sets.metal, standard({ roughness: 0.38, metalness: 0.82 }), true, true);
   add(sets.glow, new THREE.MeshBasicMaterial({ vertexColors: true }), false, false);
   add(sets.shell, standard({ roughness: 0.9 }), false, true);
+  if (!sets.straw.empty) add(sets.straw, standard({ roughness: 0.95, map: strawTexture() }), true, true);
   add(sets.paint, standard({ roughness: 0.6, ...offset }), false, true);
   add(sets.signs, standard({ roughness: 0.7, map: atlas, alphaTest: 0.5 }), false, true);
   add(sets.stencils, standard({ roughness: 0.6, map: atlas, alphaTest: 0.5, ...offset }), false, true);

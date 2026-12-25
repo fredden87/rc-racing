@@ -103,9 +103,31 @@ export const trackCone = (k: Kit, x: number, y: number, z: number): void => {
 
 export const hayBale = (k: Kit, x: number, y: number, z: number, yaw: number): void => {
   const { sets, shapes, rng } = k;
+  const [wide, tall, deep] = [0.93, 0.39, 0.44];
+  sets.straw.frame(x, y, z, yaw);
+  // Pressed in wads: each stands out a little more or less than the one beside it.
+  const wads = 6;
+  for (let i = 0; i < wads; i++) {
+    const grow = rng.range(0.965, 1.01);
+    sets.straw.part(shapes.box, rng.pick(['#e6c987', '#dcbd78', '#f0d79c', '#d6b46c']), ((i + 0.5) / wads - 0.5) * wide, (tall * grow) / 2, 0, wide / wads + 0.004, tall * grow, deep * grow, 0, 0, rng.range(-0.02, 0.02));
+  }
+  // Stalks that stick out of the top.
   sets.matte.frame(x, y, z, yaw);
-  sets.matte.part(shapes.box, rng.pick(['#c9a449', '#b8943f', '#d1b05a']), 0, 0.2, 0, 0.95, 0.4, 0.46, 0, rng.range(-0.06, 0.06));
-  for (const sx of [-0.24, 0.24]) sets.matte.part(shapes.box, '#5d4a22', sx, 0.2, 0, 0.025, 0.412, 0.472);
+  for (let i = 0; i < 70; i++) {
+    const turn = rng.range(0, Math.PI);
+    const long = rng.range(0.015, 0.05);
+    const lx = Math.cos(turn) * long;
+    const lz = Math.sin(turn) * long;
+    const nx = -Math.sin(turn) * 0.002;
+    const nz = Math.cos(turn) * 0.002;
+    const u = rng.range(-0.46, 0.46) * wide;
+    const w = rng.range(-0.46, 0.46) * deep;
+    const low = tall * 0.995;
+    const high = low + rng.range(0.006, 0.03);
+    const color = rng.pick(['#cdb77f', '#bca468', '#dccb98']);
+    sets.matte.quad(color, [u - lx + nx, low, w - lz + nz, u + lx + nx, high, w + lz + nz, u + lx - nx, high, w + lz - nz, u - lx - nx, low, w - lz - nz]);
+  }
+  for (const sx of [-0.23, 0.23]) sets.matte.part(shapes.box, '#5f7d96', sx, tall * 0.508, 0, 0.006, tall * 1.03, deep * 1.03);
 };
 
 /** A road tyre; stacks of them mark the run-off at club tracks. */
@@ -114,8 +136,11 @@ export const tyreStack = (k: Kit, x: number, y: number, z: number, count: number
   sets.matte.frame(x, y, z);
   for (let i = 0; i < count; i++) {
     const dx = rng.range(-0.02, 0.02);
-    sets.matte.part(shapes.wheel, i === count - 1 ? color : '#1a1a1b', dx, (i + 0.5) * TYRE, 0, 0.3, 0.17, 0.3);
-    sets.matte.part(shapes.wheel, '#050505', dx, 0.001 + (i + 1) * TYRE, 0, 0.14, 0.004, 0.14);
+    const dz = rng.range(-0.02, 0.02);
+    const top = i === count - 1;
+    sets.matte.part(shapes.tyre, top ? color : rng.pick(['#1b1b1c', '#222120', '#191a1c']), dx, (i + 0.5) * TYRE, dz, 0.3, TYRE * 1.04, 0.3, 0, rng.range(0, 3));
+    // The dark inside, below the rim.
+    if (top) sets.matte.part(shapes.wheel, '#060606', dx, (i + 0.3) * TYRE, dz, 0.18, 0.004, 0.18);
   }
 };
 
@@ -148,7 +173,38 @@ export const bannerStand = (k: Kit, x: number, y: number, z: number, nx: number,
 
 export const crate = (k: Kit, x: number, y: number, z: number, yaw: number, size: number): void => {
   const { sets, shapes, rng } = k;
+  const [w, h, d] = [size, size * 0.6, size * 0.7];
   sets.matte.frame(x, y, z, yaw);
-  sets.matte.part(shapes.box, rng.pick(['#8e6b43', '#3b5f86', '#5b6b4a', '#7d7f84']), 0, size * 0.3, 0, size, size * 0.6, size * 0.7);
-  sets.matte.part(shapes.box, '#2e2a25', 0, size * 0.62, 0, size * 1.03, size * 0.05, size * 0.73);
+  if (rng.next() < 0.45) {
+    // A flight case: painted panels in aluminium edges, a lid, latches and a handle.
+    sets.gloss.frame(x, y, z, yaw);
+    sets.metal.frame(x, y, z, yaw);
+    sets.gloss.part(shapes.box, rng.pick(['#2f4d70', '#3d4a3a', '#26282c', '#6b2a22']), 0, h / 2, 0, w * 0.985, h * 0.985, d * 0.985);
+    const e = 0.018;
+    for (const sx of [-0.5, 0.5]) for (const sz of [-0.5, 0.5]) sets.metal.part(shapes.box, '#a9aeb4', sx * (w - e), h / 2, sz * (d - e), e, h, e);
+    for (const py of [e / 2, h * 0.7, h * 0.7 + e * 1.2, h - e / 2]) {
+      for (const sz of [-0.5, 0.5]) sets.metal.part(shapes.box, '#a9aeb4', 0, py, sz * (d - e), w, e, e);
+      for (const sx of [-0.5, 0.5]) sets.metal.part(shapes.box, '#a9aeb4', sx * (w - e), py, 0, e, e, d);
+    }
+    for (const sz of [-1, 1]) {
+      for (const sx of [-0.28, 0.28]) sets.metal.part(shapes.box, '#d3d6d9', sx * w, h * 0.71, sz * (d / 2 + 0.004), 0.05, 0.055, 0.012);
+      sets.matte.part(shapes.box, '#17181a', 0, h * 0.42, sz * (d / 2 + 0.006), 0.13, 0.03, 0.018);
+    }
+    return;
+  }
+  // A crate of boards nailed to a frame, with a dark gap between every two.
+  const tones = ['#94714a', '#8a6842', '#a07d54', '#7f603d'];
+  sets.matte.part(shapes.box, '#241a10', 0, h / 2, 0, w * 0.94, h * 0.96, d * 0.94);
+  const rows = 4;
+  const board = h / rows;
+  for (let i = 0; i < rows; i++) {
+    const py = (i + 0.5) * board;
+    for (const sz of [-1, 1]) sets.matte.part(shapes.box, rng.pick(tones), 0, py, sz * (d / 2 - 0.012), w * 0.99, board - 0.01, 0.014);
+    for (const sx of [-1, 1]) sets.matte.part(shapes.box, rng.pick(tones), sx * (w / 2 - 0.012), py, 0, 0.014, board - 0.01, d * 0.97);
+  }
+  for (let i = 0; i < 5; i++) sets.matte.part(shapes.box, rng.pick(tones), 0, h - 0.004, ((i + 0.5) / 5 - 0.5) * d, w * 1.02, 0.016, d / 5 - 0.008);
+  for (const sz of [-1, 1]) {
+    for (const sx of [-1, 1]) sets.matte.part(shapes.box, '#6d5133', sx * (w / 2 - 0.03), h / 2, sz * (d / 2 + 0.002), 0.055, h * 0.98, 0.016);
+    sets.matte.link(shapes.box, '#77593a', -w / 2 + 0.06, 0.04, sz * (d / 2 + 0.002), w / 2 - 0.06, h - 0.04, sz * (d / 2 + 0.002), 0.045, 0.014);
+  }
 };

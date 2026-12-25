@@ -259,13 +259,25 @@ const garden = (kit: Kit, canopy: Canopy, terrain: Terrain): VenueLife => {
   matte.frame(hx, outside(site, terrain, hx, houseZ), houseZ);
   for (let x = -6; x <= 6; x += 0.8) for (const z of [0.45, 1.25]) matte.part(shapes.box, rng.pick(['#9d968a', '#a8a196', '#918a7e']), x, 0.012, z, 0.77, 0.03, 0.77);
   const pot = (x: number, y: number, z: number, size: number): void => {
-    gloss.frame(x, y, z);
-    gloss.part(shapes.taper, '#b4603a', 0, size * 0.5, 0, size * 0.55, size, size * 0.55, Math.PI);
     matte.frame(x, y, z);
-    matte.part(shapes.wheel, '#2c1d12', 0, size, 0, size * 0.48, 0.02, size * 0.48);
-    matte.part(shapes.rock, '#3c6a2a', 0, size * 1.15, 0, size * 0.55, size * 0.3, size * 0.55);
+    const clay = rng.pick(['#b06440', '#a85a38', '#ba7050']);
+    matte.part(shapes.pot, clay, 0, 0, 0, size, size, size, 0, rng.range(0, 3));
+    matte.part(shapes.wheel, '#2c1d12', 0, size * 0.93, 0, size * 0.49, 0.02, size * 0.49);
+    canopy.crown(x, y + size * 1.12, z, size * 0.5, size * 0.3, size * 0.5, 26, rng.pick(['#5c8a3c', '#4f7c39', '#6d9446']), 0.8);
     const bloom = rng.pick(['#d8432f', '#e9c02c', '#b45fb0', '#f0ece2', '#e8782a']);
-    for (let i = 0; i < 9; i++) matte.part(shapes.bead, bloom, rng.range(-0.4, 0.4) * size, size * rng.range(1.25, 1.55), rng.range(-0.4, 0.4) * size, size * 0.1, size * 0.07, size * 0.1);
+    for (let i = 0; i < 11; i++) {
+      const a = rng.range(0, Math.PI * 2);
+      const r = Math.sqrt(rng.next()) * 0.5 * size;
+      const [fx, fz] = [Math.cos(a) * r, Math.sin(a) * r];
+      const top = size * (1.48 - (r / size) ** 2 * 0.9) + rng.range(-0.02, 0.03);
+      const petal = size * rng.range(0.07, 0.1);
+      matte.link(shapes.rod, '#4c7330', fx * 0.7, size * 1.1, fz * 0.7, fx, top, fz, 0.004);
+      for (let k = 0; k < 5; k++) {
+        const turn = a + (k / 5) * Math.PI * 2;
+        matte.part(shapes.bead, bloom, fx + Math.cos(turn) * petal * 0.75, top, fz + Math.sin(turn) * petal * 0.75, petal * 0.62, petal * 0.2, petal * 0.62);
+      }
+      matte.part(shapes.bead, bloom === '#e9c02c' ? '#7a4a1c' : '#e8b92e', fx, top + petal * 0.12, fz, petal * 0.38, petal * 0.28, petal * 0.38);
+    }
   };
   for (const x of [-6.1, -3.5, -0.9, 1.4, 3.8, 6.1]) pot(hx + x, outside(site, terrain, hx + x, houseZ), houseZ + 0.45, rng.range(0.28, 0.45));
   for (const f of site.track.furniture) if (f.kind === 'pot') pot(f.x, site.height(f.x, f.z), f.z, f.size);
