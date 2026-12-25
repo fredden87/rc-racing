@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBarrierField, createHeightGrid, FIXED_DT } from '@/shared';
+import { createBarrierField, createHeightGrid, FIXED_DT, wrapAngle } from '@/shared';
 import type { PowerType } from '@/features/powertrain';
 import { surfaceIndex } from '@/features/surfaces';
 import type { VehicleBody } from '@/features/vehicle-dynamics';
@@ -68,8 +68,9 @@ describe.each(cases)('$name', ({ name, spec, power }) => {
     run(car, 4, () => car.forwardSpeed < 0.3);
     const distance = car.position.z - from;
     if (REPORT) console.log(name.padEnd(22), 'brake', distance.toFixed(2));
-    expect(distance).toBeGreaterThan(3);
-    expect(distance).toBeLessThan(9.5);
+    // Hard brakes on good tyres: it used to take up to 6.7 m.
+    expect(distance).toBeGreaterThan(2.5);
+    expect(distance).toBeLessThan(6);
     expect(car.upright).toBeGreaterThan(0.95);
   });
 
@@ -90,6 +91,43 @@ describe.each(cases)('$name', ({ name, spec, power }) => {
     expect(peak).toBeGreaterThan(0.8);
     expect(peak).toBeLessThan(2.4);
     expect(lowest).toBeGreaterThan(0.75);
+  });
+
+  /** Angle between where the nose points and where the car goes. */
+  const sideways = (car: VehicleBody): number => Math.abs(wrapAngle(Math.atan2(car.velocity.x, car.velocity.z) - car.yaw));
+
+  it('turns in on full brakes without coming round', () => {
+    const car = make();
+    car.input.throttle = 1;
+    run(car, 6, () => car.forwardSpeed > 10);
+    car.input.throttle = 0;
+    car.input.brake = 1;
+    car.input.steer = 1;
+    const from = car.yaw;
+    let worst = 0;
+    run(car, 2, () => {
+      worst = Math.max(worst, sideways(car));
+      return car.speed < 3;
+    });
+    const turned = Math.abs(wrapAngle(car.yaw - from));
+    if (REPORT) console.log(name.padEnd(22), 'brake and turn', worst.toFixed(2), 'turned', turned.toFixed(2));
+    // Locked wheels used to swing the cars with four-wheel drive 70 to 90 degrees round.
+    expect(worst).toBeLessThan(0.3);
+    expect(turned).toBeGreaterThan(1);
+  });
+
+  it('comes down straight from a jump taken with lock on', () => {
+    const car = make();
+    car.input.throttle = 1;
+    run(car, 6, () => car.forwardSpeed > 8);
+    car.input.throttle = 0.3;
+    car.input.steer = 1;
+    run(car, 0.25);
+    car.position.y += 0.6;
+    run(car, 0.3);
+    if (REPORT) console.log(name.padEnd(22), 'sideways in the air', sideways(car).toFixed(2));
+    expect(car.airTime).toBeGreaterThan(0.2);
+    expect(sideways(car)).toBeLessThan(0.1);
   });
 
   it('flies off a ramp and lands on its wheels', () => {

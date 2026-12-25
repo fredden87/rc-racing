@@ -35,7 +35,7 @@ export const powertrainSpec = (spec: CarSpec, power: PowerType, setup: CarSetup)
     peakTorque: engine.peakTorque * (1 + lean * 0.16),
     lag: engine.lag * (1 - lean * 0.18),
     burn: engine.burn * (1 - lean * 0.1),
-    heat: engine.heat * (1 + lean * 0.22),
+    heat: engine.heat * (1 + lean * 0.32),
   };
 };
 

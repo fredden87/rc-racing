@@ -32,15 +32,15 @@ const RECORD_CARS: Readonly<Record<string, Readonly<Record<PowerType, string>>>>
  * a better driver than any of them. Measured with the AI; `championship/trial-marks.testkit.ts` keeps them honest.
  */
 const TIMES: Readonly<Record<string, Readonly<Record<PowerType, readonly [number, number, number]>>>> = {
-  foxhole: { electric: [25.9, 22.5, 19.9], nitro: [26.4, 22.4, 19.9] },
-  boxwood: { electric: [18.4, 15.5, 14], nitro: [18.8, 15.5, 14] },
-  backyard: { electric: [22.4, 19.4, 17.1], nitro: [22.6, 19.4, 17.3] },
-  saltpan: { electric: [24.5, 20.6, 18.3], nitro: [25.2, 20.6, 18.3] },
-  lanternfield: { electric: [20.6, 17.5, 15.4], nitro: [20.6, 17.5, 15.5] },
-  quayside: { electric: [22.2, 18.5, 15.2], nitro: [22.4, 18.4, 15.1] },
-  touchline: { electric: [26, 22, 18.8], nitro: [26.4, 22, 18.8] },
+  foxhole: { electric: [25.9, 22.4, 19.6], nitro: [26.4, 22.4, 19.9] },
+  boxwood: { electric: [18.2, 15.2, 13.1], nitro: [18.6, 15.3, 13.1] },
+  backyard: { electric: [22.9, 19.7, 17.1], nitro: [23.1, 19.8, 17.3] },
+  saltpan: { electric: [24.8, 20.9, 18.3], nitro: [25.2, 21, 18.6] },
+  lanternfield: { electric: [20.5, 17.3, 15.1], nitro: [20.5, 17.3, 15.1] },
+  quayside: { electric: [22.1, 18.3, 15.5], nitro: [22.3, 18.3, 15.5] },
+  touchline: { electric: [26.1, 22, 19.3], nitro: [26.6, 22.1, 19.2] },
   kettledrum: { electric: [23.3, 20.2, 17.8], nitro: [23.6, 20.4, 17.9] },
-  larchhollow: { electric: [25.4, 20.8, 18.3], nitro: [25.6, 21, 18.7] },
+  larchhollow: { electric: [25.9, 21.1, 18.3], nitro: [26, 21.2, 18.5] },
 };
 
 /** Boards of the player's own layouts, by shape and power: club members have to drive there first, see `own-marks.ts`. */

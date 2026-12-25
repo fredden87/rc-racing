@@ -23,7 +23,7 @@ export const needle: CarSpec = {
     suspension: { travel: 0.03, stiffness: 340, bump: 10, rebound: 13, antiRollFront: 190, antiRollRear: 150, rollCenter: 0.6 },
     steering: { maxAngle: 0.48, rate: 11 },
     drive: { front: 0.48, lock: 0.45 },
-    brakes: { torque: 0.7, front: 0.54 },
+    brakes: { torque: 1.26, front: 0.54 },
     aero: { drag: 0.0052, downforce: 0.016 },
     hull: { halfWidth: 0.097, halfLength: 0.215, floor: -0.02, roof: 0.075 },
     airControl: 0.7,

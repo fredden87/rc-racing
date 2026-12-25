@@ -23,7 +23,7 @@ export const brackish: CarSpec = {
     suspension: { travel: 0.066, stiffness: 285, bump: 7.5, rebound: 11, antiRollFront: 90, antiRollRear: 60, rollCenter: 0.52 },
     steering: { maxAngle: 0.5, rate: 8.5 },
     drive: { front: 0.45, lock: 0.45 },
-    brakes: { torque: 1.25, front: 0.52 },
+    brakes: { torque: 2.25, front: 0.52 },
     aero: { drag: 0.0095, downforce: 0.009 },
     hull: { halfWidth: 0.142, halfLength: 0.235, floor: -0.03, roof: 0.085 },
     airControl: 1,

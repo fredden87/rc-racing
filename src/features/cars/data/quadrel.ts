@@ -23,7 +23,7 @@ export const quadrel: CarSpec = {
     suspension: { travel: 0.048, stiffness: 260, bump: 6.2, rebound: 9, antiRollFront: 80, antiRollRear: 60, rollCenter: 0.55 },
     steering: { maxAngle: 0.5, rate: 9 },
     drive: { front: 0.45, lock: 0.4 },
-    brakes: { torque: 0.8, front: 0.52 },
+    brakes: { torque: 1.44, front: 0.52 },
     aero: { drag: 0.0072, downforce: 0.008 },
     hull: { halfWidth: 0.115, halfLength: 0.2, floor: -0.027, roof: 0.072 },
     airControl: 1,
