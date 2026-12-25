@@ -61,3 +61,6 @@ export const openWater = (root: THREE.Object3D, z: number, level: number): ((tim
     normalMap.offset.set(time * 0.006, -time * 0.017);
   };
 };
+
+/** A venue in which nothing moves by itself. */
+export const still: VenueLife = { update: () => undefined, dispose: () => undefined };

@@ -179,3 +179,25 @@ export const hedge = (kit: Kit, canopy: Canopy, ax: number, az: number, bx: numb
     canopy.clipped(x, y + tall, z, face, piece * 1.1, HEDGE_DEEP * 2, true, 18, green);
   }
 };
+
+/** A timber fence of posts and two rails. */
+export const postAndRail = (kit: Kit, rect: Rect, color: string): void => {
+  const { site, sets, shapes } = kit;
+  const corners: [number, number][] = [[rect.x0, rect.z0], [rect.x1, rect.z0], [rect.x1, rect.z1], [rect.x0, rect.z1]];
+  for (let c = 0; c < 4; c++) {
+    const [ax, az] = corners[c] as [number, number];
+    const [bx, bz] = corners[(c + 1) % 4] as [number, number];
+    const length = Math.hypot(bx - ax, bz - az);
+    const n = Math.ceil(length / 2);
+    let last: [number, number, number] | null = null;
+    for (let i = 0; i <= n; i++) {
+      const x = ax + ((bx - ax) * i) / n;
+      const z = az + ((bz - az) * i) / n;
+      const y = site.height(x, z);
+      sets.matte.frame();
+      sets.matte.part(shapes.box, color, x, y + 0.45, z, 0.1, 0.95, 0.1);
+      if (last) for (const rise of [0.4, 0.75]) sets.matte.link(shapes.box, color, last[0], last[1] + rise, last[2], x, y + rise, z, 0.035, 0.09);
+      last = [x, y, z];
+    }
+  }
+};
