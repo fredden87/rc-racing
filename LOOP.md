@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 158 · Status: baseline playable, independent review approved · Last push: iteration 157
+Iteration: 159 · Status: baseline playable, independent review approved · Last push: iteration 157
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 158 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-149. At a stop the crew looks at the ground: if another set brings 3% more grip over the rest of the race and 45 s are left, it goes on after the fuel or the pack, for 2.6 s (`freshTire` in race, `changeTyres` in pit-stop). Rivals do the same. The car shows the new tyres, the box says what is coming, and pulling away early cannot skip them. It also rescues whoever starts on the wrong set. Seen in the browser at Lanternfield, blocks to pins. 148 passed Firefox and WebKit.
 150. Health. `session.ts` had grown to 527 lines; water, grip and tyre changes live in `race/tyres.ts` now, behaviour unchanged. Nitro against electric on a drying track: within 1.6% on all six outdoor tracks (3 min, 3 seeds). Soak: heap level at 72 to 78 MB, nothing leaks. Text audit clean, no dead exports, npm audit 0. AGENTS.md says where the grip of the moment is found.
 151. The other way round: "Shower" starts dry, clouds close in, and after a third of the race it rains (`rainAt`, `session.rain`, `tracks/view/rainfall.ts`: 7500 streaks worked out on the graphics card). Puddles grow and show rings where drops land, crumbs and rubber wash away, birds fall silent under the rush of the rain, race control calls it, and the crew changes tyres. Also in club nights and own series. Checks use three quarters of the processor now: 76 s instead of 88. Looked at on the quay at dusk, in the clay park and at Lanternfield by night.
 152. Two out of three onlookers on their feet bring an umbrella when a shower is forecast, hold it rolled up and open it when the rain reaches them, each at a moment of their own (`tracks/view/umbrellas.ts`, pose `shelter`). Looked at in the clay park and on the quay. The e2e race for two now has a shower coming, so all three browsers compile the rain; 151 passed Firefox and WebKit.
@@ -58,6 +57,7 @@ Each car's table lies between its dry and its soaked one, by its distance to the
 Slicks pay off from a third of a drying race on. Over 48 races in four weathers: marshal calls, spread and nitro/electric places unchanged.
 157. Larch Hollow was the one outdoor track without weather. "Snowfall" is its shower: after a third of the race 20,000 flakes thicken in the air (`snowfall.ts`, worked out on the graphics card), fresh snow whitens the ground, buries the polished line and the paint of the grid, and shows every tyre track. Snow keeps 92% of its grip on blocks and 86% on pins. No umbrellas, no patter, more powder off the wheels, calls and notes of its own (`snows(track)`). In the club calendar and the dusk final of the Frost Cup. Seen in the browser.
 158. Full screen, with a switch under Graphics and the F key anywhere (unless the player gave F another job, or is typing). Escape still pauses in browsers that let the game keep it; in the others leaving full screen by Escape pauses the race, while leaving with F drives on. The e2e test found a fault in quick changes back and forth. It passes in Chrome and WebKit; Firefox under Xvfb never answers a request for full screen, not even on an empty page, so it is skipped there and runs on a Mac.
+159. The minimap kept up to a quarter of its box empty, for a dash far below the track that stood for the drivers' stand and that nothing explained. It shows the lap and the pit lane alone now (`lapBox`): the box is a tenth lower and covers less of the road, the lap in it is larger. The plans in the menus keep the stand. Looked at on three tracks.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

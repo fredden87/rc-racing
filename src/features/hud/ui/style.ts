@@ -56,7 +56,7 @@ export const HUD_CSS = `
 .is-urgent .hud-progress { background: rgb(0 0 0 / 0.2); }
 .is-urgent .hud-progress i { background: var(--ink); }
 
-.hud-map { --tall: clamp(120px, 27cqh, 250px); position: absolute; left: var(--edge-l); bottom: var(--edge-b); padding: 3px;
+.hud-map { --tall: clamp(112px, 24cqh, 226px); position: absolute; left: var(--edge-l); bottom: var(--edge-b); padding: 3px;
   width: min(clamp(170px, 21cqw, 320px), var(--tall) * var(--ratio)); aspect-ratio: var(--ratio); }
 .hud-map svg { width: 100%; height: 100%; display: block; }
 .hud-map .edge, .hud-map .track, .hud-map .lap, .hud-map .pit { fill: none; stroke-linejoin: round; }
@@ -74,7 +74,6 @@ export const HUD_CSS = `
 .hud-map .pit.is-called { stroke: var(--signal); stroke-width: 1.1; stroke-dasharray: none; animation: hud-blink 0.9s steps(2, jump-none) infinite; }
 .hud-map .line { stroke: var(--paper); stroke-width: 0.6; }
 .hud-map .arrow { fill: var(--paper); }
-.hud-map .stand { fill: var(--muted); }
 .hud-map .car circle { stroke: var(--ink); stroke-width: 0.3; }
 .hud-map .car text { fill: var(--ink); font-weight: 800; text-anchor: middle; }
 .hud-map .car.is-dark text { fill: var(--paper); }

@@ -1,9 +1,18 @@
 import { wrap } from '@/shared';
 import type { LinePoint, Track } from '@/features/tracks';
 
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** A track seen from above in SVG coordinates (y down), one unit per metre. */
 export interface TrackPlan {
-  readonly viewBox: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  readonly viewBox: Box;
+  /** The lap and the pit lane alone, without the way to the drivers' stand. */
+  readonly lapBox: Box;
   /** Closed centre line, starting at the start line in the direction of travel. */
   readonly line: string;
   /** The jumps from take-off to landing, as wide as the track. */
@@ -30,10 +39,11 @@ export const trackPlan = (track: Track): TrackPlan => {
   // A half turn keeps the direction of travel: clockwise stays clockwise.
   const flip = stand.z < middle ? -1 : 1;
 
-  let x0 = stand.x * flip;
-  let x1 = x0;
-  let y0 = stand.z * flip;
-  let y1 = y0;
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  const around = (): Box => ({ x: x0 - PAD, y: y0 - PAD, width: x1 - x0 + PAD * 2, height: y1 - y0 + PAD * 2 });
   const point = (x: number, z: number): string => {
     const u = x * flip;
     const v = z * flip;
@@ -67,8 +77,12 @@ export const trackPlan = (track: Track): TrackPlan => {
   const startLine = `M${at(startS, half)}L${at(startS, -half)}`;
   const arrow = `M${at(startS + 3.2, 0)}L${at(startS + 2, 0.7)}L${at(startS + 2, -0.7)}Z`;
 
+  const lapBox = around();
+  point(stand.x, stand.z);
+
   return {
-    viewBox: { x: x0 - PAD, y: y0 - PAD, width: x1 - x0 + PAD * 2, height: y1 - y0 + PAD * 2 },
+    viewBox: around(),
+    lapBox,
     line,
     jumps: jumps.join(''),
     pit: `M${lane.join('L')}`,
