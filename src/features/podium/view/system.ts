@@ -124,7 +124,7 @@ export const registerPodium = (ctx: SliceContext): void => {
         });
         film();
         stage.cut();
-        ctx.bus.emit(PodiumOpened, { session });
+        ctx.bus.emit(PodiumOpened, { session, order: rows.map((r) => r.index) });
       },
       update: (dt) => {
         clock += dt;

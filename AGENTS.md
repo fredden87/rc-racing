@@ -63,7 +63,7 @@ Names, cars, liveries, UI and branding are original. Never imitate real RC brand
 Hard constraints:
 - TypeScript strict. No `any`, no `@ts-ignore`.
 - `npm run build` outputs one self-contained dist/index.html that works offline from file://.
-- Three.js for rendering. No external models, textures, fonts or audio: everything is procedural.
+- Three.js for rendering. No external models, textures, fonts or audio: everything is procedural. Race control speaks with a voice of the computer itself (`audio/view/voice.ts`, local ones only).
 - npm packages only when they clearly earn their place; exact versions, lockfile committed.
 - 60 fps at 1080p with 6 cars on a modern laptop in current Chrome, Safari and Firefox.
 

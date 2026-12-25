@@ -1,0 +1,135 @@
+/** What race control says over the speakers: the timing computer that calls lap times, places and the clock. */
+import type { Competitor, ResultRow, Session } from '@/features/race';
+
+export interface Call {
+  readonly text: string;
+  /** Cuts off what is being said. */
+  readonly urgent: boolean;
+}
+
+export interface Caller {
+  lap(index: number, time: number, best: boolean): void;
+  finished(index: number, place: number): void;
+  jumpStart(index: number, seconds: number): void;
+  marshal(index: number): void;
+  /** The race is closed. */
+  closed(rows: readonly Pick<ResultRow, 'index' | 'place'>[]): void;
+  /** The first three on the podium, winner first. */
+  podium(order: readonly number[]): void;
+  /** What there is to say now, null for nothing. Once per frame, so that what happens together is said together. */
+  next(): Call | null;
+}
+
+const PLACES = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth'];
+const placeName = (place: number): string => PLACES[place - 1] ?? `Place ${place}`;
+
+/** Marks on the clock that are called, seconds to go. */
+const MARKS = [
+  { at: 60, text: 'One minute to go' },
+  { at: 30, text: 'Thirty seconds' },
+  { at: 10, text: 'Ten seconds' },
+] as const;
+
+/** A lap time as somebody would read it out: tenths, and minutes only when there are any. */
+export const spokenTime = (seconds: number): string => {
+  const tenths = Math.round(seconds * 10);
+  const minutes = Math.floor(tenths / 600);
+  const rest = ((tenths - minutes * 600) / 10).toFixed(1);
+  return minutes === 0 ? rest : `${minutes} minute${minutes > 1 ? 's' : ''} ${rest}`;
+};
+
+/** Calls for whoever is at the controls. Rivals are only named when they win, or every lap would be a list. */
+export const createCaller = (session: Pick<Session, 'config' | 'competitors' | 'player' | 'guest' | 'remaining'>): Caller => {
+  const { config, competitors, player, guest } = session;
+  const racing = config.limit.kind !== 'open' && competitors.length > 1;
+  const heat = config.start === 'staggered';
+  const drivers = [player, guest].filter((c): c is Competitor => c !== null);
+  const name = (c: Competitor): string => `car ${c.entry.look.number}`;
+  const driver = (index: number): Competitor | undefined => drivers.find((c) => c.index === index);
+  /** With two at the controls everybody has to hear who is meant. */
+  const lead = (c: Competitor, text: string): string => (guest ? `${name(c)}. ${text}` : text);
+  const upper = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+  let lines: string[] = [];
+  /** Laps to call. Their places are only settled when the whole field has moved. */
+  const laps = new Map<number, string>();
+  let urgent = false;
+  let won = false;
+  const lastLap = new Set<number>();
+  const clock = new Map<number, number>();
+
+  const watch = (c: Competitor): void => {
+    if (!racing || c.finished) return;
+    if (c.lastLapCalled && !lastLap.has(c.index)) {
+      lastLap.add(c.index);
+      lines.unshift(lead(c, 'Last lap'));
+      urgent = true;
+    }
+    const left = session.remaining(c.index);
+    if (left === null) return;
+    const before = clock.get(c.index) ?? left;
+    clock.set(c.index, left);
+    // One clock for all of a main; two in a heat, where each has its own.
+    if (c !== drivers[0] && !heat) return;
+    const mark = MARKS.find(({ at }) => before > at && left <= at);
+    if (mark) lines.push(heat ? lead(c, mark.text) : mark.text);
+  };
+
+  return {
+    lap: (index, time, best) => {
+      const c = driver(index);
+      if (!c || c.finished) return;
+      const fastest = racing && best && competitors.every((o) => o === c || o.bestLap === null || o.bestLap > time);
+      const praise = c.lap > 1 && best ? (fastest ? 'Fastest lap, ' : 'Best lap, ') : '';
+      laps.set(index, `${praise}${spokenTime(time)}`);
+    },
+    finished: (index, place) => {
+      const c = competitors[index];
+      if (!c || !racing) return;
+      laps.delete(index);
+      if (driver(index)) {
+        lines.push(heat ? lead(c, 'Heat complete') : place === 1 ? `Finished. ${upper(name(c))} takes the win` : lead(c, `Finished, ${placeName(place).toLowerCase()} place`));
+        urgent = true;
+      } else if (place === 1 && !heat) lines.push(`${c.entry.name} takes the win`);
+      if (place === 1) won = true;
+    },
+    jumpStart: (index, seconds) => {
+      const c = driver(index);
+      if (!c) return;
+      lines.push(`Jump start, ${name(c)}. ${seconds} seconds`);
+      urgent = true;
+    },
+    marshal: (index) => {
+      const c = driver(index);
+      if (c) lines.push(`Marshal, ${name(c)}`);
+    },
+    closed: (rows) => {
+      if (!racing || won || heat) return;
+      const first = rows.find((r) => r.place === 1);
+      const c = first && competitors[first.index];
+      if (c) lines.push(`${driver(c.index) ? name(c) : c.entry.name} takes the win`);
+    },
+    podium: (order) => {
+      const called = order.flatMap((i) => competitors[i] ?? []).map((c) => (driver(c.index) ? name(c) : c.entry.name));
+      const [first, second, third] = called;
+      if (third) lines.push(`In third place, ${third}`);
+      if (second) lines.push(`Second, ${second}`);
+      if (first) lines.push(`And the winner: ${first}`);
+      urgent = true;
+    },
+    next: () => {
+      for (const c of drivers) {
+        const time = laps.get(c.index);
+        // On the way round the order of a heat is only a forecast.
+        if (time !== undefined) lines.push(lead(c, racing && !heat ? `${placeName(c.place)}. ${time}` : time));
+        watch(c);
+      }
+      laps.clear();
+      if (lines.length === 0) return null;
+      const call = { text: lines.map((l) => `${upper(l)}.`).join(' '), urgent };
+      lines = [];
+      urgent = false;
+      return call;
+    },
+  };
+};

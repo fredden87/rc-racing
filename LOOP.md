@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 103 · Status: baseline playable, independent review approved · Last push: iteration 102
+Iteration: 104 · Status: baseline playable, independent review approved · Last push: iteration 102
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,10 +45,6 @@ Iteration: 103 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-94. New: two drivers at one machine. "Second driver" on the setup screen splits the window, side by side or one above the other in a tall one, with a board, camera,
-    racing line, sound side and gamepad rumble for each. Player 1 has W A S D, player 2 the arrows and right Shift, or a gamepad; two pads are one each. The
-    friend drives the same car in other colours with the right tyres, against 0 to 4 club members. `EntryConfig.driver` knows 'guest', `Stage` has a second
-    `View`; half the pixels each, so two pictures cost only a tenth of the frame rate. Quick races only: championship and trials stay the player's own.
 95. Health. Processor time is 17% of a frame in a six car race, with two pictures as well (190 and 391 draw calls); no leak over 12 mixed races and nothing dead.
     `scripts/soak.mjs` keeps that check in the repo. Fixed on the way: with one gamepad and two drivers, the first was still told to press Y.
 96. Rivals braked at the lip of every double and then floored it: the crest rule for rollers also held them back at jumps, below the speed the gap needs. In easy
@@ -73,6 +69,10 @@ Iteration: 103 · Status: baseline playable, independent review approved · Last
 103. A race ended flat: 2.5 s of waiting, then a table. Every track has a podium now (`furniture.ts`, the free spot nearest the finish), and when a driver at the
     controls has earned a place on it the first three stand there with their cars, the winner lifting the cup, for 8 s or until a key. New slice `podium`
     with its own screen between race and result sheet. `camera/walls.ts` takes tall barriers for endless lines, so nothing but the fence may be taller than 1 m.
+104. Race control has a voice: laps with place and time, best and fastest laps, a minute, thirty and ten seconds to go, last lap, marshals, jump starts, the winner
+    and the podium. `audio/caller.ts` decides the words (one sentence per frame, the last lap cuts in), `view/voice.ts` speaks them with an English voice
+    installed on the computer, never one from the network; without any it stays silent. A slider under Audio. This laptop has no voices, so it was
+    checked with a stand-in that logs what is said: how it sounds next to the engines still has to be heard on the MacBook.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

@@ -5,6 +5,7 @@ import {
   CarContact,
   CarFinished,
   CarReleased,
+  CarReset,
   CountdownTick,
   GatePassed,
   LapCompleted,
@@ -20,6 +21,7 @@ import { PodiumOpened } from '@/features/podium';
 import { ReplayContact, ReplayService } from '@/features/replay';
 import type { SliceContext } from '@/shared';
 import { UiSound } from '@/shared';
+import { createCaller } from '../caller';
 import { sliderGain } from '../mix';
 import type { Desk } from './desk';
 import { createDesk, glide } from './desk';
@@ -30,6 +32,7 @@ import { createMusic } from './music';
 import * as sfx from './sfx';
 import type { Trackside } from './trackside';
 import { createTrackside } from './trackside';
+import { createVoice } from './voice';
 
 const VOLUMES = [
   { id: 'audio.master', label: 'Master volume', initial: 0.8, bus: 'master' },
@@ -48,7 +51,10 @@ export const registerAudio = (ctx: SliceContext): void => {
   for (const v of VOLUMES)
     ctx.settings.add({ id: v.id, kind: 'slider', group: 'Audio', label: v.label, min: 0, max: 1, step: 0.05, initial: v.initial });
 
+  ctx.settings.add({ id: 'audio.voice', kind: 'slider', group: 'Audio', label: 'Race control voice', hint: "Calls laps, places and the clock in your computer's own English voice", min: 0, max: 1, step: 0.05, initial: 0.7 });
+
   const race = ctx.services.get(RaceControlService);
+  const voice = createVoice();
   let context: AudioContext | null = null;
   let desk: Desk | null = null;
   let music: Music | null = null;
@@ -175,21 +181,36 @@ export const registerAudio = (ctx: SliceContext): void => {
       session = next;
       const replay = ctx.services.get(ReplayService);
       let built: Trackside | null = null;
+      const caller = next.config.mode !== 'tutorial' && next.player ? createCaller(next) : null;
+      const here = (e: { session: Session }): boolean => e.session === next;
+      const offs = caller && [
+        ctx.bus.on(LapCompleted, (e) => here(e) && caller.lap(e.index, e.time, e.best)),
+        ctx.bus.on(CarFinished, (e) => here(e) && caller.finished(e.index, e.place)),
+        ctx.bus.on(PenaltyGiven, (e) => here(e) && caller.jumpStart(e.index, e.seconds)),
+        ctx.bus.on(CarReset, (e) => here(e) && caller.marshal(e.index)),
+        ctx.bus.on(SessionFinished, (e) => here(e) && caller.closed(e.results)),
+        ctx.bus.on(PodiumOpened, (e) => here(e) && caller.podium(e.order)),
+      ];
       return {
         update: ({ dt }) => {
+          const screen = ctx.nav.current;
+          const call = caller?.next() ?? null;
+          if (race.paused || (screen !== 'race' && screen !== 'podium')) voice.hush();
+          else if (call) voice.say(call, sliderGain(ctx.settings.number('audio.master')) * ctx.settings.number('audio.voice'));
           // The first frames of a session may come before the gesture or the worklet.
           if (!built) {
             if (!desk || !engines) return;
             built = createTrackside(desk, engines, next, stage);
             trackside = built;
           }
-          const screen = ctx.nav.current;
           const behind = next.phase === 'finished' && screen !== 'race' && screen !== 'replay';
           // Nothing is scheduled while paused, or it would all sound at once on resume.
           const carDt = replay.active === true ? (replay.dt ?? 0) : dt;
           built.update({ realDt: race.paused ? 0 : realDt, carDt, replay, duck: screen === 'podium' ? 0 : behind ? 0.35 : 1 });
         },
         dispose: () => {
+          for (const off of offs ?? []) off();
+          voice.hush();
           built?.dispose();
           if (trackside === built) trackside = null;
           if (session === next) session = null;

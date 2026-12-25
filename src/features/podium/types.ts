@@ -6,5 +6,5 @@ export interface Podium {
   readonly due: boolean;
 }
 export const PodiumService = defineService<Podium>('podium');
-/** The first three are on their steps and the crowd may clap. */
-export const PodiumOpened = defineEvent<{ session: Session }>('podium.opened');
+/** The first three are on their steps and the crowd may clap. `order` holds their indexes, winner first. */
+export const PodiumOpened = defineEvent<{ session: Session; order: readonly number[] }>('podium.opened');
