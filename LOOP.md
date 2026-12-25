@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 167 · Status: baseline playable, independent review approved · Last push: iteration 166
+Iteration: 168 · Status: baseline playable, independent review approved · Last push: iteration 166
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 167 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-158. Full screen, with a switch under Graphics and the F key anywhere (unless the player gave F another job, or is typing). Escape still pauses in browsers that let the game keep it; in the others leaving full screen by Escape pauses the race, while leaving with F drives on. The e2e test found a fault in quick changes back and forth. It passes in Chrome and WebKit; Firefox under Xvfb never answers a request for full screen, not even on an empty page, so it is skipped there and runs on a Mac.
 159. The minimap kept up to a quarter of its box empty, for a dash far below the track that stood for the drivers' stand and that nothing explained. It shows the lap and the pit lane alone now (`lapBox`): the box is a tenth lower and covers less of the road, the lap in it is larger. The plans in the menus keep the stand. Looked at on three tracks.
 160. Health. The soak never raced in the new snowfall: it only offered Larch Hollow weather that does not exist there. It asks the track now (`weathersOf`). Twenty races: heap level at 74 to 81 MB, nothing leaks. Snowfall costs no frame time (35 ms dry and snowing, laptop at high), and nitro is 0.6 to 3.0% behind electric in it over three cars and six seeds, against 0.4 to 2.2% without snow. No dead exports, npm audit 0, text audit clean.
 161. Quality started at Medium, so whoever never opened the settings on a fast MacBook never saw the game at its best. "Auto" is the new default (`camera/tier.ts`): it takes the median time between frames of every session, the race behind the menu included, and goes a step up or down between two races, never during one. What proved too much is not tried again until Auto is chosen anew; Medium is only given up below 22 pictures a second. Saves from before keep the quality they had. Tried in the browser: up to High in a small window, back to Medium when slowed down to 31 a second.
@@ -55,6 +54,7 @@ Iteration: 167 · Status: baseline playable, independent review approved · Last
 165. Health. The garage screen had grown to 581 lines; liveries, colours, masks and number live in `garage/ui/paint.ts` now. That showed a fault from 162: a mask held up to the car stayed on it when changing tabs. It is put down like a livery now. The paint tab was gone through in the browser: hold up, change tabs, buy, mask, back to the livery. Soak clean, no dead exports, npm audit 0.
 166. **Marshal duty**, a mode of its own: whoever has raced stands at a post in the next heat. Six beginners race for two and a half minutes; the player runs to a car that is off, carries it back to where it left the track and steps in when nobody comes. Points by how long the car stood, minus five for standing in the way or setting a car down in front of another; after ten seconds the nearest post does it. Beginners (`novice`) freeze or steer the wrong way about every 110 m and shout for help when they hit something: 11 to 31 calls a shift on every track, never more than 37 s without one. Keys, stick, or hold mouse or finger where to go. New slice `marshal-duty`; the race gives it `lift`, `carry` and `setDown`. Played with a script that only sees the screen on five tracks, wide, upright and on its side.
 167. The result sheet of a quick race offers "Marshal the next heat", as every club asks of its drivers: same track, light and weather. After two whole shifts in the browser: the display counted a car more than the report, as work after the flag still scored; the books close with the flag now. A car is judged by the time that is shown, the third mark is called "Slow", and the player no longer runs through the other marshals.
+168. A marshal hears what the hands do: a click when a car is picked up, two tones for one put back, a buzz for a fault; race control calls the car that needs help. Two club badges for it: ten cars back in one heat without a fault, and a hundred cars in all. The sheet after a shift lists the credits like that of a race.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

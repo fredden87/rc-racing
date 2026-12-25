@@ -2,7 +2,7 @@ import type { SaveSection } from '@/shared';
 import type { CarSetup } from '@/features/cars';
 import { CARS } from '@/features/cars';
 import type { BadgeId } from './badges';
-import { BADGES } from './badges';
+import { badgeLine, BADGES } from './badges';
 import { PARTS } from './parts';
 import type { LineItem, PartId, Progression } from './types';
 
@@ -75,6 +75,13 @@ export const createWallet = (hooks: WalletHooks): Wallet => {
     changed();
   };
 
+  const honour = (ids: readonly BadgeId[]): BadgeId[] => {
+    const fresh = ids.filter((id) => !badges.has(id));
+    for (const id of fresh) badges.add(id);
+    if (fresh.length > 0) changed();
+    return fresh;
+  };
+
   const service: Progression = {
     get credits() {
       return credits;
@@ -103,6 +110,7 @@ export const createWallet = (hooks: WalletHooks): Wallet => {
       return part !== undefined && !ownsPart(id) && spend(part.price, () => parts.add(id));
     },
     award: (amount, reason) => pay([{ label: reason, amount }]),
+    honour: (id) => pay(honour([id]).map(badgeLine)),
     onChange: (h) => {
       handlers.add(h);
       return () => handlers.delete(h);
@@ -157,11 +165,6 @@ export const createWallet = (hooks: WalletHooks): Wallet => {
     get visited() {
       return tracks.size;
     },
-    honour: (ids) => {
-      const fresh = ids.filter((id) => !badges.has(id));
-      for (const id of fresh) badges.add(id);
-      if (fresh.length > 0) changed();
-      return fresh;
-    },
+    honour,
   };
 };

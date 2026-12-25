@@ -1,8 +1,9 @@
 import type { Slice } from '@/shared';
-import { defineService } from '@/shared';
+import { defineService, UiSound } from '@/shared';
 import { activePad, PlayerInputService } from '@/features/input';
 import { keyLabel } from '@/features/hud';
-import { ProgressionService } from '@/features/progression';
+import type { LineItem } from '@/features/progression';
+import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { Session } from '@/features/race';
 import { DUTY_PATIENCE, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
 import type { DutyNote, Tally } from './duty';
@@ -22,6 +23,8 @@ export interface DutyReport {
   readonly tally: Tally;
   readonly notes: readonly DutyNote[];
   readonly record: boolean;
+  /** Credits for the shift and for badges won with it. */
+  readonly earned: readonly LineItem[];
 }
 export interface MarshalDuty {
   readonly last: DutyReport | null;
@@ -69,8 +72,20 @@ export const marshalDutySlice: Slice = {
         const { scene } = view;
         if (!scene || scene.session !== session) return null;
         const display = createDisplay(session, scene, wish, DUTY_PATIENCE, controls, () => input.press('pause'));
+        const { duty } = scene;
+        let told = 0;
+        let held: number | null = null;
+        /** What the hands do and what comes of it can be heard, so the eyes may stay on the track. */
+        const sound = (): void => {
+          const news = duty.notes.length > told ? duty.notes[duty.notes.length - 1] : undefined;
+          told = duty.notes.length;
+          if (news) ctx.bus.emit(UiSound, news.kind === 'back' ? 'accept' : 'deny');
+          else if (duty.holding !== held && duty.holding !== null) ctx.bus.emit(UiSound, 'move');
+          held = duty.holding;
+        };
         return {
           update: ({ dt }) => {
+            sound();
             input.own.step(dt);
             const stick = activePad()?.axes[1] ?? 0;
             wish.right = input.own.steer;
@@ -86,8 +101,15 @@ export const marshalDutySlice: Slice = {
       const { scene } = view;
       if (!scene || scene.session !== session) return;
       const tally = tallyOf(scene.duty.notes);
-      last = { session, tally, notes: [...scene.duty.notes], record: book.book(tally) };
-      if (tally.points > 0) ctx.services.get(ProgressionService).award(tally.points, 'Marshal duty');
+      const record = book.book(tally);
+      const earned: LineItem[] = [];
+      const off = ctx.bus.on(CreditsEarned, ({ items }) => earned.push(...items));
+      const club = ctx.services.get(ProgressionService);
+      if (tally.points > 0) club.award(tally.points, 'Marshal duty');
+      if (tally.back >= 10 && tally.faults === 0) club.honour('helping-hand');
+      if (book.cars >= 100) club.honour('hundred');
+      off();
+      last = { session, tally, notes: [...scene.duty.notes], record, earned };
       ctx.requestSave();
     });
   },

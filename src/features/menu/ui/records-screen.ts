@@ -62,8 +62,8 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
         el('span', { class: 'badge-pin', text: b.mark, attrs: { 'aria-hidden': 'true' } }),
         el('span', {}, el('b', { text: b.name }), el('small', { text: has ? b.how : `${b.how}: ${b.prize} credits` })),
       ],
-      () => ctx.nav.go('setup', { mode: 'quick', from: 'records' }),
-      { class: has ? 'badge is-won' : 'badge', key: `badge:${b.id}`, label: `${b.name}, ${has ? 'won' : `not won yet, ${b.prize} credits`}. ${b.how}. Set up a race` },
+      () => ctx.nav.go('setup', { mode: b.onDuty ? 'duty' : 'quick', from: 'records' }),
+      { class: has ? 'badge is-won' : 'badge', key: `badge:${b.id}`, label: `${b.name}, ${has ? 'won' : `not won yet, ${b.prize} credits`}. ${b.how}. ${b.onDuty ? 'Go on marshal duty' : 'Set up a race'}` },
     );
   };
 

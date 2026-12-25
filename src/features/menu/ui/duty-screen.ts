@@ -29,7 +29,7 @@ export const dutyScreen: ScreenBuilder = (env, root) => {
     });
     return { back: null };
   }
-  const { session, tally, notes, record } = last;
+  const { session, tally, notes, record, earned } = last;
   const { config, track } = session;
   const button = (label: string, key: string, act: () => void): HTMLElement => kit.button(label, act, { key });
   const again = button('Another heat', 'again', () => flow.startDuty(track.def, config.time, config.weather ?? 'dry'));
@@ -62,7 +62,7 @@ export const dutyScreen: ScreenBuilder = (env, root) => {
           { class: 'columns' },
           el(
             'section',
-            {},
+            { class: 'pay' },
             el('h3', { text: 'Your shift' }),
             el(
               'dl',
@@ -72,7 +72,13 @@ export const dutyScreen: ScreenBuilder = (env, root) => {
               ...fact('Left to the posts', String(tally.late)),
               ...(tally.mean === null ? [] : fact('A car stood for', `${tally.mean.toFixed(1)} s on average`)),
               ...(tally.quickest === null ? [] : fact('Quickest', `${tally.quickest.toFixed(1)} s`)),
-              ...fact('Credits', `+${tally.points}, balance ${ctx.services.get(ProgressionService).credits}`),
+            ),
+            el('h3', { text: 'Credits' }),
+            el(
+              'ul',
+              {},
+              ...earned.map((i) => el('li', {}, el('span', { text: i.label }), el('b', { text: `+${i.amount}` }))),
+              el('li', { class: 'pay-total' }, el('span', { text: `Earned. Balance ${ctx.services.get(ProgressionService).credits}` }), el('b', { text: `+${earned.reduce((sum, i) => sum + i.amount, 0)}` })),
             ),
           ),
           notes.length > 0 &&

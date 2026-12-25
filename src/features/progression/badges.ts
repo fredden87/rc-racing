@@ -3,7 +3,7 @@ import type { LapLog, ResultRow, SessionConfig } from '@/features/race';
 import { TRACKS } from '@/features/tracks';
 import type { LineItem } from './types';
 
-export type BadgeId = 'pole' | 'electric' | 'nitro' | 'medium' | 'hard' | 'from-back' | 'photo' | 'fastest' | 'untouched' | 'metronome' | 'stop' | 'tour';
+export type BadgeId = 'pole' | 'electric' | 'nitro' | 'medium' | 'hard' | 'from-back' | 'photo' | 'fastest' | 'untouched' | 'metronome' | 'stop' | 'tour' | 'helping-hand' | 'hundred';
 
 /** What the club hands out once for a piece of good racing. */
 export interface Badge {
@@ -13,6 +13,8 @@ export interface Badge {
   /** Up to three characters on the enamel. */
   readonly mark: string;
   readonly prize: number;
+  /** Won as a marshal and not in a race. */
+  readonly onDuty?: boolean;
 }
 
 /** A win counts against this many rivals or more. */
@@ -35,6 +37,8 @@ export const BADGES: readonly Badge[] = [
   { id: 'medium', name: 'Club regular', how: 'Win against medium opponents', mark: 'M', prize: 250 },
   { id: 'hard', name: 'Finalist', how: 'Win against hard opponents', mark: 'H', prize: 500 },
   { id: 'tour', name: 'Grand tour', how: `Finish a race on all ${TRACKS.length} tracks`, mark: String(TRACKS.length), prize: 300 },
+  { id: 'helping-hand', name: 'Helping hand', how: 'As marshal, put ten cars back in one heat without a fault', mark: '10', prize: 150, onDuty: true },
+  { id: 'hundred', name: 'Friend of the beginners', how: 'As marshal, put a hundred cars back', mark: '100', prize: 300, onDuty: true },
 ];
 
 export interface Feat {

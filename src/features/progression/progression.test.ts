@@ -161,9 +161,14 @@ describe('club badges', () => {
     const w = wallet();
     expect(w.honour(['nitro', 'photo'])).toEqual(['nitro', 'photo']);
     expect(w.honour(['nitro', 'pole'])).toEqual(['pole']);
+    // Off the track a badge pays its prize by itself, once.
+    const before = w.service.credits;
+    w.service.honour('hundred');
+    w.service.honour('hundred');
+    expect(w.service.credits).toBe(before + (BADGES.find((b) => b.id === 'hundred')?.prize ?? 0));
     const again = wallet();
     again.section.load(JSON.parse(JSON.stringify(w.section.dump())));
-    expect(BADGES.filter((b) => again.service.hasBadge(b.id)).map((b) => b.id)).toEqual(['pole', 'nitro', 'photo']);
+    expect(BADGES.filter((b) => again.service.hasBadge(b.id)).map((b) => b.id)).toEqual(['pole', 'nitro', 'photo', 'hundred']);
     // A save from before there were badges.
     again.section.load({ credits: 5, cars: [], liveries: [], parts: [], tracks: [] });
     expect(again.service.hasBadge('pole')).toBe(false);
