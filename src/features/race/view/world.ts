@@ -13,6 +13,8 @@ import type { SessionLayerFactory } from './control';
 export interface Scenery extends Pick<TrackView, 'callMarshal' | 'recallMarshals' | 'crown'> {
   /** Seconds the world moves on per frame while a replay poses and draws the cars itself. null gives both back to the session. */
   clock: number | null;
+  /** How many seconds ago what is on the screen happened: light and weather go back with it. */
+  ago: number;
 }
 
 /** The rendered cars of the running session, for slices that attach things to them. */
@@ -33,7 +35,7 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
     shared.models = session.competitors.map((c) => createCarModel(c.spec, c.entry.power, c.entry.look, c.entry.setup, stage.quality));
     shared.poses = session.competitors.map(() => ({ position: vec3(), rotation: quat() }));
     for (const m of shared.models) stage.scene.add(m.group);
-    const scenery: Scenery = { callMarshal: trackView.callMarshal, recallMarshals: trackView.recallMarshals, crown: trackView.crown, clock: null };
+    const scenery: Scenery = { callMarshal: trackView.callMarshal, recallMarshals: trackView.recallMarshals, crown: trackView.crown, clock: null, ago: 0 };
     shared.scenery = scenery;
     const called = bus.on(CarReset, (e) => {
       const pose = shared.poses[e.index];
@@ -85,7 +87,9 @@ export const createWorldLayer = (shared: { models: CarModel[]; poses: Pose[]; sc
         const watched = scenery.clock === null && session.phase === 'racing' && session.time > 8 ? (session.player?.place ?? null) : null;
         const roused = applause.update(scenery.clock ?? dt, heights, watched);
         if (roused > 0) rouse(roused);
-        trackView.update(scenery.clock ?? dt, stage.camera.position, session.time, session.wetness, session.rain);
+        const seen = Math.max(0, session.time - scenery.ago);
+        const { wetness, rain } = session.weatherAt(seen);
+        trackView.update(scenery.clock ?? dt, stage.camera.position, seen, wetness, rain);
       },
       dispose: () => {
         called();

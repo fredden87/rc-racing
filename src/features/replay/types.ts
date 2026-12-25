@@ -10,6 +10,8 @@ export interface Replay {
   readonly active?: boolean;
   /** Race seconds the playback advanced in the last frame. 0 while paused. */
   readonly dt?: number;
+  /** How far the race clock has moved on since what is shown, in seconds. 0 while no replay runs. */
+  readonly ago?: number;
   /** Changes when playback jumps (start, seek): whatever remembers the past has to forget it. */
   readonly revision?: number;
   /** Speed of the playback now, 1 = real time. Below 1 in slow motion. */

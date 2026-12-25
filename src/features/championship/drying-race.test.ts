@@ -94,6 +94,9 @@ describe('a race on a drying track', () => {
     expect(first).toBeLessThan(s.time);
     run(s, 140);
     expect(s.wetness).toBe(1);
+    // A replay asks for the weather of the moment it shows.
+    expect(s.weatherAt(20)).toEqual({ wetness: 0, rain: 0 });
+    expect(s.weatherAt(60).wetness).toBeLessThan(s.weatherAt(70).wetness);
     expect(s.competitors.every((c) => c.finished)).toBe(true);
     for (const c of s.competitors) expect(c.lapTimes.at(-1)).toBeGreaterThan(c.bestLap ?? Infinity);
   });
