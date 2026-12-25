@@ -4,9 +4,9 @@ import type { FrameSystem, SaveSection, Screen, SliceContext } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import type { EntryConfig, ResultRow, SessionConfig } from '@/features/race';
 import { bestTire, DRIVERS } from '@/features/race';
-import { trackById, TRACKS, weathersOf } from '@/features/tracks';
+import { drawLayout, setOwnTracks, survey, trackById, TRACKS, weathersOf } from '@/features/tracks';
 import type { Championships } from './index';
-import { ChampionshipFinished, championshipSlice, ChampionshipService } from './index';
+import { ChampionshipFinished, championshipSlice, ChampionshipService, OWN_SERIES, roundAt } from './index';
 
 const player: EntryConfig = {
   name: 'You',
@@ -247,5 +247,68 @@ describe('saving', () => {
       expect(() => b.save.load(JSON.parse(good.replace(from, to)))).toThrow();
       expect(b.champ.active).toBeNull();
     }
+  });
+});
+
+describe('a series of your own', () => {
+  const home = survey(drawLayout('own-1', 'Home', 'backyard', 9)).def;
+  const calendar = { rounds: [roundAt(home, 'dusk', 'wet'), roundAt(trackById('boxwood'), 'noon', 'wet'), roundAt(home)], minutes: 5, difficulty: 'hard', scoring: 'points' } as const;
+
+  it('races the calendar as it was planned, on your own layouts too, and pays nothing extra', () => {
+    setOwnTracks([home]);
+    const { champ, bus } = game();
+    const ends: { place: number; prize: number }[] = [];
+    bus.on(ChampionshipFinished, (e) => ends.push(e));
+    champ.setPlan(calendar);
+    champ.begin(OWN_SERIES);
+    const heat = champ.nextRace(player, assists);
+    expect([heat.trackId, heat.weather, heat.difficulty, heat.start]).toEqual(['own-1', 'wet', 'hard', 'staggered']);
+    champ.record(finish(heat, names));
+    expect(champ.nextRace(player, assists).limit).toEqual({ kind: 'time', seconds: 300 });
+    champ.record(finish(champ.nextRace(player, assists), names));
+    // No rain gets into the hall.
+    expect(champ.nextRace(player, assists).weather).toBe('dry');
+    // A new plan is for the next season.
+    champ.setPlan({ ...calendar, rounds: [] });
+    round(champ, names);
+    round(champ, names);
+    expect(ends).toMatchObject([{ place: 1, prize: 0 }]);
+    expect(champ.best(OWN_SERIES)).toBeNull();
+    expect(() => champ.begin(OWN_SERIES)).toThrow('rounds');
+    setOwnTracks([]);
+  });
+
+  it('cancels the rounds on a layout that has been thrown away', () => {
+    setOwnTracks([home]);
+    const { champ } = game();
+    champ.setPlan(calendar);
+    champ.begin(OWN_SERIES);
+    round(champ, names);
+    setOwnTracks([]);
+    expect(champ.active?.def.rounds.map((r) => r.trackId)).toEqual(['own-1', 'boxwood']);
+    round(champ, names);
+    expect(champ.active?.round).toBe(2);
+    expect(() => champ.nextRace(player, assists)).toThrow('no championship');
+  });
+
+  it('comes back from a save, also before the layouts have been read, and refuses nonsense', () => {
+    setOwnTracks([home]);
+    const { champ, save } = game();
+    champ.setPlan(calendar);
+    champ.begin(OWN_SERIES);
+    round(champ, names);
+    const stored: unknown = JSON.parse(JSON.stringify(save.dump()));
+    const later = game();
+    setOwnTracks([]);
+    later.save.load(stored);
+    setOwnTracks([home]);
+    expect(later.champ.plan).toEqual(calendar);
+    expect(later.champ.active).toEqual(champ.active);
+    for (const wrong of [{ minutes: 90 }, { difficulty: 'mad' }, { rounds: [{ trackId: '<b>', time: 'noon', weather: 'dry' }] }, { rounds: [{ trackId: 'foxhole', time: 'never', weather: 'dry' }] }])
+      expect(() => later.save.load({ ...(stored as object), plan: { ...calendar, ...wrong } })).toThrow('own series');
+    expect(later.champ.plan).toEqual(calendar);
+    later.save.load({ started: 1, season: null });
+    expect(later.champ.plan.rounds.length).toBeGreaterThanOrEqual(2);
+    setOwnTracks([]);
   });
 });

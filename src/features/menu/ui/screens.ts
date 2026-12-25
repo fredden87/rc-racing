@@ -6,6 +6,7 @@ import { createClubBook } from '../club-night';
 import type { Choices } from '../event';
 import { DEFAULT_CHOICES, parseChoices } from '../event';
 import { championshipScreen } from './championship-screen';
+import { calendarScreen } from './calendar-screen';
 import { clubScreen } from './club-screen';
 import { createDemo } from './demo';
 import type { Env, ScreenBuilder, ScreenView } from './env';
@@ -20,7 +21,7 @@ import { setupScreen } from './setup-screen';
 import { MENU_CSS } from './style';
 
 /** Screens the background race plays behind. */
-const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'records', 'settings'];
+const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'calendar', 'records', 'settings'];
 
 export const registerMenu = (ctx: SliceContext): void => {
   addStyles('menu', MENU_CSS);
@@ -89,6 +90,7 @@ export const registerMenu = (ctx: SliceContext): void => {
   add('setup', setupScreen);
   add('club', clubScreen);
   add('championship', championshipScreen);
+  add('calendar', calendarScreen);
   add('records', recordsScreen);
   add('settings', settingsScreen);
   add('race', raceScreen);

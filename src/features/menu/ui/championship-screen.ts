@@ -1,18 +1,18 @@
 import { el, ordinal } from '@/shared';
 import { carById } from '@/features/cars';
 import type { ChampionshipDef, ChampionshipRound, ChampionshipState } from '@/features/championship';
-import { ChampionshipService } from '@/features/championship';
+import { ChampionshipService, OWN_SERIES } from '@/features/championship';
 import type { RaceLimit } from '@/features/race';
 import { bestTire } from '@/features/race';
 import type { TireId } from '@/features/surfaces';
-import { trackById, TRACKS } from '@/features/tracks';
+import { findTrack, trackById } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
 import { planSoon } from './plan';
 import { trophy } from './trophy';
 import { swapTires, tireName } from './tyres';
 import { redraw } from './env';
 
-const trackName = (id: string): string => TRACKS.find((t) => t.id === id)?.name ?? id;
+const trackName = (id: string): string => findTrack(id)?.name ?? 'A layout since removed';
 
 /** The compound that is quickest at a round, so that the set can be bought in time. */
 const tireFor = (round: ChampionshipRound): TireId => bestTire(trackById(round.trackId), round.weather);
@@ -105,7 +105,7 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
   let confirming = false;
   const refresh = (): void => redraw(env, root, render);
 
-  const prizes = (def: ChampionshipDef): string => `Prizes ${def.prizes.join(' / ')} credits`;
+  const prizes = (def: ChampionshipDef): string => (def.prizes.some((p) => p > 0) ? `Prizes ${def.prizes.join(' / ')} credits` : 'No prize overall, every main pays');
 
   const bestSoFar = (def: ChampionshipDef): HTMLElement | null => {
     const place = series.best(def.id);
@@ -154,6 +154,15 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
     ),
   ];
 
+  /** The way to a calendar of one's own, below the club's series. */
+  const ownFoot = (): HTMLElement =>
+    el(
+      'footer',
+      { class: 'page-foot' },
+      el('span', { class: 'foot-note', text: 'Or race any tracks in any order, your own layouts too.' }),
+      kit.button('Your own series', () => ctx.nav.go('calendar'), { key: 'calendar' }),
+    );
+
   /** The page of a running series, and the bar below it that is always in reach. */
   const running = (state: ChampionshipState): { body: Node[]; foot: HTMLElement } => {
     const { def } = state;
@@ -166,9 +175,9 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
         el(
           'li',
           { class: i < state.round ? 'is-done' : i === state.round ? 'is-next' : '' },
-          planSoon(trackById(r.trackId)),
+          findTrack(r.trackId) ? planSoon(trackById(r.trackId)) : el('figure', { class: 'plan' }),
           el('b', { text: trackName(r.trackId) }),
-          el('span', { text: `heat ${limitText(r.qualifying)}, main ${limitText(r.limit)}, ${conditions(r)}. ${tireName(tireFor(r))} tyres` }),
+          el('span', { text: `heat ${limitText(r.qualifying)}, main ${limitText(r.limit)}, ${conditions(r)}.${findTrack(r.trackId) ? ` ${tireName(tireFor(r))} tyres` : ''}` }),
           i === state.round && swapTires(env, tireFor(r), refresh),
         ),
       ),
@@ -188,7 +197,7 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
     next.dataset['main'] = '';
 
     // The next step up: the first series after this one that has not been won.
-    const further = series.defs.slice(series.defs.indexOf(def) + 1).find((d) => series.best(d.id) !== 1);
+    const further = def.id !== OWN_SERIES && series.defs.slice(series.defs.indexOf(def) + 1).find((d) => series.best(d.id) !== 1);
     const finale =
       over &&
       el(
@@ -203,7 +212,7 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
           el('p', {
             class: 'field-note',
             text: [
-              def.prizes[place - 1] ? `Prize: ${def.prizes[place - 1]} credits.` : 'The first three take a cup and a prize home.',
+              def.id === OWN_SERIES ? 'Run by your own calendar.' : def.prizes[place - 1] ? `Prize: ${def.prizes[place - 1]} credits.` : 'The first three take a cup and a prize home.',
               place <= 3 ? further && `Next step up: ${further.name}, ${further.difficulty}.` : 'The series is open to you again at any time.',
             ]
               .filter(Boolean)
@@ -261,7 +270,7 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
 
   const render = (): Node[] => {
     const state = series.active;
-    const { body, foot } = state ? running(state) : { body: choose(), foot: null };
+    const { body, foot } = state ? running(state) : { body: choose(), foot: ownFoot() };
     return [
       el(
         'div',

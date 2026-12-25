@@ -1,7 +1,9 @@
 import type { Slice, SliceContext } from '@/shared';
 import { createField } from '@/features/race';
 import type { SessionConfig } from '@/features/race';
-import { trackById } from '@/features/tracks';
+import { findTrack, trackById } from '@/features/tracks';
+import type { OwnSeries } from './own-series';
+import { FIRST_PLAN, heldRounds, OWN_ROUNDS, OWN_SERIES, ownDef, parseOwnSeries } from './own-series';
 import { defOf, isOver, parseHonours, parseSeason, ranking, recordSession, startSeason, stateOf, PLAYER, type Season } from './season';
 import { CHAMPIONSHIPS } from './series';
 import type { ChampionshipState, Championships } from './types';
@@ -9,9 +11,12 @@ import { ChampionshipFinished, ChampionshipService } from './types';
 
 export type { ChampionshipDef, ChampionshipRound, ChampionshipState, Championships, LegScore, Scoring, Stage, Standing } from './types';
 export { ChampionshipFinished, ChampionshipService } from './types';
+export type { OwnRound, OwnSeries } from './own-series';
+export { heldRounds, OWN_MINUTES, OWN_ROUNDS, OWN_SERIES, roundAt } from './own-series';
 
 const createChampionships = (ctx: SliceContext): Championships => {
   let season: Season | null = null;
+  let plan: OwnSeries = FIRST_PLAN;
   let started = 0;
   let honours = new Map<string, number>();
   let view: ChampionshipState | null = null;
@@ -25,20 +30,24 @@ const createChampionships = (ctx: SliceContext): Championships => {
   ctx.saves.add({
     id: 'championship',
     version: 1,
-    dump: () => ({ started, season, honours: Object.fromEntries(honours) }),
+    dump: () => ({ started, season, honours: Object.fromEntries(honours), plan }),
     load: (data) => {
       if (typeof data !== 'object' || data === null) throw new Error('invalid championship save');
       const o = data as Record<string, unknown>;
       const n = o['started'];
       if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > 1e6) throw new Error('invalid championship save: started');
       const loaded = o['season'] === null ? null : parseSeason(o['season']);
+      // Saves from before players had a series of their own have no plan.
+      const planned = o['plan'] === undefined ? FIRST_PLAN : parseOwnSeries(o['plan']);
       honours = parseHonours(o['honours']);
+      plan = planned;
       started = n;
       season = loaded;
       view = null;
     },
     reset: () => {
       started = 0;
+      plan = FIRST_PLAN;
       honours = new Map();
       season = null;
       view = null;
@@ -48,11 +57,28 @@ const createChampionships = (ctx: SliceContext): Championships => {
   return {
     defs: CHAMPIONSHIPS,
     get active() {
+      // A layout that has been thrown away cancels the rounds still to come on it.
+      if (view?.def.rounds.slice(view.round).some((r) => !findTrack(r.trackId))) view = null;
       if (season && !view) view = stateOf(season);
       return season ? view : null;
     },
     best: (id) => honours.get(id) ?? null,
+    get plan() {
+      return plan;
+    },
+    setPlan: (next) => {
+      plan = next;
+      ctx.requestSave();
+    },
     begin: (id) => {
+      if (id === OWN_SERIES) {
+        const own = { ...plan, rounds: heldRounds(plan.rounds) };
+        if (own.rounds.length < OWN_ROUNDS.least) throw new Error('an own series needs more rounds');
+        started++;
+        season = startSeason(ownDef(own), 1009 + started * 97, own);
+        changed();
+        return;
+      }
       const index = CHAMPIONSHIPS.findIndex((d) => d.id === id);
       const def = CHAMPIONSHIPS[index];
       if (!def) throw new Error(`unknown championship ${id}`);
@@ -95,7 +121,8 @@ const createChampionships = (ctx: SliceContext): Championships => {
       racing = null;
       const place = isOver(season) ? ranking(season).indexOf(PLAYER) + 1 : 0;
       const def = defOf(season);
-      if (place > 0) honours.set(def.id, Math.min(place, honours.get(def.id) ?? place));
+      // What the player has set up for themselves is no cup of the club.
+      if (place > 0 && !season.own) honours.set(def.id, Math.min(place, honours.get(def.id) ?? place));
       changed();
       if (place > 0) {
         ctx.bus.emit(ChampionshipFinished, { def, place, prize: def.prizes[place - 1] ?? 0 });

@@ -11,7 +11,7 @@ import type { TrackDef } from './types';
 export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline];
 
 let own: readonly TrackDef[] = [];
-/** The player's own layouts. They can be raced like the others, but have no part in series, lap boards and club nights. */
+/** The player's own layouts. They can be raced like the others, but have no part in the club's series, paid lap boards and club nights. */
 export const ownTracks = (): readonly TrackDef[] => own;
 export const setOwnTracks = (tracks: readonly TrackDef[]): void => {
   own = tracks;
