@@ -1,4 +1,5 @@
 /** What the timing screen knows beyond the session itself: consumption, orders and calls. */
+import type { Competitor } from '@/features/race';
 
 export interface EnergyBook {
   /** The car crossed the line with this much fuel or charge left, 0..1. */
@@ -50,6 +51,9 @@ export const fillState = (lapsLeft: number | null, lapsToGo: number | null): { t
 /** The same when the crew changes the tyres after it. */
 export const tyreState = (fill: string, tire: string, energy: number): string =>
   energy > 0.99 ? `${tire} tyres going on` : `${fill.replace('. Throttle to go', '')}, then ${tire.toLowerCase()} tyres`;
+
+/** A rival by surname, as on a timing screen. */
+export const shortName = ({ entry: { name, driver } }: Competitor): string => (driver === 'ai' ? name.slice(name.lastIndexOf(' ') + 1) : name);
 
 /** 125 -> "2:05". */
 export const formatClock = (seconds: number): string => {

@@ -4,19 +4,16 @@ import { PlayerInputService } from '@/features/input';
 import type { View } from '@/shared/render';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
 import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone } from '@/features/race';
-import { tireById } from '@/features/surfaces';
 import { snows } from '@/features/tracks';
 import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
-import type { Obstacle } from '../hazard';
-import { hazardAhead } from '../hazard';
+import { createAdvisor } from '../advisor';
 import { keyLabel } from '../keys';
-import { startNote } from '../start';
 import { beside } from '../spotter';
-import { createPlaceCaller, createEnergyBook, formatClock, fillState, needsStop, tyreState } from '../timing';
+import { createPlaceCaller, createEnergyBook, formatClock, shortName } from '../timing';
 import { createDuelBoard } from './duel';
 import { createGauge } from './gauge';
 import { createMiniMap } from './map';
-import { createOrderBoard, shortName } from './order';
+import { createOrderBoard } from './order';
 import { live, text } from './text';
 import { createTouchControls } from './touch';
 
@@ -31,7 +28,7 @@ export const createBoard = (
   const hands = me.entry.driver === 'guest' ? input.guest : input.own;
   const control = ctx.services.get(RaceControlService);
   const trials = ctx.services.get(TimeTrialService);
-  const { config, track, competitors } = session;
+  const { config, competitors } = session;
   const { limit, mode } = config;
   const field = competitors.length;
   const solo = field === 1;
@@ -39,11 +36,10 @@ export const createBoard = (
   const trial = mode === 'trial';
   /** With company but without an end nobody is ahead on the road: the quickest lap leads. */
   const practice = limit.kind === 'open' && !solo;
-  const nitro = me.entry.power === 'nitro';
-  const length = track.center.length;
   const number = (c: Competitor): number => c.entry.look.number;
 
   const energy = createEnergyBook();
+  const advisor = createAdvisor(session, me, energy);
 
   // Position, lap and running order.
   const posPlace = text('');
@@ -131,7 +127,6 @@ export const createBoard = (
   };
 
   const mine = (e: { session: Session; index: number }): boolean => e.session === session && e.index === me.index;
-  let served = false;
 
   const offs = [
     ctx.bus.on(CountdownTick, (e) => {
@@ -188,7 +183,7 @@ export const createBoard = (
       if (!mine(e)) return;
       energy.serviced();
       if (e.state === 'done') {
-        served = true;
+        advisor.served();
         say('Go', 'is-go', 1.2, 3);
       }
     }),
@@ -219,8 +214,6 @@ export const createBoard = (
   let lastLap = false;
   let nextCall = 120;
   const places = createPlaceCaller(me.place);
-  let stuck = 0;
-  let pitCalled = false;
   let touching: boolean | null = null;
   let shown = false;
   let since = 1;
@@ -298,33 +291,6 @@ export const createBoard = (
     delta.value.node.classList.toggle('is-slower', gap !== null && gap > 0);
   };
 
-  /** How much of the race is left in laps, null when it has no end. */
-  const lapsToGo = (): number | null => {
-    if (limit.kind === 'laps') return Math.max(0, limit.laps - me.progress / length);
-    const left = session.remaining(me.index);
-    return left === null ? null : left / (me.bestLap ?? length / 6.5) + 0.5;
-  };
-
-  const others = competitors.filter((c) => c !== me).map(
-    (c): Obstacle => ({
-      get s() {
-        return c.s;
-      },
-      get speed() {
-        return c.car.speed;
-      },
-      get resetting() {
-        return c.resetting;
-      },
-      get finished() {
-        return c.finished;
-      },
-      get inLane() {
-        return c.pit.inLane;
-      },
-    }),
-  );
-
   const rivals = competitors.filter((c) => c !== me).map((c) => c.car);
   const spot = (): void => {
     if (ctx.settings.choice('camera.mode') === 'onboard' && !me.finished) beside(me.car, rivals, sides);
@@ -333,50 +299,9 @@ export const createBoard = (
     edges.right.style.opacity = sides.right.toFixed(2);
   };
 
-  /** The one thing the driver should know right now, most urgent first. */
   const warn = (dt: number): void => {
-    const power = me.car.powertrain.state;
-    const marshal = touching ? 'tap Marshal' : hands.device === 'pad' ? 'press Y' : `press ${keyLabel(hands.resetKey)}`;
-    let message = '';
-    let urgent = false;
-    let filled: number | null = null;
-    if (!me.pit.inLane) served = false;
-    stuck = session.phase === 'racing' && !me.car.held && hands.throttle > 0.5 && me.car.speed < 0.3 ? stuck + dt : 0;
-    const empty = needsStop(power.energy, energy.lapsLeft(power.energy), lapsToGo());
-    pitCalled = !me.finished && !me.pit.servicing && (me.pit.inLane ? !served : empty);
-    if (session.phase === 'countdown') message = solo ? '' : startNote(config, hands.throttle, me.penalty);
-    else if (session.startsIn(me.index) > 0) message = `You leave in ${Math.ceil(session.startsIn(me.index))} s`;
-    else if (me.resetting > 0) message = `Marshal on the way: ${me.resetting.toFixed(1)} s`;
-    else if (me.pit.servicing) {
-      const fill = nitro ? fillState(energy.lapsLeft(power.energy), lapsToGo()) : { text: 'In your box: new pack going in', enough: false };
-      message = me.fitting ? tyreState(fill.text, tireById(me.fitting).name, power.energy) : fill.text;
-      urgent = fill.enough;
-      filled = me.pit.progress;
-    } else if (me.finished) message = '';
-    else if (me.pit.inLane && !served) {
-      const d = me.pit.toBox;
-      message = d > 0.55 ? `Stop in your box: ${d.toFixed(1)} m` : d < -0.55 ? 'Box missed: go round again' : 'Stop here';
-      urgent = d <= 0.55 && d >= -0.55;
-    } else if (me.car.upright < 0.2 && me.car.speed < 0.8) {
-      message = `Rolled over: ${marshal} for a marshal`;
-      urgent = true;
-    } else if (me.wrongWay) {
-      message = 'Wrong way';
-      urgent = true;
-    } else if (me.missedGate) {
-      message = 'Missed a gate: go back to the track';
-      urgent = true;
-    } else if (stuck > 2) message = `Stuck? ${marshal} for a marshal`;
-    // Not on the first metres, where everybody is still getting away.
-    else if (session.time > 6 && hazardAhead(me.s, me.car.speed, length, others) !== null) message = 'Car stopped ahead';
-    else if (empty) {
-      message = nitro ? 'Low fuel: pit now' : 'Low battery: pit now';
-      urgent = true;
-    } else if (power.temperature >= power.warnTemperature) message = nitro ? 'Engine overheating: lift off' : 'Motor overheating: ease off';
-    else {
-      const lapper = session.lappedBy(me.index);
-      if (lapper) message = `${shortName(lapper)} is lapping you: leave room`;
-    }
+    advisor.step(dt, hands.throttle, touching ? 'tap Marshal' : hands.device === 'pad' ? 'press Y' : `press ${keyLabel(hands.resetKey)}`);
+    const { message, urgent, filled } = advisor;
     alert.hidden = message === '';
     alertText.set(message);
     alert.classList.toggle('is-urgent', urgent);
@@ -425,7 +350,7 @@ export const createBoard = (
       }
       if (visible) {
         place();
-        map.update(pitCalled, trial ? trials.splits : null);
+        map.update(advisor.pitCalled, trial ? trials.splits : null);
       }
       since += dt;
       orderSince += dt;
