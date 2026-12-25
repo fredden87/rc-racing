@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 176 · Status: baseline playable, independent review approved · Last push: iteration 175
+Iteration: 177 · Status: baseline playable, independent review approved · Last push: iteration 175
 
 ## Backlog (in priority order)
 (empty: play critically and add what is weak)
@@ -45,7 +45,6 @@ Iteration: 176 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-167. The result sheet of a quick race offers "Marshal the next heat", as every club asks of its drivers: same track, light and weather. After two whole shifts in the browser: the display counted a car more than the report, as work after the flag still scored; the books close with the flag now. A car is judged by the time that is shown, the third mark is called "Slow", and the player no longer runs through the other marshals.
 168. A marshal hears what the hands do: a click when a car is picked up, two tones for one put back, a buzz for a fault; race control calls the car that needs help. Two club badges for it: ten cars back in one heat without a fault, and a hundred cars in all. The sheet after a shift lists the credits like that of a race.
 169. A replay showed the last set of tyres from the first second, also when the crew had changed them on the way. The set on the car is part of the recording now. Seen in the browser: pins at the start of the replay, slicks from the moment they went on.
 170. Health. The soak now marshals after every fourth race, with a car in the player's hands when the heat is left: twenty rounds, nothing leaks (heap 73 to 80 MB, 135 geometries, 60 textures throughout). npm audit finds nothing, no dead exports.
@@ -55,6 +54,7 @@ Iteration: 176 · Status: baseline playable, independent review approved · Last
 174. Judges sit at a table past each landing in the jump yard and hold up score cards from 0 to 10, and the crowd there is larger; the trick call moved up under the clock so that it no longer hides them (on small phones it still does). Playing it showed that a jump that came down beside the track got no answer at all: it is now called wide, pays nothing and ends the row. Race control says 'No points' for both kinds of miss.
 175. Health. The soak now drives a freestyle run in the yard as well: twenty races, nothing leaks. No unused exports, no known holes in the packages, and the yard costs less per frame than a race track (17.5 against 20 ms here). Pictures at five sizes showed that the trick call from 174 lay over the calls for a marshal, and that the score covered the clock on upright phones: the call now stands beside the clock, the score ends where the clock begins, and a crash says in a few words what was lost.
 176. In the air the game now says what a jump is already worth calling: the name of the trick stands beside the clock from the moment the turn counts, with a click, so that whoever watches the car hears when to let go of the trigger. Before, one learned only after landing whether a turn had counted.
+177. Replays of long jumps: the cameras stood low behind the ramp and looked at clay for a second before every take-off. A flight of 0.9 s or more now gets a camera on a pole beside the middle of it, on the side without people, that holds run-up, flight and landing in one shot; every other one is seen from the drivers' stand, whose aim now leads up and down as well, so that it no longer loses a car that drops. Trackside cameras prefer a spot that also sees the car leave. The judges in the jump yard hold up their cards again in the replay.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

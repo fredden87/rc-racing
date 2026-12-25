@@ -10,6 +10,8 @@ export interface Shot {
   readonly kind: ShotKind;
   /** When the camera should be best placed: the moment itself, or the middle of the shot. */
   readonly anchor: number;
+  /** A long flight: when it took off. The camera then stands beside the middle of it. */
+  readonly from?: number;
 }
 
 export interface SlowSegment {
@@ -39,6 +41,8 @@ const TAIL = 1.4;
 const MIN_SHOT = 2.5;
 const MAX_FILL = 6;
 const SLOW_AIR = 0.45;
+/** Seconds in the air from which one place at the landing no longer sees the whole jump. */
+const LONG_AIR = 0.9;
 const SLOW_RATE = 0.35;
 const SLOW_EVERY = 10;
 /** More marks than this and none of them stands out. */
@@ -67,7 +71,7 @@ export const planShots = (duration: number, moments: readonly Moment[], { cars, 
   const highlights = picked.slice(0, HIGHLIGHTS).map((p) => p.m).sort((a, b) => a.time - b.time);
   picked.sort((a, b) => a.from - b.from);
 
-  const shots: { start: number; end: number; car: number; kind: ShotKind; anchor: number }[] = [];
+  const shots: { start: number; end: number; car: number; kind: ShotKind; anchor: number; from?: number }[] = [];
   let filler = rng.int(0, FILLERS.length - 1);
   let jumpKind: ShotKind = 'flyby';
   const previous = (): ShotKind | undefined => shots[shots.length - 1]?.kind;
@@ -102,12 +106,13 @@ export const planShots = (duration: number, moments: readonly Moment[], { cars, 
     fill(t, from);
     from = shots[shots.length - 1]?.end ?? t;
     let kind: ShotKind;
+    const long = p.m.kind === 'jump' && p.m.strength >= LONG_AIR;
     if (p.m.kind === 'jump') {
-      kind = jumpKind;
+      kind = long && jumpKind === 'trackside' ? 'stand' : jumpKind;
       jumpKind = jumpKind === 'flyby' ? 'trackside' : 'flyby';
     } else if (p.m.kind === 'overtake') kind = previous() === 'post' ? 'stand' : 'post';
     else kind = previous() === 'trackside' ? 'post' : 'trackside';
-    shots.push({ start: from, end: p.to, car: p.m.car, kind, anchor: p.m.kind === 'jump' ? p.m.end : p.m.time });
+    shots.push({ start: from, end: p.to, car: p.m.car, kind, anchor: p.m.kind === 'jump' ? p.m.end : p.m.time, ...(long && kind === 'flyby' ? { from: p.m.time } : {}) });
     t = p.to;
   }
   fill(t, duration);

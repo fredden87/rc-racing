@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { LinePoint } from '@/features/tracks';
-import { buildTrack, TRACKS } from '@/features/tracks';
+import { buildTrack, JUMP_YARD, TRACKS } from '@/features/tracks';
 import { quat, vec3 } from '@/shared';
+import { inSight } from '../sight';
 import { createReplayCamera } from './cameras';
 
 const point: LinePoint = { x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 };
@@ -32,6 +33,46 @@ describe("drivers' stand camera", () => {
       expect(first).toBeLessThan(0.15);
       expect(size()).toBeGreaterThan(0.25);
     }
+  });
+});
+
+describe('a long flight in the jump yard', () => {
+  const track = buildTrack(JUMP_YARD);
+  const scene = { ground: track.ground, barriers: track.barriers, marshals: [...track.marshals] };
+  const on = (s: number, up = 0) => {
+    track.center.at(s % track.center.length, point);
+    return { position: vec3(point.x, point.y + up, point.z) };
+  };
+  it.each([
+    ['flyby', 0],
+    ['flyby', 1],
+    ['stand', 0],
+    ['stand', 1],
+  ] as const)('is held by the camera (%s) from the run-up to beyond the landing of ramp %i', (kind, ramp) => {
+    const lens = new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 400);
+    const shot = createReplayCamera(track, lens);
+    const jump = track.jumps[ramp];
+    if (!jump) throw new Error('no ramp');
+    const land = jump.takeoff + 14;
+    shot.cut(kind, on(land), 0, on(jump.takeoff));
+    if (kind === 'flyby') expect(shot.label).toBe('Jump camera');
+    const dt = 1 / 60;
+    const seen = new THREE.Vector3();
+    let hidden = 0;
+    let before = 0;
+    for (let s = jump.takeoff - 8, t = 0; s < land + 4; s += 10 * dt, t += dt) {
+      const flown = (s - jump.takeoff) / 14;
+      const { position } = on(s, flown > 0 && flown < 1 ? 9.6 * flown * (1 - flown) : 0);
+      shot.frame(dt, position, { x: point.tx * 10, y: t > 0 ? (position.y - before) / dt : 0, z: point.tz * 10 }, t);
+      before = position.y;
+      expect(shot.lost()).toBe(false);
+      lens.updateMatrixWorld();
+      seen.set(position.x, position.y, position.z).project(lens);
+      expect(Math.max(Math.abs(seen.x), Math.abs(seen.y))).toBeLessThan(0.95);
+      if (!inSight(scene, lens.position, { x: position.x, y: position.y + 0.06, z: position.z })) hidden += dt;
+    }
+    // Only the ramp itself hides it, for as long as it climbs.
+    if (kind === 'flyby') expect(hidden).toBeLessThan(0.5);
   });
 });
 

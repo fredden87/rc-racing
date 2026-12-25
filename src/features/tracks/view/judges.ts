@@ -9,9 +9,10 @@ import { Builder, createShapes, dropShapes } from './kit';
 import { CARD_HAND, chair, figure, randomLook } from './people';
 
 export interface JudgesTables {
-  /** The judges at a table hold up a card each, 0 to 10. */
-  show(table: number, marks: readonly number[]): void;
-  update(dt: number): void;
+  /** At this second of the session the judges at a table hold up a card each, 0 to 10. */
+  show(table: number, marks: readonly number[], at: number): void;
+  /** Everybody as they were at this second, so that a replay shows the cards again. */
+  update(time: number): void;
   dispose(): void;
 }
 
@@ -91,33 +92,34 @@ export const createJudgesTables = (track: Track, stage: Stage): JudgesTables => 
         return { person, card, sitting, marking };
       });
       add(b.geometry(), material, place);
-      return { seats, since: Infinity };
+      return { seats, verdicts: [] as { readonly at: number; readonly marks: readonly number[] }[], drawn: -1 };
     });
   dropShapes(shapes);
   stage.scene.add(group);
 
   return {
-    show: (table, marks) => {
-      const at = tables[table];
-      if (!at) return;
-      at.since = 0;
-      at.seats.forEach(({ card }, i) => {
-        const n = Math.max(0, Math.min(CARDS - 1, Math.round(marks[i] ?? 0)));
-        const uv = card.geometry.getAttribute('uv') as THREE.BufferAttribute;
-        for (let v = 0; v < 4; v++) uv.setX(v, (n + (v % 2)) / CARDS);
-        uv.needsUpdate = true;
-      });
+    show: (table, marks, at) => {
+      tables[table]?.verdicts.push({ at, marks });
     },
-    update: (dt) => {
+    update: (time) => {
       for (const t of tables) {
-        if (t.since === Infinity) continue;
-        t.since += dt;
+        const latest = t.verdicts.findLastIndex((v) => v.at <= time);
+        const verdict = t.verdicts[latest];
+        const since = verdict ? time - verdict.at : Infinity;
+        if (verdict && latest !== t.drawn) {
+          t.drawn = latest;
+          t.seats.forEach(({ card }, i) => {
+            const n = Math.max(0, Math.min(CARDS - 1, Math.round(verdict.marks[i] ?? 0)));
+            const uv = card.geometry.getAttribute('uv') as THREE.BufferAttribute;
+            for (let v = 0; v < 4; v++) uv.setX(v, (n + (v % 2)) / CARDS);
+            uv.needsUpdate = true;
+          });
+        }
         t.seats.forEach(({ person, card, sitting, marking }, i) => {
-          const up = t.since > i * LATER && t.since < UP + i * LATER;
+          const up = since > i * LATER && since < UP + i * LATER;
           card.visible = up;
           person.geometry = up ? marking : sitting;
         });
-        if (t.since > UP + 1) t.since = Infinity;
       }
     },
     dispose: () => {
