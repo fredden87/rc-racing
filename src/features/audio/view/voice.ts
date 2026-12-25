@@ -2,6 +2,11 @@
 import type { Call } from '../caller';
 
 export interface Voice {
+  /**
+   * Has the browser look up its voices, which takes some of them a moment. Not before a race: Firefox on a Linux
+   * without speech puts a bar over the page as soon as it is asked.
+   */
+  prepare(): void;
   say(call: Call, volume: number): void;
   hush(): void;
 }
@@ -21,7 +26,7 @@ const choose = (voices: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice |
 };
 
 export const createVoice = (): Voice => {
-  const synth = typeof speechSynthesis === 'undefined' ? null : speechSynthesis;
+  let synth: SpeechSynthesis | null = null;
   let speaking: SpeechSynthesisUtterance | null = null;
   let waiting: { readonly call: Call; readonly volume: number; readonly since: number } | null = null;
 
@@ -51,12 +56,18 @@ export const createVoice = (): Voice => {
     speaking = null;
     synth?.cancel();
   };
-  // Some browsers only start to look for voices when they are asked.
-  synth?.getVoices();
+
+  const prepare = (): void => {
+    if (synth || typeof speechSynthesis === 'undefined') return;
+    synth = speechSynthesis;
+    synth.getVoices();
+  };
 
   return {
+    prepare,
     say: (call, volume) => {
       if (volume <= 0) return;
+      prepare();
       if (speaking && !call.urgent) {
         // Only the latest news waits.
         waiting = { call, volume, since: performance.now() };
