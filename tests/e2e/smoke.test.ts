@@ -55,6 +55,8 @@ test('starts a race from disk, renders it and drives', async ({ page }) => {
   // Without the assists the car is another one: the screen says what to expect.
   await press(page, /^off$/i);
   await expect(page.getByText(/the raw car/i)).toBeVisible();
+  // Down there the chosen track is still in sight.
+  await expect(page.locator('.setup-preview .plan')).toBeInViewport({ ratio: 1 });
   await press(page, /^some$/i);
   await expect(page.getByText(/the raw car/i)).toHaveCount(0);
   await press(page, /^nitro$/i);
