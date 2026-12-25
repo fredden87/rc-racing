@@ -6,6 +6,7 @@ import { ReplayService } from '@/features/replay';
 import { betterField, gapText, outpaced } from '../event';
 import { RUNGS } from '../ladder';
 import { isSlow, readLaps } from '../laps';
+import { lapChartOf } from './lap-chart';
 import { legsTable, standingsTable } from './championship-screen';
 import type { ScreenBuilder } from './env';
 import type { ResultSheet } from './flow';
@@ -217,6 +218,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
           'div',
           { class: 'columns' },
           pay,
+          lapChartOf(sheet.config, rows),
           me && lapSheet(me, guest ? `Laps of ${me.name}` : 'Your laps'),
           guest && lapSheet(guest, `Laps of ${guest.name}`),
           series &&
