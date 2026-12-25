@@ -1,5 +1,6 @@
 /** How much each surface throws up, marks and dirties. Pure numbers, no rendering. */
 import type { Surface, SurfaceId } from '@/features/surfaces';
+import type { ContactKind } from '@/features/vehicle-dynamics';
 import { clamp01 } from '@/shared';
 import type { ParticleKind } from './particles';
 
@@ -134,3 +135,7 @@ export const CLIPPING = kind({ life: [0.4, 0.9], size: [0.007, 0.007], alpha: 1,
 export const DEBRIS = kind({ life: [0.5, 1.1], size: [0.009, 0.008], alpha: 1, drag: 0.6, gravity: 9.81, bounce: 0.35, aspect: 1.8, spin: 18 });
 export const SMOKE = kind({ life: [0.45, 1], size: [0.014, 0.11], alpha: 0.24, drag: 3.6, gravity: -0.22, bounce: 0, aspect: 1, spin: 1.5 });
 export const SPARK = kind({ life: [0.1, 0.32], size: [0.005, 0.002], alpha: 1, drag: 1.4, gravity: 9.81, bounce: 0.45, aspect: 7, spin: 0 });
+
+/** How much of a scrape a knock leaves on the shell, 0..1. The ground is rougher than a board, and shells flex when they meet. */
+export const wearOf = (kind: ContactKind, speed: number): number =>
+  kind === 'landing' ? 0 : clamp01((speed - 0.9) * 0.08) * (kind === 'ground' ? 1 : kind === 'wall' ? 0.7 : 0.35);

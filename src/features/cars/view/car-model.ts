@@ -17,6 +17,7 @@ import { createCarMaterials, createDirtUniforms, createTankMaterial, withDirt } 
 import { buildPower } from './power';
 import type { BodyShape } from './shapes';
 import { bodyShape } from './shapes';
+import { createScuffs } from '../scuffs';
 import type { Detail, Hole, Profile } from './shell';
 import { boundsOf, finGeometry, loftPods, loftShell, painted, profileOf, wingGeometries } from './shell';
 import { anchorsOf, createLinkage } from './suspension';
@@ -33,6 +34,8 @@ export interface CarModel {
   fit(tire: TireId): void;
   /** 0 = clean, 1 = caked. `color` is the linear RGB of the dirt. */
   setDirt(amount: number, color: readonly [number, number, number]): void;
+  /** Wears the shell where it is nearest to this point in car space, by 0..1. */
+  scrape(x: number, y: number, z: number, amount: number): void;
   /** Whether the aerial is drawn: a camera on the roof does without. */
   showAerial(on: boolean): void;
   /** Exhaust outlet in group space, null on electric cars. */
@@ -195,7 +198,8 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   );
 
   const dirt = createDirtUniforms(d.deck - 0.01, d.deck + 0.085, new THREE.Vector4(d.front.z, d.rear.z, d.front.radius, d.front.half));
-  const materials = createCarMaterials(texture, dirt);
+  const { patches, wear } = createScuffs();
+  const materials = createCarMaterials(texture, dirt, { value: patches });
   const tyreColor = rimLook(d.style, d.front.radius).color;
   const linkage = createLinkage(
     d,
@@ -305,6 +309,20 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
     },
     showAerial: (on) => {
       antenna.mesh.visible = on;
+    },
+    scrape: (x, y, z, amount) => {
+      if (amount <= 0) return;
+      // The physics knows a car as a box; what gets scraped is the nearest bit of shell or wing in it.
+      const skin = paintMesh.geometry.getAttribute('position').array;
+      let nearest = 0;
+      let least = Infinity;
+      for (let i = 0; i < skin.length; i += 3) {
+        const gap = ((skin[i] as number) - x) ** 2 + ((skin[i + 1] as number) - y) ** 2 + ((skin[i + 2] as number) - z) ** 2;
+        if (gap >= least) continue;
+        least = gap;
+        nearest = i;
+      }
+      wear(skin[nearest] as number, skin[nearest + 1] as number, skin[nearest + 2] as number, amount);
     },
     setDirt: (amount, color) => {
       dirt.uDirt.value = clamp(amount, 0, 1);
