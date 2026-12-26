@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 247 · Status: baseline playable, independent review approved · Last push: iteration 245
+Iteration: 248 · Status: baseline playable, independent review approved · Last push: iteration 248
 
 ## Backlog (in priority order)
 (empty: play as a critical driver and find the weakest part)
@@ -51,7 +51,6 @@ Iteration: 247 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-238. Twin battles can be played. Five drivers of the club, each to be beaten before the next will meet you: two runs of two laps with the places swapped, two more while it is level, a card after each, prize money and a badge. Behind somebody the display shows how close you are instead of the marks. The first try in a browser showed that nobody could keep up: the leader was gone after one bend and closeness stayed at 0%. Now a leader slows down by up to 45% for a car more than 2 m behind, closeness reaches 4.5 m instead of 3.6, and nobody burns their tyres on the line. On keys with middling hands the first rival loses 6 battles of 6 and the last none, with quick hands about half of those against the last (measured with the leader waiting from 1.8 m). Replay and quitting work.
 239. A twin battle against a friend: the third choice of the drift night. Each has a half of the screen with a display of their own, marks for whoever leads and closeness for whoever chases, a coin says who goes in front first, and the card calls both by name. The first pictures showed two cars in the same paint, as the drift car has one livery only: the friend's is now white and green. Nothing is paid.
 240. Health. Firefox and WebKit pass, twenty races in a row leak nothing (107 MB at most, now with twin battles among them). A twin battle draws at 16.7 ms in the middle and 33 at worst on medium, on split screen as well. All documents match the code.
 241. Night races had floodlights but no car had lamps. An LED light kit (350 credits, once for all cars, tried on in the garage before it is paid): white lamps on the nose, red ones under the wing or on the tail that flare up under braking, and from dusk on a beam that lights the track, boards and cars ahead. Every other club driver has one, and all drift cars do. Only the player's car and a friend's throw real light. Frame times are the same with and without (25.7 ms on high at Lanternfield). From the real height of the lamps the light only grazed the ground and made a blob before the nose, so it comes from 45 cm above them.
@@ -61,6 +60,7 @@ Iteration: 247 · Status: baseline playable, independent review approved · Last
 245. Health. All three browsers pass, twenty races in a row leak nothing (108 MB at most), and no frame of a race takes longer than 45 ms, on mirrored tracks either. The soak now races some of its tracks mirrored, and the text audit reads the screens with a mirrored track chosen, which has the longest names. Nothing in the code had fallen out of use.
 246. Mirrored tracks are at home in the rest of the game: a round on your own calendar can be mirrored with one button beside the hour, and the records show a row for every mirrored track you have a lap on, with the marks it beat. Until now such a lap could only be seen by choosing that track again.
 247. The settings had a tab for the interface that nothing was ever put in. It now holds two choices: speeds in km/h or mph, everywhere from the gauge to the boards of the drag strip, and time gained in green or blue, as about one man in twelve cannot tell green from red on the map of the lap.
+248. On a large screen everything written was tiny: at 2560x1440 the menu took a sixth of the width, and at 4K it would have been half that again. Menus and displays now grow with a window larger than 1920x1080, and the interface settings offer two larger sizes for tired eyes and a sofa. The audit reads every screen at the largest size too, and found two old faults in windows 600 to 700 pixels high: names of tracks printed over each other, and a menu that had to be scrolled. The drawing board still takes the pencil to the centimetre in all three browsers.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

@@ -12,10 +12,12 @@ const shots = args.includes('--shots');
 /** Pages side by side: windows with a mouse and phones, menus and races. Each is resized through its sizes. */
 const DESKTOP = [[1600, 900], [1280, 720], [1024, 768]];
 const PHONE = [[667, 375], [390, 844]];
+/** With text and displays at their largest. */
+const LARGE = [[1280, 720], [1920, 1080]];
 const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'setup duty', 'freestyle', 'drag', 'crawl', 'drift', 'drift twin', 'drift friend', 'rally', 'club', 'championship', 'calendar', 'garage', 'records', 'settings', 'track-builder'];
 /** What needs a race before it: the result sheet, and a replay of some free practice. */
 const AFTER = ['race nitro', 'results', 'replay', 'slip', 'crawl-card', 'drift-card', 'battle-card', 'stage'];
-const JOBS = [[DESKTOP, MENUS], [DESKTOP, ['race electric', 'race two']], [DESKTOP, AFTER], [PHONE, MENUS], [PHONE, ['race electric']], [PHONE, AFTER]];
+const JOBS = [[DESKTOP, MENUS], [DESKTOP, ['race electric', 'race two']], [DESKTOP, AFTER], [PHONE, MENUS], [PHONE, ['race electric']], [PHONE, AFTER], [LARGE, MENUS], [LARGE, ['race electric', 'race two']]];
 
 /** Runs in the page. */
 const look = () => {
@@ -75,10 +77,11 @@ await Promise.all(
     page.on('pageerror', (e) => console.log('[pageerror]', e.message));
     await page.goto(url);
     await page.waitForFunction(() => window.tenths);
-    await page.evaluate(() => {
+    await page.evaluate((size) => {
       window.tenths.stage.setQuality('low');
+      window.tenths.ctx.settings.set('ui.size', size);
       document.documentElement.style.setProperty('--font', 'Arial, sans-serif');
-    });
+    }, sizes === LARGE ? 'largest' : 'normal');
     for (const screen of screens) {
       const [name, detail] = screen.split(' ');
       await page.evaluate(

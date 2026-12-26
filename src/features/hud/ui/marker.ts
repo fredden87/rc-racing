@@ -27,7 +27,7 @@ export const createMarker = (view: View): CarMarker => {
       }
       const hide = !car || at.z > 1 || Math.abs(at.x) > 1 || Math.abs(at.y) > 1;
       if (node.hidden !== hide) node.hidden = hide;
-      if (!hide) node.style.transform = `translate(${((frame.left + (0.5 + at.x / 2) * frame.width) * 100).toFixed(2)}vw, ${((frame.top + (0.5 - at.y / 2) * frame.height) * 100).toFixed(2)}vh)`;
+      if (!hide) node.style.transform = `translate(${((frame.left + (0.5 + at.x / 2) * frame.width) * 100).toFixed(2)}cqw, ${((frame.top + (0.5 - at.y / 2) * frame.height) * 100).toFixed(2)}cqh)`;
     },
   };
 };

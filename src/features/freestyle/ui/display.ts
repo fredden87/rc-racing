@@ -1,4 +1,4 @@
-import { addStyles, el, ordinal } from '@/shared';
+import { addStyles, el, ordinal, overlay } from '@/shared';
 import type { View } from '@/shared/render';
 import type { Rival } from '../contest';
 import type { JumpNote, Judge } from '../tricks';
@@ -59,7 +59,7 @@ export const createJamDisplay = (judge: Judge, view: View, title: string, rivals
   call.hidden = true;
   const node = el('div', { class: 'jam' }, el('div', { class: 'jam-score' }, label, score, next), call);
   node.hidden = true;
-  document.body.append(node);
+  overlay().append(node);
   let told = 0;
   let left = 0;
   let written = -1;

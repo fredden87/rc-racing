@@ -1,4 +1,4 @@
-import { addStyles, el } from '@/shared';
+import { addStyles, el, overlay } from '@/shared';
 import type { Note } from '../notes';
 
 const CSS = `
@@ -95,7 +95,7 @@ export const createNotesDisplay = (): NotesDisplay => {
   gapNode.hidden = true;
   const node = el('div', { class: 'notes' }, el('div', { class: 'notes-row' }, ...cards.map((c) => c.node)), gapNode);
   node.hidden = true;
-  document.body.append(node);
+  overlay().append(node);
   let left = 0;
   return {
     show: (visible, notes) => {

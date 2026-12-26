@@ -1,5 +1,5 @@
 import type { SliceContext } from '@/shared';
-import { addStyles } from '@/shared';
+import { addStyles, overlay } from '@/shared';
 import { StageService } from '@/shared/render';
 import { CameraRigService } from '@/features/camera';
 import { CarModelsService, SessionLayers } from '@/features/race';
@@ -66,7 +66,7 @@ export const registerHud = (ctx: SliceContext): void => {
         { me: player, view: stage },
         { me: guest, view: stage.guest },
       ].flatMap(({ me, view }) => (me ? [{ me, marker: createMarker(view) }] : []));
-      for (const { marker } of seats) document.body.append(marker.node);
+      for (const { marker } of seats) overlay().append(marker.node);
       return {
         // Every frame, unlike the board: it has to stay on the car.
         update: () => {

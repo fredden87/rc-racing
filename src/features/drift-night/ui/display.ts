@@ -1,4 +1,4 @@
-import { addStyles, el } from '@/shared';
+import { addStyles, el, overlay } from '@/shared';
 import type { View } from '@/shared/render';
 import type { DriftRun, Session } from '@/features/race';
 import { DRIFTING } from '@/features/race';
@@ -69,7 +69,7 @@ export const createDriftDisplay = (session: Session, run: DriftRun, hint: string
   // A chaser has the other car to look at, not the marks.
   if (chasing) node.querySelector('.drift-marks')?.replaceWith(el('div', { class: 'drift-near' }, closeness));
   node.hidden = true;
-  document.body.append(node);
+  overlay().append(node);
   let shown = '';
   let said = { text: '', bad: false, until: 0 };
   let spoiled = false;
