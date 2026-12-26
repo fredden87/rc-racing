@@ -75,6 +75,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - Game: a course with four clipping points for the nose and three zones for the tail, in a drift car lent by the club. Three laps in a row, and the best one counts: 50 points for the line, 30 for the angle, 20 for the style.
 - **House rules:** how the points are split between line and angle. All of a clipping point goes to a nose within 35 cm of it, all of a zone to a tail within 65 cm of the edge, and only while the car drifts. Style loses 4 points for a drift that
   dies in the middle of a bend and 5 for a knock against the edge. A spin, or a hand on the car, spoils the lap (no source found for what a spin costs). The car has a gyro, as real ones do, and no other driving assists.
+  Its tyres smoke in a drift. Hard plastic ones hardly do (*convention*): it is there for the show.
 
 ## Rally
 - Real: RC rallies borrow the format of full size ones. Cars drive stages one at a time against the clock on closed roads or tracks, and the lowest sum of the stage times wins

@@ -48,7 +48,7 @@ export const buildChassis = (
     [0.036 * k, rear.z + 0.022],
     [0.026 * k, rear.z - rear.radius * 0.7],
   ]);
-  if (formula || d.style === 'touring') deckPlate(plastic, CARBON, plate, deck - 0.004, 0.004);
+  if (formula || d.style === 'touring' || d.style === 'drift') deckPlate(plastic, CARBON, plate, deck - 0.004, 0.004);
   else deckPlate(metal, ALLOY, plate, deck - 0.004, 0.004);
   // Screws along the plate.
   for (const x of [-1, 1])

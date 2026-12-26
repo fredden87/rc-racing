@@ -103,6 +103,10 @@ export const markStrength = (spray: SurfaceSpray, speed: number, slip: number, s
   return Math.min(0.85, (speed > 0.3 ? spray.scuff : 0) + spray.skid * sliding);
 };
 
+/** 0..1 smoke off one hard tyre that slides over dry, hard ground: nothing from a chirp, all of it in a full drift. */
+export const tyreSmoke = (spray: SurfaceSpray, slideSpeed: number, load: number): number =>
+  load <= 0 || spray.scuff > 0 ? 0 : clamp01((slideSpeed - 0.9) / 2) * spray.skid;
+
 /** Dirt on a body after driving `metres` more on a surface. A clean shell loses its shine in the first lap, a dirty one changes little. */
 export const dirtAfter = (amount: number, spray: SurfaceSpray, metres: number): number => clamp01(amount + spray.dirt * metres * (2 - 1.4 * amount));
 
@@ -134,6 +138,10 @@ export const GRAIN = kind({ life: [0.25, 0.65], size: [0.008, 0.007], alpha: 1, 
 export const CLIPPING = kind({ life: [0.4, 0.9], size: [0.007, 0.007], alpha: 1, drag: 2.5, gravity: 5, bounce: 0.05, aspect: 3.4, spin: 16 });
 export const DEBRIS = kind({ life: [0.5, 1.1], size: [0.009, 0.008], alpha: 1, drag: 0.6, gravity: 9.81, bounce: 0.35, aspect: 1.8, spin: 18 });
 export const SMOKE = kind({ life: [0.45, 1], size: [0.014, 0.11], alpha: 0.24, drag: 3.6, gravity: -0.22, bounce: 0, aspect: 1, spin: 1.5 });
+/** Off the plastic tyres of a drift car: it stays behind and hangs over the bend for a while. */
+export const TYRE_SMOKE = kind({ life: [0.9, 2.1], size: [0.045, 0.38], alpha: 0.26, drag: 2.6, gravity: -0.12, bounce: 0, aspect: 1, spin: 0.7 });
+/** Puffs of it per second and wheel. */
+export const TYRE_SMOKE_RATE = 42;
 export const SPARK = kind({ life: [0.1, 0.32], size: [0.005, 0.002], alpha: 1, drag: 1.4, gravity: 9.81, bounce: 0.45, aspect: 7, spin: 0 });
 
 /** How much of a scrape a knock leaves on the shell, 0..1. The ground is rougher than a board, and shells flex when they meet. */

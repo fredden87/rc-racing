@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createBarrierField, createHeightGrid, FIXED_DT } from '@/shared';
 import type { PowerType } from '@/features/powertrain';
 import { buildCar, defaultSetup, vehicleParams } from '../build';
-import { CARS } from '../catalog';
+import { CARS, CRAWLER, DRIFTER } from '../catalog';
 import type { CarSetup, CarSpec } from '../types';
 import { createCarModel } from './car-model';
 
@@ -27,7 +27,7 @@ afterAll(() => {
 });
 
 const POWERS: readonly PowerType[] = ['electric', 'nitro'];
-const cases = CARS.flatMap((spec) => POWERS.map((power) => ({ name: `${spec.name} ${power}`, spec, power })));
+const cases = [...CARS, CRAWLER, DRIFTER].flatMap((spec) => POWERS.map((power) => ({ name: `${spec.name} ${power}`, spec, power })));
 
 const model = (spec: CarSpec, power: PowerType, quality: 'low' | 'high', setup: CarSetup = defaultSetup(spec)) =>
   createCarModel(spec, power, { livery: spec.liveries[0]?.id ?? '', custom: null, number: 42 }, setup, quality);
