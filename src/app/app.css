@@ -11,6 +11,8 @@
   /* --font comes from shared/font.ts. */
   color-scheme: dark;
 }
+/* For eyes that do not tell green from red. */
+:root[data-gain='blue'] { --good: #6cb6ff; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--ink); color: var(--paper); font: 500 16px/1.35 var(--font); font-stretch: condensed; }

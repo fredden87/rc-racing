@@ -1,5 +1,5 @@
 import type { Competitor } from '@/features/race';
-import { clamp01, el } from '@/shared';
+import { clamp01, el, speedNumber, speedUnit } from '@/shared';
 import type { EnergyBook } from '../timing';
 import { text } from './text';
 
@@ -11,8 +11,9 @@ export const createGauge = (me: Competitor, energy: EnergyBook): { readonly node
     '<svg viewBox="0 0 160 112" aria-hidden="true"><path class="rail" d="M28 100A60 60 0 1 1 132 100"/><path class="rev" d="M28 100A60 60 0 1 1 132 100" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100"/></svg>';
   const rev = dial.querySelector('.rev') as SVGPathElement;
   const speed = text('');
+  const unit = text('');
   const gear = text('hud-gear');
-  dial.append(el('div', { class: 'hud-speed' }, speed.node, el('span', { text: 'km/h' })), nitro ? gear.node : el('span', { class: 'hud-label hud-power', text: 'Electric' }));
+  dial.append(el('div', { class: 'hud-speed' }, speed.node, unit.node), nitro ? gear.node : el('span', { class: 'hud-label hud-power', text: 'Electric' }));
   const energyValue = text('');
   const energyRow = el('div', { class: 'hud-row' }, el('span', { class: 'hud-label', text: nitro ? 'Fuel' : 'Battery' }), energyValue.node);
   const energyFill = el('i');
@@ -23,7 +24,8 @@ export const createGauge = (me: Competitor, energy: EnergyBook): { readonly node
 
   const update = (): void => {
     const power = me.car.powertrain.state;
-    speed.set(String(Math.round(me.car.speed * 3.6)));
+    speed.set(String(speedNumber(me.car.speed)));
+    unit.set(speedUnit());
     const revs = clamp01(power.rpm / power.rpmMax);
     rev.setAttribute('stroke-dashoffset', (100 - revs * 100).toFixed(0));
     rev.classList.toggle('is-high', revs > 0.85);

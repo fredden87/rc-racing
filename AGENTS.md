@@ -187,6 +187,7 @@ tracks, race rules, AI, HUD, audio or props, and record every deviation there as
   drivers, before and after, and never tune to a single run.
 - Gaps come from the race: `session.gap`, `session.chase` (with the trend of a lap) and `session.lappedBy`. Do not measure them again in a view.
   The HUD's advice (`hud/advisor.ts`) shows one thing at a time, most urgent first: a new warning takes its place in that order.
+- Speeds are shown through `speedText` (shared), as players choose km/h or mph; gains and losses in `var(--good)` and `var(--bad)`, never in a colour of their own, as players can swap green for blue.
 - With a second driver the window shows two pictures: `stage` is the player's `View`, `stage.guest` the friend's. Whatever follows "the" driver has to do it
   for `session.player` and `session.guest`; what looks different in each picture asks `stage.drawing` in `onBeforeRender`. The HUD sizes itself with container units.
 - Quality is "Auto" by default and may change at the start of any session (`camera/tier.ts`). Scripts that compare pictures or frame times set `camera.quality` themselves.

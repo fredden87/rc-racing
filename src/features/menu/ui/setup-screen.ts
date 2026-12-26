@@ -222,7 +222,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
             ctx.settings.set('trial.ghost', v);
             redraw(env, root, render);
           }),
-          `${marks.length > 0 ? 'The next mark is driven by a club member in the car named on the board. ' : ''}On the map the lap turns green where you gain on the ghost and red where you lose.`,
+          `${marks.length > 0 ? 'The next mark is driven by a club member in the car named on the board. ' : ''}On the map the lap turns ${ctx.settings.choice('ui.gain')} where you gain on the ghost and red where you lose.`,
         ),
       mode === 'trial' && challenge(),
       // What decides whether a race is any fun comes first: the rest may lie below the edge of a small window.

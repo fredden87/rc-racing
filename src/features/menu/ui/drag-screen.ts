@@ -1,4 +1,4 @@
-import { el } from '@/shared';
+import { el, speedText } from '@/shared';
 import { carById } from '@/features/cars';
 import type { Duel, Evening, PassReport } from '@/features/drag-night';
 import { COMPANY, DragNightService, nextRival, ROUNDS } from '@/features/drag-night';
@@ -21,7 +21,7 @@ const RULES = [
 ];
 
 const seconds = (v: number | null): string => (v === null ? '-' : `${v < 0 ? '-' : ''}${Math.abs(v).toFixed(3)}`);
-const kmh = (v: number | null): string => (v === null ? '-' : `${Math.round(v * 3.6)} km/h`);
+const speedOf = (v: number | null): string => (v === null ? '-' : speedText(v));
 const carName = (e: EntryConfig): string => `${carById(e.carId).name}, ${e.power === 'nitro' ? 'nitro' : 'electric'}`;
 
 /** Before a drag night: how it works, who comes, and what the player has done here. */
@@ -41,7 +41,7 @@ export const dragScreen: ScreenBuilder = (env, root, params) => {
     const fact = (label: string, value: string): Node[] => [el('dt', { text: label }), el('dd', { text: value })];
     const best = (['electric', 'nitro'] as const).flatMap((power) => {
       const pass = night.best[power];
-      return pass ? fact(`Quickest, ${power}`, `${seconds(pass.time)} s, ${kmh(pass.speed)} (${carById(pass.carId).name})`) : [];
+      return pass ? fact(`Quickest, ${power}`, `${seconds(pass.time)} s, ${speedOf(pass.speed)} (${carById(pass.carId).name})`) : [];
     });
     const start = kit.button(alone ? 'To the start' : 'Stage both cars', () => flow.startDrag(time, env.choices(), company), { class: 'btn-primary', key: 'start' });
     start.dataset['main'] = '';
@@ -158,7 +158,7 @@ const slipSheet = ({ duel, lane }: PassReport): HTMLElement => {
         row('First 6 feet', (l) => seconds(l.early)),
         row('Start to finish', (l) => seconds(l.elapsed)),
         row('Could have been', (l) => seconds(l.ideal)),
-        row('Speed at the line', (l) => kmh(l.speed)),
+        row('Speed at the line', (l) => speedOf(l.speed)),
       ],
       () => '',
     ),
