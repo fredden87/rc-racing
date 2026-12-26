@@ -16,6 +16,7 @@ export const sponsorsSlice: Slice = {
       table: () => ctx.services.get(RankingService).table,
       pay: (credits, reason) => ctx.services.get(ProgressionService).award(credits, reason),
       changed: () => ctx.requestSave(),
+      works: () => ctx.services.get(ProgressionService).honour('works'),
     });
     ctx.services.provide(SponsorService, book.service);
     ctx.saves.add(book.section);

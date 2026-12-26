@@ -181,7 +181,9 @@ export const MENU_CSS = `
 .pips { display: flex; gap: 4px; justify-content: flex-end; }
 .pips i { width: 18px; height: 8px; border: 1px solid currentColor; transform: skewX(-18deg); }
 .pips .is-on { background: currentColor; }
-.badges { grid-column: 1 / -1; margin-top: 18px; }
+.badges, .log-book { grid-column: 1 / -1; margin-top: 18px; }
+.log-book .sheet { max-width: 780px; }
+.log-book .is-sum td { border-bottom: 0; border-top: 2px solid var(--paper); }
 .badge-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
 .btn.badge { display: flex; align-items: center; gap: 12px; padding: 7px 10px; text-align: left; text-transform: none; letter-spacing: 0; }
 .badge b { display: block; font-size: 17px; font-weight: 800; line-height: 1.15; }

@@ -25,6 +25,8 @@ export const GARAGE_STYLE = `
 .garage .g-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; }
 .garage .g-body p { margin: 0 0 12px; }
 .garage .g-note { color: var(--muted); font-size: 14px; }
+.garage .g-log { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 15px; }
+.garage .g-log b { display: block; margin-bottom: 3px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .garage h2 { margin: 16px 0 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
 .garage h2:first-child { margin-top: 0; }
 .garage .g-actions { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }

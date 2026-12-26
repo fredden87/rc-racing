@@ -86,7 +86,7 @@ Hard constraints:
 - Import another slice only as `@/features/<slice>` (its index.ts), the kernel only as `@/shared`.
 - Dependencies point one way:
   surfaces -> powertrain -> vehicle-dynamics -> cars; surfaces -> tracks; then pit-stop,
-  ai-drivers, input -> race -> camera -> podium -> audio, effects, championship, time-trial, replay -> racing-line, progression -> sponsors ->
+  ai-drivers, input -> race -> camera -> podium -> audio, effects, championship, time-trial, replay -> racing-line, progression -> sponsors -> logbook ->
   garage, hud, save-load -> track-builder, tutorial, marshal-duty, freestyle, drag-night, rock-crawl, drift-night, rally, menu.
 - Slice anatomy: `index.ts` (public API), data and simulation files at the slice root, `view/` for
   Three.js, `ui/` for DOM, `*.test.ts` next to the code. Small slices skip what they do not need.

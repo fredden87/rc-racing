@@ -21,6 +21,7 @@ import { saveLoadSlice } from '@/features/save-load';
 import { timeTrialSlice } from '@/features/time-trial';
 import { trackBuilderSlice } from '@/features/track-builder';
 import { tutorialSlice } from '@/features/tutorial';
+import { logbookSlice } from '@/features/logbook';
 import { sponsorsSlice } from '@/features/sponsors';
 import type { Slice } from '@/shared';
 
@@ -34,6 +35,7 @@ export const SLICES: readonly Slice[] = [
   effectsSlice,
   progressionSlice,
   sponsorsSlice,
+  logbookSlice,
   garageSlice,
   championshipSlice,
   timeTrialSlice,
