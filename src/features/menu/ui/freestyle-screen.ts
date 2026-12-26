@@ -127,7 +127,7 @@ export const judgesScreen: ScreenBuilder = (env, root) => {
   again.dataset['main'] = '';
   const me = session.player?.entry;
   const theirs = session.guest?.entry;
-  const mine = { name: duel ? (me?.name ?? '') : 'You', carId: me?.carId ?? '', score, me: true };
+  const mine = { name: me?.name ?? '', carId: me?.carId ?? '', score, me: true };
   const others = duel ? [{ name: duel.name, carId: theirs?.carId ?? '', score: duel.score }] : rivals;
   const list = [...others.slice(0, place - 1), mine, ...others.slice(place - 1)];
   const heads = (...names: string[]): HTMLElement => el('thead', {}, el('tr', {}, ...names.map((text, i) => el('th', { class: i === 1 ? 'grow' : '', text }))));

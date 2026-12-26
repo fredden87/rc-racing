@@ -4,7 +4,7 @@ import { ChampionshipService } from '@/features/championship';
 import { GarageService } from '@/features/garage';
 import { LogBookService } from '@/features/logbook';
 import type { PowerType } from '@/features/powertrain';
-import { DRIVERS, HABITS } from '@/features/race';
+import { driverName, DRIVERS, HABITS } from '@/features/race';
 import { beaten, marksOf, nextMark, TimeTrialService } from '@/features/time-trial';
 import type { Badge } from '@/features/progression';
 import { BADGES, ProgressionService, RankingService } from '@/features/progression';
@@ -103,7 +103,7 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
               'tr',
               { class: r.isPlayer ? 'is-me' : '' },
               el('td', { text: String(i + 1) }),
-              el('td', { class: 'grow' }, r.name, el('small', { text: habitOf(r.name) })),
+              el('td', { class: 'grow' }, r.isPlayer ? driverName(ctx.settings) : r.name, el('small', { text: habitOf(r.name) })),
               el('td', { text: r.isPlayer || r.met === 0 ? '' : `${r.beaten} of ${r.met}` }),
               el('td', { text: String(r.points) }),
             ),

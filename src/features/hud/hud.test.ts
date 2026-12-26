@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTrack, TRACKS } from '@/features/tracks';
 import { trackPlan } from './index';
-import { byBestLap, createEnergyBook, formatClock, needsStop, fillState, createPlaceCaller, tyreState } from './timing';
+import { byBestLap, createEnergyBook, formatClock, needsStop, fillState, createPlaceCaller, shortName, tyreState } from './timing';
 
 describe('hud timing', () => {
   it('puts the quickest lap of a practice first, and who has none last', () => {
@@ -72,6 +72,12 @@ describe('hud timing', () => {
       expect(plan.jumps.includes('NaN')).toBe(false);
     }
   });
+});
+
+it('names people on the timing board by surname, and never at more length than fits', () => {
+  const short = (name: string): string => shortName({ entry: { name } });
+  expect(['Juno Park', 'You', 'Player 2', 'Robin', 'Sam Achterberg'].map(short)).toEqual(['Park', 'You', 'Player 2', 'Robin', 'Achterberg']);
+  expect(short('Thomas-Wilhelmin')).toBe('Thomas-Wi.');
 });
 
 describe('the call of a place', () => {

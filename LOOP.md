@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 261 · Status: baseline playable, independent review approved · Last push: iteration 260
+Iteration: 262 · Status: baseline playable, independent review approved · Last push: iteration 260
 
 ## Backlog (in priority order)
 (empty: play as a critical driver and find the weakest part)
@@ -52,7 +52,6 @@ Iteration: 261 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-252. Credits had nothing to aim for but the next car, and the firms on the banners were only names. Seven of them now offer deals: three good mains out of five, or two, and each firm has its own idea of a good one (the podium with electric or nitro power, no marshal, the fastest lap, places gained, racing after dark, ahead of a rival it names). One deal at a time; a renewal wants a harder field and pays more, and some firms only talk to drivers higher on the club ranking. Their stickers are on your car, and the regulars have sponsors too. Page Up and Down and the right stick now scroll menus, so what cannot be pressed can be read with a gamepad.
 253. Team races. Until now everybody at the track was against you, a friend beside you too. The new format puts three teams of two on the grid, each in the same colours and paired so that no team starts ahead: you with a club driver or your friend, the others for firms from the banners. Places bring points for the team, the timing board shows how yours stands, and a mate lets you by when you are quicker. It is a club night too, where the purse goes by the place of the team.
 254. The club drivers have habits. They differed in speed only, so there was no reason to remember who you were racing. One closes the door, one dives in late, one hardly ever makes a mistake, one makes many between quick laps, one is first away from the line, and it goes with the name from race to race. The club ranking says who does what. Measured over 20 races of equals on two tracks in all three fields: nobody averages better than 2.9 or worse than 3.2 of five. The text audit now also finds pages wider than their window, and found three: the ranking, the lap board and the calendar of your own series.
 255. Health. All three browsers pass and twenty races in a row leak nothing (107 MB at most); no frame of a race takes longer than 45 ms. The soak now has team races in it. Firefox, with its smaller window, showed that a new test counted on one press of Page Down being enough: it now presses as often as it takes. The picture of the main menu in the README is up to date.
@@ -62,6 +61,7 @@ Iteration: 261 · Status: baseline playable, independent review approved · Last
 259. A bent arm shows and sounds: its wheel leans out at the top, in replays too, a dry crack says when it goes, and the crew can be heard putting it right. And nobody stands in the lens any more: a marshal at a post could fill half the picture with a trouser leg when the chase camera swung past. Whoever comes within a metre of the camera now thins out dot by dot (`dissolve.ts`), which also replaces the hard on and off of running marshals.
 260. Health. Chrome, Firefox and WebKit pass, twenty races in a row leak nothing (109 MB at most), and no frame of a race is late. The soak now races every other time with breakages. Every file and name in AGENTS.md was checked against the code. A flag for rivals that nobody read went out with iteration 258.
 261. What the sponsor wants stands on the display during a race, below the order, with how it is going: on course, not yet, or missed. It reads the race as if the flag fell now, once every quarter of a second. Only in a race that counts for the deal, and not under the thumbs on a phone, where there is no room.
+262. The player can have a name (Settings, Driving, up to 16 letters). It goes on timing boards, result sheets, the ranking, the clubs' cards and the podium, and race control reads it out there; the text that talks to the driver still says you. Settings can now be a line of text (`TextSetting`), and the race puts the name on the player's entry when it starts (`signedBy`), so no slice has to know about it. The text audit enters the longest name there can be, and with it found a ranking wider than its page and a camera's name cut off in a replay on a phone. (A main in three legs, planned for this round, was already there in the calendar of your own.)
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

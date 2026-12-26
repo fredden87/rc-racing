@@ -3,7 +3,7 @@ import { carById } from '@/features/cars';
 import type { ChampionshipDef, ChampionshipRound, ChampionshipState, Stage } from '@/features/championship';
 import { ChampionshipService, mayEnter, OWN_SERIES, roundWeather } from '@/features/championship';
 import type { RaceLimit } from '@/features/race';
-import { bestTire } from '@/features/race';
+import { bestTire, driverName } from '@/features/race';
 import type { TireId } from '@/features/surfaces';
 import { findTrack, trackById } from '@/features/tracks';
 import { weatherName } from '../event';
@@ -36,7 +36,7 @@ const sessionName = (state: ChampionshipState): string => {
   return state.def.scoring === 'legs' ? `${round}: A main, leg ${state.leg + 1} of 3` : `${round}: main`;
 };
 
-export const standingsTable = (state: ChampionshipState): HTMLElement =>
+export const standingsTable = (state: ChampionshipState, me: string): HTMLElement =>
   el(
     'table',
     { class: 'sheet' },
@@ -60,7 +60,7 @@ export const standingsTable = (state: ChampionshipState): HTMLElement =>
           'tr',
           { class: s.isPlayer ? 'is-me' : '' },
           el('td', { text: String(i + 1) }),
-          el('td', { class: 'grow', text: s.name }),
+          el('td', { class: 'grow', text: s.isPlayer ? me : s.name }),
           el('td', { text: String(s.wins) }),
           el('td', { text: String(s.points) }),
         ),
@@ -69,7 +69,7 @@ export const standingsTable = (state: ChampionshipState): HTMLElement =>
   );
 
 /** A round of three legs under way: what each leg gave and what counts so far. */
-export const legsTable = (state: ChampionshipState): HTMLElement =>
+export const legsTable = (state: ChampionshipState, me: string): HTMLElement =>
   el(
     'table',
     { class: 'sheet' },
@@ -93,7 +93,7 @@ export const legsTable = (state: ChampionshipState): HTMLElement =>
           'tr',
           { class: s.isPlayer ? 'is-me' : '' },
           el('td', { text: String(i + 1) }),
-          el('td', { class: 'grow', text: s.name }),
+          el('td', { class: 'grow', text: s.isPlayer ? me : s.name }),
           ...[0, 1, 2].map((n) => el('td', { text: String(s.places[n] ?? '-') })),
           el('td', { text: String(s.total) }),
         ),
@@ -248,10 +248,10 @@ export const championshipScreen: ScreenBuilder = (env, root) => {
           'section',
           {},
           state.legs.length > 0 && el('h3', { text: 'This round, lowest leads' }),
-          state.legs.length > 0 && legsTable(state),
+          state.legs.length > 0 && legsTable(state, driverName(ctx.settings)),
           // Before the first round is over everybody has nothing.
           state.legs.length > 0 && state.round > 0 && el('h3', { text: 'Championship points' }),
-          (state.legs.length === 0 || state.round > 0) && standingsTable(state),
+          (state.legs.length === 0 || state.round > 0) && standingsTable(state, driverName(ctx.settings)),
           cars && kit.field('Your car', cars, def.cars ? `Open to ${namesOf(def.cars)}, all in one race.` : 'Your rivals race the same kind of car.'),
         ),
         rounds,

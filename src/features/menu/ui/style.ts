@@ -207,6 +207,7 @@ export const MENU_CSS = `
 .lap-board { margin-bottom: 14px; }
 .lap-board .grow { white-space: normal; }
 .lap-board caption { padding-bottom: 4px; border-bottom: 2px solid var(--paper); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; text-align: left; color: var(--muted); }
+.ranking td.grow { white-space: normal; overflow-wrap: anywhere; }
 /* Under the name: beside it the points would not fit. */
 .sheet.ranking td small { display: block; margin: 1px 0 0; white-space: normal; }
 .team-sheet { margin-bottom: 18px; }
@@ -253,6 +254,8 @@ export const MENU_CSS = `
 .tabs .btn { text-align: left; }
 .settings-pane > * { max-width: 620px; }
 .keys { display: flex; flex-direction: column; }
+.words { width: 100%; max-width: 320px; height: 42px; padding: 0 12px; font: inherit; font-size: 19px; font-weight: 800; background: var(--paper); color: var(--ink); border: 0; border-radius: 2px; }
+.words::placeholder { color: var(--ink); opacity: 0.55; }
 .key-row { display: grid; grid-template-columns: 1fr auto 130px; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .key-caps { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(--font); border: 1px solid var(--muted); border-bottom-width: 3px; border-radius: 3px; }

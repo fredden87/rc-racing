@@ -2,7 +2,7 @@ import { el, formatTime, ordinal } from '@/shared';
 import type { ClubRanking, RankingMove } from '@/features/progression';
 import { nextGoal, ProgressionService, RankingService } from '@/features/progression';
 import type { LapLog, ResultRow } from '@/features/race';
-import { teamsAfter } from '@/features/race';
+import { driverName, teamsAfter } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import type { Outcome } from '@/features/sponsors';
 import { SponsorService } from '@/features/sponsors';
@@ -247,8 +247,8 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
           series &&
             series.before.stage === 'main' &&
             (series.after.legs.length > 0
-              ? el('section', {}, el('h3', { text: 'This round, lowest leads' }), legsTable(series.after))
-              : el('section', {}, el('h3', { text: over ? 'Final standings' : 'Championship points' }), standingsTable(series.after))),
+              ? el('section', {}, el('h3', { text: 'This round, lowest leads' }), legsTable(series.after, driverName(ctx.settings)))
+              : el('section', {}, el('h3', { text: over ? 'Final standings' : 'Championship points' }), standingsTable(series.after, driverName(ctx.settings)))),
         ),
       ),
       el(

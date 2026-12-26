@@ -2,7 +2,7 @@ import { el, formatTime } from '@/shared';
 import { CRAWLER } from '@/features/cars';
 import { ProgressionService } from '@/features/progression';
 import type { CrawlRun } from '@/features/race';
-import { CRAWL_POINTS } from '@/features/race';
+import { CRAWL_POINTS, driverName } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import type { Line, Score } from '@/features/rock-crawl';
 import { cardOf, courseById, CRAWL_SECONDS, FAULT_NAMES, placeOf, purseFor, RockCrawlService } from '@/features/rock-crawl';
@@ -22,10 +22,10 @@ const RULES = [
 const timeOf = (time: number | null): string => (time === null ? 'Out of time' : formatTime(time, 1));
 
 /** The club's card with the player's own line in its place. */
-const cardSheet = (courseId: string, own: Score | null): HTMLElement => {
+const cardSheet = (courseId: string, own: Score | null, me: string): HTMLElement => {
   const others = cardOf(courseId);
   const at = own ? placeOf(courseId, own) - 1 : others.length;
-  const lines: (Line & { me?: boolean })[] = [...others.slice(0, at), ...(own ? [{ name: 'You', ...own, me: true }] : []), ...others.slice(at)];
+  const lines: (Line & { me?: boolean })[] = [...others.slice(0, at), ...(own ? [{ name: me, ...own, me: true }] : []), ...others.slice(at)];
   return el(
     'table',
     { class: 'sheet' },
@@ -84,7 +84,7 @@ export const crawlScreen: ScreenBuilder = (env, root, params) => {
                   redraw(env, root, render);
                 }),
               ),
-              kit.field('The club’s card', cardSheet(id, best(id))),
+              kit.field('The club’s card', cardSheet(id, best(id), driverName(ctx.settings))),
             ),
           ),
         ),
@@ -166,7 +166,7 @@ export const crawlCardScreen: ScreenBuilder = (env, root) => {
                 ]
               : []),
           ),
-          el('section', {}, el('h3', { text: 'The club’s card' }), cardSheet(course.id, score)),
+          el('section', {}, el('h3', { text: 'The club’s card' }), cardSheet(course.id, score, driverName(ctx.settings))),
         ),
       ),
       el(

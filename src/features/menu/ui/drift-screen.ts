@@ -4,7 +4,7 @@ import type { Line } from '@/features/drift-night';
 import { DRIFT_CARD, DRIFT_LAPS, DriftNightService, markName, placeOf, purseFor, RIVALS, TWIN_LAPS } from '@/features/drift-night';
 import { ProgressionService } from '@/features/progression';
 import type { DriftLap } from '@/features/race';
-import { DRIFT_POINTS } from '@/features/race';
+import { DRIFT_POINTS, driverName } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import { DRIFT_COURSE } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
@@ -29,9 +29,9 @@ const TWIN_RULES = [
 ];
 
 /** The club's card with the player's own line in its place. */
-const cardSheet = (own: number | null): HTMLElement => {
+const cardSheet = (own: number | null, me: string): HTMLElement => {
   const at = own === null ? DRIFT_CARD.length : placeOf(own) - 1;
-  const lines: (Line & { me?: boolean })[] = [...DRIFT_CARD.slice(0, at), ...(own === null ? [] : [{ name: 'You', points: own, me: true }]), ...DRIFT_CARD.slice(at)];
+  const lines: (Line & { me?: boolean })[] = [...DRIFT_CARD.slice(0, at), ...(own === null ? [] : [{ name: me, points: own, me: true }]), ...DRIFT_CARD.slice(at)];
   return el(
     'table',
     { class: 'sheet' },
@@ -106,7 +106,7 @@ export const driftScreen: ScreenBuilder = (env, root, params) => {
                   redraw(env, root, render);
                 }),
               ),
-              ...(twin ? [] : [kit.field('The club’s card', cardSheet(best))]),
+              ...(twin ? [] : [kit.field('The club’s card', cardSheet(best, driverName(ctx.settings)))]),
             ),
           ),
         ),
@@ -203,7 +203,7 @@ export const driftCardScreen: ScreenBuilder = (env, root) => {
             {},
             ...(top ? [el('h3', { text: 'The line of your best lap' }), el('table', { class: 'sheet' }, el('tbody', {}, ...(session.track.marks ?? []).map((m, i) => el('tr', {}, el('td', { class: 'grow', text: `${markName(m, i)}, ${m.kind === 'clip' ? 'nose' : 'tail'}` }), el('td', { text: percent(top.marks[i] ?? 0) })))))] : []),
             el('h3', { text: 'The club’s card' }),
-            cardSheet(points),
+            cardSheet(points, driverName(ctx.settings)),
           ),
         ),
       ),

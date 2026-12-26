@@ -8,10 +8,9 @@ import { ReplayService } from '@/features/replay';
 import type { ScreenBuilder } from './env';
 
 /** Where a battle stands, from the player's side. */
-export const battleStory = (battle: Battle): string => {
+export const battleStory = (battle: Battle, [me, other] = namesIn(battle)): string => {
   const { mine, theirs } = totals(battle);
   const friends = battle.rival === 'friend';
-  const [me, other] = namesIn(battle);
   const name = friends ? other : (other.split(' ')[0] ?? other);
   const gap = Math.abs(mine - theirs);
   const points = `${gap} ${gap === 1 ? 'point' : 'points'}`;
@@ -52,7 +51,8 @@ export const battleScreen: ScreenBuilder = (env, root) => {
   }
   const { rival } = battle;
   const friends = rival === 'friend';
-  const [me, them] = namesIn(battle);
+  const [, them] = namesIn(battle);
+  const me = twin.session.player?.entry.name ?? '';
   const end = outcome(battle);
   const { mine, theirs } = totals(battle);
   const button = (label: string, key: string, act: () => void): HTMLElement => kit.button(label, act, { key });
@@ -83,7 +83,7 @@ export const battleScreen: ScreenBuilder = (env, root) => {
       el(
         'div',
         { class: 'page-body', attrs: { 'data-scroll': '' } },
-        el('p', { class: 'headline', text: battleStory(battle) }),
+        el('p', { class: 'headline', text: battleStory(battle, [me, them]) }),
         el(
           'div',
           { class: 'columns' },
