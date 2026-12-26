@@ -70,6 +70,8 @@ export interface SessionConfig {
   readonly knockout?: boolean;
   /** A team race: every place brings points for the team, and nobody holds up their own mate. */
   readonly teams?: readonly Team[];
+  /** Hard knocks bend the arms of a car, until the crew has seen to them. */
+  readonly breakages?: boolean;
   readonly difficulty: Difficulty;
   /** A beginners' heat with a person on duty as marshal: a car that needs help waits for them before the posts see to it. */
   readonly duty?: boolean;
@@ -313,6 +315,8 @@ export const CountdownTick = defineEvent<{ session: Session; seconds: number }>(
 export const LapCompleted = defineEvent<{ session: Session; index: number; lap: number; time: number; best: boolean }>('race.lap');
 export const GatePassed = defineEvent<{ session: Session; index: number; gate: number }>('race.gate');
 export const CarContact = defineEvent<{ session: Session; index: number; kind: ContactKind; speed: number; point: Readonly<Vec3> }>('race.contact');
+/** A knock has bent the arm of this wheel: 0 front left, 1 front right, 2 rear left, 3 rear right. */
+export const ArmBent = defineEvent<{ session: Session; index: number; wheel: number }>('race.bent');
 export const StartTone = defineEvent<{ session: Session }>('race.tone');
 /** A lamp of the start tree comes on for this lane. */
 export const TreeLight = defineEvent<{ session: Session; index: number; light: 'amber' | 'green' | 'red' }>('race.treeLight');

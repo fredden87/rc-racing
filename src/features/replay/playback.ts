@@ -63,6 +63,7 @@ export const createPlaybackCar = (live: Vehicle, ground: Ground): PlaybackCar =>
     omega: 0,
     angle: 0,
     grounded: false,
+    bend: 0,
     load: 0,
     slip: 0,
     slideSpeed: 0,

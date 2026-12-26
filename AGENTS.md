@@ -124,6 +124,8 @@ Hard constraints:
 - Knockout: `SessionConfig.knockout`, a lap race with a lap per car. `competitor.out` is the lap on which a car went; it counts as `finished` and is parked in its pit box, where the session no longer steps it.
 - Team race: `SessionConfig.teams` (`race/teams.ts`), an ordinary main in which `teamUp` pairs the grid and paints the pairs alike. Places go to points through `teamTable` during the race and `teamsAfter` on the result sheet;
   a driver moves over for a quicker mate and does not defend against one (`Rival.team` in ai-drivers).
+- Breakages: `SessionConfig.breakages` (`race/breakages.ts`), from the setting `race.breakages`. `WheelState.bend` is what a knock leaves; its cost is in `vehicle.ts` and may never be a gain: less front grip alone made a driver on
+  keys 3% quicker. After a change set `bend` in the driver of `beginner.testkit.ts` and compare the metres driven.
 - Drag night (`drag-night`): session mode `drag` (`race/drag.ts`) on `DRAG_STRIP`, which is in no list of tracks either: two lanes, a tree, a head start by `idealPass` (a pass
   simulated per car, so new cars and motors need nothing). `session.drag` holds both slips, `TreeLight` tells the lamps. The slice keeps the ladder and really drives the passes of the others.
   How hard the rivals are is `nerveOf`; after a change there print the rounds won with `DRIVE_REPORT=1` in its test.

@@ -4,7 +4,7 @@ import type { Obstacle } from './hazard';
 import { hazardAhead } from './hazard';
 import { startNote } from './start';
 import type { EnergyBook } from './timing';
-import { fillState, lastIn, needsStop, shortName, tyreState } from './timing';
+import { bentState, fillState, lastIn, needsStop, repairState, shortName, tyreState } from './timing';
 
 export interface Advisor {
   /** What to show, empty for nothing. */
@@ -20,6 +20,9 @@ export interface Advisor {
   served(): void;
 }
 
+/** Seconds a fresh knock is talked about. After that it is on the gauge. */
+const KNOCK_NOTE = 5;
+
 /** Picks the one thing a driver should know right now, most urgent first. */
 export const createAdvisor = (session: Session, me: Competitor, energy: EnergyBook): Advisor => {
   const { config, competitors, track } = session;
@@ -30,6 +33,9 @@ export const createAdvisor = (session: Session, me: Competitor, energy: EnergyBo
   let served = false;
   /** Seconds of full throttle without getting anywhere. */
   let stuck = 0;
+  /** How much was bent a step ago, and seconds left to say what a knock has done. */
+  let bent = 0;
+  let knocked = 0;
 
   const others = competitors.filter((c) => c !== me).map(
     (c): Obstacle => ({
@@ -58,6 +64,12 @@ export const createAdvisor = (session: Session, me: Competitor, energy: EnergyBo
     return left === null ? null : left / (me.bestLap ?? length / 6.5) + 0.5;
   };
 
+  /** What a knock has done, and to whom one can turn. */
+  const bentNote = (): string => {
+    const state = bentState(me.car.wheels);
+    return `${state.endsWith(' bent') ? state.replace(' bent', ' arms bent') : `${state} arm bent`}: the crew can straighten ${state.endsWith(' bent') ? 'them' : 'it'}`;
+  };
+
   const now = { message: '', urgent: false, filled: null as number | null, pitCalled: false };
   const say = (message: string, urgent = false): void => {
     now.message = message;
@@ -70,6 +82,10 @@ export const createAdvisor = (session: Session, me: Competitor, energy: EnergyBo
     now.filled = null;
     if (!me.pit.inLane) served = false;
     stuck = session.phase === 'racing' && !me.car.held && throttle > 0.5 && me.car.speed < 0.3 ? stuck + dt : 0;
+    let bends = 0;
+    for (const w of me.car.wheels) bends += w.bend;
+    knocked = bends > bent ? KNOCK_NOTE : Math.max(0, knocked - dt);
+    bent = bends;
     const empty = needsStop(power.energy, energy.lapsLeft(power.energy), lapsToGo());
     now.pitCalled = !me.finished && !me.pit.servicing && (me.pit.inLane ? !served : empty);
     if (session.phase === 'countdown') return say(solo ? '' : startNote(config, throttle, me.penalty));
@@ -79,6 +95,7 @@ export const createAdvisor = (session: Session, me: Competitor, energy: EnergyBo
     if (me.pit.servicing) {
       const fill = nitro ? fillState(energy.lapsLeft(power.energy), lapsToGo()) : { text: 'In your box: new pack going in', enough: false };
       now.filled = me.pit.progress;
+      if (bent > 0 && !me.fitting) return say(repairState(fill.text));
       return say(me.fitting ? tyreState(fill.text, tireById(me.fitting).name, power.energy) : fill.text, fill.enough);
     }
     if (me.finished) return;
@@ -94,6 +111,7 @@ export const createAdvisor = (session: Session, me: Competitor, energy: EnergyBo
     if (session.time > 6 && hazardAhead(me.s, me.car.speed, length, others) !== null) return say('Car stopped ahead');
     if (empty) return say(nitro ? 'Low fuel: pit now' : 'Low battery: pit now', true);
     if (power.temperature >= power.warnTemperature) return say(nitro ? 'Engine overheating: lift off' : 'Motor overheating: ease off');
+    if (knocked > 0 && bent > 0) return say(bentNote());
     const lapper = session.lappedBy(me.index);
     if (lapper) return say(`${shortName(lapper)} is lapping you: leave room`);
     if (config.knockout && lastIn(competitors) === me) say('Last on the road: pass somebody before the line');

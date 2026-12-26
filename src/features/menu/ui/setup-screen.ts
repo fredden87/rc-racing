@@ -310,6 +310,15 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           kit.segmented('class', [{ value: false, label: 'Class race' }, { value: true, label: 'Open class' }], choices.openClass, pick('openClass')),
           choices.openClass ? 'Any car that suits the track.' : `Everyone drives a ${car.className.replace(/[A-Z][a-z]+/g, (word) => word.toLowerCase())}.`,
         ),
+      mode === 'quick' &&
+        kit.field(
+          'Breakages',
+          kit.segmented('breakages', [{ value: false, label: 'Nothing breaks' }, { value: true, label: 'Arms can bend' }], ctx.settings.toggle('race.breakages'), (on) => {
+            ctx.settings.set('race.breakages', on);
+            redraw(env, root, render);
+          }),
+          ctx.settings.toggle('race.breakages') ? 'A hard knock bends an arm: the car pulls and slows until your crew straightens it. Your rivals break too. Championships and rallies as well.' : undefined,
+        ),
       !duty && garageRow && kit.field('Your car', garageRow),
       !duty && kit.field(
         `${car.name} power`,

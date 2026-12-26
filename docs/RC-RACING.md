@@ -37,6 +37,13 @@ marked **House rule** with the reason. Things we could not source are marked *co
   somebody at the controls is on it; heats and practice have none.
   After the last race of a series the first three overall stand there instead, if the player is one of them.
 
+## Breakages
+
+- *Convention:* suspension arms are the part that breaks most, from a pipe or a post taken with the corner of the car. Marshals put cars back on the track; repairs are for the pits.
+- Game: an option for races, championships and rallies. A knock of more than 5 m/s against a barrier or another car bends the arm nearest to it, and a blow in the middle goes into the bumper. The wheel then points
+  outwards and scrubs, and at the rear it holds less: 2 to 5% a lap for an arm bent as far as it goes. The crew straightens every arm at a stop, 2.2 s each. Rivals weigh the stop against the laps left.
+- **House rule:** no car breaks for good. An arm bends, the race goes on, and on the next grid the car is whole.
+
 ## Marshals, not magic resets
 - Real: drivers of another heat stand at numbered posts spread evenly round the track, in vests, and
   turn cars over [E3 1.1.8, 5.5; R 8.6]. A car goes back where it left the track, without getting in the way;

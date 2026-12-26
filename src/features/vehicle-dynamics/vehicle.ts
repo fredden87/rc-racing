@@ -69,6 +69,15 @@ const GYRO_HOLD = 2.6;
 const GYRO_CALM = 0.35;
 const GYRO_REACH = 0.3;
 
+/**
+ * A bent arm: how far its wheel points outwards at worst, rad, how much it scrubs, as a share of its load, and at the rear the share of its
+ * grip that is gone. The front keeps its grip: with less of it a car sways less, and a thumb on keys would be quicker with an arm bent.
+ */
+const BENT_TOE = 0.09;
+const BENT_SCRUB_FRONT = 0.6;
+const BENT_SCRUB_REAR = 0.35;
+const BENT_GRIP = 0.4;
+
 /** Nylon and polycarbonate slide easily over dirt and carpet. */
 const HULL_FRICTION = 0.25;
 
@@ -106,6 +115,7 @@ export const createVehicle = (
       omega: 0,
       angle: 0,
       grounded: false,
+      bend: 0,
       load: 0,
       slip: 0,
       slideSpeed: 0,
@@ -234,8 +244,10 @@ export const createVehicle = (
     steerAngle += clamp(target - steerAngle, -max, max);
     // Mild Ackermann: the inner wheel turns further, whichever side that is.
     const k = steerAngle * steerAngle * 0.1;
-    wheels[0].steer = steerAngle + k;
-    wheels[1].steer = steerAngle - k;
+    wheels[0].steer = steerAngle + k + wheels[0].bend * BENT_TOE;
+    wheels[1].steer = steerAngle - k - wheels[1].bend * BENT_TOE;
+    wheels[2].steer = wheels[2].bend * BENT_TOE;
+    wheels[3].steer = -wheels[3].bend * BENT_TOE;
   };
 
   /** Pushes one hull point out of the ground. `share` is its part when its mirror image touches too. */
@@ -467,7 +479,8 @@ export const createVehicle = (
           surf.grip *
           (p.tires.table[hit.surface] ?? 1) *
           (w.front ? p.tires.front : p.tires.rear) *
-          clamp(1.06 - 0.06 * (load / nominal), 0.72, 1.06);
+          clamp(1.06 - 0.06 * (load / nominal), 0.72, 1.06) *
+          (w.front ? 1 : 1 - BENT_GRIP * w.bend);
         w.slip = s;
         w.slideSpeed = Math.hypot(w.omega * w.radius - vLong, vLat);
         stiffness = (mu * load * perSlip) / (PEAK_LONG * ref);
@@ -479,7 +492,7 @@ export const createVehicle = (
           const most = Math.max(0, hold + Math.min(0, driveTorque));
           if (brakeTorque > most) brakeTorque += (most - brakeTorque) * Math.min(1, assists.stability * 2);
         }
-        brakeTorque += surf.rolling * load * w.radius;
+        brakeTorque += (surf.rolling + (w.front ? BENT_SCRUB_FRONT : BENT_SCRUB_REAR) * w.bend) * load * w.radius;
 
         // Normal force at the contact, side force raised to the roll centre.
         set3(f, n.x * load, n.y * load, n.z * load);

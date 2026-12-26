@@ -45,7 +45,8 @@ export interface AiSituation {
   remaining: number;
   /** Being serviced, waiting on the grid or in the hands of a marshal. */
   held: boolean;
-  pitServed: boolean;
+  /** So much is bent that a stop pays. */
+  broken: boolean;
 }
 
 export interface AiDriver {

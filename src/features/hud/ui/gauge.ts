@@ -1,10 +1,11 @@
 import type { Competitor } from '@/features/race';
 import { clamp01, el, speedNumber, speedUnit } from '@/shared';
 import type { EnergyBook } from '../timing';
+import { bentState } from '../timing';
 import { text } from './text';
 
 /** Speed, revs, energy and heat of the driver's own car. */
-export const createGauge = (me: Competitor, energy: EnergyBook): { readonly node: HTMLElement; update(): void } => {
+export const createGauge = (me: Competitor, energy: EnergyBook, breakages: boolean): { readonly node: HTMLElement; update(): void } => {
   const nitro = me.entry.power === 'nitro';
   const dial = el('div', { class: 'hud-dial' });
   dial.innerHTML =
@@ -20,7 +21,9 @@ export const createGauge = (me: Competitor, energy: EnergyBook): { readonly node
   const energyBar = el('div', { class: 'hud-bar' }, energyFill);
   const tempValue = text('');
   const tempRow = el('div', { class: 'hud-row' }, el('span', { class: 'hud-label', text: nitro ? 'Engine' : 'Motor' }), tempValue.node);
-  const node = el('div', { class: 'hud-gauge hud-box' }, dial, energyRow, energyBar, tempRow);
+  const armsValue = text('');
+  const armsRow = el('div', { class: 'hud-row' }, el('span', { class: 'hud-label', text: 'Arms' }), armsValue.node);
+  const node = el('div', { class: 'hud-gauge hud-box' }, dial, energyRow, energyBar, tempRow, ...(breakages ? [armsRow] : []));
 
   const update = (): void => {
     const power = me.car.powertrain.state;
@@ -38,6 +41,10 @@ export const createGauge = (me: Competitor, energy: EnergyBook): { readonly node
     tempValue.set(`${Math.round(power.temperature)} °C`);
     tempRow.classList.toggle('is-warn', power.temperature >= power.warnTemperature);
     tempRow.classList.toggle('is-hot', power.derate > 0.2);
+    if (!breakages) return;
+    const bent = bentState(me.car.wheels);
+    armsValue.set(bent || 'Straight');
+    armsRow.classList.toggle('is-warn', bent !== '');
   };
 
   return { node, update };

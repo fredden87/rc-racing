@@ -52,6 +52,16 @@ export const fillState = (lapsLeft: number | null, lapsToGo: number | null): { t
 export const tyreState = (fill: string, tire: string, energy: number): string =>
   energy > 0.99 ? `${tire} tyres going on` : `${fill.replace('. Throttle to go', '')}, then ${tire.toLowerCase()} tyres`;
 
+/** The same when it straightens arms. */
+export const repairState = (fill: string): string => `${fill.replace('. Throttle to go', '').replace(': new pack going in', '')}, then the bent arms`;
+
+const CORNERS = ['Front left', 'Front right', 'Rear left', 'Rear right'];
+/** Which arm of a car is bent, or how many are. Empty when all are straight. */
+export const bentState = (wheels: readonly { readonly bend: number }[]): string => {
+  const bent = wheels.flatMap((w, i) => (w.bend > 0 ? [CORNERS[i] ?? ''] : []));
+  return bent.length > 1 ? `${bent.length} bent` : (bent[0] ?? '');
+};
+
 /** A rival by surname, as on a timing screen. */
 export const shortName = ({ entry: { name, driver } }: Competitor): string => (driver === 'ai' ? name.slice(name.lastIndexOf(' ') + 1) : name);
 
