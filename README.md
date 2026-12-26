@@ -64,10 +64,11 @@ sounds: everything you see and hear is generated in code.
 
 ## Cars
 
-Seven classes, each in nitro and electric.
+Eight classes, each in nitro and electric.
 
 ![Six of the cars on the pit table](docs/images/cars.jpg)
 ![The Whippet on the pit table](docs/images/whippet.jpg)
+![The Switchback with its light kit on](docs/images/switchback.jpg)
 
 | Car | Class | Character |
 |---|---|---|
@@ -78,6 +79,7 @@ Seven classes, each in nitro and electric.
 | **Needle GT** | Touring car | Millimetres off the ground. Fastest where it is smooth, nervous about dirt. |
 | **Thunderbox** | Monster truck | Balloon tyres, too much power and a high centre of gravity. |
 | **Whippet** | Formula car | All wings and rear tyres. Glued down in fast bends, touchy out of slow ones. |
+| **Switchback** | Rally car | Short, upright and eager to turn. Seldom the quickest, at home on every ground. |
 
 ## Tracks
 

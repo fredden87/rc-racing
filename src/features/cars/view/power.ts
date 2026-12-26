@@ -187,7 +187,7 @@ const motorOf = (parts: Parts, d: Dims, profile: Profile, look: PowerLook, backL
   const { rear, front, deck } = d;
   const q = clamp(rear.radius / 0.045, 0.75, 1.15);
   const buggy = d.style === 'buggy2' || d.style === 'buggy4';
-  const touring = d.style === 'touring' || d.style === 'drift' || d.style === 'formula';
+  const touring = d.style === 'touring' || d.style === 'drift' || d.style === 'rally' || d.style === 'formula';
 
   // Motor: a finned can lying across the car. Buggies hang it behind the rear axle.
   const r = 0.0178 * q;
