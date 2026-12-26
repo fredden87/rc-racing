@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 259 · Status: baseline playable, independent review approved · Last push: iteration 257
+Iteration: 260 · Status: baseline playable, independent review approved · Last push: iteration 260
 
 ## Backlog (in priority order)
 (empty: play as a critical driver and find the weakest part)
@@ -46,12 +46,12 @@ Iteration: 259 · Status: baseline playable, independent review approved · Last
   Rivals use a smaller share of the grip and brakes, so their laps stayed; heavy electrics pull harder, so motor heat went from 0.023 to 0.020, a lean engine's extra heat from 22 to 32%.
 - Of the 185 kB per frame, three and the drawing take about 105. The 80 left in physics and AI (iteration 45) are numbers boxed by the engine, not objects of ours. Longest frame 16.8 ms:
   not worth rewriting the physics for.
+- Breakages (iteration 258): off by default, so that a first race stays kind. A bent arm costs 2 to 5% a lap with every driver we can simulate; at the front by scrubbing, not by grip, or it would be a help on keys.
 - Road cars (iteration 209, tuning): 6% less grip than the other cars on anything coarser than asphalt (`ROAD_CAR_LOSS`). Each ground now has its own leaders: Needle and Whippet on asphalt and carpet, Quadrel on clay and turf, Thunderbox and Brackish in the loose and the snow.
 - Gentler keys do not help beginners (tried in iteration 208): less throttle with the wheel turned costs 4 to 10% a lap, a slower ramp 3%, with no fewer calls worth the name.
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-250. Health. All three browsers pass, twenty races in a row leak nothing (107 MB at most), no frame of a race takes longer than 45 ms. Photos leave nothing behind on the graphics card either; one takes a third of a second. The photo test waits for enough driving instead of three seconds on the wall: WebKit without a graphics card had not got that far.
 251. The cars bear a close look now, which the photo mode asks for. Springs are round coils in a cup and shocks stand on a lug of the arm. On cars with a full body nothing comes through the paint any more: coils on the Brackish, shock towers on the Brackish and the Needle. The Needle hides its bumpers inside the shell, as a real touring car does, where they used to flicker in the grille; the tailgate of the Thunderbox no longer folds over itself, and its lettering is whole. A test measures the towers of every car against its bodywork.
 252. Credits had nothing to aim for but the next car, and the firms on the banners were only names. Seven of them now offer deals: three good mains out of five, or two, and each firm has its own idea of a good one (the podium with electric or nitro power, no marshal, the fastest lap, places gained, racing after dark, ahead of a rival it names). One deal at a time; a renewal wants a harder field and pays more, and some firms only talk to drivers higher on the club ranking. Their stickers are on your car, and the regulars have sponsors too. Page Up and Down and the right stick now scroll menus, so what cannot be pressed can be read with a gamepad.
 253. Team races. Until now everybody at the track was against you, a friend beside you too. The new format puts three teams of two on the grid, each in the same colours and paired so that no team starts ahead: you with a club driver or your friend, the others for firms from the banners. Places bring points for the team, the timing board shows how yours stands, and a mate lets you by when you are quicker. It is a club night too, where the purse goes by the place of the team.
@@ -61,6 +61,7 @@ Iteration: 259 · Status: baseline playable, independent review approved · Last
 257. Every car has a log book: laps, distance, mains, wins, podiums and marshal calls, in one line on the pit table and as a table for all cars in the records. New slice `logbook`; cars lent for an evening have no page. Distances follow the unit of speed, kilometres or miles. Three more badges give the new things of the last rounds an aim: a team race won, a works deal met, and a marathon of 42.2 km driven.
 258. Cars can break now, for whoever wants it. A knock of more than 5 m/s with a corner of the car bends the arm there: the wheel points outwards and scrubs, at the rear it holds less, and the driver loses 2 to 5% a lap until the crew has straightened it at a stop. Rivals break too, and come in when the laps left are worth it. A choice on the setup screen (setting `race.breakages`, off by default) that also goes for championships and rallies; without it not a number changes. Found on the way: less front grip alone made a driver on keys 3% quicker, as the car sways less, so a bent front arm keeps its grip and scrubs instead. Careful driving bends hardly anything in two and a half minutes.
 259. A bent arm shows and sounds: its wheel leans out at the top, in replays too, a dry crack says when it goes, and the crew can be heard putting it right. And nobody stands in the lens any more: a marshal at a post could fill half the picture with a trouser leg when the chase camera swung past. Whoever comes within a metre of the camera now thins out dot by dot (`dissolve.ts`), which also replaces the hard on and off of running marshals.
+260. Health. Chrome, Firefox and WebKit pass, twenty races in a row leak nothing (109 MB at most), and no frame of a race is late. The soak now races every other time with breakages. Every file and name in AGENTS.md was checked against the code. A flag for rivals that nobody read went out with iteration 258.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
