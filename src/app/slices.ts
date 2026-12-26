@@ -21,6 +21,7 @@ import { saveLoadSlice } from '@/features/save-load';
 import { timeTrialSlice } from '@/features/time-trial';
 import { trackBuilderSlice } from '@/features/track-builder';
 import { tutorialSlice } from '@/features/tutorial';
+import { sponsorsSlice } from '@/features/sponsors';
 import type { Slice } from '@/shared';
 
 /** Every slice of the game, in registration order: providers before users, saving last. */
@@ -32,6 +33,7 @@ export const SLICES: readonly Slice[] = [
   audioSlice,
   effectsSlice,
   progressionSlice,
+  sponsorsSlice,
   garageSlice,
   championshipSlice,
   timeTrialSlice,

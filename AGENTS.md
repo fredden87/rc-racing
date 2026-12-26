@@ -86,7 +86,7 @@ Hard constraints:
 - Import another slice only as `@/features/<slice>` (its index.ts), the kernel only as `@/shared`.
 - Dependencies point one way:
   surfaces -> powertrain -> vehicle-dynamics -> cars; surfaces -> tracks; then pit-stop,
-  ai-drivers, input -> race -> camera -> podium -> audio, effects, championship, time-trial, replay -> racing-line, progression ->
+  ai-drivers, input -> race -> camera -> podium -> audio, effects, championship, time-trial, replay -> racing-line, progression -> sponsors ->
   garage, hud, save-load -> track-builder, tutorial, marshal-duty, freestyle, drag-night, rock-crawl, drift-night, rally, menu.
 - Slice anatomy: `index.ts` (public API), data and simulation files at the slice root, `view/` for
   Three.js, `ui/` for DOM, `*.test.ts` next to the code. Small slices skip what they do not need.
@@ -131,6 +131,8 @@ Hard constraints:
   The ladder of rivals is `RIVALS` in `drift-night/battle.ts`; a leader slows down for a chaser left behind, or there is nothing to judge.
 - Rally (`rally`): session mode `rally`, an ordinary lap race for one car. `notes.ts` reads the pace notes off the plan of any track, so a new track needs none written; look at them with `DRIVE_REPORT=1` in its test.
   The runs of the others are simulated a little in every picture (`createTimekeeper`), so that splits are there halfway round. Words for the voice go through the event `Spoken` of the audio slice.
+- Sponsors (`sponsors`): a firm is one entry of `FIRMS` (`firms.ts`): which mains count, what is a good one, its pay and the club place it asks for. Its name and colours are a brand in `shared/brands.ts`, which the banners at the
+  tracks, the stickers (`CarLook.sponsor`) and the nameplates in the menu all share. The garage adds the sticker to every car while the deal runs and never saves it; a main counts only for a car that wears it, so not for one lent by the club.
 - Photo mode (`replay/photo.ts`, `ui/photo.ts`): `stage.picture` draws the main camera once in a size of its own and hands back a PNG; `stage.setLens` is the blur, the same on screen and in the file.
   three's `setViewOffset` takes over the aspect of the camera: give it the real one, or the picture is stretched.
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`, `garden.ts`), called from `dressVenue` in `venues.ts`; the type checker

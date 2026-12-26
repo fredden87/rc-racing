@@ -189,6 +189,11 @@ marked **House rule** with the reason. Things we could not source are marked *co
   The timing computer also says them out loud: laps and places of whoever is at the controls, the clock and the winner.
 - LiPo at most 4.2 V per cell when full [E2: 16.80 V for four cells]. Two cells in the 1/10 classes.
 
+## Sponsors
+- *Convention:* firms support club racers with discounts, parts and stickers, and better drivers with more; whoever is supported races with the firm's stickers. No rulebook covers it.
+- Game: the names on the banners round the tracks are firms to race for. **House rules:** they pay credits for good mains, one deal at a time over five of the kind they care about, and nothing is owed when it fails.
+  Some only talk to drivers from a certain place on the club ranking. A car lent by the club wears the club's own stickers, so it does not count.
+
 ## Sources
 - [R] ROAR rules, rev. 20.1: https://www.roarracing.com/downloads/2013_ROAR_Rule_Book.pdf (the file name is old)
 - [E3] EFRA Handbook 2026, Appendix 3, 1/10 and 1/12 electric: https://www.efra.ws/wp-content/uploads/2026/06/EFRA%20Handbook%202026%20App3%20v4.pdf

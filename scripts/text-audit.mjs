@@ -14,7 +14,7 @@ const DESKTOP = [[1600, 900], [1280, 720], [1024, 768]];
 const PHONE = [[667, 375], [390, 844]];
 /** With text and displays at their largest. */
 const LARGE = [[1280, 720], [1920, 1080]];
-const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'setup duty', 'freestyle', 'drag', 'crawl', 'drift', 'drift twin', 'drift friend', 'rally', 'club', 'championship', 'calendar', 'garage', 'records', 'settings', 'track-builder'];
+const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'setup duty', 'freestyle', 'drag', 'crawl', 'drift', 'drift twin', 'drift friend', 'rally', 'club', 'championship', 'calendar', 'garage', 'records', 'sponsors', 'sponsors deal', 'settings', 'track-builder'];
 /** What needs a race before it: the result sheet, and a replay of some free practice. */
 const AFTER = ['race nitro', 'results', 'replay', 'photo', 'slip', 'crawl-card', 'drift-card', 'battle-card', 'stage'];
 const JOBS = [[DESKTOP, MENUS], [DESKTOP, ['race electric', 'race two']], [DESKTOP, AFTER], [PHONE, MENUS], [PHONE, ['race electric']], [PHONE, AFTER], [LARGE, MENUS], [LARGE, ['race electric', 'race two']], [LARGE, ['photo']]];
@@ -88,6 +88,11 @@ await Promise.all(
         async ([name, detail]) => {
           const { nav } = window.tenths.ctx;
           const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          // A deal that runs has lines of its own on the setup and result screens.
+          if (detail === 'deal' || detail === 'nitro') {
+            const { SponsorService } = await import('/src/features/sponsors/index.ts');
+            window.tenths.ctx.services.get(SponsorService).sign('parrot');
+          }
           const press = (t) => [...document.querySelectorAll('button')].find((b) => b.textContent.toUpperCase().startsWith(t))?.click();
           if (name === 'results') {
             // Everybody home after five laps, the player first.

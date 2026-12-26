@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp } from '@/shared';
+import { BRANDS, clamp } from '@/shared';
 import type { Quality } from '@/shared/render';
 import { castInstanced, disposeTree } from '@/shared/render';
 import type { PowerType } from '@/features/powertrain';
@@ -197,7 +197,7 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
     shape,
     d,
     bounds,
-    { base: colors.base, accent: colors.accent, trim: colors.trim, pattern: look.mask ?? livery.pattern, number: look.number, power },
+    { base: colors.base, accent: colors.accent, trim: colors.trim, pattern: look.mask ?? livery.pattern, number: look.number, power, sponsor: BRANDS.find((b) => b.id === look.sponsor) ?? null },
     unit.holes,
     quality === 'low' ? 512 : 1024,
   );

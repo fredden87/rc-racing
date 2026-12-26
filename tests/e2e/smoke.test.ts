@@ -120,6 +120,26 @@ test('remembers settings after a reload', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('signs with a sponsor, who is still there after a reload', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^sponsors/i);
+  // The last firm of the list is out of reach for a newcomer, but can be read without a mouse.
+  const last = page.getByRole('button', { name: /3rd in the club/i });
+  await expect(last).toBeDisabled();
+  await expect(last).not.toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('PageDown');
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await press(page, /^sign, mudlark/i);
+  await expect(page.getByRole('button', { name: /^sign, kilowatt/i })).toBeDisabled();
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await press(page, /^sponsors/i);
+  await expect(page.locator('.deal')).toContainText('Mudlark', { ignoreCase: true });
+  await press(page, /end the deal/i);
+  await expect(page.getByRole('button', { name: /^sign, mudlark/i })).toBeEnabled();
+  expect(problems).toEqual([]);
+});
+
 test('opens every screen without an error', async ({ page }) => {
   const problems = await open(page);
   for (const [name, landmark] of [
@@ -175,7 +195,7 @@ test('gets a gamepad into the garage and the lessons, and out again', async ({ p
   const go = async (name: RegExp): Promise<void> => {
     const target = page.getByRole('button', { name }).first();
     // At most once round the longest list, the main menu.
-    for (let i = 0; i < 16 && !(await target.evaluate((n) => n === document.activeElement)); i++) await tap(DOWN);
+    for (let i = 0; i < 20 && !(await target.evaluate((n) => n === document.activeElement)); i++) await tap(DOWN);
     await expect(target).toBeFocused();
     await tap(A);
   };

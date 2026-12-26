@@ -46,6 +46,7 @@ export const MENU_CSS = `
 .page-head h2 { margin: 0; flex: 1; font-size: clamp(22px, 3.4cqw, 34px); font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1.1; }
 .page-foot { border-top: 1px solid var(--line); flex-wrap: wrap; justify-content: flex-end; }
 .foot-note { flex: 1; min-width: 140px; color: var(--muted); font-size: 14px; }
+.foot-note.is-end { flex: none; min-width: 0; }
 .page-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px clamp(12px, 3cqw, 36px); }
 .rules { margin: 0; padding-left: 18px; }
 .rules li { margin: 0 0 6px; line-height: 1.35; }
@@ -104,6 +105,26 @@ export const MENU_CSS = `
 .club-best b, .club-best small { display: block; }
 .club-coming { grid-column: 1 / -1; margin-top: 8px; }
 .club-best small { color: var(--muted); font-size: 13px; }
+
+/* Sponsors */
+.nameplate { display: inline-block; flex: none; padding: 4px 10px 3px; border-bottom: 3px solid; font-weight: 800; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
+.sponsor-move { display: flex; align-items: center; gap: 12px; margin: 2px 0 10px; font-size: 15px; }
+.sponsor-move .nameplate { font-size: 13px; }
+.sponsor-move.is-up span:last-child { color: var(--good); }
+.deal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 28px; align-items: start; padding: 4px 0 18px; border-bottom: 1px solid var(--line); }
+.deal .nameplate { font-size: 24px; }
+.deal .headline { margin: 10px 0 4px; }
+.deal .blurb { margin: 4px 0 0; }
+.deal-count { display: flex; gap: 6px; margin-top: 12px; }
+.deal-count i { width: 34px; height: 10px; border: 1px solid var(--muted); }
+.deal-count i.is-good { background: var(--good); border-color: var(--good); }
+.deal-count i.is-missed { background: var(--muted); }
+.firms { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0 32px; margin: 0; padding: 0; }
+.firms li { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.firms .nameplate { font-size: 17px; }
+.firms .blurb { margin: 8px 0; color: var(--muted); }
+.firms .facts { margin-bottom: 12px; }
+.firms .btn { margin-top: auto; }
 
 /* Championship */
 .series-list { max-width: 1320px; }
@@ -262,7 +283,9 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
   .menu-group .menu-entry-note { display: none; }
   .menu-group .btn.menu-entry { min-height: 44px; }
   .tag { white-space: normal; letter-spacing: 0.06em; text-align: center; }
-  .setup-body, .club-body { display: block; }
+  .setup-body, .club-body, .deal { display: block; }
+  .deal .btn { margin-top: 12px; }
+  .sponsor-move { flex-wrap: wrap; gap: 6px 12px; }
   .club-plan { margin-bottom: 14px; }
   .track-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
   .btn.track-item { flex: 0 0 170px; }
@@ -321,7 +344,7 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 @container ui (max-height: 500px) {
   .menu-side { gap: 8px; padding-top: 10px; width: 470px; }
   .menu-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .menu-list .btn.menu-entry, .menu-group .btn.menu-entry { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 50px; margin: 0; padding: 1px 0 1px 8px; }
+  .menu-list .btn.menu-entry, .menu-group .btn.menu-entry { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 44px; margin: 0; padding: 1px 0 1px 8px; }
   .wordmark h1 { font-size: 46px; }
   .wordmark h1::after { height: 5px; margin-top: 4px; }
   .wordmark p { margin-top: 3px; }

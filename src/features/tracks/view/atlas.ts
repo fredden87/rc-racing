@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { FONT } from '@/shared';
+import type { BrandId } from '@/shared';
+import { BRANDS, FONT } from '@/shared';
 import { canvasTexture } from '@/shared/render';
 import type { Builder } from './kit';
 
@@ -7,28 +8,15 @@ const SIZE = 1024;
 
 export type BannerId =
   | 'tenths'
-  | 'kilowatt'
-  | 'parrot'
-  | 'mudlark'
-  | 'hobbies'
-  | 'orchard'
-  | 'slidewell'
-  | 'owl'
+  | BrandId
   | 'venue'
   | 'stand'
   | 'control'
   | 'pits';
 
-/** Every brand here is made up for the game. */
 const BANNERS: readonly { id: BannerId; text: string; back: string; ink: string; bar: string }[] = [
   { id: 'tenths', text: 'TENTHS', back: '#15181d', ink: '#f3eee2', bar: '#f26a1b' },
-  { id: 'kilowatt', text: 'KILOWATT KIN', back: '#0e5f6b', ink: '#f4efdf', bar: '#f4c542' },
-  { id: 'parrot', text: 'PISTON PARROT', back: '#d9481c', ink: '#fdf6e6', bar: '#173b2c' },
-  { id: 'mudlark', text: 'MUDLARK TYRES', back: '#e9dcc0', ink: '#3a2a1c', bar: '#b3391d' },
-  { id: 'hobbies', text: 'GRIP & SON HOBBIES', back: '#1f3a68', ink: '#eef2f7', bar: '#f26a1b' },
-  { id: 'orchard', text: 'VOLTAGE ORCHARD', back: '#2f5b34', ink: '#f6f2da', bar: '#d6e25a' },
-  { id: 'slidewell', text: 'SLIDEWELL DAMPERS', back: '#f2f0ea', ink: '#1a1d22', bar: '#c4202b' },
-  { id: 'owl', text: 'NIGHT OWL CELLS', back: '#241a3f', ink: '#f2ecff', bar: '#f2a51b' },
+  ...BRANDS.map(({ id, name, back, ink, bar }) => ({ id, text: name.toUpperCase(), back, ink, bar })),
   { id: 'venue', text: '', back: '#15181d', ink: '#f3eee2', bar: '#f26a1b' },
   { id: 'stand', text: "DRIVERS' STAND", back: '#15181d', ink: '#f3eee2', bar: '#f26a1b' },
   { id: 'control', text: 'RACE CONTROL', back: '#f26a1b', ink: '#15181d', bar: '#15181d' },

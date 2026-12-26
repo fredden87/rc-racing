@@ -1,3 +1,4 @@
+import type { BrandId } from '@/shared';
 import type { ElectricSpec, NitroSpec } from '@/features/powertrain';
 import type { TireId } from '@/features/surfaces';
 import type { VehicleParams } from '@/features/vehicle-dynamics';
@@ -32,6 +33,8 @@ export interface CarLook {
   readonly rims?: RimDye | null;
   /** Wears the light kit. */
   readonly lights?: boolean;
+  /** Whose stickers are on the bonnet and the wing. Without one they are those of the game itself. */
+  readonly sponsor?: BrandId | null;
 }
 
 /** Workshop choices. Sliders run from -1 to 1, 0 is the kit setup. */

@@ -3,6 +3,8 @@ import type { ClubRanking, RankingMove } from '@/features/progression';
 import { nextGoal, ProgressionService, RankingService } from '@/features/progression';
 import type { LapLog, ResultRow } from '@/features/race';
 import { ReplayService } from '@/features/replay';
+import type { Outcome } from '@/features/sponsors';
+import { SponsorService } from '@/features/sponsors';
 import { trackById } from '@/features/tracks';
 import { betterField, gapText, outpaced } from '../event';
 import { RUNGS } from '../ladder';
@@ -11,6 +13,7 @@ import { raceStory } from '../story';
 import { lapChartOf } from './lap-chart';
 import { legsTable, standingsTable } from './championship-screen';
 import type { ScreenBuilder } from './env';
+import { nameplate } from './nameplate';
 import type { ResultSheet } from './flow';
 
 const title = ({ config, championship, club }: ResultSheet): string => {
@@ -86,6 +89,12 @@ const rankingLine = ({ from, to, points, passed, lostTo }: RankingMove, table: C
   );
 };
 
+const SPONSOR_MOOD: Readonly<Record<Outcome['kind'], string>> = { met: 'is-up', good: 'is-up', missed: '', over: 'is-down', uncounted: '' };
+
+/** What the race did for the deal with a sponsor. */
+const sponsorLine = ({ brand, kind, text }: Outcome): HTMLElement =>
+  el('p', { class: `sponsor-move ${SPONSOR_MOOD[kind]}` }, nameplate(brand), el('span', { text }));
+
 const REASON: Readonly<Record<LapLog['note'], string>> = { clean: '', stop: ', with the pit stop', marshal: ', waiting for a marshal' };
 const NOTE: Readonly<Record<LapLog['note'], string>> = { clean: '', stop: 'Pit', marshal: 'Marshal' };
 
@@ -140,6 +149,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
   const wallet = ctx.services.get(ProgressionService);
   const goal = nextGoal(wallet);
   const move = ctx.services.get(RankingService).last;
+  const sponsor = ctx.services.get(SponsorService).last;
   const pay = el(
     'section',
     { class: 'pay' },
@@ -218,6 +228,7 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
         lower && el('p', { class: 'field-note', text: sheet.main ? `The first two move up. You start the ${sheet.main.title} from the back.` : 'The first two move up, so your meeting ends here.' }),
         !heat && !guest && me && me.time === null && me.laps > 0 && el('p', { class: 'field-note', text: 'The race closed before you were round again. Every lap you completed counts.' }),
         move && rankingLine(move, ctx.services.get(RankingService).table),
+        sponsor && !heat && sponsorLine(sponsor),
         advice,
         coaching,
         table(sheet, rows),

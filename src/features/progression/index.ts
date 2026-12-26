@@ -9,7 +9,7 @@ import { CreditsEarned, ProgressionService, RankingService } from './types';
 import { createRanking } from './ranking';
 import { createWallet } from './wallet';
 
-export type { ClubRanking, LineItem, PartId, Progression, RankingMove } from './types';
+export type { ClubRanking, LineItem, PartId, Progression, Ranked, RankingMove } from './types';
 export { CreditsEarned, ProgressionService, RankingService } from './types';
 export type { Badge, BadgeId } from './badges';
 export { BADGES } from './badges';
