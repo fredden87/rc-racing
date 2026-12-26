@@ -4,13 +4,13 @@ import { entry, race, REPORT, run, trackFor } from './race.testkit';
 // What drivers get wrong when others are around.
 
 describe('drivers in company', () => {
-  /** Laps that lost over a second on the driver's usual one, as a share, and calls for a marshal, over a few races. */
+  /** Six races, as three are a matter of luck: one set of them lost 4% of the laps, 24 races 11%. Laps that lost over a second on the driver's usual one, as a share, and calls for a marshal, over a few races. */
   const troubles = () => {
     const track = trackFor('foxhole');
     let laps = 0;
     let lost = 0;
     let marshals = 0;
-    for (const seed of [31, 62, 93]) {
+    for (const seed of [31, 62, 93, 131, 162, 193]) {
       const s = race(track, Array.from({ length: 6 }, (_, i) => entry(track, 'skitter', i % 2 ? 'nitro' : 'electric', i)), { kind: 'time', seconds: 180 }, 'easy', seed);
       run(s, 260);
       for (const c of s.competitors) {
@@ -31,6 +31,6 @@ describe('drivers in company', () => {
     expect(easy.share).toBeGreaterThan(0.05);
     expect(easy.share).toBeLessThan(0.3);
     expect(easy.marshals).toBeGreaterThan(0);
-    expect(easy.marshals).toBeLessThan(18);
+    expect(easy.marshals).toBeLessThan(36);
   }, 60_000);
 });

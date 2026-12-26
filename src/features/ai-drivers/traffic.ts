@@ -4,6 +4,13 @@ import type { Style } from './tuning';
 import type { AiSituation, Rival } from './types';
 
 const MAX_RIVALS = 8;
+/** Between the middles of two cars, nose to tail and side by side with hardly any air, m. */
+const CAR_LENGTH = 0.5;
+const CAR_WIDTH = 0.34;
+/** Braking a driver counts on behind somebody else, m/s2, and how far ahead a crossing of ways is seen, s. */
+const EASY_BRAKE = 3;
+const FORESIGHT = 0.7;
+const MOMENT = 0.3;
 
 /** What the driver knows about the road ahead when judging other cars. */
 export interface Road {
@@ -35,6 +42,12 @@ export const createTraffic = (car: VehicleBody, rivals: readonly Rival[], length
   let passSide = 1;
 
   const signed = (a: number): number => a - length * Math.round(a / length);
+
+  /** Whether the ways of both cars cross within so many seconds, from how fast they come together. */
+  const converging = (r: Rival, apart: number, road: Road, seconds: number): boolean => {
+    const across = (car.velocity.x - r.car.velocity.x) * road.tz - (car.velocity.z - r.car.velocity.z) * road.tx;
+    return apart * across < 0 && Math.abs(across) * seconds > Math.abs(apart) - CAR_WIDTH;
+  };
 
   return {
     follow: (now, delta) => {
@@ -68,11 +81,18 @@ export const createTraffic = (car: VehicleBody, rivals: readonly Rival[], length
             stillPassing = true;
             plan.push = style.push;
           }
-          if (Math.abs(apart) < 0.3 && ds > 0.15) plan.cap = Math.min(plan.cap, Math.max(1.5, along - 0.4));
+          // Whoever has the nose in front and comes across gets the room: a lift, and the other one fits in.
+          if (ds > 0.1 && (Math.abs(apart) < 0.3 || converging(r, apart, road, MOMENT))) plan.cap = Math.min(plan.cap, Math.max(1.5, along - 0.4));
           continue;
         }
 
         if (ds > 0) {
+          // Somebody who comes across ends up in front of this car: where will both be by then?
+          const meet = closing > 0.2 ? Math.max(0, ds - CAR_LENGTH) / closing : Infinity;
+          const crossing = meet < FORESIGHT && converging(r, apart, road, Math.max(MOMENT, meet));
+          // No faster than can still be slowed down to the other's pace.
+          const keep = along + Math.sqrt(2 * EASY_BRAKE * Math.max(0, ds - CAR_LENGTH));
+          if (crossing) plan.cap = Math.min(plan.cap, Math.max(1.6, keep));
           const reach = 1.3 + Math.max(0, closing) * 0.55;
           if (road.qualifying && along > speed * 0.75 && ds < 2.4 && along > 2) {
             plan.cap = Math.min(plan.cap, Math.max(speed * 0.8, along + (ds - 2)));
@@ -92,9 +112,9 @@ export const createTraffic = (car: VehicleBody, rivals: readonly Rival[], length
           stillPassing = true;
           plan.push = style.push;
           const free = passSide > 0 ? left : right;
-          if (free >= 0.4) plan.offset = Math.max(-room, Math.min(room, r.offset + passSide * 0.5));
+          if (free >= 0.4) plan.offset = Math.max(-room, Math.min(room, r.offset + passSide * Math.min(free, 0.62)));
           // Not yet clear of the other car: do not run into the back of it.
-          if ((free < 0.4 || Math.abs(apart) < 0.34) && ds < 0.6 + Math.max(0, closing) * 0.3) plan.cap = Math.min(plan.cap, Math.max(1.6, along + (ds - 0.55) * 2.5));
+          if (free < 0.4 || Math.abs(apart) < CAR_WIDTH) plan.cap = Math.min(plan.cap, Math.max(1.6, keep));
           continue;
         }
 
