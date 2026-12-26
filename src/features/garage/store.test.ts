@@ -18,6 +18,7 @@ const player = () => {
     ownership: {
       ownsCar: (id: string) => carById(id).price === 0 || cars.has(id),
       ownsLivery: (car: string, id: string) => carById(car).liveries.some((l) => l.id === id && (l.price === 0 || liveries.has(`${car}/${id}`))),
+      ownsPart: () => parts,
       allows: (car: string, s: { tire: string; gearing: number; stiffness: number; rideHeight: number }) =>
         parts || (s.tire === carById(car).defaultTire && s.gearing === 0 && s.stiffness === 0 && s.rideHeight === 0),
     },
@@ -113,6 +114,21 @@ describe('selection rules', () => {
     const poor = garage().store;
     poor.load(JSON.parse(JSON.stringify(store.dump())));
     expect(poor.forCar(other.id).look.mask).toBeUndefined();
+  });
+
+  it('puts the light kit on any car once it is bought, and keeps it in the save', () => {
+    const { p, store } = garage();
+    const lit = { ...store.forCar(free.id).look, lights: true };
+    expect(store.setLook(free.id, lit)).toBe(false);
+    p.buyParts();
+    expect(store.setLook(free.id, lit)).toBe(true);
+    const again = createGarageStore(() => p.ownership);
+    again.load(JSON.parse(JSON.stringify(store.dump())));
+    expect(again.forCar(free.id).look.lights).toBe(true);
+    // Nobody lights up without having paid.
+    const poor = garage().store;
+    poor.load(JSON.parse(JSON.stringify(store.dump())));
+    expect(poor.forCar(free.id).look.lights).toBeUndefined();
   });
 
   it('names a livery for every mask', () => {

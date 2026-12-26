@@ -29,7 +29,7 @@ export interface Garage {
 
 /** What the garage screen and the save file need on top of what other slices see. */
 export interface GarageStore extends Garage {
-  /** Refused when the livery or the mask is not owned. Colours and number are free. */
+  /** Refused when the livery, the mask or the light kit is not owned. Colours and number are free. */
   setLook(carId: string, look: CarLook): boolean;
   dump(): unknown;
   /** Throws on malformed data and then changes nothing. */
@@ -39,7 +39,7 @@ export interface GarageStore extends Garage {
 
 export const DEFAULT_NUMBER = 7;
 
-type Ownership = Pick<Progression, 'ownsCar' | 'ownsLivery' | 'allows'>;
+type Ownership = Pick<Progression, 'ownsCar' | 'ownsLivery' | 'ownsPart' | 'allows'>;
 
 interface Kept {
   readonly power: PowerType;
@@ -101,10 +101,11 @@ const parseLook = (v: unknown, spec: CarSpec): CarLook => {
   }
   // Saves from before there were masks have none.
   const mask = l['mask'] ?? null;
-  if (mask === null) return { livery: livery.id, custom, number };
+  const lights = l['lights'] === true ? { lights: true } : {};
+  if (mask === null) return { livery: livery.id, custom, number, ...lights };
   const known = MASKS.find((m) => m.id === mask);
   if (!known) throw new Error('garage: bad mask');
-  return { livery: livery.id, custom, mask: known.id, number };
+  return { livery: livery.id, custom, mask: known.id, number, ...lights };
 };
 
 export const createGarageStore = (owned: () => Ownership, changed: () => void = () => undefined): GarageStore => {
@@ -130,8 +131,8 @@ export const createGarageStore = (owned: () => Ownership, changed: () => void = 
     const usable = <K extends keyof CarSetup>(key: K): CarSetup[K] => (own.allows(carId, { ...plain, [key]: k.setup[key] }) ? k.setup[key] : plain[key]);
     const setup: CarSetup = { tire: usable('tire'), gearing: usable('gearing'), stiffness: usable('stiffness'), rideHeight: usable('rideHeight'), dragBrake: usable('dragBrake'), timing: usable('timing'), needle: usable('needle') };
     const livery = own.ownsLivery(carId, k.look.livery) ? k.look.livery : (spec.liveries[0]?.id ?? '');
-    const { mask, ...look } = k.look;
-    return { carId, power: k.power, setup, look: { ...look, livery, ...(mask && ownsMask(own, mask) ? { mask } : {}) } };
+    const { mask, lights, ...look } = k.look;
+    return { carId, power: k.power, setup, look: { ...look, livery, ...(mask && ownsMask(own, mask) ? { mask } : {}), ...(lights && own.ownsPart('light-kit') ? { lights } : {}) } };
   };
 
   const put = (carId: string, change: Partial<Kept>): void => {
@@ -177,6 +178,7 @@ export const createGarageStore = (owned: () => Ownership, changed: () => void = 
     setLook: (carId, look) => {
       if (!owned().ownsLivery(carId, look.livery)) return false;
       if (look.mask && !ownsMask(owned(), look.mask)) return false;
+      if (look.lights && !owned().ownsPart('light-kit')) return false;
       put(carId, { look: { ...look, number: clamp(Math.round(look.number) || 0, 0, 99) } });
       return true;
     },

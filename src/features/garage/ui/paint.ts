@@ -3,6 +3,7 @@ import { clamp, el } from '@/shared';
 import type { CarLook, CarSpec, LiveryPattern } from '@/features/cars';
 import { carById } from '@/features/cars';
 import type { Progression } from '@/features/progression';
+import { PARTS } from '@/features/progression';
 import { MASKS, maskSource, ownsMask } from '../masks';
 import type { GarageStore, Loadout } from '../store';
 import { money } from './money';
@@ -22,10 +23,15 @@ export const createPaintTab = (store: GarageStore, progression: Progression, car
   let preview: string | null = null;
   /** The same for a mask. */
   let held: LiveryPattern | null = null;
+  /** The light kit, clipped on to look at. */
+  let tried = false;
+  const kit = PARTS.find((p) => p.id === 'light-kit');
   const drop = (): void => {
     preview = held = null;
+    tried = false;
   };
-  const dress = (l: Loadout): Loadout => {
+  const dress = (bare: Loadout): Loadout => {
+    const l = tried ? { ...bare, look: { ...bare.look, lights: true } } : bare;
     if (preview) return { ...l, look: { ...l.look, livery: preview, custom: null, mask: null } };
     return held ? { ...l, look: { ...l.look, mask: held } } : l;
   };
@@ -72,6 +78,18 @@ export const createPaintTab = (store: GarageStore, progression: Progression, car
       },
     }),
   }));
+  const lightsOn = el('button', { class: 'g-btn', text: 'Light kit', type: 'button', attrs: { 'data-k': 'lights-on' } });
+  const lightsOff = el('button', { class: 'g-btn', text: 'None', type: 'button', attrs: { 'data-k': 'lights-off' }, onclick: () => setLook({ lights: false }) });
+  lightsOn.onclick = () => {
+    if (progression.ownsPart('light-kit')) return setLook({ lights: true });
+    drop();
+    tried = true;
+    changed();
+  };
+  const buyLights = el('button', { class: 'g-btn g-primary g-buy', type: 'button', attrs: { 'data-k': 'buy-lights' } });
+  buyLights.onclick = () => {
+    if (progression.buyPart('light-kit')) setLook({ lights: true });
+  };
   const maskNote = el('p', { class: 'g-note' });
   const plain = el('button', { class: 'g-btn', text: 'Back to the livery', type: 'button', attrs: { 'data-k': 'plain' }, onclick: () => setLook({ custom: null, mask: null }) });
   const number = el('input', { type: 'number', attrs: { min: '0', max: '99', 'aria-label': 'Racing number', 'data-k': 'number' } });
@@ -89,6 +107,10 @@ export const createPaintTab = (store: GarageStore, progression: Progression, car
     el('div', { class: 'g-masks' }, ...masks.map((m) => m.button)),
     maskNote,
     plain,
+    el('h2', { text: 'Lights' }),
+    el('div', { class: 'g-masks' }, lightsOff, lightsOn),
+    el('p', { class: 'g-note', text: kit?.note ?? '' }),
+    buyLights,
     el('h2', { text: 'Racing number' }),
     el(
       'div',
@@ -145,6 +167,15 @@ export const createPaintTab = (store: GarageStore, progression: Progression, car
     maskNote.textContent = source
       ? `Held up to look at. It comes with ${source.livery.name}, a livery of the ${source.car.name}, and then fits every car.`
       : 'The mask of every livery you own fits all your cars.';
+    const has = progression.ownsPart('light-kit');
+    lightsOn.setAttribute('aria-pressed', String(look.lights === true));
+    lightsOff.setAttribute('aria-pressed', String(look.lights !== true));
+    lightsOn.classList.toggle('g-locked', !has);
+    buyLights.hidden = has || !tried || !kit;
+    if (kit) {
+      buyLights.textContent = `Buy the ${kit.name} for ${money(kit.price)}`;
+      buyLights.disabled = progression.credits < kit.price;
+    }
     number.value = String(chosen.number);
   };
   return { node, dress, drop, refresh };

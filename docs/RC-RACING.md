@@ -169,6 +169,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
   track, and nobody stops the race for it, although electric cars would often be called in; a heat has the weather with which its main starts;
   the crew fits other tyres at a stop by itself if they bring 3% more grip over the rest of the race (2.6 s more in the box, the club lends the set),
   and the lap board counts dry laps only.
+- **House rule:** a light kit of white and red LEDs, as sold for RC cars (*convention*), can be bought once for all cars. It changes nothing but what one sees: only the cars of the people at the machine throw real light on the ground, from dusk on.
 
 ## Driving aids
 - **House rule:** the driving assists brake without locking a wheel, damp spins and line a flying car up with its course. A real driver does part of that with a
