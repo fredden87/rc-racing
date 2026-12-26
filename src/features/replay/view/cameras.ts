@@ -36,6 +36,11 @@ const DEPARTURE = 4;
 /** How near and far the free camera goes, metres. */
 const NEAR = 0.45;
 const FAR = 7;
+/** A photographer lies down for it, and has longer lenses. */
+const PHOTO_NEAR = 0.3;
+const PHOTO_FAR = 12;
+const LOW = 0.08;
+const PHOTO_LOW = 0.04;
 const ORBIT_RADIUS = 0.95;
 /** Height at which the body of a car is looked for: a roof above the edging is not enough. */
 const BODY = 0.04;
@@ -44,12 +49,25 @@ const HIDDEN = 0.4;
 /** Beside a long flight a car may vanish behind the ramp it climbs, to burst out over the lip. */
 const BEHIND_RAMP = 1.1;
 
+/** How the free camera takes a photograph. */
+export interface PhotoShot {
+  /** Angles of view in degrees: of the whole window, and across and up the frame drawn in it. */
+  readonly fov: number;
+  readonly wide: number;
+  readonly high: number;
+  readonly tilt: number;
+  readonly across: number;
+  readonly up: number;
+}
+
 export interface ReplayCamera {
   readonly label: string;
   /** Takes up a new position, chosen from where the car will be. After a long flight, `from` is where it took off. */
   cut(kind: CameraKind, anchor: Pick<CarSample, 'position'>, side: number, from?: Pick<CarSample, 'position'>): void;
   /** Turns the free camera about the car. */
   look(turn: number, tilt: number, zoom: number): void;
+  /** Sets the free camera up for a photograph, null for the way it was. */
+  photograph(shot: PhotoShot | null): void;
   /** Aims at the car. `elapsed` is the time since the shot began. */
   frame(dt: number, position: Readonly<Vec3>, velocity: Readonly<Vec3>, elapsed: number): void;
   /** Rides on the car instead, after a cut to 'onboard'. */
@@ -74,6 +92,7 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
   let kind: CameraKind = 'stand';
   /** The free camera as seen from the car: bearing, height angle and distance. */
   const hand = { turn: 0, tilt: 0.3, distance: 1.4 };
+  let photo: PhotoShot | null = null;
   let label = '';
   let fresh = true;
   let turn = 0;
@@ -162,7 +181,11 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
     look: (by, tilt, zoom) => {
       hand.turn += by;
       hand.tilt = clamp(hand.tilt + tilt, 0.02, 1.45);
-      hand.distance = clamp(hand.distance * zoom, NEAR, FAR);
+      hand.distance = clamp(hand.distance * zoom, photo ? PHOTO_NEAR : NEAR, photo ? PHOTO_FAR : FAR);
+    },
+    photograph: (shot) => {
+      photo = shot;
+      hand.distance = clamp(hand.distance, photo ? PHOTO_NEAR : NEAR, photo ? PHOTO_FAR : FAR);
     },
     cut: (next, anchor, side, from) => {
       const taken = next === 'free' && kind !== 'free';
@@ -249,7 +272,7 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
     frame: (dt, position, velocity, elapsed) => {
       const lens = LENS[kind];
       want.set(position.x + velocity.x * lens.lead, position.y + 0.03 + velocity.y * lens.lead, position.z + velocity.z * lens.lead);
-      if (fresh) aim.copy(want);
+      if (fresh || photo) aim.copy(want);
       else aim.lerp(want, damp(lens.follow, dt));
       if (kind === 'orbit') {
         const a = turn + elapsed * 0.55;
@@ -274,8 +297,15 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
         eye.set(position.x + Math.sin(hand.turn) * flat, position.y + Math.sin(hand.tilt) * hand.distance, position.z + Math.cos(hand.turn) * flat);
       }
       camera.position.copy(eye);
-      camera.position.y = Math.max(eye.y, ground(eye.x, eye.z) + 0.08);
+      camera.position.y = Math.max(eye.y, ground(eye.x, eye.z) + (photo ? PHOTO_LOW : LOW));
       camera.lookAt(aim);
+      if (photo) {
+        // Leant over, then turned away from the car, so that it stands off the middle.
+        const half = Math.PI / 360;
+        camera.rotateZ((-photo.tilt * Math.PI) / 180);
+        camera.rotateY(Math.atan(photo.across * Math.tan(photo.wide * half)));
+        camera.rotateX(-Math.atan(photo.up * Math.tan(photo.high * half)));
+      }
       const flat = Math.hypot(position.x - eye.x, position.z - eye.z);
       if (kind === 'trackside' || kind === 'post' || kind === 'flyby') {
         probe.x = position.x;
@@ -288,7 +318,7 @@ export const createReplayCamera = (track: Track, camera: THREE.PerspectiveCamera
       const distance = Math.max(0.3, camera.position.distanceTo(aim));
       const half = kind === 'stand' ? lens.half + WIDE * (1 - smoothstep(0.3, CLOSING, elapsed)) : lens.half;
       const fov = clamp((2 * Math.atan(half / distance) * 180) / Math.PI, lens.min, lens.max);
-      const next = fresh ? fov : camera.fov + (fov - camera.fov) * damp(3.5, dt);
+      const next = photo ? photo.fov : fresh ? fov : camera.fov + (fov - camera.fov) * damp(3.5, dt);
       if (Math.abs(camera.fov - next) > 0.01) {
         camera.fov = next;
         camera.updateProjectionMatrix();

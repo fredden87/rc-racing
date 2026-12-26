@@ -131,6 +131,8 @@ Hard constraints:
   The ladder of rivals is `RIVALS` in `drift-night/battle.ts`; a leader slows down for a chaser left behind, or there is nothing to judge.
 - Rally (`rally`): session mode `rally`, an ordinary lap race for one car. `notes.ts` reads the pace notes off the plan of any track, so a new track needs none written; look at them with `DRIVE_REPORT=1` in its test.
   The runs of the others are simulated a little in every picture (`createTimekeeper`), so that splits are there halfway round. Words for the voice go through the event `Spoken` of the audio slice.
+- Photo mode (`replay/photo.ts`, `ui/photo.ts`): `stage.picture` draws the main camera once in a size of its own and hands back a PNG; `stage.setLens` is the blur, the same on screen and in the file.
+  three's `setViewOffset` takes over the aspect of the camera: give it the real one, or the picture is stretched.
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`, `garden.ts`), called from `dressVenue` in `venues.ts`; the type checker
   points at the tables that need an entry (its apron in `venue.ts`, its bales and crates in `furniture.ts`). `venueTerrain` and `ambiencePlan` (audio) fall back to a default, so set those by hand. What has a roof belongs in `indoors` (`tracks/venue.ts`): no weather, no sun, no birds. Onlookers go through `kit.spectators`, so that they cheer. `createShapes(fine, true)` dresses everybody for winter.
 

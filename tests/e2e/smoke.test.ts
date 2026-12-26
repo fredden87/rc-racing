@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Page } from '@playwright/test';
@@ -372,6 +372,42 @@ test('counts the driver back in after a pause on the move', async ({ page }) => 
   await expect(count).toBeVisible();
   await expect(count).toBeHidden({ timeout: 10_000 });
   await expect(page.locator('.hud-clock-v')).not.toHaveText(clock);
+  expect(problems).toEqual([]);
+});
+
+test('takes a photo of the replay, framed by hand, in 4K', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /free practice/i);
+  await press(page, /go practise/i);
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => speed(page), { timeout: 20_000 }).toBeGreaterThan(10);
+  await page.keyboard.up('KeyW');
+  await page.waitForTimeout(3000);
+  await page.keyboard.press('Escape');
+  await press(page, /replay/i);
+  await press(page, /^photo$/i);
+  const panel = page.locator('.photo-panel');
+  await expect(panel).toBeVisible();
+  await expect(page.locator('.replay-bar')).toBeHidden();
+  await page.getByRole('slider', { name: 'Lens' }).fill('0.9');
+  await expect(panel).toContainText('157 mm', { ignoreCase: true });
+  await press(page, /format: wide/i);
+  const saved = page.waitForEvent('download');
+  await page.keyboard.press('Space');
+  const file = await (await saved).path();
+  // The size stands at the head of a PNG.
+  const head = readFileSync(file);
+  const [width, height] = [head.readUInt32BE(16), head.readUInt32BE(20)];
+  expect(width / height).toBeCloseTo(1.5, 2);
+  expect(width).toBeGreaterThan(2000);
+  await expect(panel).toContainText('Saved', { ignoreCase: true });
+  // One step back is the replay, the next one leaves it.
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(page.locator('.replay-bar')).toBeVisible();
+  expect(await colours(page)).toBeGreaterThan(40);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.replay-bar')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 
