@@ -36,7 +36,15 @@ export interface VehicleParams {
   };
   /** Speed below which slip is measured against a constant, m/s. A car made for creeping needs a lower one, or it slides off every slope. */
   readonly slipFloor?: number;
-  readonly steering: { readonly maxAngle: number; readonly rate: number };
+  readonly steering: {
+    readonly maxAngle: number;
+    readonly rate: number;
+    /**
+     * A drift car's gyro: the angle in radians it hangs its tail out at with the wheel held right over. The front wheels then look where the car
+     * is going by themselves, and the driver steers how far it stands across.
+     */
+    readonly gyro?: number;
+  };
   readonly drive: {
     /** Share of torque to the front axle. 0 = rear-wheel drive. */
     readonly front: number;
