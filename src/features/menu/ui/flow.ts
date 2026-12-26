@@ -15,6 +15,7 @@ import { marksOf, TimeTrialService } from '@/features/time-trial';
 import { DragNightService } from '@/features/drag-night';
 import type { RallyDef } from '@/features/rally';
 import { RallyService } from '@/features/rally';
+import type { Battle } from '@/features/drift-night';
 import { DriftNightService, driftRun } from '@/features/drift-night';
 import { crawlRun } from '@/features/rock-crawl';
 import { freestyleRun } from '@/features/freestyle';
@@ -65,8 +66,8 @@ export interface Flow {
   nextDrag(): void;
   /** A run before the judges in the club's drift car. */
   startDrift(time: TimeOfDay): void;
-  /** A twin battle against one of the club, and each run after the first. */
-  startTwin(rival: number, time: TimeOfDay): void;
+  /** A twin battle against one of the club or a friend, and each run after the first. */
+  startTwin(rival: Battle['rival'], time: TimeOfDay): void;
   nextTwin(): void;
   /** A go on a boulder course in the club's crawler. */
   startCrawl(course: TrackDef, time: TimeOfDay): void;

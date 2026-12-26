@@ -12,7 +12,7 @@ import { placeOf, purseFor } from './card';
 import { createDriftDisplay } from './ui/display';
 
 export type { Battle, Rival, TwinScore } from './battle';
-export { battleRun, leadsNext, openBattle, outcome, RIVALS, totals, TWIN_LAPS, withRun } from './battle';
+export { battleRun, leadsNext, namesIn, openBattle, outcome, RIVALS, totals, TWIN_LAPS, withRun } from './battle';
 export type { Line } from './card';
 export { markName } from './ui/display';
 export { DRIFT_CARD, DRIFT_LAPS, driftRun, placeOf, purseFor } from './card';
@@ -39,8 +39,8 @@ export interface DriftNight {
   readonly twin: TwinReport | null;
   /** How many of the club, from the first on, the player has beaten in battle. The next one may be met as well. */
   readonly beaten: number;
-  /** A new battle against one of `RIVALS`. */
-  open(rival: number, time: TimeOfDay, seed: number): void;
+  /** A new battle against one of `RIVALS`, or against a friend. */
+  open(rival: Battle['rival'], time: TimeOfDay, seed: number): void;
   /** Its next run, or null when there is none. */
   next(number: number): SessionConfig | null;
   /** Points of the player's best lap ever, null before the first run. */
@@ -108,7 +108,8 @@ export const driftNightSlice: Slice = {
       },
       open: (rival, time, seed) => {
         // The better lap on the card goes in front first.
-        battle = openBattle(rival, time, seed, best !== null && placeOf(best) <= RIVALS.length - rival);
+        // Between friends the seed tosses a coin.
+        battle = openBattle(rival, time, seed, rival === 'friend' ? seed % 2 === 0 : best !== null && placeOf(best) <= RIVALS.length - rival);
         twin = null;
       },
       next: (number) => (battle ? battleRun(battle, number) : null),
@@ -127,6 +128,11 @@ export const driftNightSlice: Slice = {
       if (!drift?.twin || !battle) return;
       battle = withRun(battle, drift.points, drift.twin.other.points);
       const { rival } = battle;
+      if (rival === 'friend') {
+        // Between the two of them: nothing for the book, and nothing is paid.
+        twin = { session, earned: [] };
+        return;
+      }
       const won = outcome(battle) === 'won' && rival >= beaten;
       const earned = paid(() => {
         if (!won) return;
@@ -166,34 +172,43 @@ export const driftNightSlice: Slice = {
         if (!drift) return null;
         const marks = createDriftMarks(session.track, stage);
         const none = (session.track.marks ?? []).map(() => null);
-        const display = createDriftDisplay(session, drift, drift.twin ? (drift.twin.leads ? 'You lead. Drift your own line, the other car has to follow.' : 'You chase. Stay close behind and drift along, but do not hit.') : best === null ? 'Hold the gas and the lock through a bend. Nose to the posts, tail to the stripes.' : '');
+        const { player, guest } = session;
+        const seats = [
+          ...(player ? [{ index: player.index, run: drift, view: stage as typeof stage.guest }] : []),
+          ...(guest && drift.twin ? [{ index: guest.index, run: drift.twin.other, view: stage.guest }] : []),
+        ].map(({ index, run, view }) => {
+          const role = run.twin?.leads ? 'You lead. Drift your own line, the other car has to follow.' : 'You chase. Stay close behind and drift along, but do not hit.';
+          const hint = run.twin ? role : best === null ? 'Hold the gas and the lock through a bend. Nose to the posts, tail to the stripes.' : '';
+          return { index, run, display: createDriftDisplay(session, run, hint, view) };
+        });
         /** Only the leader is judged on the marks. */
         const front = drift.twin && !drift.twin.leads ? drift.twin.other : drift;
-        const own = session.player?.index ?? 0;
         const offs = [
           ctx.bus.on(SessionFinished, (e) => {
             if (e.session === session) settle(session);
           }),
           ctx.bus.on(DriftMarked, (e) => {
-            if (e.session !== session || e.index !== own || front !== drift) return;
-            display.marked(e.mark, e.score);
+            const seat = e.session === session && seats.find((s) => s.index === e.index);
+            if (!seat || seat.run !== front) return;
+            seat.display.marked(e.mark, e.score);
             if (e.score > 0.7) ctx.bus.emit(CrowdRoused, { session, strength: 0.25 });
           }),
           ctx.bus.on(DriftLapJudged, (e) => {
-            if (e.session !== session || e.index !== own) return;
-            display.lapped();
+            const seat = e.session === session && seats.find((s) => s.index === e.index);
+            if (!seat) return;
+            seat.display.lapped();
             ctx.bus.emit(CrowdRoused, { session, strength: e.result.points / 100 });
           }),
         ];
         return {
           update: () => {
             marks.update(ctx.nav.current === 'replay' ? none : (front.now?.marks ?? none));
-            display.update(ctx.nav.current === 'race' && !race.paused);
+            for (const { display } of seats) display.update(ctx.nav.current === 'race' && !race.paused);
           },
           dispose: () => {
             for (const off of offs) off();
             marks.dispose();
-            display.dispose();
+            for (const { display } of seats) display.dispose();
           },
         };
       },

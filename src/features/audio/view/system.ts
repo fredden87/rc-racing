@@ -133,7 +133,7 @@ export const registerAudio = (ctx: SliceContext): void => {
   ctx.bus.on(CrawlJudged, (e) => play(e.fault.points > 1 ? sfx.buzzer : sfx.countdownBeep));
   // A mark that was worth having is worth a beep.
   ctx.bus.on(DriftMarked, (e) => {
-    if (e.score > 0.35 && mine(e) && e.session.drift?.twin?.leads !== false) play((d) => sfx.loopBeep(d, true, 0));
+    if (e.score > 0.35 && mine(e) && (e.index === 0 || !e.session.drift?.twin)) play((d) => sfx.loopBeep(d, true, 0));
   });
   ctx.bus.on(PenaltyGiven, () => play(sfx.buzzer));
   ctx.bus.on(KnockedOut, () => play(sfx.buzzer));

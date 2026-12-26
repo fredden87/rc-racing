@@ -3,7 +3,7 @@ import type { Choices } from '../event';
 import { carButtons } from './car-picker';
 import type { Env } from './env';
 
-const GUEST_NOTE = 'The screen splits in two. Player 1 drives with W A S D, player 2 with the arrow keys and right Shift for the marshal, or with a gamepad. Two gamepads: one each.';
+export const GUEST_NOTE = 'The screen splits in two. Player 1 drives with W A S D, player 2 with the arrow keys and right Shift for the marshal, or with a gamepad. Two gamepads: one each.';
 
 /** Whether a friend drives as well, on which power, and in which car. */
 export const guestFields = ({ kit, choices, choose }: Env, ownCar: string, about: string, changed: () => void): Node[] => {

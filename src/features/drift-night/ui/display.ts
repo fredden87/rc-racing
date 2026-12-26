@@ -1,4 +1,5 @@
 import { addStyles, el } from '@/shared';
+import type { View } from '@/shared/render';
 import type { DriftRun, Session } from '@/features/race';
 import { DRIFTING } from '@/features/race';
 import type { DriftMark } from '@/features/tracks';
@@ -48,7 +49,7 @@ const PRAISE = [
 ] as const;
 
 /** Lap, angle and best lap, one box for every mark, and what the judges say. */
-export const createDriftDisplay = (session: Session, run: DriftRun, hint: string): DriftDisplay => {
+export const createDriftDisplay = (session: Session, run: DriftRun, hint: string, view: View): DriftDisplay => {
   addStyles('drift-night', CSS);
   const cell = (label: string): { box: HTMLElement; value: HTMLElement } => {
     const value = el('b');
@@ -72,6 +73,7 @@ export const createDriftDisplay = (session: Session, run: DriftRun, hint: string
   let shown = '';
   let said = { text: '', bad: false, until: 0 };
   let spoiled = false;
+  let framed: View['frame'] | null = null;
   return {
     marked: (i, score) => {
       const m = marks[i];
@@ -86,6 +88,11 @@ export const createDriftDisplay = (session: Session, run: DriftRun, hint: string
     update: (visible) => {
       node.hidden = !visible;
       if (!visible) return;
+      if (view.frame !== framed) {
+        framed = view.frame;
+        const { left, top, width, height } = framed;
+        node.style.inset = `${top * 100}% ${(1 - left - width) * 100}% ${(1 - top - height) * 100}% ${left * 100}%`;
+      }
       const { now } = run;
       if (now?.spoiled && !spoiled) said = { text: now.spoiled === 'spin' ? 'Spin: this lap is worth nothing' : 'Hand on the car: this lap is worth nothing', bad: true, until: session.time + LAP_CALL };
       spoiled = (now?.spoiled ?? null) !== null;
