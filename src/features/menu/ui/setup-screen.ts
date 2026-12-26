@@ -7,7 +7,7 @@ import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime } from
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { marksOf, quickestCars, TimeTrialService, tryOut } from '@/features/time-trial';
 import type { Weather } from '@/features/surfaces';
-import { ownTracks, snows, TRACKS, weathersOf } from '@/features/tracks';
+import { baseOf, MIRRORED, ownTracks, snows, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
 import { formatFor, limitFor, opponentRange, HEAT_SECONDS, planEvent, weatherFor, weatherOptions } from '../event';
 import { MOVE_UP, RUNGS } from '../ladder';
@@ -65,8 +65,10 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
   const render = (): Node[] => {
     const choices = env.choices();
     const own = ownTracks();
-    const track = [...TRACKS, ...own].find((t) => t.id === choices.trackId) ?? TRACKS[0];
+    const track = [...TRACKS, ...MIRRORED, ...own].find((t) => t.id === choices.trackId) ?? TRACKS[0];
     if (!track) return [];
+    /** A track of the club as it lies, or in the mirror. */
+    const laid = (id: string, mirrored: boolean): string => (mirrored ? MIRRORED : TRACKS).find((t) => baseOf(t.id) === baseOf(id))?.id ?? id;
     const time = track.times.includes(choices.time) ? choices.time : (track.times[0] ?? 'noon');
     const weather = weatherFor(mode, track, choices.weather);
     const ride = flow.ride();
@@ -89,8 +91,8 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       ...[...TRACKS, ...own].map((t) =>
         kit.button(
           [el('b', { text: t.name }), el('small', { text: t.place })],
-          () => pick('trackId')(t.id),
-          { class: 'track-item', key: `track:${t.id}`, pressed: t.id === track.id },
+          () => pick('trackId')(laid(t.id, track.mirrored === true)),
+          { class: 'track-item', key: `track:${t.id}`, pressed: t.id === baseOf(track.id) },
         ),
       ),
       kit.button(
@@ -281,6 +283,12 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           ),
         ),
       kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time')), time === 'dusk' ? 'The light goes while you race: after nine minutes the first stars are out.' : undefined),
+      !own.includes(track) &&
+        kit.field(
+          'Layout',
+          kit.segmented('layout', [{ value: false, label: 'As built' }, { value: true, label: 'Mirrored' }], track.mirrored === true, (mirrored) => pick('trackId')(laid(track.id, mirrored))),
+          track.mirrored ? `Every left is a right and the lap runs the other way round.${mode === 'trial' ? ' Laps are kept apart, and the club pays for the marks on the track as built only.' : ''}` : undefined,
+        ),
       mode !== 'trial' &&
         weathersOf(track).length > 1 &&
         kit.field(

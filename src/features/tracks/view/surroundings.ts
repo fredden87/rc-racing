@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createRng, noise2 } from '@/shared';
 import { IN_SIGHT } from '../sight';
+import { isInfield } from '../mirror';
 import type { Rect } from '../types';
 import { HEDGE_DEEP } from '../venue';
 import { freeSpot, linePoint, projection } from './kit';
@@ -34,8 +35,7 @@ export const spots = (kit: Kit, rect: Rect, count: number, radius: number, taken
     if (taken.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + radius)) continue;
     if (!freeSpot(site, x, z, radius)) continue;
     if (tall > 0 && site.hides(x, z, radius, tall) > IN_SIGHT) continue;
-    // Laps run clockwise, so the infield is always on the right.
-    if (outside && site.track.center.project(x, z, at).offset < 0) continue;
+    if (outside && isInfield(site.track.def, site.track.center.project(x, z, at).offset)) continue;
     taken.push([x, z, radius]);
     out.push([x, z]);
   }

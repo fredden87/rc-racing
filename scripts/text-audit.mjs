@@ -154,8 +154,14 @@ await Promise.all(
             const { session } = services.get(RaceControlService);
             bus.emit(SessionFinished, { session, results: session.results().map((r) => ({ ...r, time: 61.3 })) });
             for (let i = 0; i < 100 && nav.current !== 'stage'; i++) await wait(200);
-          } else if (name !== 'race') nav.go(name, name === 'setup' ? { mode: detail } : name === 'drift' && detail ? { kind: detail } : undefined);
-          else {
+          } else if (name !== 'race') {
+            nav.go(name, name === 'setup' ? { mode: detail } : name === 'drift' && detail ? { kind: detail } : undefined);
+            // From here on the track is the mirrored one, with its longer name and note.
+            if (detail === 'trial') {
+              await wait(150);
+              press('MIRRORED');
+            }
+          } else {
             nav.go('setup', { mode: 'quick' });
             await wait(150);
             if (detail === 'two') document.querySelector('[data-key="guest:nitro"]').click();

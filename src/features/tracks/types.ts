@@ -58,6 +58,8 @@ export interface TrackDef {
   readonly crawl?: { readonly gates: number; readonly height: number; readonly cover: number };
   /** For drifting: what the judges look at, in the order it comes up. Places count nodes, as features do. side: 1 = left of travel. */
   readonly drift?: readonly DriftPlan[];
+  /** Laid out as in a mirror, with laps running anticlockwise. */
+  readonly mirrored?: boolean;
   /** Where the drivers' stand is, for the prop and the fixed camera. */
   readonly stand: { readonly x: number; readonly z: number; readonly height: number };
   /** Tables for the judges of a show, one for each jump in order. `yaw` is where they look. */

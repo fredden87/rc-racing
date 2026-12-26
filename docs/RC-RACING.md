@@ -135,6 +135,7 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - **House rule:** on layouts of their own players may put a jump at the end of a straight; the club then builds it lower, so that a car comes down before the bend.
 - Game: `tracks` tests enforce width, length, stand distance and grid position. All layouts run clockwise seen from above
   unless a venue has a reason not to.
+- **House rule:** every track can also be raced mirrored, and then runs anticlockwise. The club does so on some of its nights. Clubs do turn their layouts round to freshen them up (*convention*).
 - **House rule:** besides the start loop the game has hidden gates round the lap. One passed beside the track counts only
   when the car rejoins within 4 m; otherwise a marshal brings it back. Real race control watches for cutting by eye.
 - A car still out on its last lap when the race closes is classified with the laps it has completed, behind those that took the flag

@@ -54,6 +54,13 @@ describe('ghost encoding', () => {
 describe('records', () => {
   const record = (time: number) => ({ time, carId: 'quadrel', livery: 'signal', number: 7, ghost: encodeGhost(lap(Math.floor(time * SAMPLE_HZ) + 2), Math.floor(time * SAMPLE_HZ) + 2) });
 
+  it('keeps laps on the mirrored track apart', () => {
+    const store = createRecordStore();
+    store.offer('foxhole-mirrored', 'electric', record(20));
+    expect(store.get('foxhole', 'electric')).toBeNull();
+    expect(openLap(packLap({ trackId: 'foxhole-mirrored', power: 'electric', lap: record(20) })).trackId).toBe('foxhole-mirrored');
+  });
+
   it('forgets laps of a track that was laid anew and keeps the others', () => {
     const store = createRecordStore();
     store.offer('quayside', 'nitro', record(18.5));
@@ -207,6 +214,12 @@ describe('lap board', () => {
     expect(nextMark(marks, newcomer - 0.1)?.id).toBe('regular');
     expect(nextMark(marks, record - 0.1)).toBeNull();
     expect(marks[2]?.name).toContain('Juno Park');
+  });
+
+  it('has the same times in the mirror, for nothing', () => {
+    const twin = marksOf('foxhole-mirrored', 'electric');
+    expect(twin.map(({ name, time, carId, number }) => ({ name, time, carId, number }))).toEqual(marks.map(({ name, time, carId, number }) => ({ name, time, carId, number })));
+    expect(twin.every((m) => m.prize === 0)).toBe(true);
   });
 
   it('counts every mark once, however many fall in one lap', () => {

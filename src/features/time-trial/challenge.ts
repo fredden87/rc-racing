@@ -1,5 +1,5 @@
 import type { PowerType } from '@/features/powertrain';
-import { ownTracks, TRACKS } from '@/features/tracks';
+import { MIRRORED, ownTracks, TRACKS } from '@/features/tracks';
 import type { StoredRecord } from './records';
 import { parseRecord, RECORDS_VERSION, relaidSince } from './records';
 
@@ -28,7 +28,7 @@ export const openLap = (text: string): Challenge => {
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) throw new Error('That file holds no lap.');
   const { shape } = (data['lap'] ?? {}) as { shape?: unknown };
   // A layout of their own goes by its shape: here it has another number.
-  const track = typeof shape === 'string' ? ownTracks().find((t) => t.shape === shape) : TRACKS.find((t) => t.id === trackId);
+  const track = typeof shape === 'string' ? ownTracks().find((t) => t.shape === shape) : [...TRACKS, ...MIRRORED].find((t) => t.id === trackId);
   if (typeof shape === 'string' && !track) throw new Error('That lap was driven on a layout you do not have. Ask for the layout too.');
   if (version > RECORDS_VERSION || !track) throw new Error('That lap was driven in a newer version of the game.');
   if (relaidSince(track.id, version)) throw new Error(`${track.name} has been laid out anew since that lap.`);

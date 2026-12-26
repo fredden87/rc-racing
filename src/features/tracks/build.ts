@@ -426,7 +426,9 @@ export const buildTrack = (def: TrackDef): Track => {
   const marshals = Array.from({ length: posts }, (_, i) => {
     const s = wrap(startS + ((i + 0.5) * line.length) / posts, line.length);
     let best: { x: number; z: number; s: number; hidden: number } | null = null;
-    for (const shift of [0, 1.5, -1.5, 3, -3, 4.5, -4.5])
+    for (const shift of [0, 1.5, -1.5, 3, -3, 4.5, -4.5, 6, -6]) {
+      // That far from the middle of the section only if nothing nearer will do.
+      if (Math.abs(shift) > 5 && best && best.hidden < 1.2) break;
       for (const side of [-def.pit.side, def.pit.side]) {
         const at2 = wrap(s + shift, line.length);
         const spot = slot(at2, side * (halfAt(at2) + 0.75 + (side === def.pit.side ? pitShare(at2) * PIT_WIDTH : 0)));
@@ -435,6 +437,7 @@ export const buildTrack = (def: TrackDef): Track => {
         const hidden = Math.max(IN_SIGHT, hides(spot.x, spot.z, 0.25, 1.75));
         if (!best || hidden < best.hidden) best = { x: spot.x, z: spot.z, s: at2, hidden };
       }
+    }
     if (best) return { x: best.x, z: best.z, s: best.s };
     const spot = slot(s, -def.pit.side * (halfAt(s) + 0.75));
     return { x: spot.x, z: spot.z, s };
