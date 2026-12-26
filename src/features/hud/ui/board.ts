@@ -1,5 +1,5 @@
 import type { SliceContext } from '@/shared';
-import { el, formatTime, ordinal } from '@/shared';
+import { el, formatTime, ordinal, overlay } from '@/shared';
 import { CameraRigService } from '@/features/camera';
 import { PlayerInputService } from '@/features/input';
 import type { View } from '@/shared/render';
@@ -116,7 +116,7 @@ export const createBoard = (
   // A lesson has its own panel: the race boards would only crowd it.
   const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' || mode === 'drag' || mode === 'crawl' || mode === 'drift' ? `hud ${mode !== 'freestyle' ? 'is-strip' : 'is-jam'}${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : mode === 'rally' ? 'hud is-rally' : 'hud' }, tl, top, tr, calls, edges.left, edges.right, map.node, gauge.node, onAir, touch.node);
   root.hidden = true;
-  document.body.append(root);
+  overlay().append(root);
 
   // Calls and race control messages. A weightier call is not replaced by a lighter one while it shows.
   let callLeft = 0;

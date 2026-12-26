@@ -8,6 +8,8 @@ export interface TouchControls {
 }
 
 type Zone = 'brake' | 'throttle';
+/** How far the thumb has to go for full lock, as a share of the pad's width. */
+const REACH = 0.34;
 
 /** Left thumb steers on a pad, right thumb works throttle and brake, as on a pistol transmitter laid flat. */
 export const createTouchControls = (input: PlayerInput): TouchControls => {
@@ -33,7 +35,7 @@ export const createTouchControls = (input: PlayerInput): TouchControls => {
     }
     brakeZone.classList.toggle('is-on', brake > 0);
     throttleZone.classList.toggle('is-on', throttle > 0);
-    knob.style.transform = `translateX(${steer * padReach}px)`;
+    knob.style.transform = `translateX(${steer * REACH * pad.offsetWidth}px)`;
     // With no finger down the keys and the gamepad take over again.
     input.setTouch(steerId === null && fingers.size === 0 ? null : { steer, throttle, brake });
   };
@@ -52,7 +54,7 @@ export const createTouchControls = (input: PlayerInput): TouchControls => {
     e.preventDefault();
     const box = pad.getBoundingClientRect();
     padMiddle = box.left + box.width / 2;
-    padReach = box.width * 0.34;
+    padReach = box.width * REACH;
     steerId = e.pointerId;
     pad.setPointerCapture(e.pointerId);
     turn(e);

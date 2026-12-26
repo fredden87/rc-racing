@@ -1,4 +1,4 @@
-import { addStyles, el } from '@/shared';
+import { addStyles, el, overlay } from '@/shared';
 import type { CrawlFault, CrawlRun, Session } from '@/features/race';
 
 const CSS = `
@@ -45,7 +45,7 @@ export const createCrawlDisplay = (session: Session, run: CrawlRun, hint: string
   const call = el('div', { class: 'crawl-call', attrs: { 'aria-live': 'polite' } });
   const node = el('div', { class: 'crawl' }, el('div', { class: 'crawl-board' }, gate.box, points.box, clock.box), call);
   node.hidden = true;
-  document.body.append(node);
+  overlay().append(node);
   let shown = '';
   const gates = session.track.course?.gates ?? [];
   /** When the car was last between the posts of a gate whose turn has not come. */

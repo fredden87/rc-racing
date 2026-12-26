@@ -64,7 +64,7 @@ export const GARAGE_STYLE = `
 .garage .g-tyres .g-btn { padding: 6px 4px; font-size: 14px; }
 .garage input[type='range'] { width: 100%; accent-color: var(--signal); margin: 0 0 4px; min-height: 28px; }
 .garage .g-scale { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-@media (max-width: 760px) {
+@container ui (max-width: 760px) {
   .garage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(230px, 46%) minmax(0, 1fr); grid-template-areas: 'head' 'view' 'panel'; }
   .garage .g-head { justify-self: stretch; margin: 0; }
   .garage .g-head .g-credits { margin-left: auto; }
@@ -73,7 +73,7 @@ export const GARAGE_STYLE = `
   .garage .g-name { font-size: 23px; }
   .garage .g-panel { border-left: 0; border-top: 1px solid var(--line); }
 }
-@media (max-height: 520px) and (min-width: 761px) {
+@container ui (max-height: 520px) and (min-width: 761px) {
   .garage .g-name { font-size: 22px; }
   .garage .g-head { margin: 4px 8px; }
 }

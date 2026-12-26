@@ -29,6 +29,9 @@ export const el = <K extends keyof HTMLElementTagNameMap>(
   return node;
 };
 
+/** Where displays over the race go: like the menus it is scaled with the window, see `menu/scale.ts`. */
+export const overlay = (): HTMLElement => document.getElementById('over') ?? document.body;
+
 /** Adds a slice's stylesheet once. */
 export const addStyles = (id: string, css: string): void => {
   if (document.getElementById(`css-${id}`)) return;

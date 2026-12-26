@@ -26,14 +26,14 @@ const CSS = `
 .replay-view:active { cursor: grabbing; }
 .replay-hint { color: var(--muted); }
 .replay-letter { position: absolute; left: 0; right: 0; background: #07090a; }
-.replay-top { top: 0; height: max(7vh, 44px); display: flex; align-items: center; gap: 18px; padding: 0 24px; text-transform: uppercase; letter-spacing: 0.12em; }
+.replay-top { top: 0; height: max(7cqh, 44px); display: flex; align-items: center; gap: 18px; padding: 0 24px; text-transform: uppercase; letter-spacing: 0.12em; }
 .replay-tag { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .replay-tag::before { content: ''; width: 10px; height: 10px; background: var(--signal); }
 .replay-driver { font-weight: 600; }
 .replay-cam { margin-left: auto; }
 .replay-slow { color: var(--signal); visibility: hidden; }
 .replay-slow.on { visibility: visible; }
-.replay-bottom { bottom: 0; min-height: max(9vh, 68px); display: flex; align-items: center; justify-content: center; padding: 8px 24px; }
+.replay-bottom { bottom: 0; min-height: max(9cqh, 68px); display: flex; align-items: center; justify-content: center; padding: 8px 24px; }
 .replay-bar { display: flex; align-items: center; gap: 10px; width: min(1240px, 100%); padding: 8px 12px; background: var(--ink-2); border-top: 2px solid var(--signal); }
 .replay-bar button { font: inherit; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; color: var(--paper); background: transparent; border: 1px solid var(--line); border-radius: 2px; padding: 6px 12px; cursor: pointer; }
 .replay-bar button:hover, .replay-bar button:focus-visible { border-color: var(--signal); outline: none; }
@@ -50,24 +50,24 @@ const CSS = `
 .replay-mark:hover::before, .replay-mark:focus-visible::before { outline: 2px solid var(--paper); }
 .replay-car { min-width: 150px; }
 .replay-moment { color: var(--signal); }
-@media (max-width: 1300px) {
+@container ui (max-width: 1300px) {
   .replay-bar { flex-wrap: wrap; justify-content: space-between; }
   .replay-track { flex: 1 1 100%; order: -1; }
 }
-@media (max-width: 1100px) {
+@container ui (max-width: 1100px) {
   .replay-bar { gap: 8px; }
   .replay-bar button { padding: 6px 9px; letter-spacing: 0.05em; }
   .replay-bar .replay-car { min-width: 124px; }
   .replay-bar .replay-camera { min-width: 150px; }
 }
-@media (max-width: 720px) {
+@container ui (max-width: 720px) {
   .replay-top { gap: 10px; padding: 0 12px; letter-spacing: 0.06em; }
   .replay-bottom { padding: 8px 12px; }
   .replay-bar .replay-car { min-width: 0; }
   .replay-bar .replay-camera { min-width: 0; }
   .replay-hint { display: none; }
 }
-@media (max-height: 480px) {
+@container ui (max-height: 480px) {
   .replay-top { height: 30px; font-size: 12px; }
   .replay-bottom { min-height: 0; padding: 2px 8px; }
   .replay-bar { gap: 4px 5px; padding: 3px 8px; font-size: 12px; }

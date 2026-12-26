@@ -1,4 +1,4 @@
-import { addStyles, el, speedText } from '@/shared';
+import { addStyles, el, overlay, speedText } from '@/shared';
 import type { DragPass, Lane, Session } from '@/features/race';
 import { LANE_LIGHTS } from '@/features/race';
 
@@ -61,7 +61,7 @@ export const createStripDisplay = (session: Session, drag: DragPass, hint: strin
   const note = el('div', { class: 'strip-hint', text: hint });
   const node = el('div', { class: 'strip', attrs: { 'aria-live': 'polite' } }, el('div', { class: 'strip-board' }, left?.node ?? '', tree, right?.node ?? ''), note);
   node.hidden = true;
-  document.body.append(node);
+  overlay().append(node);
   const lit = new Map<HTMLElement, boolean>();
   return {
     update: (visible) => {
