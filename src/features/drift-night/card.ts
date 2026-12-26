@@ -30,7 +30,7 @@ export const purseFor = (place: number): number => PURSE[place - 1] ?? 0;
 
 /** A run for the player in the club's drift car, with their own number on it. */
 export const driftRun = (time: TimeOfDay, number: number, seed: number): SessionConfig => {
-  const look: CarLook = { livery: DRIFTER.liveries[0]?.id ?? '', custom: null, number };
+  const look: CarLook = { livery: DRIFTER.liveries[0]?.id ?? '', custom: null, number, lights: true };
   return {
     mode: 'drift',
     title: 'Drift night',

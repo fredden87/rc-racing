@@ -19,7 +19,7 @@ export interface Rival {
   readonly purse: number;
 }
 
-const paint = (base: string, accent: string, trim: string, number: number, mask: CarLook['mask']): CarLook => ({ livery: DRIFTER.liveries[0]?.id ?? '', custom: { base, accent, trim }, number, mask: mask ?? null });
+const paint = (base: string, accent: string, trim: string, number: number, mask: CarLook['mask']): CarLook => ({ livery: DRIFTER.liveries[0]?.id ?? '', custom: { base, accent, trim }, number, mask: mask ?? null, lights: true });
 
 /** From the easiest to the hardest: whoever beats one gets to meet the next. */
 export const RIVALS: readonly Rival[] = [
@@ -79,7 +79,7 @@ export const battleRun = (battle: Battle, number: number): SessionConfig | null 
   if (rival === undefined || outcome(battle)) return null;
   const [me, other] = namesIn(battle);
   const base = { carId: DRIFTER.id, power: 'electric' as const, setup: defaultSetup(DRIFTER) };
-  const you: EntryConfig = { ...base, name: me, driver: 'player', look: { livery: DRIFTER.liveries[0]?.id ?? '', custom: null, number }, skill: 0 };
+  const you: EntryConfig = { ...base, name: me, driver: 'player', look: { livery: DRIFTER.liveries[0]?.id ?? '', custom: null, number, lights: true }, skill: 0 };
   const look: CarLook = rival?.look ?? FRIEND_LOOK;
   // Two cars with one number would confuse the judges.
   const them: EntryConfig = { ...base, name: other, driver: rival ? 'ai' : 'guest', look: look.number === number ? { ...look, number: (number + 50) % 100 } : look, skill: rival?.skill ?? 0 };

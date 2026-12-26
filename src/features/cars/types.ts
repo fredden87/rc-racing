@@ -25,6 +25,8 @@ export interface CarLook {
   readonly mask?: LiveryPattern | null;
   /** 0..99 */
   readonly number: number;
+  /** Wears the light kit. */
+  readonly lights?: boolean;
 }
 
 /** Workshop choices. Sliders run from -1 to 1, 0 is the kit setup. */

@@ -115,7 +115,7 @@ export const createField = (
       carId: spec.id,
       power,
       setup: tuned ? tunedFor({ carId: spec.id, power, setup }, track, tuned.limit, tuned.difficulty, weather) : setup,
-      look: { livery: rng.pick(spec.liveries).id, custom: d.paint, number: d.number },
+      look: { livery: rng.pick(spec.liveries).id, custom: d.paint, number: d.number, lights: d.number % 2 === 0 },
       skill: form[who] ?? d.skill,
     };
   });

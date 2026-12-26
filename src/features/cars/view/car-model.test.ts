@@ -5,6 +5,7 @@ import type { PowerType } from '@/features/powertrain';
 import { buildCar, defaultSetup, vehicleParams } from '../build';
 import { CARS, CRAWLER, DRIFTER } from '../catalog';
 import type { CarSetup, CarSpec } from '../types';
+import { carDims } from './dims';
 import { createCarModel } from './car-model';
 
 /** Paint is drawn on a 2D canvas, which node lacks: swallow the calls. */
@@ -168,4 +169,30 @@ it('every tyre, setup extreme and livery pattern builds', () => {
       car.dispose();
     }
   }
+});
+
+it.each(cases)('wears a light kit outside its shell, $name', ({ spec, power }) => {
+  const setup = defaultSetup(spec);
+  const car = createCarModel(spec, power, { livery: spec.liveries[0]?.id ?? '', custom: null, number: 42, lights: true }, setup, 'low');
+  const lamps = car.group.children.flatMap((o) => (o instanceof THREE.Mesh && o.material instanceof THREE.MeshBasicMaterial ? [o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>] : []));
+  expect(lamps).toHaveLength(2);
+  expect(allFinite(car.group)).toBe(true);
+  const [front, rear] = lamps.map((l) => new THREE.Box3().setFromBufferAttribute(l.geometry.getAttribute('position') as THREE.BufferAttribute));
+  if (!front || !rear) throw new Error('no lamps');
+  expect(front.min.z).toBeGreaterThan(0);
+  expect(rear.max.z).toBeLessThan(0);
+  const d = carDims(spec, power, setup);
+  for (const box of [front, rear]) {
+    expect(box.max.x).toBeCloseTo(-box.min.x, 5);
+    expect(box.max.x).toBeLessThan(d.halfWidth + 0.01);
+    expect(box.min.y).toBeGreaterThan(d.floor - 0.01);
+  }
+  // No light by day costs nothing, and at night there is one lamp.
+  const spots = (): number => car.group.children.filter((o) => o instanceof THREE.SpotLight).length;
+  car.shine(0);
+  expect(spots()).toBe(0);
+  car.shine(5);
+  car.shine(6);
+  expect(spots()).toBe(1);
+  car.dispose();
 });

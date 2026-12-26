@@ -12,6 +12,7 @@ import { buildChassis } from './chassis';
 import { carDims } from './dims';
 import type { V3 } from './geometry';
 import { at, Mesher, tube } from './geometry';
+import { createCarLights } from './lights';
 import { paintLivery } from './livery';
 import { createCarMaterials, createDirtUniforms, createTankMaterial, withDirt } from './materials';
 import { buildPower } from './power';
@@ -38,6 +39,8 @@ export interface CarModel {
   scrape(x: number, y: number, z: number, amount: number): void;
   /** Whether the aerial is drawn: a camera on the roof does without. */
   showAerial(on: boolean): void;
+  /** Lights the ground ahead of a car that wears the light kit. Call it before the shaders are compiled. */
+  shine(strength: number): void;
   /** Exhaust outlet in group space, null on electric cars. */
   readonly exhaust: THREE.Vector3 | null;
   dispose(): void;
@@ -177,6 +180,8 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   trimHoles(plastic, profile, unit.holes);
   if (shape.driver) seatDriver(plastic, shape.driver, colors.trim, colors.accent);
 
+  const lights = look.lights ? createCarLights(plastic, d, shape, profile) : null;
+
   // A buggy loses the pod on the side where the engine's pipe or the battery sits.
   const podSides = d.style === 'formula' ? [1, -1] : d.power === 'nitro' ? [1] : [-1];
   const wings = (): THREE.BufferGeometry[] => [...(shape.wing ? wingGeometries(shape.wing) : []), ...(shape.frontWing ? wingGeometries(shape.frontWing, false) : [])];
@@ -249,6 +254,8 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   const group = new THREE.Group();
   group.name = `${spec.id} ${power}`;
   group.add(lod);
+  // Seen from afar as well: at night they are all there is of a car.
+  if (lights) group.add(...lights.meshes);
 
   const lastVelocity = new THREE.Vector3();
   const velocity = new THREE.Vector3();
@@ -299,6 +306,7 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
       acceleration.applyQuaternion(inverse.copy(group.quaternion).invert());
       antenna.sway(dt, acceleration.x, acceleration.z);
       const state = vehicle.powertrain.state;
+      lights?.brake(vehicle.input.brake > 0.1);
       turnSpinner(dt, d.power === 'nitro' ? state.rpm * 0.0016 : 14 + state.load * 30);
     },
     idle,
@@ -307,6 +315,7 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
       fitted = tire;
       linkage.fit(tire);
     },
+    shine: (strength) => lights?.shine(strength, group),
     showAerial: (on) => {
       antenna.mesh.visible = on;
     },
