@@ -6,6 +6,7 @@ import type { CarModel } from '@/features/cars';
 import type { Pose } from '@/features/vehicle-dynamics';
 import { createResumeCount, needsCount } from '../resume';
 import { createCrawlSession } from '../crawl';
+import { createDriftSession } from '../drift';
 import { createDragSession } from '../drag';
 import { createSession } from '../session';
 import type { Session, SessionConfig } from '../types';
@@ -46,7 +47,7 @@ export const registerRace = (ctx: SliceContext): void => {
     stop();
     const input = ctx.services.get(PlayerInputService);
     const walk = config.mode === 'crawl' ? createWalk() : null;
-    const next = (config.mode === 'drag' ? createDragSession : config.mode === 'crawl' ? createCrawlSession : createSession)(config, ctx.bus, (car, seat) => {
+    const next = (config.mode === 'drag' ? createDragSession : config.mode === 'crawl' ? createCrawlSession : config.mode === 'drift' ? createDriftSession : createSession)(config, ctx.bus, (car, seat) => {
       const hands = seat === 'guest' ? input.guest : input.own;
       hands.step(FIXED_DT);
       car.input.steer = hands.steer;

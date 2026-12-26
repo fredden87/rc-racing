@@ -2,7 +2,7 @@ import { treeSpot } from './strip';
 import type { Barrier } from '@/shared';
 import { clamp, createBarrierField, createHeightGrid, createRng, fbm2, lerp, noise2, smoothstep, wrap } from '@/shared';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
-import type { CenterLine, GridSlot, JumpInfo, Stretch, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef } from './types';
+import type { CenterLine, DriftMark, GridSlot, JumpInfo, Stretch, LinePoint, PitLane, Projection, RacingLine, Track, TrackDef } from './types';
 import { at, layLine } from './line';
 import type { Line } from './line';
 import { createSight, IN_SIGHT } from './sight';
@@ -225,6 +225,8 @@ const makeRacingLine = (line: Line): RacingLine => {
   return { offsetAt: (s) => read(off, s), curvatureAt: (s) => read(smooth, s) };
 };
 
+/** Clipping points stand this far in from the edge, m: a nose fits past them, and a tail over the edge does not count. */
+const CLIP_IN = 0.3;
 /** On a drag strip the middle of a car waits this far behind the line, so that no nose is over it. */
 const STAGED = 0.32;
 
@@ -439,6 +441,10 @@ export const buildTrack = (def: TrackDef): Track => {
   });
   const furniture = furnish({ def, center, core, reach: { x0: bx0, z0: bz0, x1: bx1, z1: bz1 }, clearance: createClearance(center, pit), hides, marshals, boxes: pit.boxes, startS, ground: grid }, createRng(def.seed * 977 + 11));
   barriers.push(...outlines(furniture, grid));
+  const marks = def.drift?.map((m): DriftMark => {
+    const [from, to] = m.kind === 'clip' ? [line.nodeS(m.at), line.nodeS(m.at)] : [line.nodeS(m.from), line.nodeS(m.to)];
+    return { kind: m.kind, from, to, side: m.side, out: halfAt(from) - (m.kind === 'clip' ? CLIP_IN : 0) };
+  });
   const gates = Math.max(8, Math.round(line.length / 9));
   return {
     def,
@@ -454,6 +460,7 @@ export const buildTrack = (def: TrackDef): Track => {
     checkpoints: Array.from({ length: gates }, (_, i) => (i === 0 ? startS : wrap(startS + (i * line.length) / gates, line.length))),
     startS,
     ...(course && { course }),
+    ...(marks && { marks }),
     grid: gridSlots,
     pit,
     marshals,

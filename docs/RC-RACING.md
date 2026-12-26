@@ -69,6 +69,13 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - **House rules:** five minutes for a go and 10 points for every gate not reached (no source found for a limit); a marshal puts the car back at the last gate, not where it got stuck, and so does one that drove over
   the edging, for the 10 points of a boundary marker. No driving assists.
 
+## Drift night
+- Real, from full-size drifting, as no rulebook for RC drifting was found: one car at a time is judged out of 100 for its line, its angle and its style [T1]. The line is marked by inner clipping points and outer
+  clipping zones; judges want the zones filled and the points reached with a good angle. Drift Masters gives style 20 points, half of them for fluidity [T2]. Formula Drift lets everybody go twice, and the best run counts [T3].
+- Game: a course with four clipping points for the nose and three zones for the tail, in a drift car lent by the club. Three laps in a row, and the best one counts: 50 points for the line, 30 for the angle, 20 for the style.
+- **House rules:** how the points are split between line and angle. All of a clipping point goes to a nose within 35 cm of it, all of a zone to a tail within 65 cm of the edge, and only while the car drifts. Style loses 4 points for a drift that
+  dies in the middle of a bend and 5 for a knock against the edge. A spin, or a hand on the car, spoils the lap (no source found for what a spin costs). The car has a gyro, as real ones do, and no other driving assists.
+
 ## Rally
 - Real: RC rallies borrow the format of full size ones. Cars drive stages one at a time against the clock on closed roads or tracks, and the lowest sum of the stage times wins
   (*convention*, no rulebook found that covers them all).
@@ -186,4 +193,6 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - [D3] Full size: https://en.wikipedia.org/wiki/Drag_racing and https://www.nhra.com/nhra101
 - [C1] World RC Crawler Association, rules 2024-2025: https://docs.google.com/document/d/1w23pfh-5eU3EVw_xHwyT4FpYbqhNUs5LeJBRLAwtGak/mobilebasic
 - [C2] Rules after W.E. Rock, 2024: https://rccrawler.com/forums/threads/we-rc-rock-rules-2024.633586
+- [T1] FIA guideline for drifting events, 2018: https://www.fia.com/sites/default/files/guideline_for_drifting_event_-_wmsc051218_-_clean_0.pdf · [T2] Drift Masters, judging rules 2025: https://dm.gp/media/dfjhnerh/judging_rules_2025-2.pdf
+  (both read as search results only) · [T3] https://www.performanceracing.com/magazine/industry-news/02-23-2026/formula-drift-changes-qualifying-format-2026-season
 - IFMAR's own PDFs could not be opened (certificate error on their server), so nothing here is quoted from them.

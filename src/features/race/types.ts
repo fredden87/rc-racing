@@ -11,8 +11,9 @@ import { defineEvent } from '@/shared';
 /**
  * 'freestyle' is one car in the jump yard, or two with a friend: tricks count, and the time limit ends it on the spot.
  * 'drag' is one pass of two cars down the strip, see `drag.ts`. 'crawl' is one car on a boulder course, see `crawl.ts`.
+ * 'drift' is one car before the judges of a drift night, see `drift.ts`.
  */
-export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial' | 'freestyle' | 'drag' | 'crawl' | 'rally';
+export type RaceMode = 'quick' | 'championship' | 'trial' | 'practice' | 'tutorial' | 'freestyle' | 'drag' | 'crawl' | 'drift' | 'rally';
 
 /** Real RC races run on time: when it is up, everyone finishes the lap they are on. */
 export type RaceLimit =
@@ -205,7 +206,35 @@ export interface CrawlRun {
   readonly left: number;
 }
 
+/** What the judges make of one lap of a drift course. All shares are 0..1. */
+export interface DriftLap {
+  /** One for each clipping point and zone, in the order of `track.marks`. */
+  readonly marks: readonly number[];
+  readonly line: number;
+  readonly angle: number;
+  readonly style: number;
+  /** 0..100, and 0 for a spoiled lap. */
+  readonly points: number;
+  /** Why it is worth nothing. */
+  readonly spoiled: 'spin' | 'hand' | null;
+}
+
+/** A drift run: a few laps in a row, and the best one counts. */
+export interface DriftRun {
+  readonly laps: readonly DriftLap[];
+  /** How many there are in a run. */
+  readonly of: number;
+  /** The lap being driven, null on the way to the line. Marks still ahead are null. */
+  readonly now: { readonly marks: readonly (number | null)[]; readonly spoiled: DriftLap['spoiled'] } | null;
+  /** How far the car stands across its course, rad, positive with the nose to the right of it. */
+  readonly across: number;
+  /** The best lap so far. */
+  readonly points: number;
+}
+
 export interface Session {
+  /** Only on a drift course. */
+  readonly drift?: DriftRun;
   /** Only on a boulder course. */
   readonly crawl?: CrawlRun;
   /** Only on a drag strip. */
@@ -282,6 +311,10 @@ export const JumpJudged = defineEvent<{ session: Session; index: number; name: s
 export const RunJudged = defineEvent<{ session: Session; score: number; place: number; friend: number | null }>('race.runJudged');
 /** The judge of a boulder course has written something down. */
 export const CrawlJudged = defineEvent<{ session: Session; index: number; fault: CrawlFault }>('race.crawlJudged');
+/** The judges have marked a clipping point or a zone, 0..1. `mark` indexes track.marks. */
+export const DriftMarked = defineEvent<{ session: Session; index: number; mark: number; score: number }>('race.driftMarked');
+/** A lap of a drift run is over, `lap` counts from 1. */
+export const DriftLapJudged = defineEvent<{ session: Session; index: number; lap: number; result: DriftLap }>('race.driftLap');
 /** Something the crowd gets up for. 0..1. */
 export const CrowdRoused = defineEvent<{ session: Session; strength: number }>('race.crowd');
 export const SessionFinished = defineEvent<{ session: Session; results: readonly ResultRow[] }>('race.finished');

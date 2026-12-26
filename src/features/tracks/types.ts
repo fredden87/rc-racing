@@ -24,6 +24,11 @@ export type TrackFeature =
   /** Banked outer edge of the corner between node `at` and node `to`. */
   | { readonly kind: 'berm'; readonly at: number; readonly to: number; readonly height: number };
 
+/** A clipping point the nose should all but touch, or a zone along the edge that the tail should fill. */
+export type DriftPlan =
+  | { readonly kind: 'clip'; readonly at: number; readonly side: 1 | -1 }
+  | { readonly kind: 'zone'; readonly from: number; readonly to: number; readonly side: 1 | -1 };
+
 export type TimeOfDay = 'morning' | 'noon' | 'dusk' | 'night';
 export type EdgeStyle = 'pipe' | 'board' | 'hose' | 'curb';
 export type VenueStyle = 'claypark' | 'hall' | 'backyard' | 'beach' | 'floodlit' | 'harbour' | 'pitch' | 'winter' | 'arena' | 'rooftop';
@@ -51,6 +56,8 @@ export interface TrackDef {
   readonly strip?: number;
   /** Boulders all over the course, for crawling: gates to steer through, how high the rocks stand in metres and how close, 0..1. */
   readonly crawl?: { readonly gates: number; readonly height: number; readonly cover: number };
+  /** For drifting: what the judges look at, in the order it comes up. Places count nodes, as features do. side: 1 = left of travel. */
+  readonly drift?: readonly DriftPlan[];
   /** Where the drivers' stand is, for the prop and the fixed camera. */
   readonly stand: { readonly x: number; readonly z: number; readonly height: number };
   /** Tables for the judges of a show, one for each jump in order. `yaw` is where they look. */
@@ -137,6 +144,14 @@ export interface Course {
   readonly route: readonly { readonly x: number; readonly z: number }[];
 }
 
+/** The same on the built track. A clipping point is a stretch without length. */
+export interface DriftMark extends Stretch {
+  readonly kind: DriftPlan['kind'];
+  readonly side: 1 | -1;
+  /** From the centre line to the clipping point, or to the edge that a zone lies along, m. Never negative. */
+  readonly out: number;
+}
+
 export interface PitLane {
   readonly side: 1 | -1;
   /** Distances along the centre line. The lane may wrap past the start line. */
@@ -170,6 +185,8 @@ export interface Track {
   readonly startS: number;
   /** On a boulder course: its gates in order, and a way through them that can be driven. */
   readonly course?: Course;
+  /** On a drift course: the clipping points and zones, in order. */
+  readonly marks?: readonly DriftMark[];
   readonly grid: readonly GridSlot[];
   readonly pit: PitLane;
   /** Posts of the turn marshals, spread evenly round the lap just outside the edging. */
