@@ -199,6 +199,30 @@ export const bodyShape = (d: Dims): BodyShape => {
         door: f - 0.135,
         posts: [f - 0.02, r - 0.012],
       };
+    case 'drift':
+      // A two-door saloon with three clear boxes: long flat bonnet, upright cab, a boot with a wing on tall struts, and wide arches.
+      return {
+        stations: stationsOf([
+          [r - 0.07, -0.018, 0.082, 0.02, 0.088, 0.033, 0.074, 0.034],
+          [r - 0.06, -0.027, 0.093, 0.03, 0.097, 0.042, 0.078, 0.043],
+          [r, -0.029, 0.101, 0.043, 0.107, 0.046, 0.072, 0.046],
+          [f - 0.224, -0.029, 0.093, 0.035, 0.097, 0.046, 0.072, 0.047],
+          [f - 0.184, -0.029, 0.09, 0.031, 0.094, 0.073, 0.054, 0.078],
+          [f - 0.13, -0.029, 0.09, 0.031, 0.094, 0.073, 0.055, 0.078],
+          [f - 0.082, -0.029, 0.092, 0.032, 0.095, 0.041, 0.074, 0.044],
+          [f, -0.029, 0.101, 0.043, 0.107, 0.041, 0.074, 0.037],
+          [f + 0.05, -0.031, 0.097, 0.018, 0.101, 0.03, 0.084, 0.031],
+          [f + 0.068, -0.031, 0.092, 0.013, 0.096, 0.025, 0.08, 0.027],
+          [f + 0.076, -0.029, 0.086, 0.007, 0.09, 0.018, 0.075, 0.02],
+        ]),
+        greenhouse: { cowl: f - 0.082, roofFront: f - 0.13, roofRear: f - 0.184, back: f - 0.224 },
+        arches: { radius: d.front.radius + 0.005, frontY: d.front.rest + 0.004, rearY: d.rear.rest + 0.004 },
+        wing: { z: r - 0.052, y: 0.084, span: d.halfWidth * 1.9, chord: 0.042, plate: 0.03 },
+        pods: null,
+        fin: false,
+        door: f - 0.155,
+        posts: [f + 0.03, r - 0.012],
+      };
     case 'crawler':
       // An old pickup, cut down to what fits between the wheels: short nose, upright cab, an open bed that tapers off.
       return {

@@ -25,6 +25,9 @@ import {
   MIST_SHARE,
   SMOKE,
   smokeRate,
+  TYRE_SMOKE,
+  TYRE_SMOKE_RATE,
+  tyreSmoke,
   SPARK,
   splashing,
   throwing,
@@ -178,6 +181,15 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
         emit.g = rng.range(0.22, 0.36);
         emit.b = 0.04;
         chips.spawn(CLIPPING, emit, rng);
+      }
+
+    if (!w.front && !wet && car.params.steering.gyro)
+      for (let n = due(carry, slot + 2, TYRE_SMOKE_RATE * tyreSmoke(spray, w.slideSpeed, w.load) * rate * dt); n > 0; n--) {
+        place(c.x + jitter(0.025), c.y + 0.025, c.z + jitter(0.025), c.y);
+        aim(v.x * 0.3 - wx * spin * 0.12 + jitter(0.22), rng.range(0.08, 0.35), v.z * 0.3 - wz * spin * 0.12 + jitter(0.22));
+        emit.r = emit.g = emit.b = rng.range(0.6, 0.75);
+        emit.size = rng.range(0.8, 1.2);
+        puffs.spawn(TYRE_SMOKE, emit, rng);
       }
 
     // The front wheels run in the tracks of the rear ones, so they only add to them when sliding.

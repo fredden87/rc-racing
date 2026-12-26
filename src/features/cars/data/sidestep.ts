@@ -8,7 +8,7 @@ export const sidestep: CarSpec = {
   className: 'Drift car',
   personality: 'Plastic tyres, all the weight at the back and front wheels that turn until they look over their shoulder. It only goes straight if it has to.',
   price: 0,
-  style: 'touring',
+  style: 'drift',
   defaultTire: 'slick',
   chassis: {
     rollerMass: 1.05,
