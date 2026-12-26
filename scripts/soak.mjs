@@ -24,7 +24,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     const { planEvent, DEFAULT_CHOICES } = await import('/src/features/menu/event.ts');
     const { beginnersHeat } = await import('/src/features/marshal-duty/index.ts');
     const { freestyleRun } = await import('/src/features/freestyle/index.ts');
-    const { driftRun, DriftNightService } = await import('/src/features/drift-night/index.ts');
+    const { battleRun, driftRun, DriftNightService, openBattle } = await import('/src/features/drift-night/index.ts');
     const { crawlRun, RockCrawlService } = await import('/src/features/rock-crawl/index.ts');
     const { RALLIES, RallyService } = await import('/src/features/rally/index.ts');
     const { DragNightService } = await import('/src/features/drag-night/index.ts');
@@ -117,13 +117,13 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
       await wait(200);
       if (ctx.services.get(RockCrawlService).last?.session !== go) after = 'no crawl';
       // Three laps before the judges, which the clock ends.
-      control.start(driftRun('night', 7, i));
+      control.start(i % 8 === 1 ? battleRun(openBattle((i >> 3) % 5, 'night', i, true), 7) : driftRun('night', 7, i));
       ctx.nav.go('race');
       await wait(1200);
       const drift = control.session;
       while (drift.phase !== 'finished') drift.step(1 / 240);
       await wait(200);
-      if (ctx.services.get(DriftNightService).last?.session !== drift) after = 'no drift night';
+      if (i % 8 !== 1 && ctx.services.get(DriftNightService).last?.session !== drift) after = 'no drift night';
     }
     if (i % 4 === 0) {
       // A stage of a rally, with its notes and the runs of the others.

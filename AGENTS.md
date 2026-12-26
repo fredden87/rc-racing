@@ -126,7 +126,8 @@ Hard constraints:
   the rocks from its seed, looks for a way through that the car can take and sets the gates on it. After a change to rocks, seeds, tyres or the car run `race/crawling.test.ts`: a pilot has to get round clean, and `race/crawl.test.ts` types its way round on keys (`race/walk.ts` holds them back).
 - Drift night (`drift-night`): session mode `drift` (`race/drift-judge.ts` judges) on `DRIFT_COURSE`, in no list of tracks, with the `DRIFTER`, in no garage. Its bends are as wide as that car drifts on full gas, 4.7 m. After a change to
   the car, its gyro (`steerWheels`), the course or the judge run `cars/drifting.test.ts` and `race/drift.test.ts` with `DRIVE_REPORT=1`: drivers on keys have to get 70 to 97 points, and tidy driving none.
-  With two entries it is a twin battle: the first leads, the second is judged on staying close, and `race/drift-pilot.ts` drives whoever is `ai`, as well as its `skill` (`race/twin.test.ts` prints what they get).
+  With two entries it is a twin battle: the first leads, the second is judged on staying close, and `race/drift-pilot.ts` drives whoever is `ai`, as well as its `skill` (`race/twin.test.ts` prints what they get, and how often somebody on keys wins).
+  The ladder of rivals is `RIVALS` in `drift-night/battle.ts`; a leader slows down for a chaser left behind, or there is nothing to judge.
 - Rally (`rally`): session mode `rally`, an ordinary lap race for one car. `notes.ts` reads the pace notes off the plan of any track, so a new track needs none written; look at them with `DRIVE_REPORT=1` in its test.
   The runs of the others are simulated a little in every picture (`createTimekeeper`), so that splits are there halfway round. Words for the voice go through the event `Spoken` of the audio slice.
 - New venue: its own file in `src/features/tracks/view/` (see `harbour.ts`, `garden.ts`), called from `dressVenue` in `venues.ts`; the type checker

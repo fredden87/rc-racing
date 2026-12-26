@@ -13,6 +13,7 @@ import { registerAfterFlag } from './after-flag';
 import { createDemo } from './demo';
 import { dutyScreen } from './duty-screen';
 import { crawlCardScreen, crawlScreen } from './crawl-screen';
+import { battleScreen } from './battle-screen';
 import { driftCardScreen, driftScreen } from './drift-screen';
 import { dragScreen, slipScreen } from './drag-screen';
 import { freestyleScreen, judgesScreen } from './freestyle-screen';
@@ -115,6 +116,7 @@ export const registerMenu = (ctx: SliceContext): void => {
   add('slip', slipScreen);
   add('drift', driftScreen);
   add('drift-card', driftCardScreen);
+  add('battle-card', battleScreen);
   add('crawl', crawlScreen);
   add('crawl-card', crawlCardScreen);
   add('rally', rallyScreen);

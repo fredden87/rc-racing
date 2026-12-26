@@ -4,7 +4,7 @@ import { createRamp } from '@/features/input';
 import type { Track } from '@/features/tracks';
 import type { VehicleBody } from '@/features/vehicle-dynamics';
 import { createDriftSession } from './drift';
-import type { DriftHand, DriftPilot } from './drift-pilot';
+import type { Company, DriftHand, DriftPilot } from './drift-pilot';
 import { createDriftPilot } from './drift-pilot';
 import type { Session } from './types';
 
@@ -13,13 +13,33 @@ export interface Nerve extends Omit<DriftHand, 'lock' | 'stray'> {
   readonly beat: number;
 }
 
-/** Drives a run: holds the lock through each bend and sets how wide the car goes with the gas. */
-export const driftRun = (track: Track, nerve: Nerve, laps = 3, each?: (session: Session, car: VehicleBody) => void, bus = createEventBus()): Session => {
+/** Somebody on keys or sticks, who holds the lock through each bend and sets how wide the car goes with the gas. */
+export const driverOn = (track: Track, nerve: Nerve): ((car: VehicleBody, s: number, other: Company | null) => void) => {
   const ramp = createRamp();
   const keys = { steer: 0, throttle: 0, brake: 0, directSteer: false, directPedals: false };
   let soon = { ...keys };
   let tick = 0;
   let pilot: DriftPilot | null = null;
+  return (car, s, other) => {
+    pilot ??= createDriftPilot(track, car, { ...nerve, lock: 1, stray: 0 });
+    const want = nerve.beat === 0 || tick % nerve.beat === 0 ? pilot.think(s, other) : null;
+    tick++;
+    if (nerve.beat === 0 && want) {
+      Object.assign(car.input, { steer: clamp(want.steer, -1, 1), throttle: want.throttle, brake: 0 });
+      return;
+    }
+    if (want) {
+      Object.assign(keys, soon);
+      soon = { ...keys, steer: Math.abs(want.steer) < 0.4 ? 0 : Math.sign(want.steer), throttle: want.throttle > 0.45 ? 1 : 0 };
+    }
+    ramp.step(FIXED_DT, keys, 1);
+    Object.assign(car.input, { steer: ramp.steer, throttle: ramp.throttle, brake: 0 });
+  };
+};
+
+/** Drives a run alone. */
+export const driftRun = (track: Track, nerve: Nerve, laps = 3, each?: (session: Session, car: VehicleBody) => void, bus = createEventBus()): Session => {
+  const drive = driverOn(track, nerve);
   const session = createDriftSession(
     {
       mode: 'drift',
@@ -33,21 +53,7 @@ export const driftRun = (track: Track, nerve: Nerve, laps = 3, each?: (session: 
       entries: [{ name: 'You', driver: 'player', carId: DRIFTER.id, power: 'electric', setup: defaultSetup(DRIFTER), look: { livery: '', custom: null, number: 7 }, skill: 0 }],
     },
     bus,
-    (car) => {
-      pilot ??= createDriftPilot(track, car, { ...nerve, lock: 1, stray: 0 });
-      const want = nerve.beat === 0 || tick % nerve.beat === 0 ? pilot.think(session.player?.s ?? 0, null) : null;
-      tick++;
-      if (nerve.beat === 0 && want) {
-        Object.assign(car.input, { steer: clamp(want.steer, -1, 1), throttle: want.throttle, brake: 0 });
-        return;
-      }
-      if (want) {
-        Object.assign(keys, soon);
-        soon = { ...keys, steer: Math.abs(want.steer) < 0.4 ? 0 : Math.sign(want.steer), throttle: want.throttle > 0.45 ? 1 : 0 };
-      }
-      ramp.step(FIXED_DT, keys, 1);
-      Object.assign(car.input, { steer: ramp.steer, throttle: ramp.throttle, brake: 0 });
-    },
+    (car) => drive(car, session.player?.s ?? 0, null),
     track,
   );
   const me = session.player;

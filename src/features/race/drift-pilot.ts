@@ -23,11 +23,16 @@ export interface DriftHand {
 /** The hand of a club driver, from 0 for a beginner to 1 for the best there is. */
 export const handOf = (skill: number): DriftHand => ({ eyes: 0.5, hands: 4, pace: 5.4, lazy: 0.08, early: 0.1, lock: lerp(0.55, 1, skill), stray: lerp(1.4, 0, skill) });
 
+export interface Company {
+  readonly car: VehicleBody;
+  readonly ahead: number;
+}
+
 export interface DriftPilot {
-  /** What to do at this place on the course. Whoever chases gets the car in front and the metres it is ahead. */
-  think(s: number, lead: { readonly car: VehicleBody; readonly ahead: number } | null): { readonly steer: number; readonly throttle: number };
+  /** What to do at this place on the course, with the other car of a battle so many metres ahead, or behind if less than 0. */
+  think(s: number, other: Company | null): { readonly steer: number; readonly throttle: number };
   /** The same, with hands on a wheel and a trigger. */
-  drive(s: number, lead: { readonly car: VehicleBody; readonly ahead: number } | null, dt: number): void;
+  drive(s: number, other: Company | null, dt: number): void;
   /** Stands still although the finger is on the gas. */
   readonly stuck: boolean;
 }
@@ -40,6 +45,9 @@ const LOOK = 0.05;
 /** What a chaser leaves between the middles of the cars, m, and how it closes up. */
 const GAP = 0.95;
 const CLOSE_UP = 1.6;
+/** From this gap on a leader slows down, by up to such a share, m. */
+const LEFT_BEHIND = 2;
+const WAITS = 0.45;
 
 export const createDriftPilot = (track: Track, car: VehicleBody, hand: DriftHand, rng: Rng | null = null): DriftPilot => {
   const { center } = track;
@@ -71,7 +79,7 @@ export const createDriftPilot = (track: Track, car: VehicleBody, hand: DriftHand
   let [steer, gas] = [0, 1];
   const soon = { steer: 0, gas: 1 };
 
-  const think: DriftPilot['think'] = (s, lead) => {
+  const think: DriftPilot['think'] = (s, other) => {
     const v = Math.hypot(car.velocity.x, car.velocity.z);
     const course = v > 0.5 ? Math.atan2(car.velocity.x, car.velocity.z) : car.yaw;
     const at = wrap(s + 0.6 + v * hand.eyes, length);
@@ -83,7 +91,9 @@ export const createDriftPilot = (track: Track, car: VehicleBody, hand: DriftHand
     const bend = (2 * Math.sin(wrapAngle(Math.atan2(dx, dz) - course))) / Math.hypot(dx, dz);
     const inwards = bend * turn;
     let most = Math.min(hand.pace, Math.sqrt(4.6 / Math.max(0.1, inwards)));
-    if (lead) most = Math.min(most + 0.4, Math.hypot(lead.car.velocity.x, lead.car.velocity.z) + (lead.ahead - GAP) * CLOSE_UP);
+    if (other && other.ahead >= 0) most = Math.min(most + 0.4, Math.hypot(other.car.velocity.x, other.car.velocity.z) + (other.ahead - GAP) * CLOSE_UP);
+    // Whoever leads sets a pace that the other can follow.
+    else if (other) most *= 1 - WAITS * clamp((-other.ahead - LEFT_BEHIND) / LEFT_BEHIND, 0, 1);
     want.steer = (inwards < hand.lazy ? -turn * Math.max(-1, inwards * hand.hands) : -turn) * hand.lock;
     want.throttle = clamp((most - v) * 1.4 + 0.75, 0, 1);
     return want;
@@ -91,7 +101,7 @@ export const createDriftPilot = (track: Track, car: VehicleBody, hand: DriftHand
 
   return {
     think,
-    drive: (s, lead, dt) => {
+    drive: (s, other, dt) => {
       if (rng && (until -= dt) <= 0) {
         off = rng.range(-hand.stray, hand.stray);
         until = rng.range(0.5, 1.4);
@@ -101,7 +111,7 @@ export const createDriftPilot = (track: Track, car: VehicleBody, hand: DriftHand
         look = LOOK;
         steer = soon.steer;
         gas = soon.gas;
-        think(s, lead);
+        think(s, other);
         soon.steer = Math.abs(want.steer) < 0.4 * hand.lock ? 0 : Math.sign(want.steer) * hand.lock;
         soon.gas = want.throttle > 0.45 ? 1 : 0;
       }

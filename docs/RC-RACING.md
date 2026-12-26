@@ -78,8 +78,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   Its tyres smoke in a drift. Hard plastic ones hardly do (*convention*): it is there for the show.
 - Real, twin battles: two cars go round together, twice, and swap places for the second run, so that each leads once and chases once. The leader is judged on its own drift, the chaser on staying close behind
   for as long as it can; the chaser has to be behind the leader before the marks begin [T4]. The judges compare what both got in front and behind [T1].
-- Game: the same with two laps a run. The leader's laps are judged as above. **House rules:** for the chaser closeness takes the place of the line, all of it within 0.95 m from the middle of one car to the other and nothing from 3.6 m
-  on or in front of the leader. A knock costs the chaser 5 points of style and the leader none. Once the leader has spoiled a lap nobody has to stay with it. All laps count, the mean of them.
+- Game: the same with two laps a run. The leader's laps are judged as above. **House rules:** for the chaser closeness takes the place of the line, all of it within 0.95 m from the middle of one car to the other and nothing from 4.5 m
+  on or in front of the leader. A knock costs the chaser 5 points of style and the leader none. Once the leader has spoiled a lap nobody has to stay with it. All laps count, the mean of them. The club's drivers slow down for a chaser who has fallen more than 2 m behind.
 
 ## Rally
 - Real: RC rallies borrow the format of full size ones. Cars drive stages one at a time against the clock on closed roads or tracks, and the lowest sum of the stage times wins

@@ -3,7 +3,7 @@ import type { LapLog, ResultRow, SessionConfig } from '@/features/race';
 import { TRACKS } from '@/features/tracks';
 import type { LineItem } from './types';
 
-export type BadgeId = 'pole' | 'electric' | 'nitro' | 'medium' | 'hard' | 'from-back' | 'photo' | 'fastest' | 'untouched' | 'metronome' | 'stop' | 'tour' | 'helping-hand' | 'hundred' | 'both-ways' | 'twice-round' | 'yard' | 'quick-thumb' | 'strip' | 'sure-footed' | 'all-rocks' | 'sideways' | 'showman' | 'rally' | 'long-night';
+export type BadgeId = 'pole' | 'electric' | 'nitro' | 'medium' | 'hard' | 'from-back' | 'photo' | 'fastest' | 'untouched' | 'metronome' | 'stop' | 'tour' | 'helping-hand' | 'hundred' | 'both-ways' | 'twice-round' | 'yard' | 'quick-thumb' | 'strip' | 'sure-footed' | 'all-rocks' | 'sideways' | 'showman' | 'door-to-door' | 'rally' | 'long-night';
 
 /** What the club hands out once for a piece of good racing. */
 export interface Badge {
@@ -47,6 +47,7 @@ export const BADGES: readonly Badge[] = [
   { id: 'all-rocks', name: 'Rock hopper', how: 'Reach the last gate of all three boulder courses', mark: '3/3', prize: 300, at: 'crawl' },
   { id: 'sideways', name: 'Sideways', how: 'Get 70 points for a lap of a drift night', mark: '70', prize: 150, at: 'drift' },
   { id: 'showman', name: 'Showman', how: 'Get 90 points for a lap of a drift night', mark: '90', prize: 350, at: 'drift' },
+  { id: 'door-to-door', name: 'Door to door', how: 'Beat all five of the club in twin battles', mark: '2x', prize: 400, at: 'drift' },
   { id: 'rally', name: 'By the notes', how: 'Win a rally on the sum of its stages', mark: 'SS', prize: 250, at: 'rally' },
   { id: 'long-night', name: 'Long night', how: 'Win the Long Night Rally', mark: 'SS5', prize: 500, at: 'rally' },
   { id: 'yard', name: 'Talk of the yard', how: 'Win a freestyle evening against the regulars', mark: 'Y', prize: 400, at: 'freestyle' },
