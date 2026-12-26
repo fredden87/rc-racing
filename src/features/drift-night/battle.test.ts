@@ -36,6 +36,15 @@ describe('a twin battle', () => {
     }
   });
 
+  it('puts a friend in the second seat, in other colours, with the places swapped as well', () => {
+    const friends = openBattle('friend', 'dusk', 3, false);
+    const first = battleRun(friends, 2);
+    expect(first?.entries.map((e) => [e.name, e.driver])).toEqual([['Player 2', 'guest'], ['Player 1', 'player']]);
+    expect(first?.entries.map((e) => e.look.custom !== null)).toEqual([true, false]);
+    expect(new Set(first?.entries.map((e) => e.look.number)).size).toBe(2);
+    expect(battleRun(withRun(friends, 50, 60), 2)?.entries[0]?.name).toBe('Player 1');
+  });
+
   it('meets better drivers for more money', () => {
     RIVALS.slice(1).forEach((r, i) => {
       expect(r.skill).toBeGreaterThan(RIVALS[i]?.skill ?? 1);

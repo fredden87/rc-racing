@@ -9,6 +9,7 @@ import { ReplayService } from '@/features/replay';
 import { DRIFT_COURSE } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
+import { GUEST_NOTE } from './guest-fields';
 import { drawPlan } from './plan';
 import { TIME_NAMES, TIMES } from './times';
 
@@ -43,15 +44,16 @@ const cardSheet = (own: number | null): HTMLElement => {
 export const driftScreen: ScreenBuilder = (env, root, params) => {
   const { ctx, kit, flow } = env;
   const { best, beaten } = ctx.services.get(DriftNightService);
-  let twin = params['kind'] === 'twin';
+  let kind: 'solo' | 'twin' | 'friend' = params['kind'] === 'twin' || params['kind'] === 'friend' ? params['kind'] : 'solo';
   /** The next one to beat, or the best of them once all are beaten. */
   let rival = Math.min(beaten, RIVALS.length - 1);
   const back = (): void => ctx.nav.go(params['from'] === 'records' ? 'records' : 'menu');
   // It is called a night, so it is one until somebody wants it otherwise.
   let time = DRIFT_COURSE.times[0] ?? 'night';
   const render = (): Node[] => {
+    const twin = kind !== 'solo';
     const fact = (label: string, value: string): Node[] => [el('dt', { text: label }), el('dd', { text: value })];
-    const start = kit.button('To the start', () => (twin ? flow.startTwin(rival, time) : flow.startDrift(time)), { class: 'btn-primary', key: 'start' });
+    const start = kit.button('To the start', () => (kind === 'solo' ? flow.startDrift(time) : flow.startTwin(kind === 'friend' ? kind : rival, time)), { class: 'btn-primary', key: 'start' });
     start.dataset['main'] = '';
     const other = RIVALS[rival];
     return [
@@ -70,19 +72,20 @@ export const driftScreen: ScreenBuilder = (env, root, params) => {
               { class: 'setup-preview' },
               drawPlan(DRIFT_COURSE).node,
               el('p', { class: 'blurb', text: DRIFT_COURSE.blurb }),
-              el('dl', { class: 'facts' }, ...fact('Car', 'Lent by the club'), ...(twin ? [...fact('Beaten so far', `${beaten} of ${RIVALS.length}`), ...(other ? fact('Prize', rival < beaten ? 'Won already' : `${other.purse} credits`) : [])] : fact('First three', `${[1, 2, 3].map(purseFor).join(', ')} credits, once`))),
+              el('dl', { class: 'facts' }, ...fact('Car', 'Lent by the club'), ...(kind === 'friend' ? fact('Tonight against', 'Player 2') : kind === 'twin' ? [...fact('Beaten so far', `${beaten} of ${RIVALS.length}`), ...(other ? fact('Prize', rival < beaten ? 'Won already' : `${other.purse} credits`) : [])] : fact('First three', `${[1, 2, 3].map(purseFor).join(', ')} credits, once`))),
             ),
             el(
               'section',
               { class: 'setup-options' },
               kit.field(
                 'Tonight',
-                kit.segmented('kind', [{ value: 'solo' as const, label: 'Alone' }, { value: 'twin' as const, label: 'Twin battle' }], twin ? 'twin' : 'solo', (v) => {
-                  twin = v === 'twin';
+                kit.segmented('kind', [{ value: 'solo' as const, label: 'Alone' }, { value: 'twin' as const, label: 'Twin battle' }, { value: 'friend' as const, label: 'Against a friend' }], kind, (v) => {
+                  kind = v;
                   redraw(env, root, render);
                 }),
+                kind === 'friend' ? `${GUEST_NOTE} No prizes.` : undefined,
               ),
-              ...(twin
+              ...(kind === 'twin'
                 ? [
                     kit.field(
                       'Against',

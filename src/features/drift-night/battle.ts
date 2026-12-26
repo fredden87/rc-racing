@@ -30,6 +30,9 @@ export const RIVALS: readonly Rival[] = [
   { name: 'Hana Sorel', known: 'Holds the best lap of the club', skill: 0.96, look: paint('#ece8df', '#d6457a', '#2a3350', 1, 'sweep'), purse: 380 },
 ];
 
+/** The car lent to a friend: nobody may take one for the other in the smoke. */
+const FRIEND_LOOK = paint('#e9e4d8', '#1f7a6d', '#20262e', 2, 'bolt');
+
 /** One run: what each of the two got, and who was in front. */
 export interface TwinScore {
   readonly leads: boolean;
@@ -39,8 +42,8 @@ export interface TwinScore {
 
 /** Two runs with the places swapped, and two more for as long as it is level. Never changed in place. */
 export interface Battle {
-  /** Index in `RIVALS`. */
-  readonly rival: number;
+  /** Index in `RIVALS`, or a second person at the same machine. */
+  readonly rival: number | 'friend';
   readonly time: TimeOfDay;
   readonly seed: number;
   /** Whether the player leads the first run: the better lap on the card goes in front. */
@@ -48,7 +51,10 @@ export interface Battle {
   readonly runs: readonly TwinScore[];
 }
 
-export const openBattle = (rival: number, time: TimeOfDay, seed: number, first: boolean): Battle => ({ rival, time, seed, first, runs: [] });
+export const openBattle = (rival: Battle['rival'], time: TimeOfDay, seed: number, first: boolean): Battle => ({ rival, time, seed, first, runs: [] });
+
+/** Who is who in a battle: the player first. */
+export const namesIn = ({ rival }: Pick<Battle, 'rival'>): readonly [string, string] => (rival === 'friend' ? ['Player 1', 'Player 2'] : ['You', RIVALS[rival]?.name ?? '']);
 
 export const totals = (battle: Battle): { readonly mine: number; readonly theirs: number } => ({
   mine: battle.runs.reduce((sum, r) => sum + r.mine, 0),
@@ -69,12 +75,14 @@ export const withRun = (battle: Battle, mine: number, theirs: number): Battle =>
 
 /** The next run, or null when it is decided. */
 export const battleRun = (battle: Battle, number: number): SessionConfig | null => {
-  const rival = RIVALS[battle.rival];
-  if (!rival || outcome(battle)) return null;
+  const rival = battle.rival === 'friend' ? null : RIVALS[battle.rival];
+  if (rival === undefined || outcome(battle)) return null;
+  const [me, other] = namesIn(battle);
   const base = { carId: DRIFTER.id, power: 'electric' as const, setup: defaultSetup(DRIFTER) };
-  const you: EntryConfig = { ...base, name: 'You', driver: 'player', look: { livery: DRIFTER.liveries[0]?.id ?? '', custom: null, number }, skill: 0 };
+  const you: EntryConfig = { ...base, name: me, driver: 'player', look: { livery: DRIFTER.liveries[0]?.id ?? '', custom: null, number }, skill: 0 };
+  const look: CarLook = rival?.look ?? FRIEND_LOOK;
   // Two cars with one number would confuse the judges.
-  const them: EntryConfig = { ...base, name: rival.name, driver: 'ai', look: rival.look.number === number ? { ...rival.look, number: (number + 50) % 100 } : rival.look, skill: rival.skill };
+  const them: EntryConfig = { ...base, name: other, driver: rival ? 'ai' : 'guest', look: look.number === number ? { ...look, number: (number + 50) % 100 } : look, skill: rival?.skill ?? 0 };
   return {
     mode: 'drift',
     title: 'Twin battle',

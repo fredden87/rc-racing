@@ -1,6 +1,6 @@
 import { el } from '@/shared';
 import type { Battle } from '@/features/drift-night';
-import { DriftNightService, leadsNext, outcome, RIVALS, totals } from '@/features/drift-night';
+import { DriftNightService, leadsNext, namesIn, outcome, RIVALS, totals } from '@/features/drift-night';
 import { ProgressionService } from '@/features/progression';
 import type { DriftRun } from '@/features/race';
 import { DRIFT_POINTS } from '@/features/race';
@@ -10,15 +10,20 @@ import type { ScreenBuilder } from './env';
 /** Where a battle stands, from the player's side. */
 export const battleStory = (battle: Battle): string => {
   const { mine, theirs } = totals(battle);
-  const name = RIVALS[battle.rival]?.name.split(' ')[0] ?? 'They';
+  const friends = battle.rival === 'friend';
+  const [me, other] = namesIn(battle);
+  const name = friends ? other : (other.split(' ')[0] ?? other);
   const gap = Math.abs(mine - theirs);
   const points = `${gap} ${gap === 1 ? 'point' : 'points'}`;
   const end = outcome(battle);
-  if (end === 'won') return `You beat ${name} by ${points}`;
+  if (end === 'won') return friends ? `${me} wins by ${points}` : `You beat ${name} by ${points}`;
   if (end === 'lost') return `${name} wins by ${points}`;
-  const next = leadsNext(battle) ? 'Now you lead' : 'Now you chase';
   if (battle.runs.length > 0 && battle.runs.length % 2 === 0) return 'All level. One more time';
-  return gap === 0 ? `Level. ${next}` : mine > theirs ? `${points} up. ${next}` : `${points} down. ${next}`;
+  // Who of the two goes in front next is on the button.
+  if (friends) return gap === 0 ? 'Nothing between you' : `${mine > theirs ? me : name} is ${points} up`;
+  const next = leadsNext(battle) ? 'Now you lead' : 'Now you chase';
+  if (gap === 0) return `Level. ${next}`;
+  return `${points} ${mine > theirs ? 'up' : 'down'}. ${next}`;
 };
 
 const lapRows = (run: DriftRun): HTMLElement[] =>
@@ -45,18 +50,20 @@ export const battleScreen: ScreenBuilder = (env, root) => {
     });
     return { back: null };
   }
-  const rival = RIVALS[battle.rival];
-  const them = rival?.name ?? '';
+  const { rival } = battle;
+  const friends = rival === 'friend';
+  const [me, them] = namesIn(battle);
   const end = outcome(battle);
   const { mine, theirs } = totals(battle);
   const button = (label: string, key: string, act: () => void): HTMLElement => kit.button(label, act, { key });
-  const above = RIVALS[battle.rival + 1];
+  const above = friends ? undefined : RIVALS[rival + 1];
+  const lead = leadsNext(battle);
   const main =
     end === null
-      ? button(leadsNext(battle) ? 'Next run, you lead' : 'Next run, you chase', 'next', () => flow.nextTwin())
-      : end === 'won' && above
-        ? button(`Meet ${above.name}`, 'next', () => flow.startTwin(battle.rival + 1, battle.time))
-        : button('Once more', 'next', () => flow.startTwin(battle.rival, battle.time));
+      ? button(friends ? `Next run, ${lead ? me : them} in front` : lead ? 'Next run, you lead' : 'Next run, you chase', 'next', () => flow.nextTwin())
+      : end === 'won' && !friends && above
+        ? button(`Meet ${above.name}`, 'next', () => flow.startTwin(rival + 1, battle.time))
+        : button('Once more', 'next', () => flow.startTwin(rival, battle.time));
   main.classList.add('btn-primary');
   main.dataset['main'] = '';
   const sheet = (title: string, of: DriftRun): HTMLElement[] => [
@@ -72,7 +79,7 @@ export const battleScreen: ScreenBuilder = (env, root) => {
     el(
       'div',
       { class: 'page page-results' },
-      el('header', { class: 'page-head' }, el('h2', { text: `You against ${them}` }), el('span', { class: 'foot-note', text: 'Twin battle' })),
+      el('header', { class: 'page-head' }, el('h2', { text: `${me} against ${them}` }), el('span', { class: 'foot-note', text: 'Twin battle' })),
       el(
         'div',
         { class: 'page-body', attrs: { 'data-scroll': '' } },
@@ -87,14 +94,15 @@ export const battleScreen: ScreenBuilder = (env, root) => {
             el(
               'table',
               { class: 'sheet' },
-              el('thead', {}, el('tr', {}, el('th', { class: 'grow', text: 'Run' }), el('th', { text: 'You' }), el('th', { text: them }))),
+              el('thead', {}, el('tr', {}, el('th', { class: 'grow', text: 'Run' }), el('th', { text: me }), el('th', { text: them }))),
               el(
                 'tbody',
                 {},
-                ...battle.runs.map((r, i) => el('tr', {}, el('td', { class: 'grow', text: `${i + 1}, you ${r.leads ? 'lead' : 'chase'}` }), el('td', { text: String(r.mine) }), el('td', { text: String(r.theirs) }))),
+                ...battle.runs.map((r, i) => el('tr', {}, el('td', { class: 'grow', text: friends ? `${i + 1}, ${r.leads ? me : them} leads` : `${i + 1}, you ${r.leads ? 'lead' : 'chase'}` }), el('td', { text: String(r.mine) }), el('td', { text: String(r.theirs) }))),
                 el('tr', { class: 'is-me' }, el('td', { class: 'grow', text: 'Together' }), el('td', { text: String(mine) }), el('td', { text: String(theirs) })),
               ),
             ),
+            friends && el('p', { class: 'field-note', text: 'Between the two of you: nothing is paid.' }),
             ...(twin.earned.length > 0
               ? [
                   el('h3', { text: 'Credits' }),
@@ -107,7 +115,7 @@ export const battleScreen: ScreenBuilder = (env, root) => {
                 ]
               : []),
           ),
-          el('section', {}, ...sheet(`This run, you ${run.twin.leads ? 'in front' : 'behind'}`, run), ...sheet(them, run.twin.other)),
+          el('section', {}, ...sheet(friends ? `This run, ${me}` : `This run, you ${run.twin.leads ? 'in front' : 'behind'}`, run), ...sheet(them, run.twin.other)),
         ),
       ),
       el(
@@ -115,7 +123,7 @@ export const battleScreen: ScreenBuilder = (env, root) => {
         { class: 'page-foot' },
         button('Menu', 'menu', () => flow.leaveTo('menu')),
         ctx.services.get(ReplayService).available && button('Replay', 'replay', () => ctx.nav.go('replay', { from: 'battle-card' })),
-        end !== null && button('Drift night', 'setup', () => flow.leaveTo('drift', { kind: 'twin' })),
+        end !== null && button('Drift night', 'setup', () => flow.leaveTo('drift', { kind: friends ? rival : 'twin' })),
         main,
       ),
     ),
