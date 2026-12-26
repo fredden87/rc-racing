@@ -289,6 +289,29 @@ test('takes the crawler to the boulders and is judged there', async ({ page }) =
   expect(problems).toEqual([]);
 });
 
+test('goes to a drift night, and drifts there with two keys', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^drift night/i);
+  await expect(page.getByText(/hana sorel/i)).toBeVisible();
+  await press(page, /to the start/i);
+  await expect(page.locator('.drift-mark')).toHaveCount(7);
+  await page.keyboard.down('KeyW');
+  // From side to side down the straight, until the tail comes round.
+  const swing = async (): Promise<void> => {
+    for (const key of ['KeyD', 'KeyA']) {
+      await page.keyboard.down(key);
+      const out = await page.locator('.drift-cell.is-on').waitFor({ timeout: 700 }).then(() => true, () => false);
+      await page.keyboard.up(key);
+      if (out) return;
+    }
+    throw new Error('no drift yet');
+  };
+  await expect(swing).toPass({ timeout: 40_000, intervals: [0] });
+  await page.keyboard.up('KeyW');
+  await expect(page.locator('.hud-order')).toBeHidden();
+  expect(problems).toEqual([]);
+});
+
 test('says what is wrong when there is no 3D graphics', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;

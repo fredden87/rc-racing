@@ -92,6 +92,7 @@ export const HUD_CSS = `
 .hud-map .pit { stroke: var(--muted); stroke-width: 0.55; stroke-dasharray: 1.3 0.6; }
 .hud-map .pit.is-called { stroke: var(--signal); stroke-width: 1.1; stroke-dasharray: none; animation: hud-blink 0.9s steps(2, jump-none) infinite; }
 .hud-map .line { stroke: var(--paper); stroke-width: 0.6; }
+.hud-map .mark { fill: var(--signal); }
 .hud-map .gate { stroke: var(--signal); stroke-width: 0.35; }
 .hud-map .arrow { fill: var(--paper); }
 .hud-map .car circle { stroke: var(--ink); stroke-width: 0.3; }

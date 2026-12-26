@@ -114,7 +114,7 @@ export const createBoard = (
   const edges = { left: el('i', { class: 'hud-beside is-left' }), right: el('i', { class: 'hud-beside is-right' }) };
   const touch = createTouchControls(input);
   // A lesson has its own panel: the race boards would only crowd it.
-  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' || mode === 'drag' || mode === 'crawl' ? `hud ${mode !== 'freestyle' ? 'is-strip' : 'is-jam'}${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : mode === 'rally' ? 'hud is-rally' : 'hud' }, tl, top, tr, calls, edges.left, edges.right, map.node, gauge.node, onAir, touch.node);
+  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' || mode === 'drag' || mode === 'crawl' || mode === 'drift' ? `hud ${mode !== 'freestyle' ? 'is-strip' : 'is-jam'}${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : mode === 'rally' ? 'hud is-rally' : 'hud' }, tl, top, tr, calls, edges.left, edges.right, map.node, gauge.node, onAir, touch.node);
   root.hidden = true;
   document.body.append(root);
 
@@ -177,7 +177,7 @@ export const createBoard = (
       else if (car) announce(`Car ${number(car)} is off, marshal ${e.post + 1} on the way`, 2.5);
     }),
     ctx.bus.on(LapCompleted, (e) => {
-      if (!mine(e) || me.finished || mode === 'freestyle' || mode === 'crawl' || mode === 'rally') return;
+      if (!mine(e) || me.finished || mode === 'freestyle' || mode === 'crawl' || mode === 'drift' || mode === 'rally') return;
       if (e.best && e.lap > 1) {
         const fastest = !solo && competitors.every((c) => c === me || c.bestLap === null || c.bestLap > e.time);
         say(`${fastest ? 'Fastest lap' : 'Best lap'} ${formatTime(e.time)}`, 'is-good', 2.4, 2);

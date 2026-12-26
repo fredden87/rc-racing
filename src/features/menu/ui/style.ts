@@ -85,8 +85,10 @@ export const MENU_CSS = `
 .plan .arrow { fill: var(--signal); }
 .plan .stand { fill: var(--paper); }
 .plan .sign { font-size: 1.2px; font-weight: 800; letter-spacing: 0.08em; text-anchor: middle; fill: var(--ink); }
+.plan .zone { fill: none; stroke: var(--signal); stroke-width: 0.45px; }
 .plan .gate { fill: var(--signal); }
 .plan .sign.is-gate { font-size: 0.85px; letter-spacing: 0; }
+.plan .sign.is-mark { font-size: 1.3px; letter-spacing: 0; }
 .plan .sign.is-pit { fill: var(--muted); }
 .blurb { margin: 10px 0; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 0; font-variant-numeric: tabular-nums; }
@@ -255,7 +257,7 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 }
 /* Upright phones */
 @media (max-width: 700px) {
-  .menu-side { top: auto; right: 0; width: 100%; max-height: 84%; border-right: 0; border-top: 3px solid var(--signal); padding-top: 14px; gap: 10px; }
+  .menu-side { top: auto; right: 0; width: 100%; max-height: 88%; border-right: 0; border-top: 3px solid var(--signal); padding-top: 14px; gap: 10px; }
   .wordmark h1 { font-size: 54px; }
   .menu-group .menu-entry-note { display: none; }
   .menu-group .btn.menu-entry { min-height: 44px; }
@@ -283,16 +285,16 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 /* Windows with room to spare */
 @media (min-height: 880px) and (min-width: 701px) {
   .menu-side { gap: 18px; padding-top: 28px; }
-  .btn.menu-entry { min-height: 54px; }
-  .menu-group { margin-top: 18px; }
-  .menu-group .btn.menu-entry { min-height: 58px; }
+  .btn.menu-entry { min-height: 52px; }
+  .menu-group { margin-top: 16px; }
+  .menu-group .btn.menu-entry { min-height: 52px; }
 }
 /* A laptop's window: all the entries without scrolling */
-@media (max-height: 760px) and (min-width: 701px) {
+@media (max-height: 840px) and (min-width: 701px) {
   .wordmark h1 { font-size: 78px; }
-  .btn.menu-entry { min-height: 43px; padding-block: 4px; }
+  .btn.menu-entry { min-height: 39px; padding-block: 2px; }
   .menu-group { margin-top: 9px; }
-  .menu-group .btn.menu-entry { min-height: 44px; padding-block: 2px; }
+  .menu-group .btn.menu-entry { min-height: 40px; padding-block: 1px; }
 }
 /* Low windows */
 @media (max-height: 700px) {
@@ -325,14 +327,16 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 }
 /* Phones on their side */
 @media (max-height: 500px) {
-  .menu-side { gap: 8px; padding-top: 10px; }
+  .menu-side { gap: 8px; padding-top: 10px; width: 470px; }
+  .menu-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .menu-list .btn.menu-entry, .menu-group .btn.menu-entry { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 50px; margin: 0; padding: 1px 0 1px 8px; }
   .wordmark h1 { font-size: 46px; }
   .wordmark h1::after { height: 5px; margin-top: 4px; }
   .wordmark p { margin-top: 3px; }
   .ride { padding: 5px 0; }
   .ride-number { font-size: 26px; min-width: 42px; }
   .ride-name b { font-size: 19px; }
-  .menu-entry-name { font-size: 20px; }
+  .menu-list .menu-entry-name { font-size: 16.5px; letter-spacing: 0.01em; line-height: 1; }
   .menu-entry-note { display: none; }
   .page-head, .page-foot { padding-block: 5px; }
   .page-body { padding-block: 8px; }

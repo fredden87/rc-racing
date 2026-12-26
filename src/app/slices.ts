@@ -15,6 +15,7 @@ import { raceSlice } from '@/features/race';
 import { racingLineSlice } from '@/features/racing-line';
 import { rallySlice } from '@/features/rally';
 import { replaySlice } from '@/features/replay';
+import { driftNightSlice } from '@/features/drift-night';
 import { rockCrawlSlice } from '@/features/rock-crawl';
 import { saveLoadSlice } from '@/features/save-load';
 import { timeTrialSlice } from '@/features/time-trial';
@@ -42,6 +43,7 @@ export const SLICES: readonly Slice[] = [
   marshalDutySlice,
   freestyleSlice,
   dragNightSlice,
+  driftNightSlice,
   rockCrawlSlice,
   rallySlice,
   menuSlice,

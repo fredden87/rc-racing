@@ -13,6 +13,7 @@ import { registerAfterFlag } from './after-flag';
 import { createDemo } from './demo';
 import { dutyScreen } from './duty-screen';
 import { crawlCardScreen, crawlScreen } from './crawl-screen';
+import { driftCardScreen, driftScreen } from './drift-screen';
 import { dragScreen, slipScreen } from './drag-screen';
 import { freestyleScreen, judgesScreen } from './freestyle-screen';
 import type { Env, ScreenBuilder, ScreenView } from './env';
@@ -29,7 +30,7 @@ import { setupScreen } from './setup-screen';
 import { MENU_CSS } from './style';
 
 /** Screens the background race plays behind. */
-const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'calendar', 'records', 'settings', 'freestyle', 'drag', 'crawl', 'rally'];
+const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'calendar', 'records', 'settings', 'freestyle', 'drag', 'crawl', 'drift', 'rally'];
 
 export const registerMenu = (ctx: SliceContext): void => {
   addStyles('menu', MENU_CSS);
@@ -112,6 +113,8 @@ export const registerMenu = (ctx: SliceContext): void => {
   add('judges', judgesScreen);
   add('drag', dragScreen);
   add('slip', slipScreen);
+  add('drift', driftScreen);
+  add('drift-card', driftCardScreen);
   add('crawl', crawlScreen);
   add('crawl-card', crawlCardScreen);
   add('rally', rallyScreen);

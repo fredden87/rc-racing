@@ -31,6 +31,8 @@ export const drawPlan = (def: TrackDef, small = false): PlanDrawing => {
     ${small ? '' : `<rect class="stand" x="${plan.stand.x - 3}" y="${plan.stand.y - 0.75}" width="6" height="1.5"/>
     <text class="sign" x="${plan.stand.x}" y="${plan.stand.y + 0.43}">DRIVERS</text>
     ${track.course ? '' : `<text class="sign is-pit" x="${plan.pitSign.x}" y="${plan.pitSign.y + 0.43}">PITS</text>`}`}
+    ${plan.marks.map((m) => (m.line ? `<path class="zone" d="${m.line}"/>` : '')).join('')}
+    ${plan.marks.map((m, i) => `<circle class="gate" cx="${m.x}" cy="${m.y}" r="0.95"/><text class="sign is-mark" x="${m.x}" y="${m.y + 0.46}">${i + 1}</text>`).join('')}
     ${plan.gates.map((g, i) => `<circle class="gate" cx="${g.x}" cy="${g.y}" r="0.62"/><text class="sign is-gate" x="${g.x}" y="${g.y + 0.3}">${i + 1}</text>`).join('')}
   </svg>`;
   node.querySelector('svg')?.setAttribute('aria-label', `Plan of ${def.name}`);
