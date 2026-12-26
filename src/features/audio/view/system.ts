@@ -15,9 +15,11 @@ import {
   HelpWanted,
   JumpJudged,
   LapCompleted,
+  ArmBent,
   PenaltyGiven,
   PitService,
   RaceControlService,
+  REPAIR_SECONDS,
   ResumeTick,
   RunJudged,
   SessionFinished,
@@ -167,9 +169,15 @@ export const registerAudio = (ctx: SliceContext): void => {
         sfx.batteryConnector(d, 1, level);
         sfx.batteryConnector(d, Math.max(2, seconds - 1.8), level);
       }
+      // An arm off and a straight one on, for each that is bent.
+      c.car.wheels.filter((w) => w.bend > 0).forEach((_, i) => sfx.bodyClips(d, seconds + (c.fitting ? TYRE_SECONDS : 0) + i * REPAIR_SECONDS + 0.4, level));
       // The clicks of the wheel nuts.
       if (c.fitting) for (let i = 0; i < 4; i++) sfx.batteryConnector(d, seconds + (i * TYRE_SECONDS) / 4, level * 0.8);
     });
+  });
+  ctx.bus.on(ArmBent, (e) => {
+    const level = trackside?.place(e.index).level ?? 0;
+    if (e.session === session && level > 0) play((d) => sfx.armCrack(d, level));
   });
   ctx.bus.on(CarContact, (e) => {
     if (e.session === session && context?.state === 'running') trackside?.hit(e.index, e.kind, e.speed);

@@ -11,7 +11,7 @@ const BUMPER = 0.7;
 /** Less than this nobody would notice. */
 const LEAST = 0.12;
 /** What the crew needs for each bent corner, seconds. */
-const REPAIR_SECONDS = 2.2;
+export const REPAIR_SECONDS = 2.2;
 
 const back = { x: 0, y: 0, z: 0, w: 1 };
 const local: Vec3 = { x: 0, y: 0, z: 0 };

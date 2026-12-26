@@ -297,7 +297,7 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
       group.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
       for (let i = 0; i < 4; i++) {
         const w = vehicle.wheels[i as 0 | 1 | 2 | 3];
-        linkage.setWheel(i, w.mount.x, w.mount.y + w.compression, w.mount.z, w.steer, w.angle);
+        linkage.setWheel(i, w.mount.x, w.mount.y + w.compression, w.mount.z, w.steer, w.angle, w.bend);
       }
       linkage.commit();
       if (dt <= 0) return;

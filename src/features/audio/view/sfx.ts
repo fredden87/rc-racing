@@ -177,6 +177,14 @@ export const bodyClips = (desk: Desk, at: number, level: number): void => {
     hiss(desk, desk.effects, { type: 'highpass', pitch: 3500, at: at + delay, length: 0.025, gain: 0.2 * level, attack: 0.001 });
   }
 };
+/** Nylon giving way: a dry crack and the arm that rattles after it. */
+export const armCrack = (desk: Desk, level: number): void => {
+  hiss(desk, desk.effects, { type: 'highpass', pitch: 1500, q: 0.7, at: 0, length: 0.035, gain: 0.9 * level, attack: 0.0005 });
+  hiss(desk, desk.effects, { type: 'bandpass', pitch: 620, q: 3, at: 0.012, length: 0.11, gain: 0.7 * level, attack: 0.001 });
+  tone(desk, desk.effects, { pitch: 310, to: 130, at: 0.004, length: 0.09, gain: 0.35 * level });
+  for (const [at, gain] of [[0.1, 0.3], [0.17, 0.18]] as const) hiss(desk, desk.effects, { type: 'bandpass', pitch: 1900, q: 4, at, length: 0.03, gain: gain * level, attack: 0.001 });
+};
+
 export const batteryConnector = (desk: Desk, at: number, level: number): void => {
   hiss(desk, desk.effects, { type: 'bandpass', pitch: 1200, q: 2, at, length: 0.05, gain: 0.55 * level, attack: 0.001 });
   tone(desk, desk.effects, { pitch: 420, to: 240, at: at + 0.02, length: 0.05, gain: 0.2 * level });
