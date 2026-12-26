@@ -25,6 +25,7 @@ const CSS = `
 .replay-view { position: absolute; inset: 0; cursor: grab; touch-action: none; }
 .replay-view:active { cursor: grabbing; }
 .replay-hint { color: var(--muted); }
+.replay-letter[hidden] { display: none; }
 .replay-letter { position: absolute; left: 0; right: 0; background: #07090a; }
 .replay-top { top: 0; height: max(7cqh, 44px); display: flex; align-items: center; gap: 18px; padding: 0 24px; text-transform: uppercase; letter-spacing: 0.12em; }
 .replay-tag { display: flex; align-items: center; gap: 8px; font-weight: 700; }
@@ -83,12 +84,15 @@ export interface ReplayBar {
   refresh(): void;
   /** Presses a button of the bar, for the gamepad. */
   press(button: BarButton): void;
+  /** Makes way for the photographer, and comes back. */
+  hide(on: boolean): void;
   dispose(): void;
 }
 
-export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () => void, sound: (kind: 'accept' | 'back') => void, onPad: () => boolean): ReplayBar => {
+export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () => void, photograph: () => void, sound: (kind: 'accept' | 'back') => void, onPad: () => boolean): ReplayBar => {
   addStyles('replay', CSS);
   let dragging = false;
+  let hidden = false;
   const driver = el('span', { class: 'replay-driver' });
   const happening = el('span', { class: 'replay-moment' });
   const slow = el('span', { class: 'replay-slow', text: 'Slow motion' });
@@ -138,15 +142,9 @@ export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () =>
   };
   window.addEventListener('pointerup', release);
 
-  const save = button('replay-save', 'Save picture', () => {
-    deck.save();
-    save.textContent = 'Saved';
-    clearTimeout(saved);
-    saved = setTimeout(() => (save.textContent = 'Save picture'), 1500);
-  });
-  let saved: ReturnType<typeof setTimeout> | undefined;
+  const photo = button('replay-photo', 'Photo', photograph);
   const hint = el('span', { class: 'replay-hint' });
-  const buttons: Readonly<Record<BarButton, HTMLButtonElement>> = { play, speed, save, exit: back, moment, car };
+  const buttons: Readonly<Record<BarButton, HTMLButtonElement>> = { play, speed, photo, exit: back, moment, car };
 
   // The picture itself: drag to turn the camera, wheel or two fingers to go in and out.
   const view = el('div', { class: 'replay-view' });
@@ -182,11 +180,11 @@ export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () =>
     { passive: false },
   );
 
-  root.append(
-    view,
+  const bars = [
     el('div', { class: 'replay-letter replay-top' }, el('span', { class: 'replay-tag', text: 'Replay' }), driver, happening, slow, cam, hint),
-    el('div', { class: 'replay-letter replay-bottom' }, el('div', { class: 'replay-bar' }, play, now, track, total, moment, speed, car, camera, save, back)),
-  );
+    el('div', { class: 'replay-letter replay-bottom' }, el('div', { class: 'replay-bar' }, play, now, track, total, moment, speed, car, camera, photo, back)),
+  ];
+  root.append(view, ...bars);
 
   const set = (node: HTMLElement, text: string): void => {
     if (node.textContent !== text) node.textContent = text;
@@ -201,13 +199,13 @@ export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () =>
     set(speed, `${deck.speed}x`);
     set(camera, `Camera: ${NAMES[deck.camera]}`);
     set(now, clock(deck.time));
-    set(hint, onPad() ? 'Right stick: look. LB: next moment. Up, down: car. RB: speed. Y: save' : deck.camera === 'free' ? '' : 'Drag to look round');
+    set(hint, onPad() ? 'Right stick: look. LB: next moment. Up, down: car. RB: speed. Y: photo' : deck.camera === 'free' ? '' : 'Drag to look round');
     slow.classList.toggle('on', deck.slow && deck.playing);
     if (!dragging) scrub.value = String(deck.time);
   };
 
   const keys = (e: KeyboardEvent): void => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (hidden || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Escape' || e.code === 'KeyP') exit();
     else if (e.code === 'Space') deck.toggle();
     else if (e.code === 'KeyC' || e.code === 'KeyN') deck.nextCamera();
@@ -227,8 +225,11 @@ export const createReplayBar = (root: HTMLElement, deck: ReplayDeck, exit: () =>
   return {
     refresh,
     press: (which) => buttons[which].click(),
+    hide: (on) => {
+      hidden = on;
+      bars.forEach((b) => (b.hidden = on));
+    },
     dispose: () => {
-      clearTimeout(saved);
       window.removeEventListener('keydown', keys, true);
       window.removeEventListener('pointerup', release);
     },

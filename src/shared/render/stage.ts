@@ -64,12 +64,22 @@ export interface Stage extends View {
   readonly sunDirection: THREE.Vector3;
   setDepthOfField(on: boolean): void;
   setMotionBlur(on: boolean): void;
+  /**
+   * Blur of a photographer's lens around what is in focus, 0..1, whatever the settings say. Null goes back to them.
+   * `frame` is the share of the window's height the picture will have. */
+  setLens(blur: number | null, frame?: number): void;
+  /** One picture of the main camera in a size of its own, with this angle of view in degrees. Null if the browser cannot make it. */
+  picture(width: number, height: number, fov: number): Promise<Blob | null>;
   /** Draws hidden things once in the next frame, so that none of them compiles a shader in the middle of a race. */
   warmUp(): void;
   render(dt: number): void;
 }
 
 export const StageService = defineService<Stage>('stage');
+
+/** Blur far from the focus in pixels of a picture 1080 high, and the metres around it that stay sharp. */
+const BOKEH = 1.6;
+const IN_FOCUS = 2.6;
 
 const SHADOW_SPAN = 9;
 const WHOLE: Frame = { left: 0, top: 0, width: 1, height: 1 };
@@ -150,7 +160,7 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
   ao.configuration.gammaCorrection = false;
   ao.configuration.color = new THREE.Color(0.02, 0.012, 0.01);
   const bloom = new BloomEffect({ blendFunction: BlendFunction.ADD, mipmapBlur: true, luminanceThreshold: 1, luminanceSmoothing: 0.25, intensity: 0.35, radius: 0.65 });
-  const dof = new DepthOfFieldEffect(camera, { focusDistance: 1, focusRange: 2.6, bokehScale: 1.6, resolutionScale: 0.5 });
+  const dof = new DepthOfFieldEffect(camera, { focusDistance: 1, focusRange: IN_FOCUS, bokehScale: BOKEH, resolutionScale: 0.5 });
   const blur = new CameraBlurEffect(camera);
   const shimmer = new HeatShimmerEffect(camera);
   const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
@@ -160,6 +170,10 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
   let quality: Quality = 'medium';
   let wantsDof = false;
   let wantsBlur = false;
+  let lens: number | null = null;
+  let framed = 1;
+  /** What the canvas measures, in pixels of the page. */
+  const area = { width: 1, height: 1 };
   let cold = false;
   let hot = false;
   const handlers = new Set<(q: Quality) => void>();
@@ -183,7 +197,7 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
       passes.push(pass);
       composer.addPass(pass);
     };
-    if (wantsDof && quality !== 'low') add(dof);
+    if (lens === null ? wantsDof && quality !== 'low' : lens > 0) add(dof);
     if (wantsBlur && quality !== 'low') add(blur);
     if (quality === 'low') add(tone, vignette);
     else if (hot) add(shimmer, bloom, tone, vignette);
@@ -195,16 +209,23 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
   /** Gives the passes the size of one picture and the canvas that of the window. */
   const fit = (): void => {
     if (!split) return;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const { width: w, height: h } = area;
     composer.setSize(w * frames[0].width, h * frames[0].height);
     renderer.setSize(w, h);
+  };
+
+  /** Sets the blur of the lens. A photograph has the same however many pixels it is drawn with. */
+  const open = (share = framed): void => {
+    dof.bokehScale = lens === null ? BOKEH : (lens * 5 * share * area.height * renderer.getPixelRatio()) / 1080;
+    dof.cocMaterial.focusRange = lens === null ? IN_FOCUS : IN_FOCUS - 2 * lens;
   };
 
   const resize = (): void => {
     const cap = { low: 1, medium: 1.25, high: 1.6 }[quality];
     const w = window.innerWidth;
     const h = window.innerHeight;
+    area.width = w;
+    area.height = h;
     // Never draw more than the tier's share of a 1440p frame, whatever the screen's density.
     const budget = { low: 1.6e6, medium: 2.6e6, high: 4e6 }[quality];
     const ratio = Math.min(window.devicePixelRatio, cap, Math.sqrt(budget / (w * h)));
@@ -216,6 +237,7 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
       c.aspect = (w * frames[0].width) / (h * frames[0].height);
       c.updateProjectionMatrix();
     }
+    open();
   };
   window.addEventListener('resize', resize);
 
@@ -253,10 +275,24 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
     blur.track(which, dt, focusDistance);
     if (hot) shimmer.track();
     const { left, top, width, height } = frames[which];
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const { width: w, height: h } = area;
     renderer.setViewport(left * w, (1 - top - height) * h, width * w, height * h);
     composer.render(dt);
+  };
+
+  const render = (dt: number): void => {
+    const restore = cold ? revealAll(scene) : null;
+    cold = false;
+    renderer.info.reset();
+    draw(0, focusPoint, dt);
+    restore?.();
+    if (!split) return;
+    take(kept, camera);
+    take(camera, guestCamera);
+    guestCamera.updateMatrixWorld();
+    draw(1, guestPoint, dt);
+    take(camera, kept);
+    drawing = 0;
   };
 
   return {
@@ -323,23 +359,44 @@ export const createStage = (canvas: HTMLCanvasElement): Stage => {
       wantsBlur = on;
       rebuild();
     },
+    setLens: (to, frame = 1) => {
+      if (lens === to && framed === frame) return;
+      const same = lens !== null && to !== null && lens > 0 === to > 0;
+      lens = to;
+      framed = frame;
+      if (!same) rebuild();
+      open();
+    },
+    picture: (width, height, fov) => {
+      const { fov: before, view } = camera;
+      const cut = view?.enabled === true ? { ...view } : null;
+      camera.clearViewOffset();
+      camera.fov = fov;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      area.width = width;
+      area.height = height;
+      const shown = frames;
+      frames = [WHOLE, WHOLE];
+      renderer.setPixelRatio(1);
+      composer.setSize(width, height, false);
+      open(1);
+      blur.cut(0);
+      draw(0, focusPoint, 0);
+      // The browser takes its copy here and now, so the canvas can go back to the window before anybody sees it.
+      const file = new Promise<Blob | null>((done) => renderer.domElement.toBlob(done, 'image/png'));
+      frames = shown;
+      camera.fov = before;
+      if (cut) camera.setViewOffset(cut.fullWidth, cut.fullHeight, cut.offsetX, cut.offsetY, cut.width, cut.height);
+      resize();
+      blur.cut(0);
+      render(0);
+      return file;
+    },
     cut: () => blur.cut(0),
     warmUp: () => {
       cold = true;
     },
-    render: (dt) => {
-      const restore = cold ? revealAll(scene) : null;
-      cold = false;
-      renderer.info.reset();
-      draw(0, focusPoint, dt);
-      restore?.();
-      if (!split) return;
-      take(kept, camera);
-      take(camera, guestCamera);
-      guestCamera.updateMatrixWorld();
-      draw(1, guestPoint, dt);
-      take(camera, kept);
-      drawing = 0;
-    },
+    render,
   };
 };

@@ -30,7 +30,7 @@ describe('replay gamepad', () => {
       hold(pad());
       hold(pad({ [b]: 1 }), 1);
     }
-    expect(log).toEqual(['speed', 'save', 'moment', 'car', 'car -1', 'exit']);
+    expect(log).toEqual(['speed', 'photo', 'moment', 'car', 'car -1', 'exit']);
     hold(pad());
     hold(pad({ 15: 1 }), 0.65);
     expect(log.slice(6)).toEqual(['seek 25', 'seek 25', 'seek 25']);

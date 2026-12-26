@@ -44,7 +44,7 @@ sounds: everything you see and hear is generated in code.
   every day.
 - **Your own tracks.** Draw a layout on the drawing board and race it straight away.
 - **Garage.** Paint, tyres, chassis and engine tuning, paid for with prize money.
-- **Replays** with broadcast cameras, and a podium for the first three.
+- **Replays** with broadcast cameras, a photo mode that saves in 4K, and a podium for the first three.
 
 | | |
 |:---:|:---:|

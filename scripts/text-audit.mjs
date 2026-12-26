@@ -16,8 +16,8 @@ const PHONE = [[667, 375], [390, 844]];
 const LARGE = [[1280, 720], [1920, 1080]];
 const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'setup duty', 'freestyle', 'drag', 'crawl', 'drift', 'drift twin', 'drift friend', 'rally', 'club', 'championship', 'calendar', 'garage', 'records', 'settings', 'track-builder'];
 /** What needs a race before it: the result sheet, and a replay of some free practice. */
-const AFTER = ['race nitro', 'results', 'replay', 'slip', 'crawl-card', 'drift-card', 'battle-card', 'stage'];
-const JOBS = [[DESKTOP, MENUS], [DESKTOP, ['race electric', 'race two']], [DESKTOP, AFTER], [PHONE, MENUS], [PHONE, ['race electric']], [PHONE, AFTER], [LARGE, MENUS], [LARGE, ['race electric', 'race two']]];
+const AFTER = ['race nitro', 'results', 'replay', 'photo', 'slip', 'crawl-card', 'drift-card', 'battle-card', 'stage'];
+const JOBS = [[DESKTOP, MENUS], [DESKTOP, ['race electric', 'race two']], [DESKTOP, AFTER], [PHONE, MENUS], [PHONE, ['race electric']], [PHONE, AFTER], [LARGE, MENUS], [LARGE, ['race electric', 'race two']], [LARGE, ['photo']]];
 
 /** Runs in the page. */
 const look = () => {
@@ -102,7 +102,7 @@ await Promise.all(
             bus.emit(SessionFinished, { session, results: rows.sort((a, b) => a.place - b.place) });
             await wait(3500);
             nav.go('results');
-          } else if (name === 'replay') {
+          } else if (name === 'replay' || name === 'photo') {
             nav.go('setup', { mode: 'practice' });
             await wait(150);
             press('GO PRACTISE');
@@ -111,6 +111,8 @@ await Promise.all(
             const replay = window.tenths.ctx.services.get(ReplayService);
             for (let i = 0; i < 100 && !(nav.current === 'race' && replay.available); i++) await wait(200);
             nav.go('replay');
+            await wait(150);
+            if (name === 'photo') press('PHOTO');
           } else if (name === 'slip') {
             nav.go('drag');
             await wait(150);
@@ -176,7 +178,8 @@ await Promise.all(
         [name, detail],
       );
       await page.waitForTimeout(name === 'race' ? 5000 : 700);
-      const shown = await page.evaluate(() => window.tenths.ctx.nav.current);
+      // The photographer's panel lies over the replay.
+      const shown = await page.evaluate(() => (document.querySelector('.photo-panel') ? 'photo' : window.tenths.ctx.nav.current));
       if (shown !== name) {
         count++;
         console.log(`${screen} did not open, but ${shown}`);
