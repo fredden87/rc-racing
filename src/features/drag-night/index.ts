@@ -1,5 +1,5 @@
 import type { Slice } from '@/shared';
-import { defineService } from '@/shared';
+import { defineService, speedText } from '@/shared';
 import type { LineItem } from '@/features/progression';
 import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { EntryConfig, Session, SessionConfig } from '@/features/race';
@@ -150,7 +150,7 @@ export const dragNightSlice: Slice = {
           return {
             ...lampsOf(left ? lane : { ...lane, foul: null }, clock),
             time: home && lane.elapsed !== null ? lane.elapsed.toFixed(3) : '',
-            speed: home && lane.speed !== null ? `${Math.round(lane.speed * 3.6)} km/h` : '',
+            speed: home && lane.speed !== null ? speedText(lane.speed) : '',
             won: home && session.phase === 'finished' && car.place === 1,
           };
         };

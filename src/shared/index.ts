@@ -10,3 +10,4 @@ export * from './format';
 export * from './colour';
 export * from './ui-sound';
 export * from './files';
+export * from './speed';

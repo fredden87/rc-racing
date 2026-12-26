@@ -22,6 +22,7 @@ import { createFlow } from './flow';
 import { watchFullscreen } from './fullscreen';
 import { createKit } from './kit';
 import { mainScreen } from './main-screen';
+import { registerDisplay } from './display';
 import { raceScreen } from './race-screen';
 import { rallyScreen, stageScreen } from './rally-screen';
 import { recordsScreen } from './records-screen';
@@ -40,6 +41,7 @@ export const registerMenu = (ctx: SliceContext): void => {
     ['driving.stability', 'Stability control', 'Anti-lock brakes, traction control, spin damping, keeps the car on its wheels and a nitro engine on its revs'],
   ] as const)
     ctx.settings.add({ id, kind: 'slider', group: 'Driving', label, hint, min: 0, max: 1, step: 0.05, initial: 0.5 });
+  registerDisplay(ctx);
 
   let choices: Choices = DEFAULT_CHOICES;
   ctx.saves.add({

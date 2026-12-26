@@ -1,4 +1,4 @@
-import { addStyles, el } from '@/shared';
+import { addStyles, el, speedText } from '@/shared';
 import type { DragPass, Lane, Session } from '@/features/race';
 import { LANE_LIGHTS } from '@/features/race';
 
@@ -85,7 +85,7 @@ export const createStripDisplay = (session: Session, drag: DragPass, hint: strin
         const head = lane.foul ? REASON[lane.foul] : won ? 'Wins' : lane.elapsed !== null ? lane.elapsed.toFixed(3) : lane.reaction === null ? (clock < 0 && lane.green > 0.005 ? `+${lane.green.toFixed(2)} s` : '') : '';
         const parts = [
           ...(lane.reaction === null ? (clock < 0 && lane.green > 0.005 ? ['leaves later'] : []) : [`Reaction ${lane.reaction < 0 ? '-' : ''}${Math.abs(lane.reaction).toFixed(3)}`]),
-          ...(lane.elapsed === null ? [] : [...(won || lane.foul ? [lane.elapsed.toFixed(3)] : []), `${Math.round((lane.speed ?? 0) * 3.6)} km/h`]),
+          ...(lane.elapsed === null ? [] : [...(won || lane.foul ? [lane.elapsed.toFixed(3)] : []), speedText(lane.speed ?? 0)]),
         ];
         const text = `${head}|${parts.join('  /  ')}|${won}`;
         if (text === side.shown) return;
