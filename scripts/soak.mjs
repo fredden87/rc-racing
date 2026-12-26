@@ -31,6 +31,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     const { PodiumService } = await import('/src/features/podium/index.ts');
     const wait = (ms) => new Promise((r) => window.setTimeout(r, ms));
     const control = ctx.services.get(RaceControlService);
+    ctx.settings.set('race.breakages', i % 2 === 1);
     const car = CARS[i % CARS.length];
     const ride = { carId: car.id, power: i % 2 ? 'nitro' : 'electric', setup: defaultSetup(car), look: { livery: car.liveries[0].id, custom: null, number: 7 } };
     // Every fifth race on a layout nobody has seen before.
