@@ -56,6 +56,9 @@ sounds: everything you see and hear is generated in code.
 | ![A rally stage with pace notes below the clock](docs/images/rally.jpg) | ![The crawler with its nose down between two boulders](docs/images/rockcrawl.jpg) |
 | **A rally stage, by the notes** | **Rock crawling** |
 
+![The drift car sideways on the roof at night, with a trail of smoke behind it](docs/images/drift.jpg)
+<p align="center"><b>Drift night, before the judges</b></p>
+
 ## Cars
 
 Seven classes, each in nitro and electric.

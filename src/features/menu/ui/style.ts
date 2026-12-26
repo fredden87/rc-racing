@@ -257,7 +257,7 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 }
 /* Upright phones */
 @media (max-width: 700px) {
-  .menu-side { top: auto; right: 0; width: 100%; max-height: 88%; border-right: 0; border-top: 3px solid var(--signal); padding-top: 14px; gap: 10px; }
+  .menu-side { top: auto; right: 0; width: 100%; max-height: 92%; border-right: 0; border-top: 3px solid var(--signal); padding-top: 14px; gap: 10px; }
   .wordmark h1 { font-size: 54px; }
   .menu-group .menu-entry-note { display: none; }
   .menu-group .btn.menu-entry { min-height: 44px; }
@@ -291,7 +291,7 @@ kbd { min-width: 30px; padding: 2px 7px; text-align: center; font: 700 14px var(
 }
 /* A laptop's window: all the entries without scrolling */
 @media (max-height: 840px) and (min-width: 701px) {
-  .wordmark h1 { font-size: 78px; }
+  .wordmark h1 { font-size: 70px; }
   .btn.menu-entry { min-height: 39px; padding-block: 2px; }
   .menu-group { margin-top: 9px; }
   .menu-group .btn.menu-entry { min-height: 40px; padding-block: 1px; }
