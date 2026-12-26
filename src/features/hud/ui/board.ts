@@ -218,7 +218,7 @@ export const createBoard = (
       if (beaten?.id === 'record') announce(`New track record for car ${number(me)}: ${formatTime(e.time)}!`, 5);
       const friend = trials.friend(e.trackId, e.power);
       const passed = friend !== null && e.time < friend.time && (e.previous === null || e.previous >= friend.time);
-      const what = passed && beaten?.id !== 'record' ? 'Quicker than your friend:' : !beaten ? 'New best' : beaten.id === 'record' ? 'Track record' : `Quicker than the ${beaten.id}s`;
+      const what = passed && beaten?.id !== 'record' ? `Quicker than ${friend.driver ?? 'your friend'}:` : !beaten ? 'New best' : beaten.id === 'record' ? 'Track record' : `Quicker than the ${beaten.id}s`;
       say(`${what} ${formatTime(e.time)}`, 'is-good', 3, 3);
     }),
   ];

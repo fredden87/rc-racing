@@ -5,6 +5,7 @@ import { FreestyleService, LEVELS, RUN_SECONDS } from '@/features/freestyle';
 import { GarageService } from '@/features/garage';
 import { ProgressionService } from '@/features/progression';
 import { ReplayService } from '@/features/replay';
+import { friendName } from '@/features/race';
 import { JUMP_YARD } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
@@ -62,7 +63,7 @@ export const freestyleScreen: ScreenBuilder = (env, root, params) => {
                 { class: 'facts' },
                 ...fact('A run', `${RUN_SECONDS} s`),
                 ...fact('Best run', best > 0 ? `${best} points` : 'None yet'),
-                ...(env.choices().guest === 'none' ? [...fact('Tonight against', level.name), ...fact('Prizes', `${level.purse.join(', ')} credits`)] : fact('Tonight against', 'Player 2')),
+                ...(env.choices().guest === 'none' ? [...fact('Tonight against', level.name), ...fact('Prizes', `${level.purse.join(', ')} credits`)] : fact('Tonight against', friendName(ctx.settings))),
                 ...(above && env.choices().guest === 'none' ? fact('Next', `${above.name}, from ${above.from} points`) : []),
                 ...[...landed].flatMap(([name, n]) => fact(name, String(n))),
               ),

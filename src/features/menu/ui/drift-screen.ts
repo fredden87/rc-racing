@@ -4,7 +4,7 @@ import type { Line } from '@/features/drift-night';
 import { DRIFT_CARD, DRIFT_LAPS, DriftNightService, markName, placeOf, purseFor, RIVALS, TWIN_LAPS } from '@/features/drift-night';
 import { ProgressionService } from '@/features/progression';
 import type { DriftLap } from '@/features/race';
-import { DRIFT_POINTS, driverName } from '@/features/race';
+import { DRIFT_POINTS, driverName, friendName } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import { DRIFT_COURSE } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
@@ -72,7 +72,7 @@ export const driftScreen: ScreenBuilder = (env, root, params) => {
               { class: 'setup-preview' },
               drawPlan(DRIFT_COURSE).node,
               el('p', { class: 'blurb', text: DRIFT_COURSE.blurb }),
-              el('dl', { class: 'facts' }, ...fact('Car', 'Lent by the club'), ...(kind === 'friend' ? fact('Tonight against', 'Player 2') : kind === 'twin' ? [...fact('Beaten so far', `${beaten} of ${RIVALS.length}`), ...(other ? fact('Prize', rival < beaten ? 'Won already' : `${other.purse} credits`) : [])] : fact('First three', `${[1, 2, 3].map(purseFor).join(', ')} credits, once`))),
+              el('dl', { class: 'facts' }, ...fact('Car', 'Lent by the club'), ...(kind === 'friend' ? fact('Tonight against', friendName(ctx.settings)) : kind === 'twin' ? [...fact('Beaten so far', `${beaten} of ${RIVALS.length}`), ...(other ? fact('Prize', rival < beaten ? 'Won already' : `${other.purse} credits`) : [])] : fact('First three', `${[1, 2, 3].map(purseFor).join(', ')} credits, once`))),
             ),
             el(
               'section',

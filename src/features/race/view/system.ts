@@ -9,7 +9,7 @@ import { createCrawlSession } from '../crawl';
 import { createDriftSession } from '../drift';
 import { createDragSession } from '../drag';
 import { createSession } from '../session';
-import { NAME_SETTING, signedBy } from '../driver-name';
+import { FRIEND_SETTING, NAME_SETTING, signedBy } from '../driver-name';
 import type { RaceMode, Session, SessionConfig } from '../types';
 import { createWalk } from '../walk';
 import type { RaceControl, SessionLayer, SessionLayerFactory } from './control';
@@ -21,6 +21,7 @@ const BREAKABLE: readonly RaceMode[] = ['quick', 'championship', 'rally'];
 
 export const registerRace = (ctx: SliceContext): void => {
   ctx.settings.add(NAME_SETTING);
+  ctx.settings.add(FRIEND_SETTING);
   ctx.settings.add({ id: 'race.breakages', kind: 'toggle', group: 'Driving', label: 'Breakages', hint: 'In races and rallies a hard knock bends an arm, for you and your rivals. The crew straightens it at a stop', initial: false });
   const factories = createRegistry<SessionLayerFactory>();
   const shared: { models: CarModel[]; poses: Pose[]; scenery: Scenery | null } = { models: [], poses: [], scenery: null };

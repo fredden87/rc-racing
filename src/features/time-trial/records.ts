@@ -1,5 +1,7 @@
 import { CARS } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
+import { LONGEST_NAME } from '@/features/race';
+import { tidyText } from '@/shared';
 import { baseOf, findTrack } from '@/features/tracks';
 import { decodeGhost, MAX_LAP_SECONDS, SAMPLE_HZ } from './codec';
 import type { TrialRecord } from './types';
@@ -40,7 +42,7 @@ const object = (v: unknown, what: string): Record<string, unknown> =>
 /** Checks a stored lap. Throws if any of it is not valid. */
 export const parseRecord = (value: unknown): StoredRecord => {
   const o = object(value, 'record');
-  const { time, carId, livery, number, ghost, shape } = o;
+  const { time, carId, livery, number, ghost, shape, driver } = o;
   if (typeof time !== 'number' || !(time > 1 && time <= MAX_LAP_SECONDS)) return fail('time');
   if (typeof carId !== 'string' || !CARS.some((c) => c.id === carId)) return fail('car');
   if (typeof livery !== 'string' || livery.length > 40) return fail('livery');
@@ -49,7 +51,9 @@ export const parseRecord = (value: unknown): StoredRecord => {
   // The samples have to cover the lap they claim to be.
   if (Math.abs(decodeGhost(ghost).count - time * SAMPLE_HZ) > 4) return fail('ghost length');
   if (shape !== undefined && (typeof shape !== 'string' || !/^[a-z0-9-]{3,20}$/.test(shape))) return fail('shape');
-  return { time, carId, livery, number, ghost, ...(shape === undefined ? {} : { shape }) };
+  if (driver !== undefined && typeof driver !== 'string') return fail('driver');
+  const name = tidyText(driver ?? '', LONGEST_NAME);
+  return { time, carId, livery, number, ghost, ...(shape !== undefined && { shape }), ...(name && { driver: name }) };
 };
 
 /** Grows when a track is laid out anew: a lap of the old layout is no lap of the new one. */

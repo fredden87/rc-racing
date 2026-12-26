@@ -118,7 +118,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const board = (): Node => {
       const record = trials.record(track.id, ride.power);
       const lines = marks.map((m) => ({ name: m.name, car: carById(m.carId).name, time: m.time, me: false, note: record && record.time < m.time ? 'Beaten' : m.prize > 0 ? `${m.prize} credits` : '' }));
-      if (friend) lines.push({ name: 'A friend', car: carById(friend.carId).name, time: friend.time, me: false, note: record && record.time < friend.time ? 'Beaten' : '' });
+      if (friend) lines.push({ name: friend.driver ?? 'A friend', car: carById(friend.carId).name, time: friend.time, me: false, note: record && record.time < friend.time ? 'Beaten' : '' });
       if (record) lines.push({ name: driverName(ctx.settings), car: carById(record.carId).name, time: record.time, me: true, note: '' });
       lines.sort((a, b) => a.time - b.time);
       if (lines.length === 0) return kit.field('Lap board', el('p', { class: 'field-note', text: 'Nobody has a time on this layout yet. Yours will be the first, and the ghost to beat.' }));
@@ -138,7 +138,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
             ctx.services.get(GarageService).setPower(ride.carId, lap.power);
             ctx.settings.set('trial.ghost', 'friend');
             env.choose({ trackId: lap.trackId });
-            news = 'Your friend is on the board and drives the ghost.';
+            news = `${lap.driver ?? 'Your friend'} is on the board and drives the ghost.`;
             kit.sound('accept');
           } catch (error) {
             news = error instanceof Error ? error.message : 'That file holds no lap.';
@@ -159,7 +159,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       return kit.field(
         'Challenge a friend',
         el('div', { class: 'actions' }, mine && kit.button('Save my lap', send, { key: 'lap-save' }), kit.button("Open a friend's lap", () => open.click(), { key: 'lap-open' }), open),
-        news || (mine ? (own.includes(track) ? 'Your best lap as a small file. To open it a friend needs the layout too: save that at the drawing board.' : 'Your best lap as a small file to send. Theirs becomes a ghost here.') : 'Drive a lap to have one to send. Theirs becomes a ghost here.'),
+        news || (mine ? (own.includes(track) ? 'Your best lap as a small file. To open it a friend needs the layout too: save that at the drawing board.' : 'Your best lap as a small file to send, with your name on it if you gave one in the settings. Theirs becomes a ghost here.') : 'Drive a lap to have one to send. Theirs becomes a ghost here.'),
       );
     };
     const tune = bestTune(ride, track, mode === 'quick' ? limit : { kind: 'open' }, difficulty, weather);
@@ -225,7 +225,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       mode === 'trial' &&
         kit.field(
           'Ghost',
-          kit.segmented('ghost', [...(marks.length > 0 ? [{ value: 'mark', label: 'Next mark' }] : []), { value: 'best', label: 'Your best' }, ...(friend ? [{ value: 'friend', label: 'A friend' }] : []), { value: 'off', label: 'None' }], (ghost === 'friend' && !friend) || ghost === 'mark' ? (marks.length > 0 ? 'mark' : 'best') : ghost, (v) => {
+          kit.segmented('ghost', [...(marks.length > 0 ? [{ value: 'mark', label: 'Next mark' }] : []), { value: 'best', label: 'Your best' }, ...(friend ? [{ value: 'friend', label: friend.driver ?? 'A friend' }] : []), { value: 'off', label: 'None' }], (ghost === 'friend' && !friend) || ghost === 'mark' ? (marks.length > 0 ? 'mark' : 'best') : ghost, (v) => {
             ctx.settings.set('trial.ghost', v);
             redraw(env, root, render);
           }),
