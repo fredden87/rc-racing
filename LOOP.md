@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 239 · Status: baseline playable, independent review approved · Last push: iteration 239
+Iteration: 240 · Status: baseline playable, independent review approved · Last push: iteration 239
 
 ## Backlog (in priority order)
 (empty: play as a critical driver and find the weakest part)
@@ -51,7 +51,6 @@ Iteration: 239 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-230. Health. All three browsers pass, and twenty races in a row leak nothing (98 MB from the eighth on). Frame times on the four tracks with the most trees are what they were before the new ones. The README still showed the old lollipop trees and a blurred title picture: ten new pictures. Three exports that nobody used are private again.
 231. Drift night, the car. Sidestep hangs its tail out as far as the wheel asks (40 degrees at full lock) and keeps it there; the gas sets the speed, 2.9 m/s at half and 4.9 at full. A gyro points the front wheels where their axle is going. What had it spin on every change of sides was the steering fault of 228 and too little damping. It also finds its drift from a standstill and after a knock that turns it round, wheel held over: below walking pace it asks for less angle, and past 60 degrees the gas goes. A firmer gyro held the angle as well, but the front wheels twitched from lock to lock.
 232. Drift night, the judges. A course of linked arcs on the roof, four clipping points for the nose and three zones for the tail, three laps of which the best counts. Drivers on keys with quick, usual and slow hands get 76 to 85 out of 100 and never need a marshal; whoever drives round tidily gets 0. The bends are as wide as the car drifts on full gas, 4.7 m: the lock says how far it stands across, the gas how wide it runs.
 233. Drift night can be played. From the menu to three laps before the judges, at dusk or by night: numbered posts for the nose and striped zones for the tail, the next one in orange and what is behind you in the colour of what it earned, a board with the angle, the marks and the best lap, a tone for a good mark, and a card that says where the next points are. With the club's five best, prize money, two badges, a best in the records and a replay. The plan of the course shows its marks. The menu had grown too long for most windows: it is a little tighter there, and on a phone on its side its entries now stand three abreast with more room for a thumb.
@@ -61,6 +60,7 @@ Iteration: 239 · Status: baseline playable, independent review approved · Last
 237. Twin battles, the engine. Two cars go round the drift course together: the first is judged as before, the second on staying close. The club's drivers can now really drift, from a beginner's 47 points to the best at 87, and chase a car at a metre with a knock now and then. What taught them was driving like people on keys, all the gas or none and a look every twentieth of a second: a smooth finger never got the tail out.
 238. Twin battles can be played. Five drivers of the club, each to be beaten before the next will meet you: two runs of two laps with the places swapped, two more while it is level, a card after each, prize money and a badge. Behind somebody the display shows how close you are instead of the marks. The first try in a browser showed that nobody could keep up: the leader was gone after one bend and closeness stayed at 0%. Now a leader slows down by up to 45% for a car more than 2 m behind, closeness reaches 4.5 m instead of 3.6, and nobody burns their tyres on the line. On keys with middling hands the first rival loses 6 battles of 6 and the last none, with quick hands about half of those against the last (measured with the leader waiting from 1.8 m). Replay and quitting work.
 239. A twin battle against a friend: the third choice of the drift night. Each has a half of the screen with a display of their own, marks for whoever leads and closeness for whoever chases, a coin says who goes in front first, and the card calls both by name. The first pictures showed two cars in the same paint, as the drift car has one livery only: the friend's is now white and green. Nothing is paid.
+240. Health. Firefox and WebKit pass, twenty races in a row leak nothing (107 MB at most, now with twin battles among them). A twin battle draws at 16.7 ms in the middle and 33 at worst on medium, on split screen as well. All documents match the code.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
