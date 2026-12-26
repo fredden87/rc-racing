@@ -57,6 +57,18 @@ export interface VehicleBody extends Vehicle {
 
 /** A tyre rolls over an edge up to this share of its radius; anything taller stops it, however high the belly rides. */
 const CLIMB = 0.55;
+/** A gyro works from this speed on, m/s, and is all there this much later. Until it moves properly the car is asked for no more than part of the angle. */
+const GYRO_FROM = 0.3;
+const GYRO_FULL = 0.4;
+const SETTING_OFF = 2;
+/** Turned further across than this, rad, the car is on its way round: the gas goes, so that the rear tyres hold again. */
+const LOST = 1;
+/** How firmly it steers towards the angle asked for, 1/rad, how it calms the swing on the way there, s, and the slip angle the front tyres get for it.
+ * Firmer than this and the front wheels twitch from lock to lock. */
+const GYRO_HOLD = 2.6;
+const GYRO_CALM = 0.35;
+const GYRO_REACH = 0.3;
+
 /** Nylon and polycarbonate slide easily over dirt and carpet. */
 const HULL_FRICTION = 0.25;
 
@@ -205,6 +217,19 @@ export const createVehicle = (
       target += (clamp(target, flow - reach, flow + reach) - target) * Math.min(1, a * 2);
       target = clamp(target, -limit, limit);
     }
+    const { gyro } = p.steering;
+    if (gyro !== undefined && airTime === 0 && forwardSpeed > -0.3) {
+      // The wheel asks for an angle across the course, and the front wheels look where their axle is going, a little more or less to get there.
+      const ahead = Math.max(0.05, forwardSpeed);
+      const pace = Math.hypot(velocity.x, velocity.z);
+      const across = Math.atan2(dot(velocity, left), ahead);
+      const swing = dot(angularVelocity, up);
+      const flow = Math.atan2(dot(velocity, left) + swing * wheels[0].mount.z, ahead);
+      // How fast the course itself bends, by the forces of the step before: only what the car turns beyond that is swing.
+      const course = dot(cross(tmp, velocity, force), up) / Math.max(0.25, dot(velocity, velocity)) / p.mass;
+      const ask = clamp((wheel * gyro * clamp01(pace / SETTING_OFF) - across) * GYRO_HOLD + (swing - course) * GYRO_CALM, -1, 1);
+      target += (clamp(flow - ask * GYRO_REACH, -p.steering.maxAngle, p.steering.maxAngle) - target) * clamp01((pace - GYRO_FROM) / GYRO_FULL);
+    }
     const max = p.steering.rate * dt;
     steerAngle += clamp(target - steerAngle, -max, max);
     // Mild Ackermann: the inner wheel turns further, whichever side that is.
@@ -333,6 +358,11 @@ export const createVehicle = (
 
     // Nor does a car on its front wheels alone keep its brakes on: that would throw it over its nose.
     if (assists.stability > 0 && fwd.y < -TIPPING && wheels[0].grounded && !wheels[2].grounded && !wheels[3].grounded) brake *= 1 - Math.min(1, assists.stability * 2);
+
+    if (p.steering.gyro !== undefined && Math.hypot(velocity.x, velocity.z) > GYRO_FROM) {
+      const across = Math.abs(Math.atan2(dot(velocity, left), forwardSpeed));
+      throttle *= 1 - 0.9 * clamp01((across - LOST) / 0.3);
+    }
 
     steerWheels(dt, forwardSpeed);
     set3(force, 0, -(p.mass + fuel) * GRAVITY, 0);
