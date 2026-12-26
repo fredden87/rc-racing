@@ -1,6 +1,6 @@
 import { clamp } from '@/shared';
 import type { CarLook, CarSetup, CarSpec } from '@/features/cars';
-import { carById, CARS, defaultSetup } from '@/features/cars';
+import { carById, CARS, defaultSetup, RIMS } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import type { Progression } from '@/features/progression';
 import { TIRES } from '@/features/surfaces';
@@ -101,11 +101,15 @@ const parseLook = (v: unknown, spec: CarSpec): CarLook => {
   }
   // Saves from before there were masks have none.
   const mask = l['mask'] ?? null;
+  const dye = l['rims'] ?? null;
+  const rims = RIMS.find((r) => r.id === dye);
+  if (dye !== null && !rims) throw new Error('garage: bad wheels');
   const lights = l['lights'] === true ? { lights: true } : {};
-  if (mask === null) return { livery: livery.id, custom, number, ...lights };
+  const extras = { ...(rims ? { rims: rims.id } : {}), ...lights };
+  if (mask === null) return { livery: livery.id, custom, number, ...extras };
   const known = MASKS.find((m) => m.id === mask);
   if (!known) throw new Error('garage: bad mask');
-  return { livery: livery.id, custom, mask: known.id, number, ...lights };
+  return { livery: livery.id, custom, mask: known.id, number, ...extras };
 };
 
 export const createGarageStore = (owned: () => Ownership, changed: () => void = () => undefined): GarageStore => {

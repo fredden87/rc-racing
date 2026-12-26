@@ -98,6 +98,7 @@ const shockBodyGeometry = (radius: number, color: string): THREE.BufferGeometry 
 
 export interface LinkageLook {
   readonly tire: TireId;
+  readonly rim: string;
   /** Anodised parts. */
   readonly anodised: string;
   readonly spring: string;
@@ -111,7 +112,7 @@ export const createLinkage = (
   fine: boolean,
 ): Linkage => {
   const f = d.front;
-  const rim = rimLook(d.style, f.radius);
+  const rim = { ...rimLook(d.style, f.radius), color: look.rim };
   const tyres = instanced(tyreGeometry(look.tire, f.radius, f.width, rim.radius, fine), materials.rubber, 4);
   const fit = (tire: TireId): void => {
     tyres.geometry.dispose();

@@ -4,7 +4,7 @@ import type { Quality } from '@/shared/render';
 import { castInstanced, disposeTree } from '@/shared/render';
 import type { PowerType } from '@/features/powertrain';
 import type { Pose, Vehicle } from '@/features/vehicle-dynamics';
-import { liveryOf, paintOf } from '../paint';
+import { liveryOf, paintOf, RIMS } from '../paint';
 import type { TireId } from '@/features/surfaces';
 import type { CarLook, CarSetup, CarSpec } from '../types';
 import { SWATCH } from './atlas';
@@ -205,12 +205,12 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   const dirt = createDirtUniforms(d.deck - 0.01, d.deck + 0.085, new THREE.Vector4(d.front.z, d.rear.z, d.front.radius, d.front.half));
   const { patches, wear } = createScuffs();
   const materials = createCarMaterials(texture, dirt, { value: patches });
-  const tyreColor = rimLook(d.style, d.front.radius).color;
+  const rimColor = RIMS.find((r) => r.id === look.rims)?.color ?? rimLook(d.style, d.front.radius).color;
   const linkage = createLinkage(
     d,
     anchors,
     materials.linkage,
-    { tire: setup.tire, anodised: colors.accent, spring: d.power === 'nitro' ? '#c8281e' : '#1f6fd0' },
+    { tire: setup.tire, rim: rimColor, anodised: colors.accent, spring: d.power === 'nitro' ? '#c8281e' : '#1f6fd0' },
     quality !== 'low',
   );
 
@@ -240,7 +240,7 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   const farParts = new Mesher();
   farParts.add(new THREE.BoxGeometry(Math.min(d.halfWidth * 1.1, (d.rear.half - d.rear.width / 2) * 1.7), 0.014, d.front.z - d.rear.z + d.front.radius), '#22252a', at(0, d.deck, (d.front.z + d.rear.z) / 2));
   const far = new THREE.Group();
-  const farWheels = new THREE.InstancedMesh(farWheelGeometry(d.front.radius, d.front.width, tyreColor), withDirt(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), dirt, 0.3), 4);
+  const farWheels = new THREE.InstancedMesh(farWheelGeometry(d.front.radius, d.front.width, rimColor), withDirt(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), dirt, 0.3), 4);
   // Same wheels, same places.
   farWheels.instanceMatrix = linkage.tyres.instanceMatrix;
   farWheels.boundingSphere = linkage.tyres.boundingSphere;

@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 242 · Status: baseline playable, independent review approved · Last push: iteration 242
+Iteration: 243 · Status: baseline playable, independent review approved · Last push: iteration 242
 
 ## Backlog (in priority order)
 (empty: play as a critical driver and find the weakest part)
@@ -51,7 +51,6 @@ Iteration: 242 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-233. Drift night can be played. From the menu to three laps before the judges, at dusk or by night: numbered posts for the nose and striped zones for the tail, the next one in orange and what is behind you in the colour of what it earned, a board with the angle, the marks and the best lap, a tone for a good mark, and a card that says where the next points are. With the club's five best, prize money, two badges, a best in the records and a replay. The plan of the course shows its marks. The menu had grown too long for most windows: it is a little tighter there, and on a phone on its side its entries now stand three abreast with more room for a thumb.
 234. The drift car was a touring car in other colours. It now has a body of its own: a two-door saloon with a long flat bonnet, an upright cab, wide arches over brass wheels, a square nose with lamps and a grille, and a wing on tall struts. Its rear tyres smoke in a drift, and the smoke hangs over the bend for a second or two. The model tests now cover the cars the club lends as well.
 235. Health. All three browsers pass, twenty races in a row leak nothing (109 MB at most, now with drift runs among them), and the drift course draws at the usual frame rate. The menu that had grown too long went unnoticed for a day, so the text audit now also fails when the main menu has to scroll. Two public exports that nobody used are gone, and the README shows a drift.
 236. Rivals ran into the back of people. They judged only where a car was, not where it was going: whoever moved across, off the start above all, was hit at full pace. They now see two ways cross, lift for the one with the nose in front, come up behind a slow car no faster than they can brake, and pass with more air between. With a beginner in mid-field (160 races of 90 s, all tracks) hits from behind went from 2.2 to 1.4 a race on easy and from 1.2 to 1.0 on medium, at 1.9 instead of 2.8 m/s. Among themselves they touch a quarter to 40% less, at the same pace, and swap places a little less often (hard: 13 instead of 17 in two minutes).
@@ -61,6 +60,7 @@ Iteration: 242 · Status: baseline playable, independent review approved · Last
 240. Health. Firefox and WebKit pass, twenty races in a row leak nothing (107 MB at most, now with twin battles among them). A twin battle draws at 16.7 ms in the middle and 33 at worst on medium, on split screen as well. All documents match the code.
 241. Night races had floodlights but no car had lamps. An LED light kit (350 credits, once for all cars, tried on in the garage before it is paid): white lamps on the nose, red ones under the wing or on the tail that flare up under braking, and from dusk on a beam that lights the track, boards and cars ahead. Every other club driver has one, and all drift cars do. Only the player's car and a friend's throw real light. Frame times are the same with and without (25.7 ms on high at Lanternfield). From the real height of the lamps the light only grazed the ground and made a blob before the nose, so it comes from 45 cm above them.
 242. Everybody at the track had the build of one man, in different shirts. Nearly half of the people are women now, with a waist, narrower shoulders and five ways to wear their hair; children have the larger head of a child and neither beard nor grey hair. Trousers no longer poke through the hem of the shirt. It follows from the colours somebody wears, so nobody stands anywhere else than before. Measured on the way: no frame over 45 ms in a race on three tracks, only while it loads.
+243. Wheels can be dyed. They came in the colour of the kit and nothing else, on cars where everything else could be painted. The paint tab now has seven dyes for nothing, for every car and near or far, kept in the save, and the rivals wear them too, each always the same, so that a field of one class is easier to tell apart. Looked at but not built: finals over three legs, which championships already have.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

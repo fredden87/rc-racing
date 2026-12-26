@@ -4,7 +4,8 @@ import { createBarrierField, createHeightGrid, FIXED_DT } from '@/shared';
 import type { PowerType } from '@/features/powertrain';
 import { buildCar, defaultSetup, vehicleParams } from '../build';
 import { CARS, CRAWLER, DRIFTER } from '../catalog';
-import type { CarSetup, CarSpec } from '../types';
+import { RIMS } from '../paint';
+import type { CarSetup, CarSpec, RimDye } from '../types';
 import { carDims } from './dims';
 import { createCarModel } from './car-model';
 
@@ -195,4 +196,23 @@ it.each(cases)('wears a light kit outside its shell, $name', ({ spec, power }) =
   car.shine(6);
   expect(spots()).toBe(1);
   car.dispose();
+});
+
+it.each(cases)('has its wheels dyed near and far, $name', ({ spec, power }) => {
+  const dyed = (rims: RimDye | null): Set<string> => {
+    const car = createCarModel(spec, power, { livery: spec.liveries[0]?.id ?? '', custom: null, number: 7, rims }, defaultSetup(spec), 'low');
+    const seen = new Set<string>();
+    car.group.traverse((o) => {
+      if (!(o instanceof THREE.InstancedMesh)) return;
+      const color = (o.geometry as THREE.BufferGeometry).getAttribute('color');
+      if (!color) return;
+      for (let i = 0; i < color.count; i++) seen.add(`${o.id - car.group.id}:${new THREE.Color().fromBufferAttribute(color as THREE.BufferAttribute, i).getHexString()}`);
+    });
+    car.dispose();
+    return seen;
+  };
+  const green = new THREE.Color(RIMS.find((r) => r.id === 'green')?.color).getHexString();
+  const count = (set: Set<string>): number => [...set].filter((c) => c.endsWith(green)).length;
+  expect(count(dyed(null))).toBe(0);
+  expect(count(dyed('green'))).toBe(2);
 });

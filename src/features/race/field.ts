@@ -1,7 +1,7 @@
 import { clamp01, createRng } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import type { CarSpec } from '@/features/cars';
-import { CARS, carById, defaultSetup, isRoadCar, setupGrip } from '@/features/cars';
+import { CARS, carById, defaultSetup, isRoadCar, RIMS, setupGrip } from '@/features/cars';
 import type { Tire, TireId, Weather } from '@/features/surfaces';
 import { surfaceIndex, tireById, tireGrip, TIRES } from '@/features/surfaces';
 import type { TrackDef } from '@/features/tracks';
@@ -115,7 +115,7 @@ export const createField = (
       carId: spec.id,
       power,
       setup: tuned ? tunedFor({ carId: spec.id, power, setup }, track, tuned.limit, tuned.difficulty, weather) : setup,
-      look: { livery: rng.pick(spec.liveries).id, custom: d.paint, number: d.number, lights: d.number % 2 === 0 },
+      look: { livery: rng.pick(spec.liveries).id, custom: d.paint, number: d.number, rims: RIMS[d.number % (RIMS.length + 1)]?.id ?? null, lights: d.number % 2 === 0 },
       skill: form[who] ?? d.skill,
     };
   });
