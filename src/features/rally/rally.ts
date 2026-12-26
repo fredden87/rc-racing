@@ -67,7 +67,7 @@ export const rallyById = (id: string): RallyDef => {
   return found;
 };
 
-export const RIVALS = 5;
+const RIVALS = 5;
 
 /** What everybody needed for one stage, the player among them. */
 export interface StageTime {

@@ -98,7 +98,7 @@ export const raceLimit = (track: TrackDef, length: Length): RaceLimit => {
 };
 
 /** How many club members line up: two people alone make a race, one needs somebody to beat. */
-export const opponentsOf = ({ guest, opponents }: Pick<Choices, 'guest' | 'opponents'>): number => {
+const opponentsOf = ({ guest, opponents }: Pick<Choices, 'guest' | 'opponents'>): number => {
   const range = opponentRange(guest);
   return Math.min(range.at(-1) ?? 1, Math.max(range[0] ?? 1, opponents));
 };

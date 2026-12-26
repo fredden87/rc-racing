@@ -126,7 +126,7 @@ export const paceNotes = (track: Track): readonly Note[] => {
 };
 
 /** What is read from a note on: itself, and what follows without a pause, two more at the most. */
-export const breathFrom = (notes: readonly Note[], from: number): readonly Note[] => {
+const breathFrom = (notes: readonly Note[], from: number): readonly Note[] => {
   let to = from + 1;
   while (to < notes.length && to - from < 3 && notes[to]?.linked) to++;
   return notes.slice(from, to);

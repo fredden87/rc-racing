@@ -19,7 +19,7 @@
   <a href="#development">Development</a>
 </p>
 
-![Three RC cars side by side under the floodlights of Lanternfield](docs/images/hero.jpg)
+![Buggies streaming off the straight under the floodlights of Lanternfield](docs/images/hero.jpg)
 
 Tenths is a racing game about the real hobby: small, light, very quick cars on purpose-built tracks, with marshals, pit
 stops and drivers on a stand. Pick a car, choose **nitro** or **electric**, and race five rivals on clay, carpet, grass,
