@@ -77,7 +77,7 @@ Hard constraints:
   iteration, and WebKit with nothing else beside it: it draws without the graphics card and runs out of time
 - Screenshots of the dev server on port 5199: `node scripts/shots.mjs`, usage at the top of the file. `scripts/gpu.mjs` finds the graphics card.
   `node scripts/drive.mjs <name> --track saltpan --car needle` drives a race with the keyboard and saves a strip of pictures.
-  `node scripts/text-audit.mjs` finds text that is cut off or overlaps, on every screen in five sizes: run it after UI changes
+  `node scripts/text-audit.mjs` finds text that is cut off or overlaps, and a main menu too long for its window, on every screen in five sizes: run it after UI changes
   `node scripts/soak.mjs` runs twenty races in a row and fails on leaks and errors: run it in health iterations
 
 ## Architecture: vertical slices

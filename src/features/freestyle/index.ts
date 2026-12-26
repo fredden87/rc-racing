@@ -16,7 +16,6 @@ import { createJamDisplay } from './ui/display';
 export type { Level, Rival } from './contest';
 export { freestyleRun, LEVELS, RUN_SECONDS } from './contest';
 export type { JumpNote, TrickName } from './tricks';
-export { TRICKS } from './book';
 
 /** How the last run went. */
 export interface RunReport {

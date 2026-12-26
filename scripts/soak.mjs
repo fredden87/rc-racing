@@ -1,5 +1,5 @@
 /* global window, document, gc */
-// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver or as a knockout, wins every other one, marshals after every fourth jumps in the yard after every other fourth, and drives a drag pass and a go on the boulders after the others, and a stage of a rally after every series.
+// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver or as a knockout, wins every other one, marshals after every fourth jumps in the yard after every other fourth, and drives a drag pass, a go on the boulders and a drift run after the others, and a stage of a rally after every series.
 // node scripts/soak.mjs [--url http://localhost:5199] [--races 20]
 // Prints memory after each and fails on an error, a lost car or anything that keeps growing.
 import { chromium } from '@playwright/test';

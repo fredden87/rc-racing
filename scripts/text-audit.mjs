@@ -1,5 +1,5 @@
 /* global window, document, NodeFilter, getComputedStyle */
-// Looks for text that is cut off or printed over other text, on every screen of the dev server and in several window sizes.
+// Looks for text that is cut off or printed over other text, and for a main menu that has to scroll, on every screen of the dev server and in several window sizes.
 // Set in plain Arial, the widest face a player may get.
 // node scripts/text-audit.mjs [--url http://localhost:5199] [--shots]
 import { mkdirSync } from 'node:fs';
@@ -20,6 +20,9 @@ const JOBS = [[DESKTOP, MENUS], [DESKTOP, ['race electric', 'race two']], [DESKT
 /** Runs in the page. */
 const look = () => {
   const found = [];
+  // Every way into the game has to be in sight at once.
+  const menu = document.querySelector('.menu-side');
+  if (menu && menu.scrollHeight > menu.clientHeight + 1) found.push(`the main menu is ${menu.scrollHeight - menu.clientHeight} px too long`);
   const texts = [];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
