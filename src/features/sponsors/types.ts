@@ -1,6 +1,6 @@
 import type { BrandId } from '@/shared';
 import { defineService } from '@/shared';
-import type { Entered, Firm } from './firms';
+import type { Driven, Entered, Firm } from './firms';
 
 /** A deal that runs. */
 export interface Deal {
@@ -35,6 +35,14 @@ export interface Outcome {
   readonly text: string;
 }
 
+/** How the race that runs stands for the deal. */
+export interface Watch {
+  readonly brand: BrandId;
+  readonly brief: string;
+  /** 'on' if it ended now, it would be a good one. 'off': not yet. 'gone': no more today. */
+  readonly state: 'on' | 'off' | 'gone';
+}
+
 export interface Sponsors {
   readonly deal: Deal | null;
   readonly offers: readonly Offer[];
@@ -46,6 +54,8 @@ export interface Sponsors {
   leave(): void;
   /** Why this main would not count for the deal, or null. */
   outside(race: Entered): string | null;
+  /** The race as it stands, with the results so far. Null where it does not count. */
+  watch(race: Driven): Watch | null;
   onChange(handler: () => void): () => void;
 }
 export const SponsorService = defineService<Sponsors>('sponsors');

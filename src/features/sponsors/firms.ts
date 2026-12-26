@@ -32,6 +32,8 @@ export interface Firm {
   readonly scope: string;
   /** What has to happen in them, to go after "Wanted:". `rival` is who the deal names. */
   readonly task: (rival: string) => string;
+  /** The same in as few words as a display over the race has room for. */
+  readonly brief: (rival: string) => string;
   /** The same as a line on the pay slip. */
   readonly paid: string;
   /** Mains it takes to meet the deal. Out of `RACES`. */
@@ -44,6 +46,8 @@ export interface Firm {
   outside(race: Entered): string | null;
   /** Whether a race that is over was one the deal is about, when that shows on the day only. */
   readonly onTheDay?: (race: Driven, me: ResultRow, rival: string) => boolean;
+  /** Whether it can no longer be done, for what cannot be made up for on the road. */
+  readonly gone?: (race: Driven) => boolean;
   good(race: Driven, me: ResultRow, rival: string): boolean;
 }
 
@@ -70,6 +74,7 @@ export const FIRMS: readonly Firm[] = [
     pitch: 'Motors wound by hand by a family of eleven.',
     scope: 'mains with electric power',
     task: () => 'Finish in the first three',
+    brief: () => 'Top three',
     paid: 'on the podium',
     need: 3,
     pay: 90,
@@ -83,6 +88,7 @@ export const FIRMS: readonly Firm[] = [
     pitch: 'Loud little engines, and proud of it.',
     scope: 'mains with nitro power',
     task: () => 'Finish in the first three',
+    brief: () => 'Top three',
     paid: 'on the podium',
     need: 3,
     pay: 90,
@@ -96,6 +102,8 @@ export const FIRMS: readonly Firm[] = [
     pitch: 'Tyres that would rather be dirty.',
     scope: 'mains on clay, dirt, grass, sand or gravel',
     task: () => 'Take the flag without calling a marshal',
+    brief: () => 'No marshal',
+    gone: ({ marshals }) => marshals > 0,
     paid: 'no marshal needed',
     need: 3,
     pay: 80,
@@ -109,6 +117,7 @@ export const FIRMS: readonly Firm[] = [
     pitch: 'Shock absorbers for people who count in thousandths.',
     scope: 'all mains',
     task: () => 'Drive the fastest lap of the race',
+    brief: () => 'Fastest lap',
     paid: 'fastest lap',
     need: 2,
     pay: 120,
@@ -122,6 +131,7 @@ export const FIRMS: readonly Firm[] = [
     pitch: 'Fresh battery packs, picked every morning.',
     scope: 'mains you start from fourth or further back',
     task: () => 'Gain three places from the grid',
+    brief: () => 'Three places up',
     paid: 'three places gained',
     need: 2,
     pay: 130,
@@ -136,6 +146,7 @@ export const FIRMS: readonly Firm[] = [
     pitch: 'Cells for people who race after supper.',
     scope: 'mains outdoors at dusk or at night',
     task: () => 'Finish first or second',
+    brief: () => 'Top two',
     paid: 'in the first two after dark',
     need: 3,
     pay: 120,
@@ -149,6 +160,7 @@ export const FIRMS: readonly Firm[] = [
     pitch: 'The shop on the corner. The son picks the drivers.',
     scope: 'mains with the driver it names in them',
     task: (rival) => `Finish ahead of ${rival}`,
+    brief: (rival) => `Beat ${rival.slice(rival.lastIndexOf(' ') + 1)}`,
     paid: 'ahead of the rival',
     need: 3,
     pay: 120,

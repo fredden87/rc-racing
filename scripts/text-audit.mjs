@@ -93,7 +93,7 @@ await Promise.all(
           // A deal that runs has lines of its own on the setup and result screens.
           if (detail === 'deal' || detail === 'teams') {
             const { SponsorService } = await import('/src/features/sponsors/index.ts');
-            window.tenths.ctx.services.get(SponsorService).sign('parrot');
+            window.tenths.ctx.services.get(SponsorService).sign(detail === 'deal' ? 'parrot' : 'kilowatt');
           }
           // Pages of the log book, as long as they get.
           if (name === 'garage' || name === 'records') {
