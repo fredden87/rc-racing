@@ -9,6 +9,7 @@ import {
   CarReset,
   CountdownTick,
   CrawlJudged,
+  DriftMarked,
   CrowdRoused,
   GatePassed,
   HelpWanted,
@@ -130,6 +131,10 @@ export const registerAudio = (ctx: SliceContext): void => {
     if (mine(e)) play(e.light === 'green' ? sfx.startTone : e.light === 'red' ? sfx.buzzer : sfx.countdownBeep);
   });
   ctx.bus.on(CrawlJudged, (e) => play(e.fault.points > 1 ? sfx.buzzer : sfx.countdownBeep));
+  // A mark that was worth having is worth a beep.
+  ctx.bus.on(DriftMarked, (e) => {
+    if (e.score > 0.35) play((d) => sfx.loopBeep(d, mine(e), 0));
+  });
   ctx.bus.on(PenaltyGiven, () => play(sfx.buzzer));
   ctx.bus.on(KnockedOut, () => play(sfx.buzzer));
   ctx.bus.on(GatePassed, (e) => {
