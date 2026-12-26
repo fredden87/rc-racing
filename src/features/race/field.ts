@@ -1,6 +1,6 @@
 import type { BrandId } from '@/shared';
 import { clamp01, createRng } from '@/shared';
-import type { Difficulty } from '@/features/ai-drivers';
+import type { Difficulty, Habit } from '@/features/ai-drivers';
 import type { CarSpec } from '@/features/cars';
 import { CARS, carById, defaultSetup, isRoadCar, RIMS, setupGrip } from '@/features/cars';
 import type { Tire, TireId, Weather } from '@/features/surfaces';
@@ -14,35 +14,45 @@ interface Driver {
   readonly name: string;
   readonly number: number;
   readonly skill: number;
+  readonly habit: Habit;
   readonly home: string | null;
   /** Whose stickers they race with, on whatever car. */
   readonly sponsor?: BrandId;
   readonly paint: { readonly base: string; readonly accent: string; readonly trim: string };
 }
 
+/** What people at the club say about them, and what to do about it. */
+export const HABITS: Readonly<Record<Habit, string>> = {
+  wall: 'Closes the door: try the outside',
+  diver: 'Dives in late, now and then too late',
+  steady: 'Hardly ever puts a wheel wrong',
+  wild: 'Quick, until the next mistake',
+  starter: 'First away when the tone goes',
+};
+
 /** The regulars of every club race: how good they are anywhere, the track they grew up on and the colours they paint every car in. */
 export const DRIVERS = [
-  { name: 'Juno Park', number: 14, skill: 0.62, home: 'foxhole', sponsor: 'kilowatt', paint: { base: '#f0bf1a', accent: '#1d2a44', trim: '#f7f3ea' } },
-  { name: 'Teo Marsh', number: 3, skill: 0.6, home: 'boxwood', sponsor: 'slidewell', paint: { base: '#2277d8', accent: '#f7f3ea', trim: '#10203a' } },
-  { name: 'Ines Calder', number: 88, skill: 0.58, home: 'saltpan', sponsor: 'owl', paint: { base: '#efebe2', accent: '#c4283a', trim: '#22262c' } },
-  { name: 'Bo Lindqvist', number: 41, skill: 0.56, home: 'backyard', sponsor: 'mudlark', paint: { base: '#37a04e', accent: '#f3e2b0', trim: '#14301c' } },
-  { name: 'Priya Dass', number: 27, skill: 0.54, home: 'lanternfield', sponsor: 'parrot', paint: { base: '#c23a8f', accent: '#bfe9ea', trim: '#2a1430' } },
+  { name: 'Juno Park', number: 14, skill: 0.62, habit: 'wall', home: 'foxhole', sponsor: 'kilowatt', paint: { base: '#f0bf1a', accent: '#1d2a44', trim: '#f7f3ea' } },
+  { name: 'Teo Marsh', number: 3, skill: 0.6, habit: 'diver', home: 'boxwood', sponsor: 'slidewell', paint: { base: '#2277d8', accent: '#f7f3ea', trim: '#10203a' } },
+  { name: 'Ines Calder', number: 88, skill: 0.58, habit: 'steady', home: 'saltpan', sponsor: 'owl', paint: { base: '#efebe2', accent: '#c4283a', trim: '#22262c' } },
+  { name: 'Bo Lindqvist', number: 41, skill: 0.56, habit: 'wild', home: 'backyard', sponsor: 'mudlark', paint: { base: '#37a04e', accent: '#f3e2b0', trim: '#14301c' } },
+  { name: 'Priya Dass', number: 27, skill: 0.54, habit: 'starter', home: 'lanternfield', sponsor: 'parrot', paint: { base: '#c23a8f', accent: '#bfe9ea', trim: '#2a1430' } },
 ] as const satisfies readonly Driver[];
 
 /** Who else turns up at a big meeting, to race in the lower mains. */
 const NEWCOMERS: readonly Driver[] = [
-  { name: 'Mika Aalto', number: 52, skill: 0.62, home: null, paint: { base: '#e8652b', accent: '#1b2733', trim: '#f4efe4' } },
-  { name: 'Rosa Trevino', number: 19, skill: 0.6, home: null, sponsor: 'orchard', paint: { base: '#6a4bc4', accent: '#f2c84b', trim: '#1c1636' } },
-  { name: 'Owen Pike', number: 73, skill: 0.58, home: null, paint: { base: '#2f3b46', accent: '#8fd14f', trim: '#e9e6dd' } },
-  { name: 'Hana Sorel', number: 35, skill: 0.56, home: null, sponsor: 'slidewell', paint: { base: '#48b8c4', accent: '#f7f3ea', trim: '#12343a' } },
-  { name: 'Gus Okoro', number: 66, skill: 0.54, home: null, sponsor: 'mudlark', paint: { base: '#d8c39a', accent: '#8a2f2a', trim: '#2b2018' } },
+  { name: 'Mika Aalto', number: 52, skill: 0.62, habit: 'wild', home: null, paint: { base: '#e8652b', accent: '#1b2733', trim: '#f4efe4' } },
+  { name: 'Rosa Trevino', number: 19, skill: 0.6, habit: 'wall', home: null, sponsor: 'orchard', paint: { base: '#6a4bc4', accent: '#f2c84b', trim: '#1c1636' } },
+  { name: 'Owen Pike', number: 73, skill: 0.58, habit: 'diver', home: null, paint: { base: '#2f3b46', accent: '#8fd14f', trim: '#e9e6dd' } },
+  { name: 'Hana Sorel', number: 35, skill: 0.56, habit: 'steady', home: null, sponsor: 'slidewell', paint: { base: '#48b8c4', accent: '#f7f3ea', trim: '#12343a' } },
+  { name: 'Gus Okoro', number: 66, skill: 0.54, habit: 'starter', home: null, sponsor: 'mudlark', paint: { base: '#d8c39a', accent: '#8a2f2a', trim: '#2b2018' } },
 ];
 const MEMBERS: readonly Driver[] = [
-  { name: 'Lena Voss', number: 22, skill: 0.62, home: null, sponsor: 'parrot', paint: { base: '#b8262f', accent: '#f3eee2', trim: '#1a1d22' } },
-  { name: 'Sam Achterberg', number: 57, skill: 0.6, home: null, paint: { base: '#1f8a80', accent: '#f0a52b', trim: '#0f2b2b' } },
-  { name: 'Nadia Quill', number: 9, skill: 0.58, home: null, sponsor: 'orchard', paint: { base: '#f2f0ea', accent: '#2b5fc2', trim: '#20262e' } },
-  { name: 'Felix Brandt', number: 31, skill: 0.56, home: null, paint: { base: '#9cc43a', accent: '#23313d', trim: '#f4f1e6' } },
-  { name: 'Cora Ives', number: 80, skill: 0.54, home: null, sponsor: 'owl', paint: { base: '#e58aa5', accent: '#3a2140', trim: '#f8f0ee' } },
+  { name: 'Lena Voss', number: 22, skill: 0.62, habit: 'diver', home: null, sponsor: 'parrot', paint: { base: '#b8262f', accent: '#f3eee2', trim: '#1a1d22' } },
+  { name: 'Sam Achterberg', number: 57, skill: 0.6, habit: 'starter', home: null, paint: { base: '#1f8a80', accent: '#f0a52b', trim: '#0f2b2b' } },
+  { name: 'Nadia Quill', number: 9, skill: 0.58, habit: 'wall', home: null, sponsor: 'orchard', paint: { base: '#f2f0ea', accent: '#2b5fc2', trim: '#20262e' } },
+  { name: 'Felix Brandt', number: 31, skill: 0.56, habit: 'wild', home: null, paint: { base: '#9cc43a', accent: '#23313d', trim: '#f4f1e6' } },
+  { name: 'Cora Ives', number: 80, skill: 0.54, habit: 'steady', home: null, sponsor: 'owl', paint: { base: '#e58aa5', accent: '#3a2140', trim: '#f8f0ee' } },
 ];
 
 /** Whose names are on the entry list. */
@@ -121,6 +131,7 @@ export const createField = (
       setup: tuned ? tunedFor({ carId: spec.id, power, setup }, track, tuned.limit, tuned.difficulty, weather) : setup,
       look: { livery: rng.pick(spec.liveries).id, custom: d.paint, number: d.number, sponsor: d.sponsor ?? null, rims: RIMS[d.number % (RIMS.length + 1)]?.id ?? null, lights: d.number % 2 === 0 },
       skill: form[who] ?? d.skill,
+      habit: d.habit,
     };
   });
   return player ? [...field, player] : field;

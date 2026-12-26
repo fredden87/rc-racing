@@ -6,7 +6,7 @@ import { createPitPlanner } from './pit';
 import { createSpeedProfile } from './profile';
 import type { Road } from './traffic';
 import { createTraffic } from './traffic';
-import { STYLES } from './tuning';
+import { styleOf } from './tuning';
 import type { AiDriver, AiOptions, AiSituation, Rival } from './types';
 
 /** The kinds of slip a driver makes. */
@@ -18,6 +18,8 @@ const SQUARE_UP = 2.2;
 const NOVICE_LAPSE = 110;
 /** Acceleration any car can count on up to a lip, m/s2. */
 const RUN_UP = 4;
+/** Metres from the line over which a quick starter keeps the trigger pulled all the way. */
+const GETAWAY = 12;
 
 const point = (): LinePoint => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 });
 
@@ -25,8 +27,8 @@ const point = (): LinePoint => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curva
  * A driver at a transmitter: it sees where the car is and moves steering wheel and trigger, nothing
  * else. Speed comes from a plan made once for this car, everything else from what happens around it.
  */
-export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, box, rivals, ownClock = true, novice = false }: AiOptions): AiDriver => {
-  const style = STYLES[difficulty];
+export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, box, rivals, ownClock = true, novice = false, habit }: AiOptions): AiDriver => {
+  const style = styleOf(difficulty, habit);
   const { center, racing, ground } = track;
   const length = center.length;
   const jumps = planJumps(track, style.overshoot);
@@ -406,7 +408,7 @@ export const createAiDriver = ({ track, car, difficulty, skill, standing, rng, b
     if (motor.temperature > motor.warnTemperature + 5) throttle *= 0.75;
     if (slip === Slip.Lift) throttle *= 0.35;
     throttle *= (1 - 0.8 * tipping) * (1 - (rearDrive ? 0.9 : 0.5) * slide);
-    input.throttle = Math.min(throttle, style.throttle);
+    input.throttle = Math.min(throttle, habit === 'starter' && travelled < GETAWAY ? 1 : style.throttle);
     input.brake = brake;
 
     // Hitting something or running wide teaches this driver to slow down there.

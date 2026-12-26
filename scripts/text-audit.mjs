@@ -25,6 +25,8 @@ const look = () => {
   // Every way into the game has to be in sight at once.
   const menu = document.querySelector('.menu-side');
   if (menu && menu.scrollHeight > menu.clientHeight + 1) found.push(`the main menu is ${menu.scrollHeight - menu.clientHeight} px too long`);
+  // A page scrolls down only: whatever is wider than it is out of sight.
+  for (const page of document.querySelectorAll('.page-body')) if (page.scrollWidth > page.clientWidth + 1) found.push(`the page is ${page.scrollWidth - page.clientWidth} px too wide`);
   const texts = [];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {

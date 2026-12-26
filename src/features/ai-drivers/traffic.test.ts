@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { VehicleBody } from '@/features/vehicle-dynamics';
 import type { Road } from './traffic';
 import { createTraffic } from './traffic';
-import { STYLES } from './tuning';
-import type { AiSituation, Rival } from './types';
+import { STYLES, styleOf } from './tuning';
+import type { AiSituation, Habit, Rival } from './types';
 
 // A straight along +z. To the left is +x, and so is a positive offset.
 const road: Road = { half: 1.6, tx: 0, tz: 1, turn: 0, turnIn: Infinity, qualifying: false };
@@ -49,13 +49,13 @@ describe('a driver with somebody in front', () => {
 
 describe('a driver with a quicker car behind', () => {
   /** How far to the side a driver goes for one that comes up from behind just before a left-hand bend. */
-  const moves = (teams: readonly [number?, number?], style: 'easy' | 'hard'): number => {
+  const moves = (teams: readonly [number?, number?], style: 'easy' | 'hard', habit?: Habit): number => {
     const at = (z: number, vz: number): VehicleBody => ({ position: { x: 0, y: 0, z }, velocity: { x: 0, y: 0, z: vz } }) as VehicleBody;
     const [me, them] = [at(20, 5), at(19, 5.3)];
     const rivals = [{ car: me, s: 20, offset: 0, team: teams[0] }, { car: them, s: 19, offset: 0, team: teams[1] }] as unknown as Rival[];
     const now = { s: 20, offset: 0 } as AiSituation;
     const plan = { offset: 0, cap: TOP, push: 1 };
-    const traffic = createTraffic(me, rivals, 100, STYLES[style]);
+    const traffic = createTraffic(me, rivals, 100, styleOf(style, habit));
     traffic.follow(now, 0);
     traffic.apply(now, 5, { ...road, turn: 0.3, turnIn: 3 }, plan);
     return plan.offset;
@@ -67,5 +67,10 @@ describe('a driver with a quicker car behind', () => {
     expect(Math.abs(moves([1, 1], 'hard'))).toBeCloseTo(0.6);
     expect(Math.abs(moves([1, 1], 'easy'))).toBeCloseTo(0.6);
     expect(moves([0, 1], 'easy')).toBe(0);
+  });
+
+  it('closes the door further when known for it, but never among newcomers, who leave room', () => {
+    expect(moves([], 'hard', 'wall')).toBeGreaterThan(0.35);
+    expect(moves([], 'easy', 'wall')).toBe(0);
   });
 });
