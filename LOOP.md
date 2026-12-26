@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 263 · Status: baseline playable, independent review approved · Last push: iteration 263
+Iteration: 264 · Status: baseline playable, independent review approved · Last push: iteration 263
 
 ## Backlog (in priority order)
 (empty: play as a critical driver and find the weakest part)
@@ -52,7 +52,6 @@ Iteration: 263 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-254. The club drivers have habits. They differed in speed only, so there was no reason to remember who you were racing. One closes the door, one dives in late, one hardly ever makes a mistake, one makes many between quick laps, one is first away from the line, and it goes with the name from race to race. The club ranking says who does what. Measured over 20 races of equals on two tracks in all three fields: nobody averages better than 2.9 or worse than 3.2 of five. The text audit now also finds pages wider than their window, and found three: the ranking, the lap board and the calendar of your own series.
 255. Health. All three browsers pass and twenty races in a row leak nothing (107 MB at most); no frame of a race takes longer than 45 ms. The soak now has team races in it. Firefox, with its smaller window, showed that a new test counted on one press of Page Down being enough: it now presses as often as it takes. The picture of the main menu in the README is up to date.
 256. A new car, the Switchback: a rally car, the eighth in the garage. Short and upright with four driven wheels, a roof wing, four spotlights on a bar across the nose and a flap behind every wheel. It is among the middle of the fleet on every ground and quickest on none (measured on all ten tracks), so each ground keeps its leaders; its price of 2400 lies between the buggies and the specialists. It was a hair quicker than the Quadrel on clay at first and lost 1% of its grip for that.
 257. Every car has a log book: laps, distance, mains, wins, podiums and marshal calls, in one line on the pit table and as a table for all cars in the records. New slice `logbook`; cars lent for an evening have no page. Distances follow the unit of speed, kilometres or miles. Three more badges give the new things of the last rounds an aim: a team race won, a works deal met, and a marathon of 42.2 km driven.
@@ -62,6 +61,7 @@ Iteration: 263 · Status: baseline playable, independent review approved · Last
 261. What the sponsor wants stands on the display during a race, below the order, with how it is going: on course, not yet, or missed. It reads the race as if the flag fell now, once every quarter of a second. Only in a race that counts for the deal, and not under the thumbs on a phone, where there is no room.
 262. The player can have a name (Settings, Driving, up to 16 letters). It goes on timing boards, result sheets, the ranking, the clubs' cards and the podium, and race control reads it out there; the text that talks to the driver still says you. Settings can now be a line of text (`TextSetting`), and the race puts the name on the player's entry when it starts (`signedBy`), so no slice has to know about it. The text audit enters the longest name there can be, and with it found a ranking wider than its page and a camera's name cut off in a replay on a phone. (A main in three legs, planned for this round, was already there in the calendar of your own.)
 263. Names go further. A lap sent to a friend carries the name of whoever drove it: it stands on the lap board, on the button of the ghost and in the call when it is beaten; what comes out of a file is tidied and cut to length first. Whoever drives the other half of the screen can have a name as well.
+264. Eleventh track: Ferris Bowl, a banked loose-dirt oval at a county fair, 107 m, left turns only. New track feature `bank` (a whole bend leans; `track.bankAt`), which the rivals reckon with in their corner speeds, and `anticlockwise`. A venue of its own with a turning big wheel, carousel, big top and stalls. On clay it was flat out for every car; on loose dirt with tighter ends the trucks lead and you have to lift. Nitro is 2.7 to 4.8% quicker. Finale of the truck series, by night.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

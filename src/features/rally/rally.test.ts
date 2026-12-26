@@ -21,10 +21,17 @@ describe('pace notes', () => {
       const notes = paceNotes(track);
       if (REPORT) console.log(def.id, notes.map((n) => `${n.at.toFixed(0)} ${n.linked ? '+' : ''}${n.text}`).join(' | '));
       const bends = notes.filter((n) => n.kind === 'bend');
-      expect(bends.length).toBeGreaterThan(4);
-      expect(bends.length).toBeLessThan(16);
-      // Tracks run clockwise.
-      expect(bends.filter((n) => n.side < 0).length).toBeGreaterThan(bends.filter((n) => n.side > 0).length);
+      const right = bends.filter((n) => n.side < 0).length;
+      if (def.anticlockwise) {
+        // The oval has its two ends and nothing else, and both go left.
+        expect(bends).toHaveLength(2);
+        expect(right).toBe(0);
+      } else {
+        expect(bends.length).toBeGreaterThan(4);
+        expect(bends.length).toBeLessThan(16);
+        // The others run clockwise.
+        expect(right).toBeGreaterThan(bends.length - right);
+      }
       expect(notes.filter((n) => n.kind === 'jump')).toHaveLength(track.jumps.length);
       for (const n of notes) {
         expect(n.text).not.toBe('');

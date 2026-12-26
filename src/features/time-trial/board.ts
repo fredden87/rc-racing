@@ -27,6 +27,7 @@ const QUICKEST: Readonly<Record<string, Readonly<Record<PowerType, readonly [str
   kettledrum: { electric: ['quadrel', 'brackish'], nitro: ['quadrel', 'brackish'] },
   larchhollow: { electric: ['thunderbox', 'brackish'], nitro: ['haulaway', 'brackish'] },
   levelnine: { electric: ['needle', 'whippet'], nitro: ['whippet', 'needle'] },
+  ferrisbowl: { electric: ['thunderbox', 'brackish'], nitro: ['brackish', 'thunderbox'] },
 };
 
 /** The cars to have at a track. A layout of the player's own lies on the ground of one of the club's. */
@@ -48,6 +49,7 @@ const TIMES: Readonly<Record<string, Readonly<Record<PowerType, readonly [number
   kettledrum: { electric: [23.3, 20.2, 17.8], nitro: [23.6, 20.4, 17.9] },
   larchhollow: { electric: [25.9, 21.1, 18.3], nitro: [26, 21.2, 18.5] },
   levelnine: { electric: [22.4, 18.4, 15.5], nitro: [22.6, 18.3, 15.3] },
+  ferrisbowl: { electric: [14.6, 12, 10.3], nitro: [14.3, 11.7, 10.2] },
 };
 
 /** Boards of the player's own layouts, by shape and power: club members have to drive there first, see `own-marks.ts`. */

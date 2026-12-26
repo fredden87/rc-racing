@@ -38,7 +38,7 @@ sounds: everything you see and hear is generated in code.
 - **Five regulars you get to know.** One closes the door, one dives in late, one never makes a mistake. The club ranking says who, and how often you have beaten them.
 - **Ways to race.** One main, a heat first, C to A mains, a handicap, last one out, where the last car goes every lap, or teams of two, with a club driver or a friend as your mate.
 - **Nine championships**, two of them for trucks or road cars only, from short club nights to endurance races and a triple A-main final.
-- **Every track both ways.** All ten can be raced as built or mirrored, with laps kept apart.
+- **Every track both ways.** All eleven can be raced as built or mirrored, with laps kept apart.
 - **Breakages**, if you like. A hard knock bends an arm, for your rivals too, and the crew has to straighten it.
 - **Changing weather.** Wet and drying tracks, showers in mid-race, and snowfall in the winter wood.
 - **Split screen** for two players on one computer.
@@ -93,8 +93,8 @@ Eight classes, each in nitro and electric.
 | **Saltpan Pit**<br>Gravel and sand | **Lanternfield**<br>Asphalt and clay | **Cordage Quay**<br>Flat asphalt |
 | ![Touchline Park](docs/images/touchline.jpg) | ![Larch Hollow](docs/images/larchhollow.jpg) | ![Kettledrum Arena](docs/images/kettledrum.jpg) |
 | **Touchline Park**<br>Artificial turf | **Larch Hollow**<br>Snow and ice | **Kettledrum Arena**<br>Indoor clay |
-| ![Level Nine](docs/images/levelnine.jpg) | | |
-| **Level Nine**<br>Asphalt on a roof | | |
+| ![Level Nine](docs/images/levelnine.jpg) | ![Ferris Bowl](docs/images/ferrisbowl.jpg) | |
+| **Level Nine**<br>Asphalt on a roof | **Ferris Bowl**<br>Banked dirt oval | |
 
 ## Quick start
 
