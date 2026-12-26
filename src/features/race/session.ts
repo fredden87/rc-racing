@@ -8,11 +8,12 @@ import { createPitStop, PIT_SPEED } from '@/features/pit-stop';
 import type { LinePoint, Projection, Track } from '@/features/tracks';
 import { buildTrack, EDGE_GAP, trackById } from '@/features/tracks';
 import { collideVehicles } from '@/features/vehicle-dynamics';
+import { bend, bentAll, repairSeconds, straighten } from './breakages';
 import { createTyreCare } from './tyres';
 import type { Competitor, EntryConfig, ResultRow, Seat, Session, SessionConfig, SessionPhase } from './types';
 import { createGapBook } from './gaps';
 import { createRunUp } from './run-up';
-import { CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, HelpWanted, KnockedOut, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
+import { ArmBent, CarContact, CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, HelpWanted, KnockedOut, LapCompleted, PenaltyGiven, PitService, SessionFinished, StartTone } from './types';
 
 const COUNTDOWN = 3.8;
 /** A marshal reacts, runs to the car, and sets it down. */
@@ -79,6 +80,10 @@ type Racer = { -readonly [K in keyof Competitor]: Competitor[K] } & {
   /** Knocked out and standing in its pit box. */
   parked: boolean;
 };
+
+/** Share of its pace a car loses with one arm bent as far as it goes, and the metres a stop for repairs costs. */
+const BENT_COST = 0.03;
+const STOP_METRES = 90;
 
 /** Share of a lap a car has to be ahead before it laps the one in front of it. */
 const LAPPING = 0.6;
@@ -182,7 +187,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         // Filled below, once every car exists.
         rivals: rivals as readonly Rival[],
       }),
-      now: { s: p.s, offset: p.offset, remaining: Infinity, held: true, pitServed: false },
+      now: { s: p.s, offset: p.offset, remaining: Infinity, held: true, broken: false },
       against: 0,
       missedFor: 0,
       outFor: 0,
@@ -276,7 +281,12 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
   };
 
   for (const r of racers)
-    r.car.onContact = (kind, speed, point) => bus.emit(CarContact, { session, index: r.index, kind, speed, point });
+    r.car.onContact = (kind, speed, point) => {
+      bus.emit(CarContact, { session, index: r.index, kind, speed, point });
+      if (!config.breakages || phase !== 'racing' || r.finished) return;
+      const wheel = bend(r.car, kind, speed, point);
+      if (wheel !== null) bus.emit(ArmBent, { session, index: r.index, wheel });
+    };
 
   /** Cars that can be driven into: all but the one in somebody's hands. */
   let loose = cars;
@@ -566,7 +576,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         now.remaining = metresLeft(r);
         // In the marshal's hands counts as held, so the driver starts afresh once it is set down.
         now.held = car.held || r.resetting > 0;
-        now.pitServed = r.pit.stops > 0;
+        now.broken = config.breakages === true && now.remaining < Infinity && bentAll(car) * BENT_COST * now.remaining > STOP_METRES;
         r.ai.update(dt, now);
         if (r.finished) car.input.throttle = Math.min(car.input.throttle, 0.4);
         if (live && r.ai.wantsReset && r.resetting === 0) beginReset(r);
@@ -613,9 +623,12 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       if (r.resetting > 0 || r.finished) continue;
       const event = r.stop.step(dt, r.s, r.offset, line.half, r.car.speed, r.car.input.throttle, r.car.powertrain);
       if (event) {
-        if (event === 'start') tyres.look(r, time);
-        else {
+        if (event === 'start') {
+          tyres.look(r, time);
+          if (config.breakages) r.stop.alsoWork(repairSeconds(r.car));
+        } else {
           tyres.fit(r);
+          if (config.breakages) straighten(r.car);
           r.car.held = false;
         }
         bus.emit(PitService, { session, index: r.index, state: event });

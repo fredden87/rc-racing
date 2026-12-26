@@ -2,6 +2,7 @@
 import type { AiDriver } from '@/features/ai-drivers';
 import { gripTable } from '@/features/cars';
 import type { PitStop } from '@/features/pit-stop';
+import { TYRE_SECONDS } from '@/features/pit-stop';
 import { rainAt, underTyres, wetnessAt } from '@/features/surfaces';
 import type { Track } from '@/features/tracks';
 import { smoothstep } from '@/shared';
@@ -99,7 +100,7 @@ export const createTyreCare = ({ def, racing }: Track, { weather = 'dry', limit 
       if (solo) return;
       const later = wetnessAt(weather, Math.max(1, time / span));
       c.fitting = freshTire(def, c.tire, (underTyres(wetness, 1) + underTyres(later, 1)) / 2, total - time);
-      if (c.fitting) c.stop.changeTyres();
+      if (c.fitting) c.stop.alsoWork(TYRE_SECONDS);
     },
     fit: (c) => {
       if (!c.fitting) return;

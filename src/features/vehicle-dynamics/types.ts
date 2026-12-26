@@ -100,6 +100,8 @@ export interface WheelState {
   omega: number;
   angle: number;
   grounded: boolean;
+  /** 0..1 how far its arm is bent: the wheel points outwards and holds less. */
+  bend: number;
   load: number;
   /** Combined slip relative to the tyre's peak. Above 1 the tyre slides. */
   slip: number;

@@ -93,7 +93,7 @@ export const createBoard = (
   alert.hidden = true;
   const calls = el('div', { class: 'hud-calls', attrs: { 'aria-live': 'polite' } }, call, alert);
 
-  const gauge = createGauge(me, energy);
+  const gauge = createGauge(me, energy, session.config.breakages === true);
   // Past the flag the cameras show whoever still races: their name takes the place of the speedometer.
   const rig = ctx.services.get(CameraRigService);
   const airPlace = text('', 'b');

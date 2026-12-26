@@ -39,6 +39,7 @@ sounds: everything you see and hear is generated in code.
 - **Ways to race.** One main, a heat first, C to A mains, a handicap, last one out, where the last car goes every lap, or teams of two, with a club driver or a friend as your mate.
 - **Nine championships**, two of them for trucks or road cars only, from short club nights to endurance races and a triple A-main final.
 - **Every track both ways.** All ten can be raced as built or mirrored, with laps kept apart.
+- **Breakages**, if you like. A hard knock bends an arm, for your rivals too, and the crew has to straighten it.
 - **Changing weather.** Wet and drying tracks, showers in mid-race, and snowfall in the winter wood.
 - **Split screen** for two players on one computer.
 - **More than racing.** Time trials against a ghost, freestyle flips, drag nights off a start tree, drift nights before the judges and side by side with five drivers of the club or a friend, rock crawling between numbered gates, rallies with spoken pace notes, marshal duty, guided driving lessons and a new club night

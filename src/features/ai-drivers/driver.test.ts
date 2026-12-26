@@ -18,7 +18,7 @@ const car = (power: PowerType = 'electric') => {
   built.powertrain.startWarm();
   return built;
 };
-const situation = (s: number): AiSituation => ({ s, offset: 0, remaining: Infinity, held: false, pitServed: false });
+const situation = (s: number): AiSituation => ({ s, offset: 0, remaining: Infinity, held: false, broken: false });
 
 describe('jump plans', () => {
   it('needs more speed to fly further', () => {

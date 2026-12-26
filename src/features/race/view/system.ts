@@ -9,14 +9,17 @@ import { createCrawlSession } from '../crawl';
 import { createDriftSession } from '../drift';
 import { createDragSession } from '../drag';
 import { createSession } from '../session';
-import type { Session, SessionConfig } from '../types';
+import type { RaceMode, Session, SessionConfig } from '../types';
 import { createWalk } from '../walk';
 import type { RaceControl, SessionLayer, SessionLayerFactory } from './control';
 import { PauseChanged, RaceControlService, ResumeTick, SessionLayers, SessionStarted } from './control';
 import type { Scenery } from './world';
 import { CarModelsService, createWorldLayer } from './world';
 
+const BREAKABLE: readonly RaceMode[] = ['quick', 'championship', 'rally'];
+
 export const registerRace = (ctx: SliceContext): void => {
+  ctx.settings.add({ id: 'race.breakages', kind: 'toggle', group: 'Driving', label: 'Breakages', hint: 'In races and rallies a hard knock bends an arm, for you and your rivals. The crew straightens it at a stop', initial: false });
   const factories = createRegistry<SessionLayerFactory>();
   const shared: { models: CarModel[]; poses: Pose[]; scenery: Scenery | null } = { models: [], poses: [], scenery: null };
   factories.add(createWorldLayer(shared, ctx.bus));
@@ -43,8 +46,11 @@ export const registerRace = (ctx: SliceContext): void => {
     control.setPaused(false);
     scale = 1;
   };
-  const start = (config: SessionConfig): Session => {
+  const start = (wanted: SessionConfig): Session => {
     stop();
+    // The race that plays behind the menu is nobody's.
+    const mine = wanted.entries.some((e) => e.driver === 'player') && !wanted.duty && BREAKABLE.includes(wanted.mode);
+    const config: SessionConfig = mine && ctx.settings.toggle('race.breakages') ? { ...wanted, breakages: true } : wanted;
     const input = ctx.services.get(PlayerInputService);
     const walk = config.mode === 'crawl' ? createWalk() : null;
     const next = (config.mode === 'drag' ? createDragSession : config.mode === 'crawl' ? createCrawlSession : config.mode === 'drift' ? createDriftSession : createSession)(config, ctx.bus, (car, seat) => {
