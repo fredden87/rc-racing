@@ -15,7 +15,7 @@ import { marksOf, TimeTrialService } from '@/features/time-trial';
 import { DragNightService } from '@/features/drag-night';
 import type { RallyDef } from '@/features/rally';
 import { RallyService } from '@/features/rally';
-import { driftRun } from '@/features/drift-night';
+import { DriftNightService, driftRun } from '@/features/drift-night';
 import { crawlRun } from '@/features/rock-crawl';
 import { freestyleRun } from '@/features/freestyle';
 import { beginnersHeat } from '@/features/marshal-duty';
@@ -65,6 +65,9 @@ export interface Flow {
   nextDrag(): void;
   /** A run before the judges in the club's drift car. */
   startDrift(time: TimeOfDay): void;
+  /** A twin battle against one of the club, and each run after the first. */
+  startTwin(rival: number, time: TimeOfDay): void;
+  nextTwin(): void;
   /** A go on a boulder course in the club's crawler. */
   startCrawl(course: TrackDef, time: TimeOfDay): void;
   /** The first stage of a rally, and each one after that. */
@@ -82,7 +85,7 @@ export interface Flow {
 /** Seconds between the flag and what follows: the podium or the result sheet. */
 const RESULT_DELAY = 2.5;
 /** Screens on which the session stays alive. */
-const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'duty', 'judges', 'slip', 'crawl-card', 'drift-card', 'stage', 'replay', 'settings'];
+const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'duty', 'judges', 'slip', 'crawl-card', 'drift-card', 'battle-card', 'stage', 'replay', 'settings'];
 
 export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces: PaceBook): Flow => {
   const race = ctx.services.get(RaceControlService);
@@ -241,6 +244,17 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
       if (pass) start(pass);
       else api.leaveTo('drag');
     },
+    startTwin: (rival, time) => {
+      ctx.services.get(DriftNightService).open(rival, time, Math.floor(Math.random() * 1e6) + 1);
+      api.nextTwin();
+    },
+    nextTwin: () => {
+      plan = null;
+      main = null;
+      const run = ctx.services.get(DriftNightService).next(ride().look.number);
+      if (run) start(run);
+      else api.leaveTo('drift');
+    },
     startDrift: (time) => {
       plan = null;
       main = null;
@@ -290,7 +304,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
           if (pending <= 0) {
             pending = null;
             const config = race.session?.config;
-            ctx.nav.go(config?.duty ? 'duty' : config?.mode === 'freestyle' ? 'judges' : config?.mode === 'drag' ? 'slip' : config?.mode === 'crawl' ? 'crawl-card' : config?.mode === 'drift' ? 'drift-card' : config?.mode === 'rally' ? 'stage' : ctx.services.get(PodiumService).due ? 'podium' : 'results');
+            ctx.nav.go(config?.duty ? 'duty' : config?.mode === 'freestyle' ? 'judges' : config?.mode === 'drag' ? 'slip' : config?.mode === 'crawl' ? 'crawl-card' : config?.mode === 'drift' ? (config.entries.length > 1 ? 'battle-card' : 'drift-card') : config?.mode === 'rally' ? 'stage' : ctx.services.get(PodiumService).due ? 'podium' : 'results');
           }
         }
       } else if (driven && !KEEPS_SESSION.includes(screen)) {

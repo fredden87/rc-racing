@@ -4,6 +4,7 @@ import { buildCar, carById } from '@/features/cars';
 import { createPitStop } from '@/features/pit-stop';
 import type { LinePoint, Projection, Track } from '@/features/tracks';
 import { buildTrack, trackById } from '@/features/tracks';
+import type { VehicleBody } from '@/features/vehicle-dynamics';
 import { collideVehicles } from '@/features/vehicle-dynamics';
 import type { DriftJudge } from './drift-judge';
 import { createDriftJudge } from './drift-judge';
@@ -103,6 +104,7 @@ export const createDriftSession = (config: SessionConfig, bus: EventBus, control
     return { me, judge, run, laps, pilot, come, furthest: come, near: 0 };
   };
   const runners: Runner[] = [];
+  const company = { car: null as unknown as VehicleBody, ahead: 0 };
   config.entries.forEach((e, i) => runners.push(enter(e, i)));
   const cars = runners.map((r) => r.me.car);
   const competitors = runners.map((r) => r.me);
@@ -198,9 +200,13 @@ export const createDriftSession = (config: SessionConfig, bus: EventBus, control
       }
     } else if (me.finished) Object.assign(car.input, { throttle: 0, brake: 0.4, steer: 0 });
     else if (pilot) {
-      const lead = me.index === 1 ? (runners[0] as Runner) : null;
-      pilot.drive(me.s, lead && !lead.me.finished && lead.me.resetting === 0 ? { car: lead.me.car, ahead: lead.come - r.come } : null, dt);
-      if (pilot.stuck && phase === 'racing') callHand(me.index);
+      // Nobody burns their tyres on the line.
+      if (phase === 'racing') {
+        const other = runners[1 - me.index];
+        if (other) Object.assign(company, { car: other.me.car, ahead: other.come - r.come });
+        pilot.drive(me.s, other && !other.me.finished && other.me.resetting === 0 ? company : null, dt);
+        if (pilot.stuck) callHand(me.index);
+      }
     } else if (control) control(car, entry.driver === 'guest' ? 'guest' : 'player');
     car.step(dt);
   };

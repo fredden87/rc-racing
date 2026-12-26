@@ -12,9 +12,9 @@ const shots = args.includes('--shots');
 /** Pages side by side: windows with a mouse and phones, menus and races. Each is resized through its sizes. */
 const DESKTOP = [[1600, 900], [1280, 720], [1024, 768]];
 const PHONE = [[667, 375], [390, 844]];
-const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'setup duty', 'freestyle', 'drag', 'crawl', 'drift', 'rally', 'club', 'championship', 'calendar', 'garage', 'records', 'settings', 'track-builder'];
+const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'setup duty', 'freestyle', 'drag', 'crawl', 'drift', 'drift twin', 'rally', 'club', 'championship', 'calendar', 'garage', 'records', 'settings', 'track-builder'];
 /** What needs a race before it: the result sheet, and a replay of some free practice. */
-const AFTER = ['race nitro', 'results', 'replay', 'slip', 'crawl-card', 'drift-card', 'stage'];
+const AFTER = ['race nitro', 'results', 'replay', 'slip', 'crawl-card', 'drift-card', 'battle-card', 'stage'];
 const JOBS = [[DESKTOP, MENUS], [DESKTOP, ['race electric', 'race two']], [DESKTOP, AFTER], [PHONE, MENUS], [PHONE, ['race electric']], [PHONE, AFTER]];
 
 /** Runs in the page. */
@@ -134,6 +134,17 @@ await Promise.all(
             const { session } = window.tenths.ctx.services.get(RaceControlService);
             while (session.phase !== 'finished') session.step(1 / 240);
             for (let i = 0; i < 100 && nav.current !== 'drift-card'; i++) await wait(200);
+          } else if (name === 'battle-card') {
+            const { RaceControlService } = await import('/src/features/race/index.ts');
+            nav.go('drift', { kind: 'twin' });
+            // Both runs, for the longest sheet.
+            for (const way of ['TO THE START', 'NEXT RUN']) {
+              await wait(150);
+              press(way);
+              const { session } = window.tenths.ctx.services.get(RaceControlService);
+              while (session.phase !== 'finished') session.step(1 / 240);
+              for (let i = 0; i < 100 && nav.current !== 'battle-card'; i++) await wait(200);
+            }
           } else if (name === 'stage') {
             nav.go('rally');
             await wait(150);
@@ -143,7 +154,7 @@ await Promise.all(
             const { session } = services.get(RaceControlService);
             bus.emit(SessionFinished, { session, results: session.results().map((r) => ({ ...r, time: 61.3 })) });
             for (let i = 0; i < 100 && nav.current !== 'stage'; i++) await wait(200);
-          } else if (name !== 'race') nav.go(name, name === 'setup' ? { mode: detail } : undefined);
+          } else if (name !== 'race') nav.go(name, name === 'setup' ? { mode: detail } : name === 'drift' && detail ? { kind: detail } : undefined);
           else {
             nav.go('setup', { mode: 'quick' });
             await wait(150);

@@ -2,12 +2,17 @@ import type { Slice } from '@/shared';
 import { defineService } from '@/shared';
 import type { LineItem } from '@/features/progression';
 import { CreditsEarned, ProgressionService } from '@/features/progression';
-import type { Session } from '@/features/race';
+import type { Session, SessionConfig } from '@/features/race';
+import type { TimeOfDay } from '@/features/tracks';
 import { CrowdRoused, DriftLapJudged, DriftMarked, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
 import { createDriftMarks } from '@/features/tracks';
+import type { Battle } from './battle';
+import { battleRun, openBattle, outcome, RIVALS, withRun } from './battle';
 import { placeOf, purseFor } from './card';
 import { createDriftDisplay } from './ui/display';
 
+export type { Battle, Rival, TwinScore } from './battle';
+export { battleRun, leadsNext, openBattle, outcome, RIVALS, totals, TWIN_LAPS, withRun } from './battle';
 export type { Line } from './card';
 export { markName } from './ui/display';
 export { DRIFT_CARD, DRIFT_LAPS, driftRun, placeOf, purseFor } from './card';
@@ -21,8 +26,23 @@ export interface DriftReport {
   readonly earned: readonly LineItem[];
 }
 
+/** The run of a battle that has just ended. */
+export interface TwinReport {
+  readonly session: Session;
+  readonly earned: readonly LineItem[];
+}
+
 export interface DriftNight {
   readonly last: DriftReport | null;
+  /** The twin battle under way or just decided. */
+  readonly battle: Battle | null;
+  readonly twin: TwinReport | null;
+  /** How many of the club, from the first on, the player has beaten in battle. The next one may be met as well. */
+  readonly beaten: number;
+  /** A new battle against one of `RIVALS`. */
+  open(rival: number, time: TimeOfDay, seed: number): void;
+  /** Its next run, or null when there is none. */
+  next(number: number): SessionConfig | null;
   /** Points of the player's best lap ever, null before the first run. */
   readonly best: number | null;
 }
@@ -40,6 +60,14 @@ export const readBest = (data: unknown): number | null => {
   return best;
 };
 
+/** The same for the battles won. Saves from before there were any say nothing. */
+export const readBeaten = (data: unknown): number => {
+  const beaten = typeof data === 'object' && data !== null ? (data as Record<string, unknown>)['beaten'] : undefined;
+  if (beaten === undefined) return 0;
+  if (typeof beaten !== 'number' || !Number.isInteger(beaten) || beaten < 0 || beaten > RIVALS.length) throw new Error('nobody can have beaten that many');
+  return beaten;
+};
+
 /** Sideways round the roof of a car park in a car lent by the club, before three judges. */
 export const driftNightSlice: Slice = {
   id: 'drift-night',
@@ -48,15 +76,18 @@ export const driftNightSlice: Slice = {
     const club = ctx.services.get(ProgressionService);
     let best: number | null = null;
     let last: DriftReport | null = null;
+    let battle: Battle | null = null;
+    let twin: TwinReport | null = null;
+    let beaten = 0;
     ctx.saves.add({
       id: 'drift-night',
       version: 1,
-      dump: () => ({ best }),
+      dump: () => ({ best, beaten }),
       load: (data) => {
-        best = readBest(data);
+        [best, beaten] = [readBest(data), readBeaten(data)];
       },
       reset: () => {
-        best = null;
+        [best, beaten] = [null, 0];
       },
     });
     ctx.services.provide(DriftNightService, {
@@ -66,22 +97,63 @@ export const driftNightSlice: Slice = {
       get best() {
         return best;
       },
+      get battle() {
+        return battle;
+      },
+      get twin() {
+        return twin;
+      },
+      get beaten() {
+        return beaten;
+      },
+      open: (rival, time, seed) => {
+        // The better lap on the card goes in front first.
+        battle = openBattle(rival, time, seed, best !== null && placeOf(best) <= RIVALS.length - rival);
+        twin = null;
+      },
+      next: (number) => (battle ? battleRun(battle, number) : null),
     });
 
+    /** What the club pays while `act` runs. */
+    const paid = (act: () => void): LineItem[] => {
+      const earned: LineItem[] = [];
+      const deaf = ctx.bus.on(CreditsEarned, ({ items }) => earned.push(...items));
+      act();
+      deaf();
+      return earned;
+    };
+    const settleTwin = (session: Session): void => {
+      const { drift } = session;
+      if (!drift?.twin || !battle) return;
+      battle = withRun(battle, drift.points, drift.twin.other.points);
+      const { rival } = battle;
+      const won = outcome(battle) === 'won' && rival >= beaten;
+      const earned = paid(() => {
+        if (!won) return;
+        beaten = rival + 1;
+        club.award(RIVALS[rival]?.purse ?? 0, `Beat ${RIVALS[rival]?.name ?? 'a rival'}`);
+        if (beaten === RIVALS.length) club.honour('door-to-door');
+      });
+      twin = { session, earned };
+      ctx.requestSave();
+    };
     const settle = (session: Session): void => {
       const { drift } = session;
       if (!drift || !session.player) return;
+      if (drift.twin) {
+        settleTwin(session);
+        return;
+      }
       const { points } = drift;
       const place = placeOf(points);
-      const earned: LineItem[] = [];
-      const deaf = ctx.bus.on(CreditsEarned, ({ items }) => earned.push(...items));
       const prize = purseFor(place) - (best === null ? 0 : purseFor(placeOf(best)));
       const record = best === null || points > best;
       if (record) best = points;
-      if (prize > 0) club.award(prize, 'Drift night');
-      if (points >= SIDEWAYS) club.honour('sideways');
-      if (points >= SHOW) club.honour('showman');
-      deaf();
+      const earned = paid(() => {
+        if (prize > 0) club.award(prize, 'Drift night');
+        if (points >= SIDEWAYS) club.honour('sideways');
+        if (points >= SHOW) club.honour('showman');
+      });
       last = { session, points, place, record, earned };
       ctx.requestSave();
     };
@@ -94,25 +166,28 @@ export const driftNightSlice: Slice = {
         if (!drift) return null;
         const marks = createDriftMarks(session.track, stage);
         const none = (session.track.marks ?? []).map(() => null);
-        const display = createDriftDisplay(session, drift, best === null ? 'Hold the gas and the lock through a bend. Nose to the posts, tail to the stripes.' : '');
+        const display = createDriftDisplay(session, drift, drift.twin ? (drift.twin.leads ? 'You lead. Drift your own line, the other car has to follow.' : 'You chase. Stay close behind and drift along, but do not hit.') : best === null ? 'Hold the gas and the lock through a bend. Nose to the posts, tail to the stripes.' : '');
+        /** Only the leader is judged on the marks. */
+        const front = drift.twin && !drift.twin.leads ? drift.twin.other : drift;
+        const own = session.player?.index ?? 0;
         const offs = [
           ctx.bus.on(SessionFinished, (e) => {
             if (e.session === session) settle(session);
           }),
           ctx.bus.on(DriftMarked, (e) => {
-            if (e.session !== session) return;
+            if (e.session !== session || e.index !== own || front !== drift) return;
             display.marked(e.mark, e.score);
             if (e.score > 0.7) ctx.bus.emit(CrowdRoused, { session, strength: 0.25 });
           }),
           ctx.bus.on(DriftLapJudged, (e) => {
-            if (e.session !== session) return;
+            if (e.session !== session || e.index !== own) return;
             display.lapped();
             ctx.bus.emit(CrowdRoused, { session, strength: e.result.points / 100 });
           }),
         ];
         return {
           update: () => {
-            marks.update(ctx.nav.current === 'replay' ? none : (drift.now?.marks ?? none));
+            marks.update(ctx.nav.current === 'replay' ? none : (front.now?.marks ?? none));
             display.update(ctx.nav.current === 'race' && !race.paused);
           },
           dispose: () => {

@@ -29,7 +29,7 @@ const PATIENCE = 0.25;
 const ONE_KNOCK = 0.6;
 /** Between the middles of two cars: as close as anybody dares, and too far off to be a chase, m. */
 const NEAR = 0.95;
-const FAR = 3.6;
+const FAR = 4.5;
 /** This far ahead of the leader a chaser has passed it, m. */
 const PASSED = 0.3;
 

@@ -63,13 +63,14 @@ export const raceScreen: ScreenBuilder = (env, root) => {
           el('p', { class: 'field-note', text: session.track.def.name }),
           resume,
           // On a drag night a pass is driven once, and so is a stage of a rally.
-          finished ? item('Results', 'results', () => ctx.nav.go('results')) : mode !== 'rally' && (mode !== 'drag' || session.guest !== null) && item(restartName, 'restart', () => flow.restart()),
+          finished ? item('Results', 'results', () => ctx.nav.go('results')) : mode !== 'rally' && !(mode === 'drift' && session.competitors.length > 1) && (mode !== 'drag' || session.guest !== null) && item(restartName, 'restart', () => flow.restart()),
           (mode === 'practice' || mode === 'trial') &&
             ctx.services.get(ReplayService).available &&
             item('Replay', 'replay', () => ctx.nav.go('replay', { from: 'race' })),
           mode === 'practice' && ownTracks().some((t) => t.id === session.track.def.id) && item('Drawing board', 'board', () => flow.leaveTo('track-builder', { layout: session.track.def.id })),
           item('Settings', 'settings', () => ctx.nav.go('settings', { from: 'race' })),
           item(mode === 'tutorial' ? 'Leave the lesson' : 'Quit to menu', 'quit', () => flow.leaveTo('menu')),
+          mode === 'drift' && session.competitors.length > 1 && el('p', { class: 'field-note', text: 'Quitting now ends the battle.' }),
           mode === 'drag' && !session.guest && el('p', { class: 'field-note', text: 'Quitting now ends your evening.' }),
           mode === 'rally' && el('p', { class: 'field-note', text: 'Quitting now ends your rally.' }),
           mode === 'championship' && !finished && el('p', { class: 'field-note', text: 'Quitting now: this session does not count.' }),

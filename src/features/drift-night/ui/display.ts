@@ -20,6 +20,8 @@ const CSS = `
 .drift-mark.is-next { box-shadow: inset 0 0 0 2px var(--signal); }
 .drift-mark i { position: absolute; inset: 0 auto 0 0; background: #2f8f5b; }
 .drift-mark span { position: relative; }
+.drift-near { height: 12px; margin: 7px 8px 8px; background: rgb(255 255 255 / 0.1); }
+.drift-near i { display: block; height: 100%; background: #2f8f5b; }
 .drift-call { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 106px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 92cqw; padding: 5px 14px 6px; background: var(--panel); border-radius: 2px; font-size: 20px; font-weight: 700; letter-spacing: 0.04em; text-align: center; text-wrap: balance; }
 .drift-call.is-hint { font-size: 15px; }
 .drift-call.is-bad { border-left: 4px solid var(--bad); }
@@ -52,14 +54,19 @@ export const createDriftDisplay = (session: Session, run: DriftRun, hint: string
     const value = el('b');
     return { box: el('div', { class: 'drift-cell' }, el('small', { text: label }), value), value };
   };
-  const [lap, angle, best] = [cell('Lap'), cell('Angle'), cell('Best lap')];
+  const { twin } = run;
+  const chasing = twin !== null && !twin.leads;
+  const [lap, angle, best] = [cell('Lap'), cell('Angle'), cell(chasing ? 'Close' : twin ? 'Points' : 'Best lap')];
   const marks = session.track.marks ?? [];
   const boxes = marks.map((m, i) => {
     const fill = el('i');
     return { fill, node: el('div', { class: m.kind === 'zone' ? 'drift-mark is-zone' : 'drift-mark' }, fill, el('span', { text: String(i + 1) })) };
   });
+  const closeness = el('i');
   const call = el('div', { class: 'drift-call', attrs: { 'aria-live': 'polite' } });
   const node = el('div', { class: 'drift' }, el('div', { class: 'drift-board' }, el('div', { class: 'drift-cells' }, lap.box, angle.box, best.box), el('div', { class: 'drift-marks' }, ...boxes.map((b) => b.node))), call);
+  // A chaser has the other car to look at, not the marks.
+  if (chasing) node.querySelector('.drift-marks')?.replaceWith(el('div', { class: 'drift-near' }, closeness));
   node.hidden = true;
   document.body.append(node);
   let shown = '';
@@ -87,13 +94,17 @@ export const createDriftDisplay = (session: Session, run: DriftRun, hint: string
       const text = talking ? said.text : run.laps.length === 0 && session.time < 7 ? hint : '';
       const scores = now?.marks ?? marks.map(() => null);
       const at = Math.min(run.of, run.laps.length + 1);
-      const key = `${at}|${degrees}|${run.points}|${run.laps.length}|${text}|${scores.join()}`;
+      const near = chasing ? Math.round((twin?.near ?? 0) * 100) : 0;
+      const key = `${near}|${at}|${degrees}|${run.points}|${run.laps.length}|${text}|${scores.join()}`;
       if (key === shown) return;
       shown = key;
       lap.value.replaceChildren(String(at), el('i', { text: `/${run.of}` }));
       angle.value.textContent = `${degrees}°`;
       angle.box.classList.toggle('is-on', Math.abs(run.across) > DRIFTING);
-      best.value.textContent = run.laps.length > 0 ? String(run.points) : '-';
+      if (chasing) {
+        best.value.replaceChildren(String(near), el('i', { text: '%' }));
+        closeness.style.width = `${near}%`;
+      } else best.value.textContent = run.laps.length > 0 ? String(twin ? (run.laps.at(-1)?.points ?? 0) : run.points) : '-';
       const next = scores.findIndex((s) => s === null);
       boxes.forEach((b, i) => {
         b.fill.style.width = `${Math.round((scores[i] ?? 0) * 100)}%`;

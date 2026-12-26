@@ -312,6 +312,20 @@ test('goes to a drift night, and drifts there with two keys', async ({ page }) =
   expect(problems).toEqual([]);
 });
 
+test('goes into a twin battle behind somebody of the club, and quits it', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^drift night/i);
+  await press(page, /^twin battle/i);
+  await expect(page.getByRole('button', { name: /gus okoro/i })).toBeVisible();
+  await press(page, /to the start/i);
+  await expect(page.getByText(/^you chase/i)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText(/ends the battle/i)).toBeVisible();
+  await press(page, /quit to menu/i);
+  await expect(page.getByRole('button', { name: /^drift night/i })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('says what is wrong when there is no 3D graphics', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;

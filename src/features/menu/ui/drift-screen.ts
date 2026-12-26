@@ -1,7 +1,7 @@
 import { el } from '@/shared';
 import { DRIFTER } from '@/features/cars';
 import type { Line } from '@/features/drift-night';
-import { DRIFT_CARD, DRIFT_LAPS, DriftNightService, markName, placeOf, purseFor } from '@/features/drift-night';
+import { DRIFT_CARD, DRIFT_LAPS, DriftNightService, markName, placeOf, purseFor, RIVALS, TWIN_LAPS } from '@/features/drift-night';
 import { ProgressionService } from '@/features/progression';
 import type { DriftLap } from '@/features/race';
 import { DRIFT_POINTS } from '@/features/race';
@@ -20,6 +20,13 @@ const RULES = [
   'Hold the wheel over: it sets how far the tail hangs out. The gas sets how wide you run, so lift to turn in tighter.',
 ];
 
+const TWIN_RULES = [
+  `Two cars go round together for ${TWIN_LAPS} laps, then swap places and go again. Every lap counts, and the most points of both runs win.`,
+  'In front you are judged as if you were alone: posts, zones, angle and style.',
+  `Behind, up to ${DRIFT_POINTS.line} points are for staying close, and the marks do not matter. Leave a hand between the cars and drift when the other one does.`,
+  'Do not pass, and do not hit: a knock costs the car behind. A spin, or a marshal, and the lap is worth nothing.',
+];
+
 /** The club's card with the player's own line in its place. */
 const cardSheet = (own: number | null): HTMLElement => {
   const at = own === null ? DRIFT_CARD.length : placeOf(own) - 1;
@@ -35,14 +42,18 @@ const cardSheet = (own: number | null): HTMLElement => {
 /** Before a run: the course, how it is judged, and what the others have. */
 export const driftScreen: ScreenBuilder = (env, root, params) => {
   const { ctx, kit, flow } = env;
-  const { best } = ctx.services.get(DriftNightService);
+  const { best, beaten } = ctx.services.get(DriftNightService);
+  let twin = params['kind'] === 'twin';
+  /** The next one to beat, or the best of them once all are beaten. */
+  let rival = Math.min(beaten, RIVALS.length - 1);
   const back = (): void => ctx.nav.go(params['from'] === 'records' ? 'records' : 'menu');
   // It is called a night, so it is one until somebody wants it otherwise.
   let time = DRIFT_COURSE.times[0] ?? 'night';
   const render = (): Node[] => {
     const fact = (label: string, value: string): Node[] => [el('dt', { text: label }), el('dd', { text: value })];
-    const start = kit.button('To the start', () => flow.startDrift(time), { class: 'btn-primary', key: 'start' });
+    const start = kit.button('To the start', () => (twin ? flow.startTwin(rival, time) : flow.startDrift(time)), { class: 'btn-primary', key: 'start' });
     start.dataset['main'] = '';
+    const other = RIVALS[rival];
     return [
       el(
         'div',
@@ -59,12 +70,32 @@ export const driftScreen: ScreenBuilder = (env, root, params) => {
               { class: 'setup-preview' },
               drawPlan(DRIFT_COURSE).node,
               el('p', { class: 'blurb', text: DRIFT_COURSE.blurb }),
-              el('dl', { class: 'facts' }, ...fact('Car', 'Lent by the club'), ...fact('First three', `${[1, 2, 3].map(purseFor).join(', ')} credits, once`)),
+              el('dl', { class: 'facts' }, ...fact('Car', 'Lent by the club'), ...(twin ? [...fact('Beaten so far', `${beaten} of ${RIVALS.length}`), ...(other ? fact('Prize', rival < beaten ? 'Won already' : `${other.purse} credits`) : [])] : fact('First three', `${[1, 2, 3].map(purseFor).join(', ')} credits, once`))),
             ),
             el(
               'section',
               { class: 'setup-options' },
-              kit.field('How it is judged', el('ul', { class: 'rules' }, ...RULES.map((text) => el('li', { text })))),
+              kit.field(
+                'Tonight',
+                kit.segmented('kind', [{ value: 'solo' as const, label: 'Alone' }, { value: 'twin' as const, label: 'Twin battle' }], twin ? 'twin' : 'solo', (v) => {
+                  twin = v === 'twin';
+                  redraw(env, root, render);
+                }),
+              ),
+              ...(twin
+                ? [
+                    kit.field(
+                      'Against',
+                      // Whoever beats one gets to meet the next.
+                      kit.segmented('rival', RIVALS.slice(0, beaten + 1).map((r, i) => ({ value: String(i), label: r.name })), String(rival), (v) => {
+                        rival = Number(v);
+                        redraw(env, root, render);
+                      }),
+                      `${other?.known ?? ''}.${beaten < RIVALS.length - 1 ? ` Beat ${RIVALS[beaten]?.name ?? ''} to meet ${RIVALS[beaten + 1]?.name ?? ''}.` : ''}`,
+                    ),
+                  ]
+                : []),
+              kit.field('How it is judged', el('ul', { class: 'rules' }, ...(twin ? TWIN_RULES : RULES).map((text) => el('li', { text })))),
               kit.field(
                 'Time of day',
                 kit.segmented('time', TIMES.filter((t) => DRIFT_COURSE.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, (v) => {
@@ -72,7 +103,7 @@ export const driftScreen: ScreenBuilder = (env, root, params) => {
                   redraw(env, root, render);
                 }),
               ),
-              kit.field('The club’s card', cardSheet(best)),
+              ...(twin ? [] : [kit.field('The club’s card', cardSheet(best))]),
             ),
           ),
         ),
