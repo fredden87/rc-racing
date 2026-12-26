@@ -447,8 +447,10 @@ export const paintLivery = (
             g.fillStyle = '#c4221c';
             g.fillRect(w * (x - 0.09), h * 0.24, w * 0.18, h * 0.26);
           }
-          // Between the lamps, however wide the tail is.
-          text(g, 'TENTHS', w / 2, h * 0.38, Math.min(h * 0.3, w * 0.11), inkOn(job.base));
+          // Between the lamps, however wide the tail is, and below the edge of an open bed.
+          const bed = shape.stations[0];
+          const top = bed?.rail ? (bed.y1 - bed.yc) / (bed.y1 - bed.y0) : 0;
+          text(g, 'TENTHS', w / 2, h * Math.max(0.38, top + 0.21), Math.min(h * 0.3, w * 0.11), inkOn(job.base));
         }
       });
     }

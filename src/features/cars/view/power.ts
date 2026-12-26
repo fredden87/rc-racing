@@ -64,6 +64,10 @@ const opening = (profile: Profile, x: number, z: number, halfX: number, halfZ: n
   return [{ x0: x - halfX, x1: x + halfX, z0, z1 }];
 };
 
+/** Leaves out a hole that runs into an earlier one: their edges would cross. */
+const apart = (holes: readonly Hole[]): Hole[] =>
+  holes.filter((h, i) => !holes.slice(0, i).some((o) => h.x0 < o.x1 && o.x0 < h.x1 && h.z0 < o.z1 && o.z0 < h.z1));
+
 const engineOf = (parts: Parts, d: Dims, profile: Profile, look: PowerLook, backLimit: number): PowerUnit => {
   const { plastic, metal } = parts;
   const { rear, deck } = d;
@@ -257,7 +261,7 @@ const motorOf = (parts: Parts, d: Dims, profile: Profile, look: PowerLook, backL
     ? []
     : touring
     ? [0, 1, 2].flatMap((i) => open(-0.012, rear.z + 0.016 + i * 0.017, 0.038, 0.0032))
-    : [...open(mx, mz, long / 2 + 0.008, r + 0.008), ...open(ex, ez, 0.019 * q, 0.02 * q), ...(buggy ? [] : open(bx, bz, width / 2 + 0.004, length / 2))];
+    : apart([...open(mx, mz, long / 2 + 0.008, r + 0.008), ...open(ex, ez, 0.019 * q, 0.02 * q), ...(buggy ? [] : open(bx, bz, width / 2 + 0.004, length / 2))]);
 
   return {
     exhaust: null,
