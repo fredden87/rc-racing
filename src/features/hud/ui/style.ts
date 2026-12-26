@@ -24,6 +24,11 @@ export const HUD_CSS = `
 .hud-team { display: flex; align-items: baseline; gap: 10px; width: 188px; box-sizing: border-box; padding: 4px 8px 3px; border-left: 3px solid var(--signal); font-size: 14px; font-weight: 700; }
 .hud-team span:nth-child(2) { font-size: 18px; font-weight: 800; line-height: 1; }
 .hud-team span:last-child { margin-left: auto; }
+.hud-sponsor { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; width: 188px; box-sizing: border-box; padding: 5px 8px 4px; font-size: 14px; font-weight: 700; }
+.hud-sponsor .hud-label { grid-column: 1 / -1; justify-self: start; padding: 1px 6px; border-radius: 1px; font-size: 10px; }
+.hud-sponsor span:last-child { text-align: right; color: var(--muted); }
+.hud-sponsor[data-state='on'] span:last-child { color: var(--good); }
+.hud-sponsor[data-state='gone'] span:last-child { color: var(--bad); }
 .hud-paint { align-self: center; height: 12px; border-radius: 1px; }
 .hud-order li.is-me .hud-paint { box-shadow: 0 0 0 1px var(--ink); }
 .hud-order li span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; }
@@ -56,7 +61,7 @@ export const HUD_CSS = `
 .hud-duel-trend.is-faster { color: var(--good); }
 .hud-duel-trend.is-slower { color: var(--bad); }
 /* Under the thumbs and in a small picture there is only room for the numbers, or none at all. */
-.hud.has-touch .hud-duel { display: none; }
+.hud.has-touch :is(.hud-duel, .hud-sponsor) { display: none; }
 
 .hud-beside { position: absolute; top: 34%; height: 32%; width: clamp(10px, 1.4cqw, 22px); opacity: 0; background: var(--signal); }
 .hud-beside.is-left { left: 0; clip-path: polygon(0 0, 100% 22%, 100% 78%, 0 100%); }

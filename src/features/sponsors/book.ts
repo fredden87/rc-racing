@@ -1,6 +1,7 @@
 import type { BrandId, SaveSection } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import type { Ranked } from '@/features/progression';
+import type { ResultRow } from '@/features/race';
 import type { Driven, Entered } from './firms';
 import { FIRMS, firmOf, LEVELS, RACES, SMALLEST } from './firms';
 import type { Deal, Offer, Outcome, Sponsors } from './types';
@@ -52,6 +53,9 @@ export const createSponsorBook = ({ table, pay, changed, works }: SponsorHooks):
     return deal.firm.outside(race);
   };
 
+  /** Why the deal is not about this race, now that it is known who drives in it and from where. */
+  const uncounted = (race: Driven, me: ResultRow, { firm, rival }: Deal): string | null => outside(race) ?? (firm.onTheDay && !firm.onTheDay(race, me, rival) ? `it counts ${firm.scope}` : null);
+
   return {
     service: {
       get deal() {
@@ -85,6 +89,14 @@ export const createSponsorBook = ({ table, pay, changed, works }: SponsorHooks):
         changed();
       },
       outside,
+      watch: (race) => {
+        const row = race.results.find((r) => r.isPlayer);
+        if (!deal || !row || uncounted(race, row, deal)) return null;
+        const { firm, rival } = deal;
+        // As if the flag fell now.
+        const me = { ...row, time: row.time ?? 0 };
+        return { brand: firm.id, brief: firm.brief(rival), state: firm.gone?.(race) ? 'gone' : firm.good(race, me, rival) ? 'on' : 'off' };
+      },
       onChange: (handler) => {
         handlers.add(handler);
         return () => handlers.delete(handler);
@@ -96,7 +108,7 @@ export const createSponsorBook = ({ table, pay, changed, works }: SponsorHooks):
       if (!deal || !driven || !me) return;
       const { firm, level, rival } = deal;
       const brand = firm.id;
-      const reason = outside(driven) ?? (firm.onTheDay && !firm.onTheDay(driven, me, rival) ? `it counts ${firm.scope}` : null);
+      const reason = uncounted(driven, me, deal);
       if (reason) {
         last = { brand, kind: 'uncounted', text: `This main did not count: ${reason}.` };
         return;

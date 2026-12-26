@@ -15,6 +15,7 @@ import { createDuelBoard } from './duel';
 import { createGauge } from './gauge';
 import { createMiniMap } from './map';
 import { createOrderBoard } from './order';
+import { createSponsorStrip } from './sponsor';
 import { live, text } from './text';
 import { createTouchControls } from './touch';
 
@@ -52,7 +53,8 @@ export const createBoard = (
   const penalty = text('hud-penalty');
   const pos = el('div', { class: 'hud-pos hud-box' }, posNumber, el('div', { class: 'hud-lap' }, sessionName, lapText.node, penalty.node));
   const order = createOrderBoard(session, me, heat, practice);
-  const tl = el('div', { class: 'hud-tl' }, pos, order.node, order.team);
+  const sponsor = createSponsorStrip(ctx, session, me);
+  const tl = el('div', { class: 'hud-tl' }, pos, order.node, order.team, sponsor?.node);
 
   // Clock and race control.
   const clockLabel = text('hud-label');
@@ -393,6 +395,7 @@ export const createBoard = (
       if (orderSince >= 0.25 && !solo) {
         orderSince = 0;
         order.update();
+        sponsor?.update();
         duel?.update();
         const [next] = weatherCalls;
         if (next?.when()) {

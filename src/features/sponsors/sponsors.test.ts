@@ -72,6 +72,20 @@ describe('a deal', () => {
     expect(pay).toEqual([90, 140, 220, 220]);
   });
 
+  it('says during a race whether it is about to be a good one', () => {
+    const { sponsors } = club();
+    expect(sponsors.watch(main(1))).toBeNull();
+    sponsors.sign('kilowatt');
+    expect(sponsors.watch(main(3, { results: main(3).results.map((r) => ({ ...r, time: null })) }))).toEqual({ brand: 'kilowatt', brief: 'Top three', state: 'on' });
+    expect(sponsors.watch(main(4))?.state).toBe('off');
+    expect(sponsors.watch(main(1, { power: 'nitro' }))).toBeNull();
+    expect(sponsors.deal).toMatchObject({ raced: 0, good: 0 });
+    sponsors.leave();
+    sponsors.sign('mudlark');
+    expect(sponsors.watch(main(6))?.state).toBe('on');
+    expect(sponsors.watch(main(1, { marshals: 1 }))?.state).toBe('gone');
+  });
+
   it('comes one at a time and can be ended', () => {
     const { sponsors } = club();
     sponsors.sign('parrot');

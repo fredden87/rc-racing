@@ -1,13 +1,22 @@
-import type { Slice } from '@/shared';
+import type { BrandId, Slice } from '@/shared';
 import { ProgressionService, RankingService } from '@/features/progression';
+import type { ResultRow, Session } from '@/features/race';
 import { SessionFinished } from '@/features/race';
+import type { Driven } from './firms';
 import { createSponsorBook } from './book';
 import { SponsorService } from './types';
 
 export type { Entered, Firm } from './firms';
 export { LEVELS, RACES } from './firms';
-export type { Deal, Offer, Outcome, Sponsors } from './types';
+export type { Deal, Offer, Outcome, Sponsors, Watch } from './types';
 export { SponsorService } from './types';
+
+/** The race as the firm sees it. Null for one that is no main, or in a car without its sticker: one lent by the club wears those of the club. */
+export const drivenIn = ({ config, player }: Pick<Session, 'config' | 'player'>, results: readonly ResultRow[], firm: BrandId | undefined): Driven | null => {
+  const { mode, start, trackId, time, difficulty, entries, duty } = config;
+  if (!player || !firm || duty || start !== 'grid' || (mode !== 'quick' && mode !== 'championship') || player.entry.look.sponsor !== firm) return null;
+  return { trackId, time, difficulty, power: player.entry.power, cars: entries.length, results, grid: player.index + 1, marshals: player.resets };
+};
 
 export const sponsorsSlice: Slice = {
   id: 'sponsors',
@@ -22,12 +31,7 @@ export const sponsorsSlice: Slice = {
     ctx.saves.add(book.section);
 
     ctx.bus.on(SessionFinished, ({ session, results }) => {
-      const { mode, start, trackId, time, difficulty, entries, duty } = session.config;
-      const me = session.player;
-      const main = me && !duty && start === 'grid' && (mode === 'quick' || mode === 'championship');
-      // A car lent by the club carries the stickers of the club.
-      const worn = me?.entry.look.sponsor;
-      book.race(main && worn && worn === book.service.deal?.firm.id ? { trackId, time, difficulty, power: me.entry.power, cars: entries.length, results, grid: me.index + 1, marshals: me.resets } : null);
+      book.race(drivenIn(session, results, book.service.deal?.firm.id));
     });
   },
 };
