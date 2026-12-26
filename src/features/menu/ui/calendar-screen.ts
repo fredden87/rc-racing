@@ -4,7 +4,7 @@ import type { OwnRound, OwnSeries, Scoring } from '@/features/championship';
 import { ChampionshipService, heldRounds, OWN_MINUTES, OWN_ROUNDS, OWN_SERIES, roundAt } from '@/features/championship';
 import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay } from '@/features/tracks';
-import { ownTracks, trackById, TRACKS, weathersOf } from '@/features/tracks';
+import { baseOf, layoutOf, ownTracks, trackById, TRACKS, weathersOf } from '@/features/tracks';
 import { weatherOptions } from '../event';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
@@ -47,7 +47,7 @@ export const calendarScreen: ScreenBuilder = (env, root) => {
       'div',
       { class: 'track-list', attrs: { role: 'group', 'aria-label': 'Add a round', 'data-scroll': '' } },
       ...[...TRACKS, ...ownTracks()].map((t) => {
-        const times = rounds.filter((r) => r.trackId === t.id).length;
+        const times = rounds.filter((r) => baseOf(r.trackId) === t.id).length;
         return kit.button(
           [el('b', { text: t.name }), el('small', { text: times === 0 ? 'Add a round here' : times === 1 ? 'On the calendar' : `On the calendar ${times} times` })],
           () => set({ rounds: [...rounds, roundAt(t, t.times[0])] }),
@@ -81,6 +81,7 @@ export const calendarScreen: ScreenBuilder = (env, root) => {
           'div',
           { class: 'calendar-day' },
           kit.segmented<TimeOfDay>(at('time'), TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: capital(t) })), r.time, (time) => change(i, { ...r, time })),
+          track.shape === undefined && kit.button('Mirrored', () => change(i, { ...r, trackId: layoutOf(track, !track.mirrored).id }), { key: at('mirrored'), pressed: track.mirrored === true, label: `Round ${i + 1} mirrored` }),
           weathersOf(track).length > 1 &&
             kit.segmented<Weather>(at('weather'), weatherOptions(track), r.weather, (weather) => change(i, { ...r, weather })),
         ),
