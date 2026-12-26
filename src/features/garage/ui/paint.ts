@@ -1,7 +1,7 @@
 /** The paint tab: liveries, colours, masks and the number. */
 import { clamp, el } from '@/shared';
 import type { CarLook, CarSpec, LiveryPattern } from '@/features/cars';
-import { carById } from '@/features/cars';
+import { carById, RIMS } from '@/features/cars';
 import type { Progression } from '@/features/progression';
 import { PARTS } from '@/features/progression';
 import { MASKS, maskSource, ownsMask } from '../masks';
@@ -78,6 +78,10 @@ export const createPaintTab = (store: GarageStore, progression: Progression, car
       },
     }),
   }));
+  const rims = [{ id: null, name: 'Kit' }, ...RIMS].map(({ id, name }) => ({
+    id,
+    button: el('button', { class: 'g-btn', text: name, type: 'button', attrs: { 'data-k': `rims-${id ?? 'kit'}` }, onclick: () => setLook({ rims: id }) }),
+  }));
   const lightsOn = el('button', { class: 'g-btn', text: 'Light kit', type: 'button', attrs: { 'data-k': 'lights-on' } });
   const lightsOff = el('button', { class: 'g-btn', text: 'None', type: 'button', attrs: { 'data-k': 'lights-off' }, onclick: () => setLook({ lights: false }) });
   lightsOn.onclick = () => {
@@ -107,6 +111,8 @@ export const createPaintTab = (store: GarageStore, progression: Progression, car
     el('div', { class: 'g-masks' }, ...masks.map((m) => m.button)),
     maskNote,
     plain,
+    el('h2', { text: 'Wheels' }),
+    el('div', { class: 'g-masks' }, ...rims.map((r) => r.button)),
     el('h2', { text: 'Lights' }),
     el('div', { class: 'g-masks' }, lightsOff, lightsOn),
     el('p', { class: 'g-note', text: kit?.note ?? '' }),
@@ -167,6 +173,7 @@ export const createPaintTab = (store: GarageStore, progression: Progression, car
     maskNote.textContent = source
       ? `Held up to look at. It comes with ${source.livery.name}, a livery of the ${source.car.name}, and then fits every car.`
       : 'The mask of every livery you own fits all your cars.';
+    for (const r of rims) r.button.setAttribute('aria-pressed', String((look.rims ?? null) === r.id));
     const has = progression.ownsPart('light-kit');
     lightsOn.setAttribute('aria-pressed', String(look.lights === true));
     lightsOff.setAttribute('aria-pressed', String(look.lights !== true));

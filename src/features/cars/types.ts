@@ -18,6 +18,9 @@ export interface Livery {
 }
 
 /** How one particular car is painted. Custom colours replace the livery's own. */
+/** The dyes for the nylon of a wheel. */
+export type RimDye = 'white' | 'yellow' | 'black' | 'grey' | 'orange' | 'blue' | 'green';
+
 export interface CarLook {
   readonly livery: string;
   readonly custom: { readonly base: string; readonly accent: string; readonly trim: string } | null;
@@ -25,6 +28,8 @@ export interface CarLook {
   readonly mask?: LiveryPattern | null;
   /** 0..99 */
   readonly number: number;
+  /** The colour of its wheels. None is that of the kit. */
+  readonly rims?: RimDye | null;
   /** Wears the light kit. */
   readonly lights?: boolean;
 }

@@ -116,6 +116,16 @@ describe('selection rules', () => {
     expect(poor.forCar(other.id).look.mask).toBeUndefined();
   });
 
+  it('dyes the wheels for nothing, keeps them in the save and refuses a dye it does not know', () => {
+    const { store } = garage();
+    expect(store.setLook(free.id, { ...store.forCar(free.id).look, rims: 'orange' })).toBe(true);
+    const saved = JSON.stringify(store.dump());
+    const again = garage().store;
+    again.load(JSON.parse(saved));
+    expect(again.forCar(free.id).look.rims).toBe('orange');
+    expect(() => garage().store.load(JSON.parse(saved.replace('"orange"', '"plaid"')))).toThrow('bad wheels');
+  });
+
   it('puts the light kit on any car once it is bought, and keeps it in the save', () => {
     const { p, store } = garage();
     const lit = { ...store.forCar(free.id).look, lights: true };
