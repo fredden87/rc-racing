@@ -213,13 +213,23 @@ export interface DriftLap {
   readonly line: number;
   readonly angle: number;
   readonly style: number;
+  /** How close a chaser stayed to the leader, 0..1, in place of the line. Null for anybody else. */
+  readonly near: number | null;
   /** 0..100, and 0 for a spoiled lap. */
   readonly points: number;
   /** Why it is worth nothing. */
   readonly spoiled: 'spin' | 'hand' | null;
 }
 
-/** A drift run: a few laps in a row, and the best one counts. */
+/** What the other car has to do with a run in a twin battle. */
+export interface DriftTwin {
+  readonly leads: boolean;
+  readonly other: DriftRun;
+  /** How close the chaser is at the moment, 0..1. */
+  readonly near: number;
+}
+
+/** A drift run: a few laps in a row. Alone the best one counts, in a battle all of them. */
 export interface DriftRun {
   readonly laps: readonly DriftLap[];
   /** How many there are in a run. */
@@ -228,8 +238,9 @@ export interface DriftRun {
   readonly now: { readonly marks: readonly (number | null)[]; readonly spoiled: DriftLap['spoiled'] } | null;
   /** How far the car stands across its course, rad, positive with the nose to the right of it. */
   readonly across: number;
-  /** The best lap so far. */
+  /** The best lap so far, or in a battle the mean of all there are. */
   readonly points: number;
+  readonly twin: DriftTwin | null;
 }
 
 export interface Session {

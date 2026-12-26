@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DriftLap } from '@/features/race';
 import { driftVerdict } from './drift-screen';
 
-const lap = (points: number, line: number, angle: number, style: number, spoiled: DriftLap['spoiled'] = null): DriftLap => ({ marks: [], line, angle, style, points, spoiled });
+const lap = (points: number, line: number, angle: number, style: number, spoiled: DriftLap['spoiled'] = null): DriftLap => ({ marks: [], line, angle, style, near: null, points, spoiled });
 
 describe('what is said after a drift run', () => {
   it('names what cost the best lap the most points, whatever the others were like', () => {
