@@ -76,6 +76,10 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - **House rules:** how the points are split between line and angle. All of a clipping point goes to a nose within 35 cm of it, all of a zone to a tail within 65 cm of the edge, and only while the car drifts. Style loses 4 points for a drift that
   dies in the middle of a bend and 5 for a knock against the edge. A spin, or a hand on the car, spoils the lap (no source found for what a spin costs). The car has a gyro, as real ones do, and no other driving assists.
   Its tyres smoke in a drift. Hard plastic ones hardly do (*convention*): it is there for the show.
+- Real, twin battles: two cars go round together, twice, and swap places for the second run, so that each leads once and chases once. The leader is judged on its own drift, the chaser on staying close behind
+  for as long as it can; the chaser has to be behind the leader before the marks begin [T4]. The judges compare what both got in front and behind [T1].
+- Game: the same with two laps a run. The leader's laps are judged as above. **House rules:** for the chaser closeness takes the place of the line, all of it within 0.95 m from the middle of one car to the other and nothing from 3.6 m
+  on or in front of the leader. A knock costs the chaser 5 points of style and the leader none. Once the leader has spoiled a lap nobody has to stay with it. All laps count, the mean of them.
 
 ## Rally
 - Real: RC rallies borrow the format of full size ones. Cars drive stages one at a time against the clock on closed roads or tracks, and the lowest sum of the stage times wins
@@ -196,4 +200,5 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - [C2] Rules after W.E. Rock, 2024: https://rccrawler.com/forums/threads/we-rc-rock-rules-2024.633586
 - [T1] FIA guideline for drifting events, 2018: https://www.fia.com/sites/default/files/guideline_for_drifting_event_-_wmsc051218_-_clean_0.pdf · [T2] Drift Masters, judging rules 2025: https://dm.gp/media/dfjhnerh/judging_rules_2025-2.pdf
   (both read as search results only) · [T3] https://www.performanceracing.com/magazine/industry-news/02-23-2026/formula-drift-changes-qualifying-format-2026-season
+  · [T4] MB Drift rulebook 2023: https://cdn.shopify.com/s/files/1/0797/1900/6528/files/2023-MB-Drift-Judging-Rulebook-7.pdf and Drift Masters briefing 2025: https://dm.gp/media/ur4j3yec/briefing_dm25_spain.pdf (search results only)
 - IFMAR's own PDFs could not be opened (certificate error on their server), so nothing here is quoted from them.
