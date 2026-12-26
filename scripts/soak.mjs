@@ -20,7 +20,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     const { ctx, stage } = window.tenths;
     const { RaceControlService, SessionFinished } = await import('/src/features/race/index.ts');
     const { CARS, defaultSetup } = await import('/src/features/cars/index.ts');
-    const { BOULDERS, TRACKS, drawLayout, setOwnTracks, survey, trackById, weathersOf } = await import('/src/features/tracks/index.ts');
+    const { BOULDERS, MIRRORED, TRACKS, drawLayout, setOwnTracks, survey, trackById, weathersOf } = await import('/src/features/tracks/index.ts');
     const { planEvent, DEFAULT_CHOICES } = await import('/src/features/menu/event.ts');
     const { beginnersHeat } = await import('/src/features/marshal-duty/index.ts');
     const { freestyleRun } = await import('/src/features/freestyle/index.ts');
@@ -36,7 +36,7 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     // Every fifth race on a layout nobody has seen before.
     const drawn = i % 5 === 3 ? survey(drawLayout(`own-${i}`, 'Drawn', TRACKS[(i * 3) % TRACKS.length].id, i)).def : null;
     setOwnTracks(drawn ? [drawn] : []);
-    const trackId = drawn?.id ?? TRACKS[i % TRACKS.length].id;
+    const trackId = drawn?.id ?? (i % 4 === 2 ? MIRRORED : TRACKS)[i % TRACKS.length].id;
     // All kinds of weather in turn. Where one never comes, take the last that does: in the winter wood that is snow.
     const kinds = weathersOf(trackById(trackId));
     const turn = ['dry', 'shower', 'wet', 'dry', 'drying'][i % 5];
