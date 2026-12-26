@@ -115,7 +115,7 @@ npm run build
 
 Then open `dist/index.html` in Chrome, Firefox or Safari. It needs no server and no connection. Progress is
 saved in the browser and can be exported from the settings. Give your name there too, and it goes on
-timing boards, result sheets and the podium.
+timing boards, result sheets, the podium and the laps you send to friends.
 
 ## Controls
 

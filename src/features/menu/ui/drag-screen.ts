@@ -5,7 +5,7 @@ import { COMPANY, DragNightService, nextRival, ROUNDS } from '@/features/drag-ni
 import { GarageService } from '@/features/garage';
 import { ProgressionService } from '@/features/progression';
 import type { EntryConfig, Lane } from '@/features/race';
-import { signedBy } from '@/features/race';
+import { friendName, signedBy } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import { DRAG_STRIP } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
@@ -71,7 +71,7 @@ export const dragScreen: ScreenBuilder = (env, root, params) => {
               el(
                 'dl',
                 { class: 'facts' },
-                ...(alone ? [...fact('Drivers', 'Eight, three rounds'), ...fact('Prizes', `${[...tonight.purse].reverse().join(', ')} credits`)] : fact('Tonight against', 'Player 2')),
+                ...(alone ? [...fact('Drivers', 'Eight, three rounds'), ...fact('Prizes', `${[...tonight.purse].reverse().join(', ')} credits`)] : fact('Tonight against', friendName(ctx.settings))),
                 ...(alone && above ? fact('Next', `Win here to meet the ${above.name.toLowerCase()}`) : []),
                 ...fact('Best reaction', night.reaction === null ? 'None yet' : `${seconds(night.reaction)} s`),
                 ...best,

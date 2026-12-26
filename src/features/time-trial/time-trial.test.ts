@@ -73,6 +73,12 @@ describe('records', () => {
   it('travel to a friend and back unchanged', () => {
     const sent = { trackId: 'boxwood', power: 'nitro' as const, lap: record(15.25) };
     expect(openLap(packLap(sent))).toEqual(sent);
+    // With a name on it, if there is one; from a file it could be anything.
+    const named = (driver: unknown): string => JSON.stringify({ ...(JSON.parse(packLap(sent)) as object), lap: { ...sent.lap, driver } });
+    expect(openLap(named('Alex Rowe')).lap.driver).toBe('Alex Rowe');
+    expect(openLap(named('  Alex\n the Unbeatable of Foxhole ')).lap.driver).toBe('Alex the Unbeata');
+    expect(openLap(named('   ')).lap).toEqual(sent.lap);
+    expect(() => openLap(named(7))).toThrow('damaged');
   });
 
   it('say in plain words what is wrong with a lap that cannot be raced', () => {

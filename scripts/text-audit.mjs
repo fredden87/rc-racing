@@ -84,6 +84,7 @@ await Promise.all(
       window.tenths.ctx.settings.set('ui.size', size);
       // As long as a name gets, and in one piece.
       window.tenths.ctx.settings.set('race.driver', 'Thomas-Wilhelmin');
+      window.tenths.ctx.settings.set('race.friend', 'Wilhelmina-Womby');
       document.documentElement.style.setProperty('--font', 'Arial, sans-serif');
     }, sizes === LARGE ? 'largest' : 'normal');
     for (const screen of screens) {

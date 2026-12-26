@@ -51,8 +51,8 @@ export const battleScreen: ScreenBuilder = (env, root) => {
   }
   const { rival } = battle;
   const friends = rival === 'friend';
-  const [, them] = namesIn(battle);
   const me = twin.session.player?.entry.name ?? '';
+  const them = (friends ? twin.session.guest?.entry.name : RIVALS[rival]?.name) ?? '';
   const end = outcome(battle);
   const { mine, theirs } = totals(battle);
   const button = (label: string, key: string, act: () => void): HTMLElement => kit.button(label, act, { key });
