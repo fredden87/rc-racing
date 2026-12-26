@@ -1,0 +1,41 @@
+import type { CarSpec } from '../types';
+import { electric, nitro } from './base';
+
+export const switchback: CarSpec = {
+  id: 'switchback',
+  name: 'Switchback',
+  className: 'Rally car',
+  personality: 'Short, upright and never still. Seldom the quickest, but at home on every kind of ground in one lap.',
+  price: 2400,
+  style: 'rally',
+  defaultTire: 'pin',
+  chassis: {
+    rollerMass: 1.1,
+    gyration: { x: 0.12, y: 0.128, z: 0.072 },
+    cgHeight: 0.045,
+    wheelbase: 0.258,
+    trackFront: 0.19,
+    trackRear: 0.19,
+    weightFront: 0.5,
+    wheelRadiusFront: 0.0365,
+    wheelRadiusRear: 0.0365,
+    wheelInertia: 8.2e-5,
+    suspension: { travel: 0.044, stiffness: 270, bump: 6.8, rebound: 9.6, antiRollFront: 105, antiRollRear: 90, rollCenter: 0.6 },
+    steering: { maxAngle: 0.52, rate: 10 },
+    drive: { front: 0.5, lock: 0.45 },
+    brakes: { torque: 1.27, front: 0.53 },
+    aero: { drag: 0.0074, downforce: 0.009 },
+    hull: { halfWidth: 0.106, halfLength: 0.196, floor: -0.024, roof: 0.09 },
+    airControl: 0.95,
+    tank: { x: 0.006, y: 0.008, z: -0.02 },
+    gripFront: 0.99,
+    gripRear: 1.048,
+  },
+  electric: { spec: electric({ name: 'Volta 8.0', gearRatio: 7.5, kv: 3480, maxCurrent: 61, capacity: 4000 }), mass: 0.46 },
+  nitro: { spec: nitro({ name: 'Sizzle .15S', ratios: [10.6, 6.85], peakTorque: 0.172 }), mass: 0.59 },
+  liveries: [
+    { id: 'forest', name: 'Forest Stage', base: '#f1efe6', accent: '#1f7a4d', trim: '#d98a1c', pattern: 'sweep', price: 0 },
+    { id: 'nightleg', name: 'Night Leg', base: '#1d2c5e', accent: '#f2c53a', trim: '#e9edf2', pattern: 'blocks', price: 500 },
+    { id: 'tarmac', name: 'Hill Climb', base: '#c92f2a', accent: '#f6f1e4', trim: '#20242b', pattern: 'split', price: 900 },
+  ],
+};

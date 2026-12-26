@@ -24,6 +24,7 @@ const FRONT: Record<BodyStyle, V3> = {
   shortcourse: [0.082, 0.05, 0.0095],
   touring: [0.058, 0.045, 0.0072],
   drift: [0.066, 0.03, 0.0072],
+  rally: [0.062, 0.03, 0.0078],
   crawler: [0.03, 0.03, 0.0085],
   formula: [0.0135, 0.075, 0.005],
 };

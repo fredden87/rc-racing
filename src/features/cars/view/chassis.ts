@@ -36,7 +36,7 @@ export const buildChassis = (
   const inboard = Math.min(front.half - front.width / 2, rear.half - rear.width / 2);
   const mid = Math.min(d.halfWidth * 0.46, inboard - 0.008);
   // Road cars have their bumpers inside the shell, everything else in front of it.
-  const road = d.style === 'touring' || d.style === 'drift';
+  const road = d.style === 'touring' || d.style === 'drift' || d.style === 'rally';
   const nose = road ? profile.zMax - 0.01 : Math.max(front.z + front.radius * 0.9, profile.zMax + 0.004);
   const tail = road ? profile.zMin + 0.01 : Math.min(rear.z - rear.radius * 0.95, profile.zMin - 0.003);
 

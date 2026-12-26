@@ -16,6 +16,7 @@ import { createCarLights } from './lights';
 import { paintLivery } from './livery';
 import { createCarMaterials, createDirtUniforms, createTankMaterial, withDirt } from './materials';
 import { buildPower } from './power';
+import { dressRally } from './rally';
 import type { BodyShape } from './shapes';
 import { bodyShape } from './shapes';
 import { createScuffs } from '../scuffs';
@@ -179,6 +180,8 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   buildChassis({ plastic, metal }, d, shape, profile, anchors, colors.accent);
   trimHoles(plastic, profile, unit.holes);
   if (shape.driver) seatDriver(plastic, shape.driver, colors.trim, colors.accent);
+
+  if (d.style === 'rally') dressRally(plastic, d, profile, colors.accent);
 
   const lights = look.lights ? createCarLights(plastic, d, shape, profile) : null;
 

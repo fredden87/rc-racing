@@ -5,11 +5,12 @@ import { needle } from './data/needle';
 import { quadrel } from './data/quadrel';
 import { sidestep } from './data/sidestep';
 import { skitter } from './data/skitter';
+import { switchback } from './data/switchback';
 import { thunderbox } from './data/thunderbox';
 import { whippet } from './data/whippet';
 import type { CarSpec } from './types';
 
-export const CARS: readonly CarSpec[] = [skitter, quadrel, haulaway, brackish, needle, thunderbox, whippet];
+export const CARS: readonly CarSpec[] = [skitter, quadrel, haulaway, brackish, needle, thunderbox, whippet, switchback];
 
 /** The club's crawler, lent to whoever comes to the boulders. Nobody races it, so it is not for sale. */
 export const CRAWLER: CarSpec = burro;
