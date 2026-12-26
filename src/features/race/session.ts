@@ -167,6 +167,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       pit: stop.status,
       gate: 0,
       stop,
+      ...(config.teams && { team: config.teams.findIndex((t) => t.cars.includes(index)) }),
       ai: createAiDriver({
         track,
         car,

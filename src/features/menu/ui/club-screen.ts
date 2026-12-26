@@ -77,7 +77,7 @@ export const clubScreen: ScreenBuilder = (env, root) => {
               'dl',
               { class: 'facts' },
               ...row('Track', `${track.name}, ${surfaceAt(surfaceIndex(track.surface)).name.toLowerCase()}`),
-              ...row('Race', [night.format === 'heat' && 'Heat and main', night.format === 'handicap' && 'Handicap', length, stops > 0 && `${stops === 1 ? 'a pit stop' : `${stops} pit stops`} to plan`].filter(Boolean).join(', ')),
+              ...row('Race', [night.format === 'heat' && 'Heat and main', night.format === 'handicap' && 'Handicap', night.format === 'teams' && 'Teams of two', length, stops > 0 && `${stops === 1 ? 'a pit stop' : `${stops} pit stops`} to plan`].filter(Boolean).join(', ')),
               ...row('Conditions', `${night.time.charAt(0).toUpperCase()}${night.time.slice(1)}, ${weatherName(track, night.weather).toLowerCase()}`),
               ...row('Lent car', `${car.name} on ${tireName(ride.setup.tire).toLowerCase()} tyres`),
             ),

@@ -16,7 +16,7 @@ const PHONE = [[667, 375], [390, 844]];
 const LARGE = [[1280, 720], [1920, 1080]];
 const MENUS = ['menu', 'setup quick', 'setup trial', 'setup practice', 'setup duty', 'freestyle', 'drag', 'crawl', 'drift', 'drift twin', 'drift friend', 'rally', 'club', 'championship', 'calendar', 'garage', 'records', 'sponsors', 'sponsors deal', 'settings', 'track-builder'];
 /** What needs a race before it: the result sheet, and a replay of some free practice. */
-const AFTER = ['race nitro', 'results', 'replay', 'photo', 'slip', 'crawl-card', 'drift-card', 'battle-card', 'stage'];
+const AFTER = ['race teams', 'results', 'replay', 'photo', 'slip', 'crawl-card', 'drift-card', 'battle-card', 'stage'];
 const JOBS = [[DESKTOP, MENUS], [DESKTOP, ['race electric', 'race two']], [DESKTOP, AFTER], [PHONE, MENUS], [PHONE, ['race electric']], [PHONE, AFTER], [LARGE, MENUS], [LARGE, ['race electric', 'race two']], [LARGE, ['photo']]];
 
 /** Runs in the page. */
@@ -89,7 +89,7 @@ await Promise.all(
           const { nav } = window.tenths.ctx;
           const wait = (ms) => new Promise((r) => setTimeout(r, ms));
           // A deal that runs has lines of its own on the setup and result screens.
-          if (detail === 'deal' || detail === 'nitro') {
+          if (detail === 'deal' || detail === 'teams') {
             const { SponsorService } = await import('/src/features/sponsors/index.ts');
             window.tenths.ctx.services.get(SponsorService).sign('parrot');
           }
@@ -175,7 +175,11 @@ await Promise.all(
             nav.go('setup', { mode: 'quick' });
             await wait(150);
             if (detail === 'two') document.querySelector('[data-key="guest:nitro"]').click();
-            else press(detail.toUpperCase());
+            else if (detail === 'teams') {
+              press('NITRO');
+              await wait(100);
+              press('TEAMS');
+            } else press(detail.toUpperCase());
             await wait(100);
             press('START RACE');
           }

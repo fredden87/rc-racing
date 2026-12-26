@@ -204,6 +204,9 @@ export const MENU_CSS = `
 .sheet .grow { width: 100%; text-align: left; }
 .lap-board { margin-bottom: 14px; }
 .lap-board caption { padding-bottom: 4px; border-bottom: 2px solid var(--paper); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; text-align: left; color: var(--muted); }
+.team-sheet { margin-bottom: 18px; }
+.team-sheet .team { text-align: left; }
+.team-sheet td.grow { white-space: normal; }
 .sheet td small { margin-left: 6px; font-size: 11px; color: var(--muted); }
 .sheet tr.is-me td { background: var(--signal); color: var(--ink); }
 .sheet tr.is-guest td { background: var(--paper); color: var(--ink); }

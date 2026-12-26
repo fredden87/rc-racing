@@ -10,6 +10,8 @@ export interface Rival {
   /** Distance along the centre line and offset from it. */
   readonly s: number;
   readonly offset: number;
+  /** Whom it races for. Without a team it is everybody for themselves. */
+  readonly team?: number;
 }
 
 export interface AiOptions {

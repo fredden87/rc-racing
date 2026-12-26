@@ -1,11 +1,14 @@
 import type { Competitor, Session } from '@/features/race';
+import { teamOf, teamTable } from '@/features/race';
 import { paintOf } from '@/features/cars';
-import { el, formatTime } from '@/shared';
+import { el, formatTime, ordinal } from '@/shared';
 import { byBestLap, lastIn, shortName } from '../timing';
 import { text } from './text';
 
 export interface OrderBoard {
   readonly node: HTMLElement;
+  /** How the driver's team stands. Null when it is everybody for themselves. */
+  readonly team: HTMLElement | null;
   update(): void;
   /** Where the driver stands on it, from 1. */
   place(): number;
@@ -27,6 +30,23 @@ export const createOrderBoard = (session: Session, me: Competitor, heat: boolean
   const node = el('ol', { class: 'hud-order hud-box' }, ...rows.map((r) => r.node));
   node.hidden = solo;
 
+  const { teams } = session.config;
+  const mine = teams && teamOf(teams, me.index);
+  const rank = text('');
+  const points = text('');
+  const team = mine ? el('div', { class: 'hud-team hud-box' }, el('span', { class: 'hud-label', text: 'Team' }), rank.node, points.node) : null;
+  const updateTeam = (): void => {
+    if (!teams || !mine) return;
+    const table = teamTable(teams, (i) => competitors[i]?.place ?? 0);
+    const at = table.findIndex((s) => s.team === mine);
+    const own = table[at];
+    if (!own) return;
+    rank.set(ordinal(own.rank));
+    const other = table[at === 0 ? 1 : 0];
+    const gap = Math.abs((other?.points ?? 0) - own.points);
+    points.set(`${own.points} pts, ${gap === 0 ? 'level' : at === 0 ? `+${gap}` : `-${gap}`}`);
+  };
+
   /** The gap shown on the row above: whoever got past since the last gate is not further back than the car behind. */
   let above = 0;
   const gapTo = (car: Competitor, leader: Competitor): string => {
@@ -45,6 +65,7 @@ export const createOrderBoard = (session: Session, me: Competitor, heat: boolean
   };
 
   const update = (): void => {
+    updateTeam();
     sorted.sort(practice ? byBestLap : (a, b) => a.place - b.place);
     const leader = sorted[0] as Competitor;
     above = 0;
@@ -52,6 +73,7 @@ export const createOrderBoard = (session: Session, me: Competitor, heat: boolean
     rows.forEach((row, i) => {
       const car = sorted[i] as Competitor;
       row.node.classList.toggle('is-me', car === me);
+      row.node.classList.toggle('is-mate', car !== me && mine?.cars.includes(car.index) === true);
       row.node.classList.toggle('is-out', car.out !== null);
       row.node.classList.toggle('is-last', car === last);
       row.place.set(String(practice ? i + 1 : car.place));
@@ -68,5 +90,5 @@ export const createOrderBoard = (session: Session, me: Competitor, heat: boolean
     });
   };
 
-  return { node, update, place: () => sorted.indexOf(me) + 1 };
+  return { node, team, update, place: () => sorted.indexOf(me) + 1 };
 };

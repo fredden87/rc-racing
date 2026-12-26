@@ -5,7 +5,7 @@ import { carById, CARS, defaultSetup } from '@/features/cars';
 import type { CarLook, CarSetup } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
-import { bestTire, createField, gridFromResults } from '@/features/race';
+import { bestTire, createField, gridFromResults, teamUp } from '@/features/race';
 import type { TireId, Weather } from '@/features/surfaces';
 import { beforeTheChange, WEATHER_KINDS } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
@@ -20,7 +20,7 @@ const LENGTHS = ['2m', '5m', '10m', 'short', 'normal', 'long'] as const;
 /** Minutes plus the last lap, or one of the track's lap counts. */
 export type Length = (typeof LENGTHS)[number];
 
-const FORMATS = ['main', 'heat', 'ladder', 'handicap', 'knockout'] as const;
+const FORMATS = ['main', 'heat', 'ladder', 'handicap', 'knockout', 'teams'] as const;
 /** One race, a staggered qualifying heat before it, the lower mains first with the way up to be raced for, a handicap, or a race in which the last car goes every lap. */
 export type Format = (typeof FORMATS)[number];
 
@@ -98,8 +98,10 @@ export const raceLimit = (track: TrackDef, length: Length): RaceLimit => {
 };
 
 /** How many club members line up: two people alone make a race, one needs somebody to beat. */
-const opponentsOf = ({ guest, opponents }: Pick<Choices, 'guest' | 'opponents'>): number => {
+export const opponentsOf = ({ guest, opponents, format }: Pick<Choices, 'guest' | 'opponents' | 'format'>): number => {
   const range = opponentRange(guest);
+  // Teams of two need an even grid, and three of them make a race.
+  if (format === 'teams') return range.at(-1) ?? 1;
   return Math.min(range.at(-1) ?? 1, Math.max(range[0] ?? 1, opponents));
 };
 
@@ -218,6 +220,7 @@ export const planEvent = (
   };
   if (format === 'main') return { first: main, main: null };
   if (format === 'knockout') return { first: { ...main, title: 'Last one out', knockout: true }, main: null };
+  if (format === 'teams') return { first: { ...main, title: 'Team race', ...teamUp(main.entries, seed) }, main: null };
   if (format === 'handicap') return { first: { ...main, title: 'Handicap' }, main: null, handicap: true };
   // The weather turns in the main.
   return { first: { ...main, weather: beforeTheChange(weather), limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };

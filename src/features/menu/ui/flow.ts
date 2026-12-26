@@ -10,7 +10,7 @@ import type { LineItem } from '@/features/progression';
 import { PodiumService } from '@/features/podium';
 import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { ResultRow, Session, SessionConfig } from '@/features/race';
-import { RaceControlService, SessionFinished, SessionStarted, withHandicap } from '@/features/race';
+import { RaceControlService, SessionFinished, SessionStarted, teamsAfter, withHandicap } from '@/features/race';
 import { marksOf, TimeTrialService } from '@/features/time-trial';
 import { DragNightService } from '@/features/drag-night';
 import type { RallyDef } from '@/features/rally';
@@ -179,9 +179,11 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
     const me = rows.find((r) => r.isPlayer);
     if (plan?.club && mode === 'quick' && session.config.start === 'grid' && me && me.laps > 0) {
       const { day, name } = plan.club;
-      const prize = club.finish(day, me.place, session.config.difficulty);
+      const { teams } = session.config;
+      const place = teams ? (teamsAfter(teams, rows).find((t) => t.team.cars.includes(me.index))?.rank ?? me.place) : me.place;
+      const prize = club.finish(day, place, session.config.difficulty);
       ctx.requestSave();
-      if (prize > 0) ctx.services.get(ProgressionService).award(prize, `${name}: ${ordinal(me.place)} of ${rows.length}`);
+      if (prize > 0) ctx.services.get(ProgressionService).award(prize, `${name}: ${ordinal(place)} of ${teams?.length ?? rows.length}`);
     }
     pending = RESULT_DELAY;
   });
