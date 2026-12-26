@@ -1,5 +1,6 @@
 import { ordinal } from '@/shared';
 import type { ResultRow, SessionConfig } from '@/features/race';
+import { teamsAfter } from '@/features/race';
 import type { Mark } from '@/features/time-trial';
 import type { LineItem } from './types';
 
@@ -9,7 +10,7 @@ const DIFFICULTY_BONUS = { easy: 0, medium: 0.25, hard: 0.6 } as const;
 const DIFFICULTY_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' } as const;
 
 export interface RaceOutcome {
-  readonly config: Pick<SessionConfig, 'difficulty' | 'start'>;
+  readonly config: Pick<SessionConfig, 'difficulty' | 'start' | 'teams'>;
   readonly results: readonly ResultRow[];
   /** Marshal calls of the player's car. */
   readonly resets: number;
@@ -50,6 +51,7 @@ export const raceAwards = ({ config, results, resets, newTrack, trackName }: Rac
   add(lapsLabel, laps);
   if (rivals === 0) return items;
   add(`${DIFFICULTY_LABEL[config.difficulty]} opponents`, (purse + laps) * DIFFICULTY_BONUS[config.difficulty]);
+  if (config.teams && teamsAfter(config.teams, results)[0]?.team.cars.includes(me.index)) add('Your team won', 80);
   if (newTrack) add(`First finish at ${trackName}`, 150);
   const best = me.bestLap;
   if (best !== null && results.every((r) => r.bestLap === null || best <= r.bestLap)) add('Fastest lap of the race', 60);

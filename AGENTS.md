@@ -120,6 +120,8 @@ Hard constraints:
 - Freestyle (`freestyle`): session mode of its own on `JUMP_YARD`, which is in no list of tracks. `assists.tricks` lets the trigger turn a car right over; upside down its yaw points
   backwards, so whatever follows its course asks `courseOf`. The judge (`tricks.ts`) only watches, one for each car: two friends jump at the same time (`RunReport.duel`), off the book. Changing ramps or the turn rate moves what a double takes: run its tests.
 - Knockout: `SessionConfig.knockout`, a lap race with a lap per car. `competitor.out` is the lap on which a car went; it counts as `finished` and is parked in its pit box, where the session no longer steps it.
+- Team race: `SessionConfig.teams` (`race/teams.ts`), an ordinary main in which `teamUp` pairs the grid and paints the pairs alike. Places go to points through `teamTable` during the race and `teamsAfter` on the result sheet;
+  a driver moves over for a quicker mate and does not defend against one (`Rival.team` in ai-drivers).
 - Drag night (`drag-night`): session mode `drag` (`race/drag.ts`) on `DRAG_STRIP`, which is in no list of tracks either: two lanes, a tree, a head start by `idealPass` (a pass
   simulated per car, so new cars and motors need nothing). `session.drag` holds both slips, `TreeLight` tells the lamps. The slice keeps the ladder and really drives the passes of the others.
   How hard the rivals are is `nerveOf`; after a change there print the rounds won with `DRIVE_REPORT=1` in its test.

@@ -46,3 +46,26 @@ describe('a driver with somebody in front', () => {
     expect(near).toBeGreaterThan(2);
   });
 });
+
+describe('a driver with a quicker car behind', () => {
+  /** How far to the side a driver goes for one that comes up from behind just before a left-hand bend. */
+  const moves = (teams: readonly [number?, number?], style: 'easy' | 'hard'): number => {
+    const at = (z: number, vz: number): VehicleBody => ({ position: { x: 0, y: 0, z }, velocity: { x: 0, y: 0, z: vz } }) as VehicleBody;
+    const [me, them] = [at(20, 5), at(19, 5.3)];
+    const rivals = [{ car: me, s: 20, offset: 0, team: teams[0] }, { car: them, s: 19, offset: 0, team: teams[1] }] as unknown as Rival[];
+    const now = { s: 20, offset: 0 } as AiSituation;
+    const plan = { offset: 0, cap: TOP, push: 1 };
+    const traffic = createTraffic(me, rivals, 100, STYLES[style]);
+    traffic.follow(now, 0);
+    traffic.apply(now, 5, { ...road, turn: 0.3, turnIn: 3 }, plan);
+    return plan.offset;
+  };
+
+  it('holds the inside in a final, but moves over for a mate', () => {
+    expect(moves([], 'hard')).toBeCloseTo(0.22);
+    expect(moves([0, 1], 'hard')).toBeCloseTo(0.22);
+    expect(Math.abs(moves([1, 1], 'hard'))).toBeCloseTo(0.6);
+    expect(Math.abs(moves([1, 1], 'easy'))).toBeCloseTo(0.6);
+    expect(moves([0, 1], 'easy')).toBe(0);
+  });
+});

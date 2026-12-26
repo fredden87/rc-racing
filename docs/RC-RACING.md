@@ -20,6 +20,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
   player's latest race on that track, over the distance to be raced. Nobody waits longer than three quarters of a lap, as the others wait on the grid.
 - *Convention:* a knockout, or last man standing, is a fun day format. **House rules:** lap 1 is safe; from lap 2 on the last car over the line is out, so a race has as many laps as cars.
   A marshal lifts it into its pit box. Everybody is held until the tone, as ten seconds would mean nothing here.
+- *Convention:* club championships score teams next to drivers. **House rules** for the team race: three teams of two in the same colours, paired so that their places on the grid add up to the same, and 10, 8, 6, 5, 4 and 3 points for
+  the places of both cars. Level on points the team with the best car is ahead. A driver lets a quicker mate by.
 
 ## Starts
 - Real, qualifying: staggered. Cars are called off the line one by one, 1 to 3 s apart, and each has its

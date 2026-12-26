@@ -4,7 +4,7 @@ import { CameraRigService } from '@/features/camera';
 import { PlayerInputService } from '@/features/input';
 import type { View } from '@/shared/render';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
-import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, KnockedOut, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone } from '@/features/race';
+import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, KnockedOut, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone, teamOf } from '@/features/race';
 import { snows } from '@/features/tracks';
 import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
 import { createAdvisor } from '../advisor';
@@ -52,7 +52,7 @@ export const createBoard = (
   const penalty = text('hud-penalty');
   const pos = el('div', { class: 'hud-pos hud-box' }, posNumber, el('div', { class: 'hud-lap' }, sessionName, lapText.node, penalty.node));
   const order = createOrderBoard(session, me, heat, practice);
-  const tl = el('div', { class: 'hud-tl' }, pos, order.node);
+  const tl = el('div', { class: 'hud-tl' }, pos, order.node, order.team);
 
   // Clock and race control.
   const clockLabel = text('hud-label');
@@ -232,6 +232,8 @@ export const createBoard = (
           : [{ when: () => session.rain > 0, text: 'Here comes the rain. The race goes on.' }, { when: () => session.wetness > 0.99, text: 'The track is soaked.' }]
         : [];
   if (config.headStarts) announce('Handicap. The slowest car leaves first: wait for your number.', 5);
+  const mate = competitors.find((c) => c !== me && config.teams && teamOf(config.teams, me.index)?.cars.includes(c.index));
+  if (mate) announce(`Team race. Your mate is ${mate.entry.name} in car ${number(mate)}. Every place brings your team points.`, 5);
   if (heat) announce(`Qualifying heat. Cars are called off one by one. You are car ${number(me)}.`, 4);
 
   let lastLap = false;

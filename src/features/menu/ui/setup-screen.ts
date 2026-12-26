@@ -3,14 +3,14 @@ import type { Difficulty } from '@/features/ai-drivers';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
 import { MarshalDutyService } from '@/features/marshal-duty';
-import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime } from '@/features/race';
+import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime, TEAM_POINTS } from '@/features/race';
 import { SponsorService } from '@/features/sponsors';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { marksOf, quickestCars, TimeTrialService, tryOut } from '@/features/time-trial';
 import type { Weather } from '@/features/surfaces';
 import { baseOf, layoutOf, MIRRORED, ownTracks, snows, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
-import { formatFor, limitFor, opponentRange, HEAT_SECONDS, planEvent, weatherFor, weatherOptions } from '../event';
+import { formatFor, limitFor, opponentRange, opponentsOf, HEAT_SECONDS, planEvent, weatherFor, weatherOptions } from '../event';
 import { MOVE_UP, RUNGS } from '../ladder';
 import { ownCars } from './car-picker';
 import type { ScreenBuilder } from './env';
@@ -169,9 +169,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const local = mode === 'quick' && !ladder ? localAt(track.id) : null;
     const sponsors = ctx.services.get(SponsorService);
     const brand = mode === 'quick' ? BRANDS.find((b) => b.id === sponsors.deal?.firm.id) : undefined;
-    const range = opponentRange(choices.guest);
-    const people = choices.guest === 'none' ? 1 : 2;
-    const cars = ladder ? people + range.length : people + clamp(choices.opponents, range[0] ?? 1, range.at(-1) ?? 5);
+    const cars = (choices.guest === 'none' ? 1 : 2) + (ladder ? opponentRange(choices.guest).length : opponentsOf(choices));
     const outside = brand && sponsors.outside({ trackId: track.id, time, difficulty, power: ride.power, cars });
     const sponsored = brand && `${brand.name}${outside ? `. Will not count: ${outside}` : ''}`;
     const preview = el(
@@ -264,7 +262,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           'Format',
           kit.segmented(
             'format',
-            [{ value: 'main' as const, label: 'One main' }, { value: 'heat' as const, label: 'Heat first' }, { value: 'handicap' as const, label: 'Handicap' }, { value: 'knockout' as const, label: 'Last one out' }, ...(choices.guest === 'none' ? [{ value: 'ladder' as const, label: 'C, B, A main' }] : [])],
+            [{ value: 'main' as const, label: 'One main' }, { value: 'heat' as const, label: 'Heat first' }, { value: 'handicap' as const, label: 'Handicap' }, { value: 'knockout' as const, label: 'Last one out' }, { value: 'teams' as const, label: 'Teams' }, ...(choices.guest === 'none' ? [{ value: 'ladder' as const, label: 'C, B, A main' }] : [])],
             format,
             pick('format'),
           ),
@@ -274,12 +272,15 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
               ? `${HEAT_SECONDS / 60} minute staggered heat sets the grid for the main.`
               : format === 'knockout'
                 ? `Lap 1 is safe. After that the last car over the line is out, every lap, until one is left: ${limit.kind === 'laps' ? limit.laps : 0} laps with this field.`
+                : format === 'teams'
+                ? `Three teams of two. ${choices.guest === 'none' ? 'Your mate starts in front, you' : 'The two of you are one, and'} start at the back. The places of both cars count: ${TEAM_POINTS.join(', ')} points.`
                 : format === 'handicap'
                 ? 'The slowest car leaves first, the quickest last, so that all should reach the flag together. The club goes by your latest race here.'
                 : 'Straight to the grid, you start at the back.',
         ),
       mode === 'quick' &&
         !ladder &&
+        format !== 'teams' &&
         kit.field(
           'Opponents',
           kit.segmented(

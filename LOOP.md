@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 252 · Status: baseline playable, independent review approved · Last push: iteration 251
+Iteration: 253 · Status: baseline playable, independent review approved · Last push: iteration 251
 
 ## Backlog (in priority order)
 (empty: play as a critical driver and find the weakest part)
@@ -51,7 +51,6 @@ Iteration: 252 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-243. Wheels can be dyed. They came in the colour of the kit and nothing else, on cars where everything else could be painted. The paint tab now has seven dyes for nothing, for every car and near or far, kept in the save, and the rivals wear them too, each always the same, so that a field of one class is easier to tell apart. Looked at but not built: finals over three legs, which championships already have.
 244. Ten more layouts to learn: every track can be raced mirrored, in all modes but the championships, and on about a third of the club nights. Every left is a right and the lap runs anticlockwise; jumps and widths are the same. The computer's laps differ by 0.2% at most, so the lap boards hold for both, but laps and ghosts are kept apart and marks are paid on the track as built only. Tents, crowd and podium asked for "the right" when they meant the infield; at Foxhole a marshal stood in the drivers' view and now moves on.
 245. Health. All three browsers pass, twenty races in a row leak nothing (108 MB at most), and no frame of a race takes longer than 45 ms, on mirrored tracks either. The soak now races some of its tracks mirrored, and the text audit reads the screens with a mirrored track chosen, which has the longest names. Nothing in the code had fallen out of use.
 246. Mirrored tracks are at home in the rest of the game: a round on your own calendar can be mirrored with one button beside the hour, and the records show a row for every mirrored track you have a lap on, with the marks it beat. Until now such a lap could only be seen by choosing that track again.
@@ -61,6 +60,7 @@ Iteration: 252 · Status: baseline playable, independent review approved · Last
 250. Health. All three browsers pass, twenty races in a row leak nothing (107 MB at most), no frame of a race takes longer than 45 ms. Photos leave nothing behind on the graphics card either; one takes a third of a second. The photo test waits for enough driving instead of three seconds on the wall: WebKit without a graphics card had not got that far.
 251. The cars bear a close look now, which the photo mode asks for. Springs are round coils in a cup and shocks stand on a lug of the arm. On cars with a full body nothing comes through the paint any more: coils on the Brackish, shock towers on the Brackish and the Needle. The Needle hides its bumpers inside the shell, as a real touring car does, where they used to flicker in the grille; the tailgate of the Thunderbox no longer folds over itself, and its lettering is whole. A test measures the towers of every car against its bodywork.
 252. Credits had nothing to aim for but the next car, and the firms on the banners were only names. Seven of them now offer deals: three good mains out of five, or two, and each firm has its own idea of a good one (the podium with electric or nitro power, no marshal, the fastest lap, places gained, racing after dark, ahead of a rival it names). One deal at a time; a renewal wants a harder field and pays more, and some firms only talk to drivers higher on the club ranking. Their stickers are on your car, and the regulars have sponsors too. Page Up and Down and the right stick now scroll menus, so what cannot be pressed can be read with a gamepad.
+253. Team races. Until now everybody at the track was against you, a friend beside you too. The new format puts three teams of two on the grid, each in the same colours and paired so that no team starts ahead: you with a club driver or your friend, the others for firms from the banners. Places bring points for the team, the timing board shows how yours stands, and a mate lets you by when you are quicker. It is a club night too, where the purse goes by the place of the team.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

@@ -45,6 +45,13 @@ export interface EntryConfig {
   readonly standing?: number;
 }
 
+/** Two cars that race for the same points. */
+export interface Team {
+  readonly name: string;
+  /** Indices of their entries. */
+  readonly cars: readonly number[];
+}
+
 export interface SessionConfig {
   readonly mode: RaceMode;
   /** What this race is called, when it has a name of its own. */
@@ -59,6 +66,8 @@ export interface SessionConfig {
   readonly headStarts?: readonly number[];
   /** Last one out: from the second lap on the last car over the line is out, until one is left. Goes with a lap race of as many laps as there are entries. */
   readonly knockout?: boolean;
+  /** A team race: every place brings points for the team, and nobody holds up their own mate. */
+  readonly teams?: readonly Team[];
   readonly difficulty: Difficulty;
   /** A beginners' heat with a person on duty as marshal: a car that needs help waits for them before the posts see to it. */
   readonly duty?: boolean;

@@ -10,6 +10,8 @@ const CAR_WIDTH = 0.34;
 /** Braking a driver counts on behind somebody else, m/s2, and how far ahead a crossing of ways is seen, s. */
 const EASY_BRAKE = 3;
 const FORESIGHT = 0.7;
+/** How much quicker a mate comes up before it is worth moving over for, m/s. */
+const YIELD = 0.25;
 const MOMENT = 0.3;
 
 /** What the driver knows about the road ahead when judging other cars. */
@@ -40,6 +42,12 @@ export const createTraffic = (car: VehicleBody, rivals: readonly Rival[], length
   const known = new Uint8Array(MAX_RIVALS);
   let passing = -1;
   let passSide = 1;
+  /** The driver's own team, -1 without one. Looked up on the way, as the others are not there yet when a driver is made. */
+  let team: number | null = null;
+  const ownTeam = (): number => {
+    for (const r of rivals) if (r.car === car) return r.team ?? -1;
+    return -1;
+  };
 
   const signed = (a: number): number => a - length * Math.round(a / length);
 
@@ -63,6 +71,7 @@ export const createTraffic = (car: VehicleBody, rivals: readonly Rival[], length
     apply: (now, speed, road, plan) => {
       const room = Math.max(0.2, road.half - 0.26);
       let stillPassing = false;
+      team ??= ownTeam();
       for (let i = 0; i < rivals.length && i < MAX_RIVALS; i++) {
         const r = rivals[i] as Rival;
         if (r.car === car || Math.abs(r.offset) > road.half + 0.3) continue;
@@ -119,11 +128,12 @@ export const createTraffic = (car: VehicleBody, rivals: readonly Rival[], length
         }
 
         const lapping = (lead[i] ?? 0) > length * 0.6;
-        if (lapping && along > speed - 0.3) {
-          // Make way for the leader: lift slightly off line.
+        const mate = team >= 0 && r.team === team;
+        if ((lapping && along > speed - 0.3) || (mate && !road.qualifying && along > speed + YIELD)) {
+          // Make way for the leader, or for a mate who is quicker: lift slightly off line.
           plan.offset = Math.max(-room, Math.min(room, r.offset > now.offset ? r.offset - 0.6 : r.offset + 0.6));
           if (ds > -1.4) plan.cap = Math.min(plan.cap, Math.max(2, along - 0.6));
-        } else if (style.defends && !lapping && !road.qualifying && ds > -1.5 && closing < 0.4 && road.turnIn > 1 && road.turnIn < 5) {
+        } else if (style.defends && !lapping && !mate && !road.qualifying && ds > -1.5 && closing < 0.4 && road.turnIn > 1 && road.turnIn < 5) {
           // Hold the inside for the coming corner. One move, no weaving.
           plan.offset += (road.turn >= 0 ? 1 : -1) * 0.22;
           plan.offset = Math.max(-room, Math.min(room, plan.offset));

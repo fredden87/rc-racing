@@ -9,6 +9,8 @@ export { createSession, DUTY_PATIENCE, heldToTone, JUMP_START_PENALTY, SETTLED }
 export { bestChassis, bestTire, createField, DRIVERS, freshTire, gridFromResults, localAt, suits } from './field';
 export { fieldPace, headStartsFor, withHandicap } from './handicap';
 export type { Roster } from './field';
+export type { TeamStanding } from './teams';
+export { TEAM_POINTS, teamOf, teamsAfter, teamTable, teamUp } from './teams';
 export { bestTune, expectedStops, runtime } from './forecast';
 export type { PlayerControl } from './session';
 export type { LayerFrame, RaceControl, SessionLayer, SessionLayerFactory } from './view/control';

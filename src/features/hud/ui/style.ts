@@ -20,6 +20,10 @@ export const HUD_CSS = `
 .hud-penalty { color: var(--bad); font-size: 13px; }
 .hud-order { list-style: none; margin: 0; padding: 3px 0; width: 188px; font-size: 14px; font-weight: 700; }
 .hud-order li { display: grid; grid-template-columns: 14px 6px 1fr auto auto; gap: 6px; align-items: baseline; padding: 1px 8px; white-space: nowrap; }
+.hud-order li.is-mate { box-shadow: inset 3px 0 0 var(--signal); }
+.hud-team { display: flex; align-items: baseline; gap: 10px; width: 188px; box-sizing: border-box; padding: 4px 8px 3px; border-left: 3px solid var(--signal); font-size: 14px; font-weight: 700; }
+.hud-team span:nth-child(2) { font-size: 18px; font-weight: 800; line-height: 1; }
+.hud-team span:last-child { margin-left: auto; }
 .hud-paint { align-self: center; height: 12px; border-radius: 1px; }
 .hud-order li.is-me .hud-paint { box-shadow: 0 0 0 1px var(--ink); }
 .hud-order li span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; }

@@ -35,7 +35,7 @@ sounds: everything you see and hear is generated in code.
 - **Racing by the book.** Timed mains plus the last lap, staggered qualifying, jump-start penalties, fuel and battery stops,
   and a marshal who runs out to put your car back. Based on the ROAR and EFRA rulebooks; every deviation is
   [written down](docs/RC-RACING.md).
-- **Ways to race.** One main, a heat first, C to A mains, a handicap, or last one out: every lap the last car goes.
+- **Ways to race.** One main, a heat first, C to A mains, a handicap, last one out, where the last car goes every lap, or teams of two, with a club driver or a friend as your mate.
 - **Nine championships**, two of them for trucks or road cars only, from short club nights to endurance races and a triple A-main final.
 - **Every track both ways.** All ten can be raced as built or mirrored, with laps kept apart.
 - **Changing weather.** Wet and drying tracks, showers in mid-race, and snowfall in the winter wood.
