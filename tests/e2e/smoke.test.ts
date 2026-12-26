@@ -127,8 +127,11 @@ test('signs with a sponsor, who is still there after a reload', async ({ page })
   const last = page.getByRole('button', { name: /3rd in the club/i });
   await expect(last).toBeDisabled();
   await expect(last).not.toBeInViewport({ ratio: 1 });
-  await page.keyboard.press('PageDown');
-  await expect(last).toBeInViewport({ ratio: 1 });
+  // As often as the window is low.
+  await expect(async () => {
+    await page.keyboard.press('PageDown');
+    await expect(last).toBeInViewport({ ratio: 1, timeout: 300 });
+  }).toPass({ timeout: 8_000 });
   await press(page, /^sign, mudlark/i);
   await expect(page.getByRole('button', { name: /^sign, kilowatt/i })).toBeDisabled();
   await page.waitForTimeout(1200);
