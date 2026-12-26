@@ -14,13 +14,16 @@ import { touchline } from './data/touchline';
 import { yard } from './data/yard';
 import type { Weather } from '@/features/surfaces';
 import { WEATHER_KINDS } from '@/features/surfaces';
-import { mirror } from './mirror';
+import { baseOf, mirror } from './mirror';
 import type { TrackDef } from './types';
 import { indoors } from './venue';
 
 export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline, larchhollow, kettledrum, levelnine];
 /** The same ten the other way round, to be raced and timed like them. */
 export const MIRRORED: readonly TrackDef[] = TRACKS.map(mirror);
+
+/** A track of the club as built or mirrored. A layout of the player's own is what it is. */
+export const layoutOf = (track: TrackDef, mirrored: boolean): TrackDef => (mirrored ? MIRRORED : TRACKS).find((t) => baseOf(t.id) === baseOf(track.id)) ?? track;
 
 /** For freestyle, not for racing: it is in no list of tracks. */
 export const JUMP_YARD: TrackDef = yard;

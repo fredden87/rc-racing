@@ -7,7 +7,7 @@ import { beaten, marksOf, nextMark, TimeTrialService } from '@/features/time-tri
 import type { Badge } from '@/features/progression';
 import { BADGES, ProgressionService, RankingService } from '@/features/progression';
 import type { TrackDef } from '@/features/tracks';
-import { ownTracks, TRACKS } from '@/features/tracks';
+import { MIRRORED, ownTracks, TRACKS } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { trophy } from './trophy';
@@ -32,7 +32,7 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
     const marks = marksOf(track.id, power.id);
     const got = beaten(marks, record?.time ?? null);
     const next = nextMark(marks, record?.time ?? null);
-    const goal = next ? `Next ${formatTime(next.time)}${next.prize > 0 ? `, ${next.prize} credits` : ''}` : marks.length > 0 ? TRACKS.includes(track) ? 'Track record is yours' : 'Quicker than the club' : '';
+    const goal = next ? `Next ${formatTime(next.time)}${next.prize > 0 ? `, ${next.prize} credits` : ''}` : marks.length > 0 ? track.shape === undefined ? 'Track record is yours' : 'Quicker than the club' : '';
     return kit.button(
       [
         el('span', { class: 'record-power', text: power.name }),
@@ -102,6 +102,7 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
       el('div', { class: 'record-row' }, el('div', { class: 'record-track' }, el('b', { text: track.name }), el('small', { text: track.place })), ...POWERS.map((p) => lap(track, p)));
     const rows = TRACKS.map(row);
     const own = ownTracks();
+    const mirrored = MIRRORED.filter((t) => POWERS.some((p) => trials.record(t.id, p.id)));
     const first = rows[0]?.querySelector('button');
     if (first) first.dataset['main'] = '';
     return [
@@ -112,7 +113,7 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
         el(
           'div',
           { class: 'page-body records', attrs: { 'data-scroll': '' } },
-          el('section', {}, el('h3', { text: `Lap boards: ${got} of ${total} marks beaten` }), ...rows, own.length > 0 && el('h3', { text: 'Your own layouts' }), ...own.map(row)),
+          el('section', {}, el('h3', { text: `Lap boards: ${got} of ${total} marks beaten` }), ...rows, mirrored.length > 0 && el('h3', { text: 'Mirrored' }), ...mirrored.map(row), own.length > 0 && el('h3', { text: 'Your own layouts' }), ...own.map(row)),
           el(
             'div',
             {},

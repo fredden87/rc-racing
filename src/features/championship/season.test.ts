@@ -282,7 +282,7 @@ describe('saving', () => {
 
 describe('a series of your own', () => {
   const home = survey(drawLayout('own-1', 'Home', 'backyard', 9)).def;
-  const calendar = { rounds: [roundAt(home, 'dusk', 'wet'), roundAt(trackById('boxwood'), 'noon', 'wet'), roundAt(home)], minutes: 5, difficulty: 'hard', scoring: 'points' } as const;
+  const calendar = { rounds: [roundAt(home, 'dusk', 'wet'), roundAt(trackById('boxwood-mirrored'), 'noon', 'wet'), roundAt(home)], minutes: 5, difficulty: 'hard', scoring: 'points' } as const;
 
   it('races the calendar as it was planned, on your own layouts too, and pays nothing extra', () => {
     setOwnTracks([home]);
@@ -315,7 +315,7 @@ describe('a series of your own', () => {
     champ.begin(OWN_SERIES);
     round(champ, names);
     setOwnTracks([]);
-    expect(champ.active?.def.rounds.map((r) => r.trackId)).toEqual(['own-1', 'boxwood']);
+    expect(champ.active?.def.rounds.map((r) => r.trackId)).toEqual(['own-1', 'boxwood-mirrored']);
     round(champ, names);
     expect(champ.active?.round).toBe(2);
     expect(() => champ.nextRace(player, assists)).toThrow('no championship');
