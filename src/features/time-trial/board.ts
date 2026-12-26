@@ -1,14 +1,14 @@
 import type { PowerType } from '@/features/powertrain';
 import { DRIVERS, localAt } from '@/features/race';
 import type { TrackDef } from '@/features/tracks';
-import { findTrack, TRACKS } from '@/features/tracks';
+import { baseOf, findTrack, TRACKS } from '@/features/tracks';
 
 /** A time on the club's lap board, and what the club pays whoever gets under it first time. */
 export interface Mark {
   readonly id: 'newcomer' | 'regular' | 'record';
   readonly name: string;
   readonly time: number;
-  /** Nothing on a layout of the player's own. */
+  /** Nothing on a layout of the player's own, nor on a mirrored one. */
   readonly prize: number;
   /** What it was driven in, and the number on that car. */
   readonly carId: string;
@@ -68,13 +68,15 @@ export const isUntried = (trackId: string, power: PowerType): boolean => {
 
 /** Slowest first. Empty for a track without a board. */
 export const marksOf = (trackId: string, power: PowerType): Mark[] => {
-  const times = TIMES[trackId]?.[power];
+  const times = TIMES[baseOf(trackId)]?.[power];
   if (!times) return [...(own.get(ownKey(trackId, power) ?? '') ?? [])];
   const local = localAt(trackId);
+  // The mirrored track has the same times, but the club pays for each of them once.
+  const paid = (prize: number): number => (baseOf(trackId) === trackId ? prize : 0);
   return [
-    { id: 'newcomer', name: 'Newcomers', time: times[0], prize: 100, carId: 'skitter', number: 52 },
-    { id: 'regular', name: 'Club regulars', time: times[1], prize: 250, carId: 'skitter', number: 36 },
-    { id: 'record', name: local ? `Track record, ${local}` : 'Track record', time: times[2], prize: 600, carId: QUICKEST[trackId]?.[power][0] ?? 'skitter', number: DRIVERS.find((d) => d.name === local)?.number ?? 1 },
+    { id: 'newcomer', name: 'Newcomers', time: times[0], prize: paid(100), carId: 'skitter', number: 52 },
+    { id: 'regular', name: 'Club regulars', time: times[1], prize: paid(250), carId: 'skitter', number: 36 },
+    { id: 'record', name: local ? `Track record, ${local}` : 'Track record', time: times[2], prize: paid(600), carId: QUICKEST[baseOf(trackId)]?.[power][0] ?? 'skitter', number: DRIVERS.find((d) => d.name === local)?.number ?? 1 },
   ];
 };
 

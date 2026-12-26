@@ -37,6 +37,7 @@ sounds: everything you see and hear is generated in code.
   [written down](docs/RC-RACING.md).
 - **Ways to race.** One main, a heat first, C to A mains, a handicap, or last one out: every lap the last car goes.
 - **Nine championships**, two of them for trucks or road cars only, from short club nights to endurance races and a triple A-main final.
+- **Every track both ways.** All ten can be raced as built or mirrored, with laps kept apart.
 - **Changing weather.** Wet and drying tracks, showers in mid-race, and snowfall in the winter wood.
 - **Split screen** for two players on one computer.
 - **More than racing.** Time trials against a ghost, freestyle flips, drag nights off a start tree, drift nights before the judges and side by side with five drivers of the club or a friend, rock crawling between numbered gates, rallies with spoken pace notes, marshal duty, guided driving lessons and a new club night

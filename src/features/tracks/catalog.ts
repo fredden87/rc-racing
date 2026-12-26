@@ -14,10 +14,13 @@ import { touchline } from './data/touchline';
 import { yard } from './data/yard';
 import type { Weather } from '@/features/surfaces';
 import { WEATHER_KINDS } from '@/features/surfaces';
+import { mirror } from './mirror';
 import type { TrackDef } from './types';
 import { indoors } from './venue';
 
 export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline, larchhollow, kettledrum, levelnine];
+/** The same ten the other way round, to be raced and timed like them. */
+export const MIRRORED: readonly TrackDef[] = TRACKS.map(mirror);
 
 /** For freestyle, not for racing: it is in no list of tracks. */
 export const JUMP_YARD: TrackDef = yard;
@@ -36,7 +39,7 @@ export const setOwnTracks = (tracks: readonly TrackDef[]): void => {
 };
 
 /** A track of the catalog or of the player's own, null for one that is gone. */
-export const findTrack = (id: string): TrackDef | null => TRACKS.find((t) => t.id === id) ?? own.find((t) => t.id === id) ?? [yard, strip, topdeck, ...boulders].find((t) => t.id === id) ?? null;
+export const findTrack = (id: string): TrackDef | null => TRACKS.find((t) => t.id === id) ?? MIRRORED.find((t) => t.id === id) ?? own.find((t) => t.id === id) ?? [yard, strip, topdeck, ...boulders].find((t) => t.id === id) ?? null;
 
 export const trackById = (id: string): TrackDef => {
   const t = findTrack(id);

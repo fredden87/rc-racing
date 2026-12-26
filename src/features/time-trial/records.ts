@@ -1,6 +1,6 @@
 import { CARS } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
-import { findTrack } from '@/features/tracks';
+import { baseOf, findTrack } from '@/features/tracks';
 import { decodeGhost, MAX_LAP_SECONDS, SAMPLE_HZ } from './codec';
 import type { TrialRecord } from './types';
 
@@ -14,7 +14,7 @@ export interface StoredRecord extends TrialRecord {
   readonly ghost: string;
 }
 
-const MAX_RECORDS = 64;
+const MAX_RECORDS = 80;
 /** Of layouts of the player's own: the oldest go first, as layouts come and go. */
 const MAX_OWN = 24;
 const isOwn = (name: string): boolean => name.startsWith('own-');
@@ -58,12 +58,12 @@ export const RECORDS_VERSION = 7;
 const RELAID: Readonly<Record<number, string>> = { 2: 'quayside', 3: 'lanternfield', 4: 'backyard', 5: 'saltpan', 6: 'backyard', 7: 'lanternfield' };
 
 /** Whether a track was laid anew after this version. */
-export const relaidSince = (trackId: string, version: number): boolean => Object.entries(RELAID).some(([v, id]) => id === trackId && Number(v) > version);
+export const relaidSince = (trackId: string, version: number): boolean => Object.entries(RELAID).some(([v, id]) => id === baseOf(trackId) && Number(v) > version);
 
 /** Takes the laps off a track that changed with the version after `from`. */
 export const migrateRecords = (data: unknown, from: number): unknown => {
   const records = Object.entries(object(object(data, 'data')['records'], 'records'));
-  return { records: Object.fromEntries(records.filter(([name]) => name.split('|')[0] !== RELAID[from + 1])) };
+  return { records: Object.fromEntries(records.filter(([name]) => baseOf(name.split('|')[0] ?? '') !== RELAID[from + 1])) };
 };
 
 export const createRecordStore = (): RecordStore => {

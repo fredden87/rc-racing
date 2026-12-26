@@ -2,6 +2,7 @@ import { IN_SIGHT } from './sight';
 import type { Hides } from './sight';
 import type { Barrier, Ground, Rng } from '@/shared';
 import type { Clearance } from './clearance';
+import { isInfield } from './mirror';
 import type { CenterLine, Rect, TrackDef, VenueStyle } from './types';
 import { groundsAround } from './venue';
 
@@ -111,7 +112,7 @@ const podiumSpot = ({ def, center, reach, clearance, hides, marshals, boxes, sta
       if (Math.hypot(x - def.stand.x, z - def.stand.z) <= 4.4 + room) continue;
       if (marshals.some((m) => Math.hypot(x - m.x, z - m.z) < 0.5 + room) || boxes.some((b) => Math.hypot(x - b.x, z - b.z) < 3.4 + room)) continue;
       center.project(x, z, probe);
-      if (probe.offset < 0) continue;
+      if (isInfield(def, probe.offset)) continue;
       center.at(probe.s, point);
       const yaw = Math.atan2(point.x - x, point.z - z);
       const vx = x + Math.sin(yaw) * PODIUM_VIEW;
@@ -146,8 +147,7 @@ export const furnish = (around: Around, rng: Rng): Furniture[] => {
       if (Math.hypot(x - def.stand.x, z - def.stand.z) <= 4 + room || clearance(x, z) <= room) continue;
       if (marshals.some((m) => Math.hypot(x - m.x, z - m.z) < 0.5 + room)) continue;
       center.project(x, z, probe);
-      // Laps run clockwise, so the infield is always on the right.
-      if (kind === 'tent' && probe.offset < 0) continue;
+      if (kind === 'tent' && isInfield(def, probe.offset)) continue;
       center.at(probe.s, point);
       const facing = Math.atan2(point.x - x, point.z - z);
       const yaw = kind === 'tent' ? Math.round(facing / (Math.PI / 2)) * (Math.PI / 2) : kind === 'bale' ? facing + Math.PI / 2 : rng.range(0, 3);

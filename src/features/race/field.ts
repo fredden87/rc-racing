@@ -5,6 +5,7 @@ import { CARS, carById, defaultSetup, isRoadCar, RIMS, setupGrip } from '@/featu
 import type { Tire, TireId, Weather } from '@/features/surfaces';
 import { surfaceIndex, tireById, tireGrip, TIRES } from '@/features/surfaces';
 import type { TrackDef } from '@/features/tracks';
+import { baseOf } from '@/features/tracks';
 import { tunedFor } from './forecast';
 import type { EntryConfig, RaceLimit, ResultRow } from './types';
 
@@ -50,14 +51,14 @@ const HOME = 0.14;
 const FORM = 0.22;
 
 /** The regular who knows this track best. */
-export const localAt = (trackId: string): string | null => DRIVERS.find((d) => d.home === trackId)?.name ?? null;
+export const localAt = (trackId: string): string | null => DRIVERS.find((d) => d.home === baseOf(trackId))?.name ?? null;
 
 /** One form per driver, event and track: the same in the heat and the main, another at the next round. */
 const formOf = (drivers: readonly Driver[], track: TrackDef, seed: number): number[] => {
   let mixed = seed;
   for (let i = 0; i < track.id.length; i++) mixed = (Math.imul(mixed, 31) + track.id.charCodeAt(i)) >>> 0;
   const rng = createRng(mixed);
-  return drivers.map((d) => clamp01(d.skill + (d.home === track.id ? HOME : 0) + rng.range(-FORM, FORM)));
+  return drivers.map((d) => clamp01(d.skill + (d.home === baseOf(track.id) ? HOME : 0) + rng.range(-FORM, FORM)));
 };
 
 /** Whether a car can race here at all: road cars only run on smooth ground. */

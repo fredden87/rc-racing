@@ -6,7 +6,7 @@ import type { PowerType } from '@/features/powertrain';
 import { bestTire, suits } from '@/features/race';
 import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay } from '@/features/tracks';
-import { trackById, TRACKS, weathersOf } from '@/features/tracks';
+import { MIRRORED, trackById, TRACKS, weathersOf } from '@/features/tracks';
 import type { Format, Length, Ride } from './event';
 
 interface Kind {
@@ -56,10 +56,9 @@ export const clubNight = (day: number): ClubNight => {
   const kinds = weathersOf(track);
   const sky = kinds.length > 1 ? rng.next() : 1;
   const weather = sky < 0.16 ? 'wet' : sky < 0.29 ? 'drying' : sky < 0.4 ? 'shower' : 'dry';
-  return {
+  const night: Omit<ClubNight, 'trackId'> = {
     ...turnOf(KINDS, day, 2),
     day,
-    trackId: track.id,
     time: rng.pick(track.times),
     // In the cold every kind of shower is snow.
     weather: weather === 'dry' || kinds.includes(weather) ? weather : 'shower',
@@ -67,6 +66,9 @@ export const clubNight = (day: number): ClubNight => {
     power: rng.next() < 0.5 ? 'electric' : 'nitro',
     seed: rng.int(1, 1e9),
   };
+  // Now and then the club turns the layout round.
+  const twin = rng.next() < 0.3 ? MIRRORED[TRACKS.indexOf(track)] : undefined;
+  return { ...night, trackId: (twin ?? track).id };
 };
 
 /** The lent car: club colours, the player's number, the tyres for the night. */

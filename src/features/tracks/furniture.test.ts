@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createClearance } from './clearance';
-import { buildTrack, podiumOf, TRACKS } from './index';
+import { buildTrack, MIRRORED, podiumOf, TRACKS } from './index';
 
-describe.each(TRACKS.map((def) => [def.id, def] as const))('what stands around %s', (_, def) => {
+describe.each([...TRACKS, ...MIRRORED].map((def) => [def.id, def] as const))('what stands around %s', (_, def) => {
   const track = buildTrack(def);
   const { furniture, venue, marshals } = track;
   const clearance = createClearance(track.center, track.pit);
@@ -35,7 +35,8 @@ describe.each(TRACKS.map((def) => [def.id, def] as const))('what stands around %
     const spot = furniture.find((f) => f.kind === 'podium');
     const podium = podiumOf(track);
     if (!spot || !podium) throw new Error('no podium');
-    expect(track.center.project(spot.x, spot.z, { s: 0, offset: 0, distance: 0 }).offset).toBeGreaterThan(0);
+    const { offset } = track.center.project(spot.x, spot.z, { s: 0, offset: 0, distance: 0 });
+    expect(def.mirrored ? -offset : offset).toBeGreaterThan(0);
     for (const f of furniture) if (f !== spot) expect(Math.hypot(f.x - spot.x, f.z - spot.z)).toBeGreaterThanOrEqual(f.room + spot.room);
     const [first, second, third] = podium.steps;
     if (!first || !second || !third) throw new Error('three steps');

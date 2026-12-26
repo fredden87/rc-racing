@@ -6,7 +6,7 @@ import type { EntryConfig, RaceLimit, Session, SessionConfig } from '@/features/
 import { bestTire, createSession } from '@/features/race';
 import type { Weather } from '@/features/surfaces';
 import type { Track } from '@/features/tracks';
-import { buildTrack, TRACKS } from '@/features/tracks';
+import { buildTrack, trackById, TRACKS } from '@/features/tracks';
 
 // Shared by the tests that run whole races with AI drivers. Those are split over files because files run side by side.
 
@@ -17,9 +17,7 @@ const built = new Map<string, Track>();
 export const trackFor = (id: string): Track => {
   let t = built.get(id);
   if (!t) {
-    const def = TRACKS.find((x) => x.id === id);
-    if (!def) throw new Error(`unknown track ${id}`);
-    t = buildTrack(def);
+    t = buildTrack(trackById(id));
     built.set(id, t);
   }
   return t;

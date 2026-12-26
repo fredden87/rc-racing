@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { carById } from '@/features/cars';
 import { suits } from '@/features/race';
 import { beforeTheChange } from '@/features/surfaces';
-import { snows, trackById, TRACKS, weathersOf } from '@/features/tracks';
+import { baseOf, snows, trackById, TRACKS, weathersOf } from '@/features/tracks';
 import { clubNight, createClubBook, dayOf, lentRide, purse } from './club-night';
 import { DEFAULT_CHOICES, planEvent } from './event';
 
@@ -18,11 +18,13 @@ describe('club night', () => {
 
   it('goes round all tracks and mixes the rest', () => {
     const start = Math.ceil(FIRST / TRACKS.length) * TRACKS.length;
-    for (let r = 0; r < 10; r++) expect(new Set(TRACKS.map((_, i) => clubNight(start + r * TRACKS.length + i).trackId)).size).toBe(TRACKS.length);
+    for (let r = 0; r < 10; r++) expect(new Set(TRACKS.map((_, i) => baseOf(clubNight(start + r * TRACKS.length + i).trackId))).size).toBe(TRACKS.length);
     for (const pick of [(n: (typeof days)[number]) => n.carId, (n: (typeof days)[number]) => n.name]) expect(new Set(days.map(pick)).size).toBeGreaterThanOrEqual(5);
     const share = (test: (n: (typeof days)[number]) => boolean): number => days.filter(test).length / days.length;
     expect(share((n) => n.power === 'nitro')).toBeGreaterThan(0.35);
     expect(share((n) => n.power === 'nitro')).toBeLessThan(0.65);
+    expect(share((n) => n.trackId !== baseOf(n.trackId))).toBeGreaterThan(0.2);
+    expect(share((n) => n.trackId !== baseOf(n.trackId))).toBeLessThan(0.4);
     expect(share((n) => n.weather === 'wet')).toBeGreaterThan(0.08);
     expect(share((n) => n.weather === 'wet')).toBeLessThan(0.4);
     // In the wood it either stays clear or snows, and both happen.
