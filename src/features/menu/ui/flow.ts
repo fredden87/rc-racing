@@ -4,21 +4,27 @@ import { ordinal } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import { carById, defaultSetup } from '@/features/cars';
 import type { ChampionshipState } from '@/features/championship';
-import { ChampionshipService } from '@/features/championship';
+import { ChampionshipService, mayEnter } from '@/features/championship';
 import { GarageService } from '@/features/garage';
 import type { LineItem } from '@/features/progression';
 import { PodiumService } from '@/features/podium';
 import { CreditsEarned, ProgressionService } from '@/features/progression';
 import type { ResultRow, Session, SessionConfig } from '@/features/race';
-import { RaceControlService, SessionFinished, SessionStarted, withHandicap } from '@/features/race';
+import { RaceControlService, SessionFinished, SessionStarted, teamsAfter, withHandicap } from '@/features/race';
 import { marksOf, TimeTrialService } from '@/features/time-trial';
+import { DragNightService } from '@/features/drag-night';
+import type { RallyDef } from '@/features/rally';
+import { RallyService } from '@/features/rally';
+import type { Battle } from '@/features/drift-night';
+import { DriftNightService, driftRun } from '@/features/drift-night';
+import { crawlRun } from '@/features/rock-crawl';
 import { freestyleRun } from '@/features/freestyle';
 import { beginnersHeat } from '@/features/marshal-duty';
 import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
 import type { ClubBook, ClubNight } from '../club-night';
 import type { Choices, EventPlan, Ride } from '../event';
-import { mainAfter, playerEntry, yardEntries } from '../event';
+import { mainAfter, playerEntry, stripEntries, yardEntries } from '../event';
 import { moveUp, RUNGS } from '../ladder';
 import type { PaceBook } from '../pace';
 import { RACE_PACE } from '../pace';
@@ -54,6 +60,20 @@ export interface Flow {
   startDuty(track: TrackDef, time: TimeOfDay, weather: Weather): void;
   /** Into the jump yard, with whoever goes along. */
   startFreestyle(time: TimeOfDay, choices: Choices): void;
+  /** A new drag night in this company, or one pass against a friend. */
+  startDrag(time: TimeOfDay, choices: Choices, company: number): void;
+  /** The next round of the drag night under way. */
+  nextDrag(): void;
+  /** A run before the judges in the club's drift car. */
+  startDrift(time: TimeOfDay): void;
+  /** A twin battle against one of the club or a friend, and each run after the first. */
+  startTwin(rival: Battle['rival'], time: TimeOfDay): void;
+  nextTwin(): void;
+  /** A go on a boulder course in the club's crawler. */
+  startCrawl(course: TrackDef, time: TimeOfDay): void;
+  /** The first stage of a rally, and each one after that. */
+  startRally(def: RallyDef): void;
+  nextStage(): void;
   startChampionship(): void;
   /** The same event again, from the heat if it had one, or against another field. */
   again(difficulty?: Difficulty): void;
@@ -66,7 +86,7 @@ export interface Flow {
 /** Seconds between the flag and what follows: the podium or the result sheet. */
 const RESULT_DELAY = 2.5;
 /** Screens on which the session stays alive. */
-const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'duty', 'judges', 'replay', 'settings'];
+const KEEPS_SESSION: readonly string[] = ['race', 'podium', 'results', 'duty', 'judges', 'slip', 'crawl-card', 'drift-card', 'battle-card', 'stage', 'replay', 'settings'];
 
 export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces: PaceBook): Flow => {
   const race = ctx.services.get(RaceControlService);
@@ -94,7 +114,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
   /** Changed assists take hold at once, not only in the next race. */
   const applyAssists = (): void => {
     const session = race.session;
-    if (!session || session.config.mode === 'tutorial') return;
+    if (!session || session.config.mode === 'tutorial' || session.crawl || session.drift) return;
     for (const who of [session.player, session.guest]) if (who) Object.assign(who.car.assists, assists());
   };
   ctx.settings.onChange((id) => {
@@ -122,7 +142,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
   ctx.bus.on(CreditsEarned, ({ items }) => earned.push(...items));
   ctx.bus.on(SessionFinished, ({ session, results: rows }) => {
     const { mode } = session.config;
-    if (session.config.duty || mode === 'freestyle') {
+    if (session.config.duty || mode === 'freestyle' || mode === 'drag' || mode === 'crawl' || mode === 'drift' || mode === 'rally') {
       pending = RESULT_DELAY;
       return;
     }
@@ -159,9 +179,11 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
     const me = rows.find((r) => r.isPlayer);
     if (plan?.club && mode === 'quick' && session.config.start === 'grid' && me && me.laps > 0) {
       const { day, name } = plan.club;
-      const prize = club.finish(day, me.place, session.config.difficulty);
+      const { teams } = session.config;
+      const place = teams ? (teamsAfter(teams, rows).find((t) => t.team.cars.includes(me.index))?.rank ?? me.place) : me.place;
+      const prize = club.finish(day, place, session.config.difficulty);
       ctx.requestSave();
-      if (prize > 0) ctx.services.get(ProgressionService).award(prize, `${name}: ${ordinal(me.place)} of ${rows.length}`);
+      if (prize > 0) ctx.services.get(ProgressionService).award(prize, `${name}: ${ordinal(place)} of ${teams?.length ?? rows.length}`);
     }
     pending = RESULT_DELAY;
   });
@@ -176,7 +198,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
   const startChampionship = (): void => {
     const series = ctx.services.get(ChampionshipService);
     const state = series.active;
-    if (!state || state.round >= state.def.rounds.length) {
+    if (!state || state.round >= state.def.rounds.length || !mayEnter(state.def, ride().carId)) {
       api.leaveTo('championship');
       return;
     }
@@ -208,6 +230,55 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
       main = null;
       start(freestyleRun(yardEntries(choices, ride()), time, assists(), Math.floor(Math.random() * 1e9) + 1));
     },
+    startDrag: (time, choices, company) => {
+      plan = null;
+      main = null;
+      const night = ctx.services.get(DragNightService);
+      const seed = Math.floor(Math.random() * 1e6) + 1;
+      if (choices.guest !== 'none') {
+        start(night.duel(stripEntries(choices, ride()), time, assists(), seed));
+        return;
+      }
+      night.open(playerEntry(ride()), company, time, seed);
+      api.nextDrag();
+    },
+    nextDrag: () => {
+      const pass = ctx.services.get(DragNightService).next(playerEntry(ride()), assists());
+      if (pass) start(pass);
+      else api.leaveTo('drag');
+    },
+    startTwin: (rival, time) => {
+      ctx.services.get(DriftNightService).open(rival, time, Math.floor(Math.random() * 1e6) + 1);
+      api.nextTwin();
+    },
+    nextTwin: () => {
+      plan = null;
+      main = null;
+      const run = ctx.services.get(DriftNightService).next(ride().look.number);
+      if (run) start(run);
+      else api.leaveTo('drift');
+    },
+    startDrift: (time) => {
+      plan = null;
+      main = null;
+      start(driftRun(time, ride().look.number, Math.floor(Math.random() * 1e9) + 1));
+    },
+    startCrawl: (course, time) => {
+      plan = null;
+      main = null;
+      start(crawlRun(course, time, ride().look.number, Math.floor(Math.random() * 1e9) + 1));
+    },
+    startRally: (def) => {
+      plan = null;
+      main = null;
+      ctx.services.get(RallyService).open(def, Math.floor(Math.random() * 1e6) + 1);
+      api.nextStage();
+    },
+    nextStage: () => {
+      const stage = ctx.services.get(RallyService).next(playerEntry(ride()), assists());
+      if (stage) start(stage);
+      else api.leaveTo('rally');
+    },
     startChampionship,
     again: (difficulty = plan?.first.difficulty) => {
       if (!plan || !difficulty) return;
@@ -236,7 +307,7 @@ export const createFlow = (ctx: SliceContext, demo: Demo, club: ClubBook, paces:
           if (pending <= 0) {
             pending = null;
             const config = race.session?.config;
-            ctx.nav.go(config?.duty ? 'duty' : config?.mode === 'freestyle' ? 'judges' : ctx.services.get(PodiumService).due ? 'podium' : 'results');
+            ctx.nav.go(config?.duty ? 'duty' : config?.mode === 'freestyle' ? 'judges' : config?.mode === 'drag' ? 'slip' : config?.mode === 'crawl' ? 'crawl-card' : config?.mode === 'drift' ? (config.entries.length > 1 ? 'battle-card' : 'drift-card') : config?.mode === 'rally' ? 'stage' : ctx.services.get(PodiumService).due ? 'podium' : 'results');
           }
         }
       } else if (driven && !KEEPS_SESSION.includes(screen)) {

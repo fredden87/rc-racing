@@ -52,8 +52,24 @@ export const fillState = (lapsLeft: number | null, lapsToGo: number | null): { t
 export const tyreState = (fill: string, tire: string, energy: number): string =>
   energy > 0.99 ? `${tire} tyres going on` : `${fill.replace('. Throttle to go', '')}, then ${tire.toLowerCase()} tyres`;
 
-/** A rival by surname, as on a timing screen. */
-export const shortName = ({ entry: { name, driver } }: Competitor): string => (driver === 'ai' ? name.slice(name.lastIndexOf(' ') + 1) : name);
+/** The same when it straightens arms. */
+export const repairState = (fill: string): string => `${fill.replace('. Throttle to go', '').replace(': new pack going in', '')}, then the bent arms`;
+
+const CORNERS = ['Front left', 'Front right', 'Rear left', 'Rear right'];
+/** Which arm of a car is bent, or how many are. Empty when all are straight. */
+export const bentState = (wheels: readonly { readonly bend: number }[]): string => {
+  const bent = wheels.flatMap((w, i) => (w.bend > 0 ? [CORNERS[i] ?? ''] : []));
+  return bent.length > 1 ? `${bent.length} bent` : (bent[0] ?? '');
+};
+
+/** What a line of the timing board has room for, letters. */
+const ROOM = 10;
+
+/** By surname, as on a timing screen, cut short if need be. A number is none: "Player 2" stays whole. */
+export const shortName = ({ entry: { name } }: { readonly entry: { readonly name: string } }): string => {
+  const last = / \D+$/.test(name) ? name.slice(name.lastIndexOf(' ') + 1) : name;
+  return last.length > ROOM ? `${last.slice(0, ROOM - 1)}.` : last;
+};
 
 /** 125 -> "2:05". */
 export const formatClock = (seconds: number): string => {
@@ -98,4 +114,16 @@ export const createPlaceCaller = (first: number): PlaceCaller => {
       return seen !== known;
     },
   };
+};
+
+/** In a knockout: the car that will be out at the end of this lap as things stand. Null on the first lap, when nobody goes, and once one is left. */
+export const lastIn = (competitors: readonly Competitor[]): Competitor | null => {
+  let last: Competitor | null = null;
+  let running = 0;
+  for (const c of competitors) {
+    if (c.finished) continue;
+    running++;
+    if (!last || c.place > last.place) last = c;
+  }
+  return last && running > 1 && last.lap >= 1 ? last : null;
 };

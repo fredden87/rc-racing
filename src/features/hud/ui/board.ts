@@ -1,10 +1,10 @@
 import type { SliceContext } from '@/shared';
-import { el, formatTime, ordinal } from '@/shared';
+import { el, formatTime, ordinal, overlay } from '@/shared';
 import { CameraRigService } from '@/features/camera';
 import { PlayerInputService } from '@/features/input';
 import type { View } from '@/shared/render';
 import type { Competitor, Session, SessionLayer } from '@/features/race';
-import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone } from '@/features/race';
+import { CarFinished, CarReleased, CarReset, CountdownTick, GatePassed, KnockedOut, LapCompleted, PauseChanged, PenaltyGiven, PitService, RaceControlService, ResumeTick, StartTone, teamOf } from '@/features/race';
 import { snows } from '@/features/tracks';
 import { marksOf, newlyBeaten, nextMark, TimeTrialService, TrialRecordSet } from '@/features/time-trial';
 import { createAdvisor } from '../advisor';
@@ -15,6 +15,7 @@ import { createDuelBoard } from './duel';
 import { createGauge } from './gauge';
 import { createMiniMap } from './map';
 import { createOrderBoard } from './order';
+import { createSponsorStrip } from './sponsor';
 import { live, text } from './text';
 import { createTouchControls } from './touch';
 
@@ -52,7 +53,8 @@ export const createBoard = (
   const penalty = text('hud-penalty');
   const pos = el('div', { class: 'hud-pos hud-box' }, posNumber, el('div', { class: 'hud-lap' }, sessionName, lapText.node, penalty.node));
   const order = createOrderBoard(session, me, heat, practice);
-  const tl = el('div', { class: 'hud-tl' }, pos, order.node);
+  const sponsor = createSponsorStrip(ctx, session, me);
+  const tl = el('div', { class: 'hud-tl' }, pos, order.node, order.team, sponsor?.node);
 
   // Clock and race control.
   const clockLabel = text('hud-label');
@@ -93,7 +95,7 @@ export const createBoard = (
   alert.hidden = true;
   const calls = el('div', { class: 'hud-calls', attrs: { 'aria-live': 'polite' } }, call, alert);
 
-  const gauge = createGauge(me, energy);
+  const gauge = createGauge(me, energy, session.config.breakages === true);
   // Past the flag the cameras show whoever still races: their name takes the place of the speedometer.
   const rig = ctx.services.get(CameraRigService);
   const airPlace = text('', 'b');
@@ -114,9 +116,9 @@ export const createBoard = (
   const edges = { left: el('i', { class: 'hud-beside is-left' }), right: el('i', { class: 'hud-beside is-right' }) };
   const touch = createTouchControls(input);
   // A lesson has its own panel: the race boards would only crowd it.
-  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' ? `hud is-jam${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : 'hud' }, tl, top, tr, calls, edges.left, edges.right, map.node, gauge.node, onAir, touch.node);
+  const root = el('div', { class: mode === 'tutorial' ? 'hud is-lesson' : mode === 'freestyle' || mode === 'drag' || mode === 'crawl' || mode === 'drift' ? `hud ${mode !== 'freestyle' ? 'is-strip' : 'is-jam'}${session.guest ? ' is-half' : ''}` : session.guest ? 'hud is-half' : mode === 'rally' ? 'hud is-rally' : 'hud' }, tl, top, tr, calls, edges.left, edges.right, map.node, gauge.node, onAir, touch.node);
   root.hidden = true;
-  document.body.append(root);
+  overlay().append(root);
 
   // Calls and race control messages. A weightier call is not replaced by a lighter one while it shows.
   let callLeft = 0;
@@ -155,7 +157,8 @@ export const createBoard = (
     }),
     ctx.bus.on(StartTone, (e) => {
       if (e.session !== session) return;
-      if (heat) announce('Heat is running. Your clock starts at the line.', 4);
+      if (config.knockout) announce(competitors.length > 2 ? 'Last one out. Everybody is safe on lap 1: after that the last car over the line goes, every lap.' : 'Two laps. The first over the line wins.', 5);
+  if (heat) announce('Heat is running. Your clock starts at the line.', 4);
       else if (session.startsIn(me.index) <= 0) say('Go', 'is-count is-go', 1, 4);
     }),
     ctx.bus.on(CarReleased, (e) => {
@@ -176,7 +179,7 @@ export const createBoard = (
       else if (car) announce(`Car ${number(car)} is off, marshal ${e.post + 1} on the way`, 2.5);
     }),
     ctx.bus.on(LapCompleted, (e) => {
-      if (!mine(e) || me.finished || mode === 'freestyle') return;
+      if (!mine(e) || me.finished || mode === 'freestyle' || mode === 'crawl' || mode === 'drift' || mode === 'rally') return;
       if (e.best && e.lap > 1) {
         const fastest = !solo && competitors.every((c) => c === me || c.bestLap === null || c.bestLap > e.time);
         say(`${fastest ? 'Fastest lap' : 'Best lap'} ${formatTime(e.time)}`, 'is-good', 2.4, 2);
@@ -194,6 +197,13 @@ export const createBoard = (
       if (car === me) say(heat ? 'Heat complete' : `Finished ${ordinal(e.place)}`, 'is-good', 5, 5);
       else announce(`Car ${number(car)} finished${heat ? '' : `, ${ordinal(e.place)}`}`, 2.5);
     }),
+    ctx.bus.on(KnockedOut, (e) => {
+      const car = e.session === session ? competitors[e.index] : undefined;
+      if (!car) return;
+      if (car === me) say(`Out, ${ordinal(e.place)}`, 'is-bad', 5, 5);
+      // The last to go hears who has won instead.
+      else if (e.left > 1) announce(`Car ${number(car)} is out, ${e.left} left`, 3.5);
+    }),
     ctx.bus.on(PitService, (e) => {
       if (!mine(e)) return;
       energy.serviced();
@@ -208,7 +218,7 @@ export const createBoard = (
       if (beaten?.id === 'record') announce(`New track record for car ${number(me)}: ${formatTime(e.time)}!`, 5);
       const friend = trials.friend(e.trackId, e.power);
       const passed = friend !== null && e.time < friend.time && (e.previous === null || e.previous >= friend.time);
-      const what = passed && beaten?.id !== 'record' ? 'Quicker than your friend:' : !beaten ? 'New best' : beaten.id === 'record' ? 'Track record' : `Quicker than the ${beaten.id}s`;
+      const what = passed && beaten?.id !== 'record' ? `Quicker than ${friend.driver ?? 'your friend'}:` : !beaten ? 'New best' : beaten.id === 'record' ? 'Track record' : `Quicker than the ${beaten.id}s`;
       say(`${what} ${formatTime(e.time)}`, 'is-good', 3, 3);
     }),
   ];
@@ -224,6 +234,8 @@ export const createBoard = (
           : [{ when: () => session.rain > 0, text: 'Here comes the rain. The race goes on.' }, { when: () => session.wetness > 0.99, text: 'The track is soaked.' }]
         : [];
   if (config.headStarts) announce('Handicap. The slowest car leaves first: wait for your number.', 5);
+  const mate = competitors.find((c) => c !== me && config.teams && teamOf(config.teams, me.index)?.cars.includes(c.index));
+  if (mate) announce(`Team race. Your mate is ${mate.entry.name} in car ${number(mate)}. Every place brings your team points.`, 5);
   if (heat) announce(`Qualifying heat. Cars are called off one by one. You are car ${number(me)}.`, 4);
 
   let lastLap = false;
@@ -261,7 +273,7 @@ export const createBoard = (
     const left = session.remaining(me.index);
     clockSub.node.hidden = true;
     if (me.finished) {
-      clockLabel.set('Finished');
+      clockLabel.set(me.out === null ? 'Finished' : 'Out after');
       clockValue.set(formatTime(me.finishTime === null ? null : me.finishTime + me.penalty, 1));
     } else if (heat) {
       clockLabel.set(me.clock === null ? 'Your clock: wait' : 'Your clock');
@@ -383,6 +395,7 @@ export const createBoard = (
       if (orderSince >= 0.25 && !solo) {
         orderSince = 0;
         order.update();
+        sponsor?.update();
         duel?.update();
         const [next] = weatherCalls;
         if (next?.when()) {

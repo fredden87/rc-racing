@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { clamp } from '@/shared';
+import { BRANDS, clamp } from '@/shared';
 import type { Quality } from '@/shared/render';
 import { castInstanced, disposeTree } from '@/shared/render';
 import type { PowerType } from '@/features/powertrain';
 import type { Pose, Vehicle } from '@/features/vehicle-dynamics';
-import { liveryOf, paintOf } from '../paint';
+import { liveryOf, paintOf, RIMS } from '../paint';
 import type { TireId } from '@/features/surfaces';
 import type { CarLook, CarSetup, CarSpec } from '../types';
 import { SWATCH } from './atlas';
@@ -12,10 +12,14 @@ import { buildChassis } from './chassis';
 import { carDims } from './dims';
 import type { V3 } from './geometry';
 import { at, Mesher, tube } from './geometry';
+import { createCarLights } from './lights';
 import { paintLivery } from './livery';
 import { createCarMaterials, createDirtUniforms, createTankMaterial, withDirt } from './materials';
 import { buildPower } from './power';
+import { dressRally } from './rally';
+import type { BodyShape } from './shapes';
 import { bodyShape } from './shapes';
+import { createScuffs } from '../scuffs';
 import type { Detail, Hole, Profile } from './shell';
 import { boundsOf, finGeometry, loftPods, loftShell, painted, profileOf, wingGeometries } from './shell';
 import { anchorsOf, createLinkage } from './suspension';
@@ -32,8 +36,12 @@ export interface CarModel {
   fit(tire: TireId): void;
   /** 0 = clean, 1 = caked. `color` is the linear RGB of the dirt. */
   setDirt(amount: number, color: readonly [number, number, number]): void;
+  /** Wears the shell where it is nearest to this point in car space, by 0..1. */
+  scrape(x: number, y: number, z: number, amount: number): void;
   /** Whether the aerial is drawn: a camera on the roof does without. */
   showAerial(on: boolean): void;
+  /** Lights the ground ahead of a car that wears the light kit. Call it before the shaders are compiled. */
+  shine(strength: number): void;
   /** Exhaust outlet in group space, null on electric cars. */
   readonly exhaust: THREE.Vector3 | null;
   dispose(): void;
@@ -136,6 +144,15 @@ const trimHoles = (m: Mesher, profile: Profile, holes: readonly Hole[]): void =>
   }
 };
 
+/** Helmet, visor and shoulders in an open cockpit. */
+const seatDriver = (m: Mesher, { y, z, radius: r }: NonNullable<BodyShape['driver']>, shell: string, stripe: string): void => {
+  m.add(new THREE.SphereGeometry(r * 1.15, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#22262b', at(0, y - r * 1.5, z - r * 0.2));
+  m.add(new THREE.SphereGeometry(r, 16, 12), shell, at(0, y, z));
+  // The visor looks forward, a band of the club's colour runs over the top.
+  m.add(new THREE.SphereGeometry(r * 1.03, 14, 5, Math.PI * 0.14, Math.PI * 0.72, Math.PI * 0.36, Math.PI * 0.2), '#0f1316', at(0, y, z));
+  m.add(new THREE.TorusGeometry(r * 0.985, r * 0.13, 5, 20, Math.PI), stripe, at(0, y, z, 0, Math.PI / 2));
+};
+
 const shadowed = (mesh: THREE.Mesh): THREE.Mesh => {
   mesh.castShadow = true;
   return mesh;
@@ -162,35 +179,41 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   const anchors = anchorsOf(d, profile);
   buildChassis({ plastic, metal }, d, shape, profile, anchors, colors.accent);
   trimHoles(plastic, profile, unit.holes);
+  if (shape.driver) seatDriver(plastic, shape.driver, colors.trim, colors.accent);
+
+  if (d.style === 'rally') dressRally(plastic, d, profile, colors.accent);
+
+  const lights = look.lights ? createCarLights(plastic, d, shape, profile) : null;
 
   // A buggy loses the pod on the side where the engine's pipe or the battery sits.
-  const podSides = d.power === 'nitro' ? [1] : [-1];
-  const wing = shape.wing ? wingGeometries(shape.wing) : [];
+  const podSides = d.style === 'formula' ? [1, -1] : d.power === 'nitro' ? [1] : [-1];
+  const wings = (): THREE.BufferGeometry[] => [...(shape.wing ? wingGeometries(shape.wing) : []), ...(shape.frontWing ? wingGeometries(shape.frontWing, false) : [])];
   const body = new Mesher();
   body.add(loftShell(profile, d, shape, bounds, unit.holes, detail));
   const pods = loftPods(d, shape, bounds, podSides, unit.holes);
   if (pods) body.add(pods);
   if (shape.fin) body.add(finGeometry(profile, shape));
-  for (const part of wing) body.add(part);
+  for (const part of wings()) body.add(part);
 
   const texture = paintLivery(
     profile,
     shape,
     d,
     bounds,
-    { base: colors.base, accent: colors.accent, trim: colors.trim, pattern: look.mask ?? livery.pattern, number: look.number, power },
+    { base: colors.base, accent: colors.accent, trim: colors.trim, pattern: look.mask ?? livery.pattern, number: look.number, power, sponsor: BRANDS.find((b) => b.id === look.sponsor) ?? null },
     unit.holes,
     quality === 'low' ? 512 : 1024,
   );
 
   const dirt = createDirtUniforms(d.deck - 0.01, d.deck + 0.085, new THREE.Vector4(d.front.z, d.rear.z, d.front.radius, d.front.half));
-  const materials = createCarMaterials(texture, dirt);
-  const tyreColor = rimLook(d.style, d.front.radius).color;
+  const { patches, wear } = createScuffs();
+  const materials = createCarMaterials(texture, dirt, { value: patches });
+  const rimColor = RIMS.find((r) => r.id === look.rims)?.color ?? rimLook(d.style, d.front.radius).color;
   const linkage = createLinkage(
     d,
     anchors,
     materials.linkage,
-    { tire: setup.tire, anodised: colors.accent, spring: d.power === 'nitro' ? '#c8281e' : '#1f6fd0' },
+    { tire: setup.tire, rim: rimColor, anodised: colors.accent, spring: d.power === 'nitro' ? '#c8281e' : '#1f6fd0' },
     quality !== 'low',
   );
 
@@ -215,12 +238,12 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   farBody.add(loftShell(profile, d, shape, bounds, [], { step: 0.035, samples: 1 }));
   const farPods = loftPods(d, shape, bounds, podSides, []);
   if (farPods) farBody.add(farPods);
-  if (shape.wing) for (const part of wingGeometries(shape.wing)) farBody.add(part);
+  for (const part of wings()) farBody.add(part);
   if (shape.fin) farBody.add(painted(new THREE.BoxGeometry(0.002, 0.02, 0.06).translate(0, profile.topAt(shape.greenhouse.back, 0), shape.greenhouse.back), SWATCH.accent));
   const farParts = new Mesher();
   farParts.add(new THREE.BoxGeometry(Math.min(d.halfWidth * 1.1, (d.rear.half - d.rear.width / 2) * 1.7), 0.014, d.front.z - d.rear.z + d.front.radius), '#22252a', at(0, d.deck, (d.front.z + d.rear.z) / 2));
   const far = new THREE.Group();
-  const farWheels = new THREE.InstancedMesh(farWheelGeometry(d.front.radius, d.front.width, tyreColor), withDirt(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), dirt, 0.3), 4);
+  const farWheels = new THREE.InstancedMesh(farWheelGeometry(d.front.radius, d.front.width, rimColor), withDirt(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), dirt, 0.3), 4);
   // Same wheels, same places.
   farWheels.instanceMatrix = linkage.tyres.instanceMatrix;
   farWheels.boundingSphere = linkage.tyres.boundingSphere;
@@ -234,6 +257,8 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
   const group = new THREE.Group();
   group.name = `${spec.id} ${power}`;
   group.add(lod);
+  // Seen from afar as well: at night they are all there is of a car.
+  if (lights) group.add(...lights.meshes);
 
   const lastVelocity = new THREE.Vector3();
   const velocity = new THREE.Vector3();
@@ -272,7 +297,7 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
       group.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
       for (let i = 0; i < 4; i++) {
         const w = vehicle.wheels[i as 0 | 1 | 2 | 3];
-        linkage.setWheel(i, w.mount.x, w.mount.y + w.compression, w.mount.z, w.steer, w.angle);
+        linkage.setWheel(i, w.mount.x, w.mount.y + w.compression, w.mount.z, w.steer, w.angle, w.bend);
       }
       linkage.commit();
       if (dt <= 0) return;
@@ -284,6 +309,7 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
       acceleration.applyQuaternion(inverse.copy(group.quaternion).invert());
       antenna.sway(dt, acceleration.x, acceleration.z);
       const state = vehicle.powertrain.state;
+      lights?.brake(vehicle.input.brake > 0.1);
       turnSpinner(dt, d.power === 'nitro' ? state.rpm * 0.0016 : 14 + state.load * 30);
     },
     idle,
@@ -292,8 +318,23 @@ export const createCarModel = (spec: CarSpec, power: PowerType, look: CarLook, s
       fitted = tire;
       linkage.fit(tire);
     },
+    shine: (strength) => lights?.shine(strength, group),
     showAerial: (on) => {
       antenna.mesh.visible = on;
+    },
+    scrape: (x, y, z, amount) => {
+      if (amount <= 0) return;
+      // The physics knows a car as a box; what gets scraped is the nearest bit of shell or wing in it.
+      const skin = paintMesh.geometry.getAttribute('position').array;
+      let nearest = 0;
+      let least = Infinity;
+      for (let i = 0; i < skin.length; i += 3) {
+        const gap = ((skin[i] as number) - x) ** 2 + ((skin[i + 1] as number) - y) ** 2 + ((skin[i + 2] as number) - z) ** 2;
+        if (gap >= least) continue;
+        least = gap;
+        nearest = i;
+      }
+      wear(skin[nearest] as number, skin[nearest + 1] as number, skin[nearest + 2] as number, amount);
     },
     setDirt: (amount, color) => {
       dirt.uDirt.value = clamp(amount, 0, 1);

@@ -13,8 +13,8 @@ import { flakesAt, snowfall } from './snowfall';
 import type { Rect } from '../types';
 
 const SNOW = '#e9eff7';
-/** Snow on the boughs: the leaves it is drawn with are greenish, so it is mixed the other way. */
-const LOADED = '#e3c2ff';
+/** Snow on the boughs, bright enough for the shade between the needles it is drawn with. */
+const LOADED = '#f2f6ff';
 const TIMBER = '#5b3d27';
 
 /** The clearing lies in a bowl: the wood climbs on every side. */
@@ -35,8 +35,8 @@ const spruce = (kit: Kit, canopy: Canopy, x: number, y: number, z: number, heigh
     const at = y + height * (0.16 + t * 0.8);
     const thick = (height / tiers) * 0.34;
     const coarse = near ? 1 : 2.1;
-    canopy.crown(x, at, z, r, thick, r, near ? 30 : 9, rng.pick(['#26402c', '#2c4a33', '#223a2b']), coarse);
-    canopy.crown(x, at + thick * 0.75, z, r * 0.86, thick * 0.55, r * 0.86, near ? 24 : 8, LOADED, coarse);
+    canopy.crown(x, at, z, r, thick, r, near ? 30 : 9, rng.pick(['#26472c', '#2c5033', '#22402b']), coarse);
+    canopy.crown(x, at + thick * 0.8, z, r * 0.9, thick * 0.4, r * 0.9, near ? 30 : 9, LOADED, coarse * 1.15);
   }
 };
 

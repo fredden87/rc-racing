@@ -6,4 +6,5 @@ export const PARTS: readonly Part[] = [
   { id: 'tires-slick', name: 'Slick tyre set', note: 'For asphalt and tight carpet. Fits any car.', price: 300 },
   { id: 'gear-set', name: 'Pinion and spur set', note: 'Unlocks the gearing slider: punch or top speed.', price: 400 },
   { id: 'shock-kit', name: 'Shock and spring kit', note: 'Unlocks stiffness and ride height.', price: 500 },
+  { id: 'light-kit', name: 'LED light kit', note: 'White in front, red behind, brighter when you brake. Lights the track ahead from dusk on. Fits any car.', price: 350 },
 ];

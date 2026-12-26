@@ -3,7 +3,7 @@ import type { CarSetup } from '@/features/cars';
 import type { BadgeId } from './badges';
 
 /** Workshop parts work on every car. Tyres a car comes with are always usable on that car. */
-export type PartId = 'tires-pin' | 'tires-block' | 'tires-slick' | 'gear-set' | 'shock-kit';
+export type PartId = 'tires-pin' | 'tires-block' | 'tires-slick' | 'gear-set' | 'shock-kit' | 'light-kit';
 export interface Part {
   readonly id: PartId;
   readonly name: string;

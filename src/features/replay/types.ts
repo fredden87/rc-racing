@@ -2,6 +2,7 @@ import type { ContactKind, Vehicle } from '@/features/vehicle-dynamics';
 import type { Vec3 } from '@/shared';
 import { defineEvent, defineService } from '@/shared';
 import type { MomentKind } from './moments';
+import type { PhotoView } from './photo';
 
 export interface Replay {
   /** True once the last session recorded enough to watch. Screen 'replay' plays it and returns to 'results'. */
@@ -26,6 +27,8 @@ export const ReplayContact = defineEvent<{ index: number; kind: ContactKind; spe
 
 /** Seconds a press of left or right jumps. */
 export const SEEK = 5;
+/** Seconds between two pictures a photographer can choose from. */
+export const FRAME = 0.05;
 
 export type CameraChoice = 'auto' | 'stand' | 'trackside' | 'post' | 'flyby' | 'orbit' | 'onboard' | 'free';
 
@@ -34,6 +37,15 @@ export interface Highlight {
   /** Seconds into the recording. */
   readonly time: number;
   readonly driver: string;
+}
+
+/** The frame of a photograph as shares of the window: its height, its shape and where its middle is, from the top left. */
+export interface PhotoFrame {
+  readonly height: number;
+  /** Width over height. */
+  readonly shape: number;
+  readonly x: number;
+  readonly y: number;
 }
 
 /** What the replay screen reads and controls. */
@@ -64,6 +76,10 @@ export interface ReplayDeck {
   nextMoment(): void;
   /** Takes the camera in hand and turns it round the car, radians. `zoom` scales the distance. */
   look(turn: number, tilt: number, zoom: number): void;
-  /** Downloads the picture as it is now, without the bars. */
-  save(): void;
+  /** Stops the replay and hands the camera to a photographer, or takes it back with null. `frame` is where the picture stands in the window. */
+  photograph(view: PhotoView | null, frame?: PhotoFrame): void;
+  /** Winds on or back to a moment close by, with the dust in the air that hangs there then. */
+  wind(seconds: number): void;
+  /** Takes the photograph and downloads it. Resolves to whether that worked. */
+  take(): Promise<boolean>;
 }

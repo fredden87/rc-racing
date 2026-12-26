@@ -1,7 +1,7 @@
 import type { SliceContext } from '@/shared';
 import { clamp, FIXED_DT, quat, smoothstep, vec3 } from '@/shared';
 import { carById } from '@/features/cars';
-import { SessionLayers } from '@/features/race';
+import { ownName, SessionLayers } from '@/features/race';
 import type { Pose } from '@/features/vehicle-dynamics';
 import { type Mark, marksOf, nextMark } from '../board';
 import { decodeGhost, encodeGhost } from '../codec';
@@ -33,13 +33,14 @@ export const registerTimeTrial = (ctx: SliceContext): void => {
     friend: (trackId, power) => friends.get(trackId, power),
     packLap: (trackId, power) => {
       const lap = store.get(trackId, power);
-      return lap && packLap({ trackId, power, lap });
+      const driver = ownName(ctx.settings);
+      return lap && packLap({ trackId, power, lap: driver ? { ...lap, driver } : lap });
     },
     openLap: (text) => {
       const { trackId, power, lap } = openLap(text);
       friends.put(trackId, power, lap);
       ctx.requestSave();
-      return { trackId, power };
+      return { trackId, power, driver: lap.driver ?? null };
     },
     get chasing() {
       return chasing;

@@ -79,26 +79,33 @@ describe('marshal duty', () => {
       for (let i = 0; i < seconds / FIXED_DT; i++) s.step(FIXED_DT);
     };
     go(10);
-    const c = s.competitors[0];
+    // One that is still on its way: beginners get into trouble early.
+    const c = s.competitors.find((o) => o.resetting === 0 && o.car.speed > 1);
     if (!c) throw new Error('nobody races');
-    expect(s.lift(0)).toBe(false);
-    s.requestReset(0);
+    const { index } = c;
+    expect(s.lift(index)).toBe(false);
+    s.requestReset(index);
     go(DUTY_PATIENCE - 2);
     expect(c.resetting).toBe(Infinity);
-    expect(s.lift(0)).toBe(true);
-    expect(s.lift(0)).toBe(false);
-    s.spotOf(0, spot);
+    expect(s.lift(index)).toBe(true);
+    expect(s.lift(index)).toBe(false);
+    s.spotOf(index, spot);
     const before = { ...spot };
-    s.carry(0, 0, 0, 0);
+    s.carry(index, 0, 0, 0);
     go(5);
     // In somebody's hands no post comes for it any more.
     expect(c.carried).toBe(true);
     expect(c.car.position.x).toBeCloseTo(0);
-    s.setDown(0);
+    s.setDown(index);
     expect(c.resetting).toBe(0);
     expect(Math.hypot(c.car.position.x - before.x, c.car.position.z - before.z)).toBeLessThan(2.5);
-    go(3);
-    expect(c.car.speed).toBeGreaterThan(0.5);
+    // It drives on, however short: these are beginners.
+    let fastest = 0;
+    for (let i = 0; i < 30; i++) {
+      go(0.1);
+      fastest = Math.max(fastest, c.car.speed);
+    }
+    expect(fastest).toBeGreaterThan(1.5);
   });
 
   it('keeps the marshal inside the fence on every track', () => {

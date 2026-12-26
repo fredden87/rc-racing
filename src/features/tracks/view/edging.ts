@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { noise2 } from '@/shared';
 import type { Barrier } from '@/shared';
+import { isInfield } from '../mirror';
 import type { Site } from './kit';
 import { linePoint, projection } from './kit';
 
@@ -16,7 +17,7 @@ interface Point {
 
 interface Run {
   readonly points: Point[];
-  /** Inside of the lap, which is to the right on a clockwise track. */
+  /** On the inside of the lap. */
   readonly inner: boolean;
 }
 
@@ -55,7 +56,7 @@ const runs = (site: Site, spacing: number): Run[] => {
       if (i % 4 === 1) {
         site.track.center.project(b.x, b.z, probe);
         site.track.center.at(probe.s, line);
-        insideVotes += probe.offset < 0 ? 1 : -1;
+        insideVotes += isInfield(site.track.def, probe.offset) ? 1 : -1;
       }
     }
     const end = corners[corners.length - 1] as { x: number; z: number };

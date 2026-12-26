@@ -1,7 +1,7 @@
 import type { Slice } from '@/shared';
 import { ChampionshipFinished } from '@/features/championship';
 import { SessionFinished } from '@/features/race';
-import { TRACKS } from '@/features/tracks';
+import { baseOf, TRACKS } from '@/features/tracks';
 import { marksOf, newlyBeaten, TrialRecordSet } from '@/features/time-trial';
 import { markAwards, prizeAward, raceAwards, trialAward } from './awards';
 import { badgeLine, badgesFor } from './badges';
@@ -9,7 +9,7 @@ import { CreditsEarned, ProgressionService, RankingService } from './types';
 import { createRanking } from './ranking';
 import { createWallet } from './wallet';
 
-export type { ClubRanking, LineItem, PartId, Progression, RankingMove } from './types';
+export type { ClubRanking, LineItem, PartId, Progression, Ranked, RankingMove } from './types';
 export { CreditsEarned, ProgressionService, RankingService } from './types';
 export type { Badge, BadgeId } from './badges';
 export { BADGES } from './badges';
@@ -35,7 +35,9 @@ export const progressionSlice: Slice = {
       if (!me || (mode !== 'quick' && mode !== 'championship')) return;
       ranking.race(session.config, results);
       const finishedMain = session.config.start === 'grid' && results.some((r) => r.isPlayer && r.time !== null);
-      const newTrack = finishedMain && results.length > 1 && TRACKS.includes(session.track.def) && wallet.visit(session.track.def.id);
+      // In the mirror it is the same place.
+      const track = baseOf(session.track.def.id);
+      const newTrack = finishedMain && results.length > 1 && TRACKS.some((t) => t.id === track) && wallet.visit(track);
       const badges = wallet.honour(badgesFor({ config: session.config, results, power: me.entry.power, resets: me.resets, tracks: wallet.visited }));
       wallet.pay([...raceAwards({ config: session.config, results, resets: me.resets, newTrack, trackName: session.track.def.name }), ...badges.map(badgeLine)]);
     });

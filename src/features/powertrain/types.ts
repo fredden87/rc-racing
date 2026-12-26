@@ -39,8 +39,11 @@ export interface Powertrain {
   readonly state: PowertrainState;
   /** Kilograms of fuel on board now. A battery's mass never changes, so it returns 0. */
   fuelMass(): number;
-  /** Advances one fixed step. `wheelSpeed` is the mean speed of the driven wheels, rad/s. */
-  step(dt: number, throttle: number, brake: number, wheelSpeed: number, out: PowertrainOutput): void;
+  /**
+   * Advances one fixed step. `wheelSpeed` is the mean speed of the driven wheels, rad/s. With `keepRevs` an engine off
+   * the throttle is held just below the clutch's bite while the car rolls, as an experienced thumb does.
+   */
+  step(dt: number, throttle: number, brake: number, wheelSpeed: number, out: PowertrainOutput, keepRevs?: boolean): void;
   /** Adds energy during a pit stop. */
   addEnergy(fraction: number): void;
   /** Extra cooling during a pit stop or practice reset. */

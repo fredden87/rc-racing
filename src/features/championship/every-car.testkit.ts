@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARS } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
-import { TRACKS } from '@/features/tracks';
 import { entry, race, REPORT, run, trackFor } from './race.testkit';
 
 // `balance.test.ts` weighs nitro against electric over whole races with two cars. This one asks less, but of every car on every track:
@@ -19,12 +18,14 @@ const pace = (trackId: string, carId: string, power: PowerType): number => {
   return laps.reduce((sum, t) => sum + t, 0) / laps.length;
 };
 
-describe('every car', () => {
-  it.each(TRACKS.map((t) => t.id))('is worth driving with either motor on %s', (id) => {
-    for (const { id: car } of CARS) {
-      const gap = pace(id, car, 'nitro') / pace(id, car, 'electric') - 1;
-      if (REPORT) console.log('either motor', id.padEnd(13), car.padEnd(11), `${(gap * 100).toFixed(1)}%`);
-      expect(Math.abs(gap), car).toBeLessThan(0.05);
-    }
+export const everyCarTests = (tracks: readonly string[]): void => {
+  describe('every car', () => {
+    it.each(tracks)('is worth driving with either motor on %s', (id) => {
+      for (const { id: car } of CARS) {
+        const gap = pace(id, car, 'nitro') / pace(id, car, 'electric') - 1;
+        if (REPORT) console.log('either motor', id.padEnd(13), car.padEnd(11), `${(gap * 100).toFixed(1)}%`);
+        expect(Math.abs(gap), car).toBeLessThan(0.05);
+      }
+    });
   });
-});
+};

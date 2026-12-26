@@ -4,22 +4,28 @@ import type { Session } from '@/features/race';
 import {
   CarContact,
   CarFinished,
+  KnockedOut,
   CarReleased,
   CarReset,
   CountdownTick,
+  CrawlJudged,
+  DriftMarked,
   CrowdRoused,
   GatePassed,
   HelpWanted,
   JumpJudged,
   LapCompleted,
+  ArmBent,
   PenaltyGiven,
   PitService,
   RaceControlService,
+  REPAIR_SECONDS,
   ResumeTick,
   RunJudged,
   SessionFinished,
   SessionLayers,
   StartTone,
+  TreeLight,
 } from '@/features/race';
 import { PodiumOpened } from '@/features/podium';
 import { ReplayContact, ReplayService } from '@/features/replay';
@@ -27,6 +33,7 @@ import type { SliceContext } from '@/shared';
 import { UiSound } from '@/shared';
 import { createCaller } from '../caller';
 import { sliderGain } from '../mix';
+import { Spoken } from '../spoken';
 import type { Desk } from './desk';
 import { createDesk, glide } from './desk';
 import type { EngineFactory } from './engines';
@@ -121,9 +128,20 @@ export const registerAudio = (ctx: SliceContext): void => {
   ctx.bus.on(CountdownTick, () => play(sfx.countdownBeep));
   ctx.bus.on(StartTone, () => play(sfx.startTone));
   ctx.bus.on(CarReleased, (e) => play((d) => sfx.callTone(d, mine(e))));
+  ctx.bus.on(TreeLight, (e) => {
+    // Each driver goes by the lamps of their own lane; the other lane's would only lure them away.
+    if (mine(e)) play(e.light === 'green' ? sfx.startTone : e.light === 'red' ? sfx.buzzer : sfx.countdownBeep);
+  });
+  ctx.bus.on(CrawlJudged, (e) => play(e.fault.points > 1 ? sfx.buzzer : sfx.countdownBeep));
+  // A mark that was worth having is worth a beep.
+  ctx.bus.on(DriftMarked, (e) => {
+    if (e.score > 0.35 && mine(e) && (e.index === 0 || !e.session.drift?.twin)) play((d) => sfx.loopBeep(d, true, 0));
+  });
   ctx.bus.on(PenaltyGiven, () => play(sfx.buzzer));
+  ctx.bus.on(KnockedOut, () => play(sfx.buzzer));
   ctx.bus.on(GatePassed, (e) => {
-    if (e.gate === 0) play((d) => sfx.loopBeep(d, mine(e), trackside?.place(e.index).pan ?? 0));
+    // Each gate among the boulders is worth a beep.
+    if (e.gate === 0 || e.session.crawl) play((d) => sfx.loopBeep(d, mine(e), trackside?.place(e.index).pan ?? 0));
   });
   ctx.bus.on(LapCompleted, (e) => {
     if (e.best && e.lap > 1 && mine(e)) play(sfx.bestLapChime);
@@ -151,9 +169,15 @@ export const registerAudio = (ctx: SliceContext): void => {
         sfx.batteryConnector(d, 1, level);
         sfx.batteryConnector(d, Math.max(2, seconds - 1.8), level);
       }
+      // An arm off and a straight one on, for each that is bent.
+      c.car.wheels.filter((w) => w.bend > 0).forEach((_, i) => sfx.bodyClips(d, seconds + (c.fitting ? TYRE_SECONDS : 0) + i * REPAIR_SECONDS + 0.4, level));
       // The clicks of the wheel nuts.
       if (c.fitting) for (let i = 0; i < 4; i++) sfx.batteryConnector(d, seconds + (i * TYRE_SECONDS) / 4, level * 0.8);
     });
+  });
+  ctx.bus.on(ArmBent, (e) => {
+    const level = trackside?.place(e.index).level ?? 0;
+    if (e.session === session && level > 0) play((d) => sfx.armCrack(d, level));
   });
   ctx.bus.on(CarContact, (e) => {
     if (e.session === session && context?.state === 'running') trackside?.hit(e.index, e.kind, e.speed);
@@ -161,6 +185,9 @@ export const registerAudio = (ctx: SliceContext): void => {
   ctx.bus.on(ReplayContact, (e) => {
     if (context?.state === 'running') trackside?.hit(e.index, e.kind, e.speed);
   });
+
+  const loudness = (): number => sliderGain(ctx.settings.number('audio.master')) * ctx.settings.number('audio.voice');
+  ctx.bus.on(Spoken, (call) => voice.say(call, loudness()));
 
   ctx.systems.add({
     id: 'audio',
@@ -196,6 +223,7 @@ export const registerAudio = (ctx: SliceContext): void => {
       const offs = caller && [
         ctx.bus.on(LapCompleted, (e) => here(e) && caller.lap(e.index, e.time, e.best)),
         ctx.bus.on(CarFinished, (e) => here(e) && caller.finished(e.index, e.place)),
+        ctx.bus.on(KnockedOut, (e) => here(e) && caller.out(e.index, e.place, e.left)),
         ctx.bus.on(PenaltyGiven, (e) => here(e) && caller.jumpStart(e.index, e.seconds)),
         ctx.bus.on(CarReset, (e) => here(e) && caller.marshal(e.index)),
         ctx.bus.on(HelpWanted, (e) => here(e) && caller.help(e.index)),
@@ -209,7 +237,7 @@ export const registerAudio = (ctx: SliceContext): void => {
           const screen = ctx.nav.current;
           const call = caller?.next() ?? null;
           if (race.paused || (screen !== 'race' && screen !== 'podium')) voice.hush();
-          else if (call) voice.say(call, sliderGain(ctx.settings.number('audio.master')) * ctx.settings.number('audio.voice'));
+          else if (call) voice.say(call, loudness());
           // The first frames of a session may come before the gesture or the worklet.
           if (!built) {
             if (!desk || !engines) return;

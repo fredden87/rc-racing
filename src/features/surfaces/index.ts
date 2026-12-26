@@ -1,7 +1,7 @@
 /** Ground materials and tyre compounds: how much they grip, drag, and throw around. Pure data. */
 import { clamp01 } from '@/shared';
 
-export type SurfaceId = 'clay' | 'dirt' | 'grass' | 'carpet' | 'asphalt' | 'sand' | 'gravel' | 'wood' | 'turf' | 'snow' | 'ice' | 'powder';
+export type SurfaceId = 'clay' | 'dirt' | 'grass' | 'carpet' | 'asphalt' | 'sand' | 'gravel' | 'wood' | 'turf' | 'snow' | 'ice' | 'powder' | 'rock';
 
 export interface Surface {
   readonly id: SurfaceId;
@@ -38,6 +38,7 @@ export const SURFACES: readonly Surface[] = [
   s({ id: 'snow', name: 'Rolled snow', grip: 1.03, slide: 0.92, peakSlip: 0.26, rolling: 0.034, bumps: 0.0055, loose: 0.6, dust: [0.84, 0.89, 0.96] }),
   s({ id: 'ice', name: 'Ice', grip: 0.67, slide: 0.86, peakSlip: 0.16, rolling: 0.014, bumps: 0.0006, loose: 0.05, dust: [0.8, 0.88, 0.96] }),
   s({ id: 'powder', name: 'Deep snow', grip: 0.86, slide: 0.94, peakSlip: 0.32, rolling: 0.12, bumps: 0.009, loose: 1, dust: [0.88, 0.92, 0.98] }),
+  s({ id: 'rock', name: 'Sandstone', grip: 1.5, slide: 0.86, peakSlip: 0.16, rolling: 0.03, bumps: 0, loose: 0.12, dust: [0.55, 0.4, 0.27] }),
 ];
 
 export const surfaceIndex = (id: SurfaceId): number => SURFACES.findIndex((x) => x.id === id);
@@ -62,19 +63,19 @@ export const TIRES: readonly Tire[] = [
     id: 'pin',
     name: 'Mini pin',
     note: 'Short dense pins. Best on packed clay, carpet and turf.',
-    grip: { clay: 1, dirt: 0.93, grass: 0.93, carpet: 1, asphalt: 0.84, sand: 0.88, gravel: 0.9, wood: 1, turf: 1, snow: 0.98, ice: 1.02, powder: 0.9 },
+    grip: { clay: 1, dirt: 0.93, grass: 0.93, carpet: 1, asphalt: 0.84, sand: 0.88, gravel: 0.9, wood: 1, turf: 1, snow: 0.98, ice: 1.02, powder: 0.9, rock: 0.94 },
   },
   {
     id: 'block',
     name: 'Step block',
     note: 'Tall open blocks that dig in. Best on dirt, grass, sand, gravel and snow.',
-    grip: { clay: 0.92, dirt: 1.05, grass: 1.1, carpet: 0.84, asphalt: 0.8, sand: 1.12, gravel: 1.08, wood: 0.93, turf: 0.91, snow: 1.08, ice: 0.94, powder: 1.12 },
+    grip: { clay: 0.92, dirt: 1.05, grass: 1.1, carpet: 0.84, asphalt: 0.8, sand: 1.12, gravel: 1.08, wood: 0.93, turf: 0.91, snow: 1.08, ice: 0.94, powder: 1.12, rock: 1 },
   },
   {
     id: 'slick',
     name: 'Slick',
     note: 'Smooth soft rubber. Best on asphalt, useless in the loose.',
-    grip: { clay: 0.88, dirt: 0.68, grass: 0.62, carpet: 0.98, asphalt: 1.1, sand: 0.6, gravel: 0.64, wood: 1.02, turf: 0.79, snow: 0.62, ice: 0.8, powder: 0.56 },
+    grip: { clay: 0.88, dirt: 0.68, grass: 0.62, carpet: 0.98, asphalt: 1.1, sand: 0.6, gravel: 0.64, wood: 1.02, turf: 0.79, snow: 0.62, ice: 0.8, powder: 0.56, rock: 0.96 },
   },
 ];
 
@@ -118,9 +119,9 @@ const RECKONED: Readonly<Record<Weather, number>> = { dry: 0, wet: 1, drying: DR
  * and wet sand packs down and holds better than dry. Where it snows instead, this is what fresh snow does: it hides the polished line.
  */
 const WET: Readonly<Record<TireId, Readonly<Record<SurfaceId, number>>>> = {
-  pin: { clay: 0.8, dirt: 0.86, grass: 0.82, carpet: 1, asphalt: 0.93, sand: 1.12, gravel: 0.97, wood: 0.7, turf: 0.9, snow: 0.86, ice: 0.92, powder: 0.95 },
-  block: { clay: 0.92, dirt: 0.93, grass: 0.92, carpet: 1, asphalt: 0.9, sand: 1.14, gravel: 1, wood: 0.72, turf: 0.93, snow: 0.92, ice: 0.97, powder: 0.98 },
-  slick: { clay: 0.6, dirt: 0.68, grass: 0.62, carpet: 1, asphalt: 0.64, sand: 1.08, gravel: 0.9, wood: 0.5, turf: 0.62, snow: 0.8, ice: 0.84, powder: 0.9 },
+  pin: { clay: 0.8, dirt: 0.86, grass: 0.82, carpet: 1, asphalt: 0.93, sand: 1.12, gravel: 0.97, wood: 0.7, turf: 0.9, snow: 0.86, ice: 0.92, powder: 0.95, rock: 0.78 },
+  block: { clay: 0.92, dirt: 0.93, grass: 0.92, carpet: 1, asphalt: 0.9, sand: 1.14, gravel: 1, wood: 0.72, turf: 0.93, snow: 0.92, ice: 0.97, powder: 0.98, rock: 0.84 },
+  slick: { clay: 0.6, dirt: 0.68, grass: 0.62, carpet: 1, asphalt: 0.64, sand: 1.08, gravel: 0.9, wood: 0.5, turf: 0.62, snow: 0.8, ice: 0.84, powder: 0.9, rock: 0.6 },
 };
 
 const gripIn = (tire: Tire, surface: SurfaceId, wetness: number): number => tire.grip[surface] * (1 + (WET[tire.id][surface] - 1) * wetness);

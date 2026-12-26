@@ -1,5 +1,5 @@
 export const BUILDER_CSS = `
-.builder { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 25vw); background: var(--ink); font-variant-numeric: tabular-nums; }
+.builder { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 25cqw); background: var(--ink); font-variant-numeric: tabular-nums; }
 .tb-board { position: relative; min-height: 0; cursor: crosshair; }
 .tb-board svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .tb-board[data-over='point'] { cursor: grab; }
@@ -50,12 +50,13 @@ export const BUILDER_CSS = `
 .tb-state b { font-size: 26px; font-weight: 900; font-style: italic; }
 .tb-state span { margin-left: 10px; color: var(--good); font-weight: 700; }
 .tb-state[data-faults='true'] span { color: var(--bad); }
+.tb-state p { margin: 6px 0 0; font-size: 14px; }
 .tb-state ol { margin: 6px 0 0; padding: 0; list-style: none; font-size: 14px; }
 .tb-state li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; margin-top: 4px; }
 .tb-state li i { align-self: start; text-align: center; font-style: normal; font-weight: 800; background: var(--bad); color: var(--ink); }
 .tb-actions { flex: none; display: grid; grid-template-columns: auto auto 1fr; gap: 6px; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .builder .tb-actions .btn-primary { font-size: 18px; }
-@media (max-width: 760px) and (orientation: portrait) {
+@container ui (max-width: 760px) and (orientation: portrait) {
   .builder { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 46%) minmax(0, 1fr); }
   .tb-head { top: 0; left: 0; right: 0; }
   .tb-head h1 { font-size: 18px; }
@@ -63,7 +64,7 @@ export const BUILDER_CSS = `
   .tb-panel { border-left: 0; border-top: 1px solid var(--line); }
   .tb-key { display: none; }
 }
-@media (max-height: 520px) {
+@container ui (max-height: 520px) {
   .tb-head { top: 0; left: 0; padding: 4px 10px 4px 4px; }
   .tb-head h1 { font-size: 16px; }
   .tb-key { display: none; }

@@ -62,7 +62,8 @@ export const startArea = (k: Kit): void => {
   ribbon(sets.paint, line, across(track.startS), 0.05, h);
   ribbon(sets.paint, '#101012', across(track.startS - 0.16), 0.022, h);
 
-  track.grid.forEach((slot, i) => {
+  // Nobody lines up for the boulders.
+  if (!track.course) track.grid.forEach((slot, i) => {
     const fx = Math.sin(slot.yaw);
     const fz = Math.cos(slot.yaw);
     const at = (side: number, along: number): [number, number] => [slot.x + fz * side + fx * along, slot.z - fx * side + fz * along];
@@ -72,6 +73,18 @@ export const startArea = (k: Kit): void => {
     const [nx, nz] = at(0, -0.36);
     stencil(sets.stencils, stencilRect(i + 1), nx, nz, fx, fz, 0.17, 0.19, h, line);
   });
+
+  if (track.def.strip) {
+    // The paint between the lanes, and a chequered finish.
+    const middle = (from: number, to: number): [number, number][] => between(...[from, to].flatMap((d) => { const p = site.beside(track.startS + d, 0); return [p.x, p.z]; }) as [number, number, number, number]);
+    ribbon(sets.paint, line, middle(-1, track.def.strip + 14), 0.05, h);
+    const cells = Math.round((widthAt(k, track.startS) * 2) / 0.125);
+    for (const row of [0, 1])
+      for (let i = 0; i < cells; i++) {
+        const p = site.beside(track.startS + track.def.strip + row * 0.125, widthAt(k, track.startS) - (i + 0.5) * 0.125);
+        ribbon(sets.paint, (i + row) % 2 === 0 ? line : '#101012', [[p.x, p.z], [p.x + p.tx * 0.125, p.z + p.tz * 0.125]], 0.125, h);
+      }
+  }
 
   // The gantry hangs over the track from one mast on the far side: a second leg would stand right before the drivers' eyes.
   const reach = widthAt(k, track.startS);
@@ -156,6 +169,8 @@ export const startArea = (k: Kit): void => {
 export const pitLane = (k: Kit): void => {
   const { site, sets, shapes, rng } = k;
   const { track } = site;
+  // Among the boulders nobody comes in for fuel.
+  if (track.course) return;
   const { pit } = track;
   const side = pit.side;
   const length = track.center.length;

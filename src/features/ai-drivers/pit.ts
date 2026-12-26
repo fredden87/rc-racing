@@ -126,7 +126,7 @@ export const createPitPlanner = (track: Track, car: VehicleBody, box: number, ri
           const spare = energy - 0.04;
           // Not enough for the rest of the race, and not enough to come round once more.
           const short = rate > 0 && spare < rate * Math.min(now.remaining, 1e6) && spare < rate * length * 1.45;
-          if (short || energy < 0.1) mode = 'going';
+          if (short || energy < 0.1 || now.broken) mode = 'going';
         } else if (inLane && past > MOUTH) mode = 'leaving';
       }
 

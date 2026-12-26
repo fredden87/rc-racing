@@ -16,7 +16,7 @@ export interface Broadcaster {
   dispose(): void;
 }
 
-export const onAirOf = ({ competitors }: Session): OnAir[] => competitors.map((c) => ({ index: c.index, s: c.s, progress: c.progress, speed: c.car.speed }));
+export const onAirOf = ({ competitors, player }: Session): OnAir[] => competitors.filter((c) => c.out === null || c === player).map((c) => ({ index: c.index, s: c.s, progress: c.progress, speed: c.car.speed }));
 
 export const createBroadcaster = (session: Session, stage: Stage, rig: CameraRig, cars: CarModels): Broadcaster => {
   const { track } = session;

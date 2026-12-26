@@ -1,16 +1,18 @@
-import { clamp, el, filePicker, formatTime, saveFile } from '@/shared';
+import { BRANDS, clamp, el, filePicker, formatTime, saveFile } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
 import { MarshalDutyService } from '@/features/marshal-duty';
-import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime } from '@/features/race';
+import { bestChassis, bestTire, bestTune, driverName, expectedStops, localAt, runtime, TEAM_POINTS } from '@/features/race';
+import { SponsorService } from '@/features/sponsors';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
-import { marksOf, TimeTrialService, tryOut } from '@/features/time-trial';
+import { marksOf, quickestCars, TimeTrialService, tryOut } from '@/features/time-trial';
 import type { Weather } from '@/features/surfaces';
-import { ownTracks, snows, TRACKS, weathersOf } from '@/features/tracks';
+import { baseOf, layoutOf, MIRRORED, ownTracks, snows, TRACKS, weathersOf } from '@/features/tracks';
 import type { EventMode, Length } from '../event';
-import { formatFor, opponentRange, HEAT_SECONDS, planEvent, raceLimit, weatherFor, weatherOptions } from '../event';
+import { formatFor, limitFor, opponentRange, opponentsOf, HEAT_SECONDS, planEvent, weatherFor, weatherOptions } from '../event';
 import { MOVE_UP, RUNGS } from '../ladder';
+import { ownCars } from './car-picker';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
 import { guestFields } from './guest-fields';
@@ -40,9 +42,9 @@ const FIELD_NOTES: Record<Difficulty, string> = {
   hard: 'Finalists. Few mistakes, they defend, and their motors are set up for the length of the race.',
 };
 const ASSISTS = [
-  { value: 0, label: 'Off' },
-  { value: 0.5, label: 'Some' },
-  { value: 1, label: 'Full' },
+  { value: 0, label: 'Off', note: 'The raw car: brake too hard in a bend and it swings round, and jumps are yours to line up. For a gamepad and a gentle finger.' },
+  { value: 0.5, label: 'Some', note: 'Lines the car up for jumps, brakes without locking a wheel and catches most spins.' },
+  { value: 1, label: 'Full', note: 'As Some, with a calmer wheel at speed and a firmer hold on the tail.' },
 ];
 
 /** What to do with the engine for a race of this length. */
@@ -64,13 +66,13 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
   const render = (): Node[] => {
     const choices = env.choices();
     const own = ownTracks();
-    const track = [...TRACKS, ...own].find((t) => t.id === choices.trackId) ?? TRACKS[0];
+    const track = [...TRACKS, ...MIRRORED, ...own].find((t) => t.id === choices.trackId) ?? TRACKS[0];
     if (!track) return [];
     const time = track.times.includes(choices.time) ? choices.time : (track.times[0] ?? 'noon');
     const weather = weatherFor(mode, track, choices.weather);
     const ride = flow.ride();
     const car = carById(ride.carId);
-    const limit = raceLimit(track, choices.length);
+    const limit = limitFor(track, choices);
     const format = formatFor(choices);
     const ladder = mode === 'quick' && format === 'ladder';
     /** The field raced first. */
@@ -88,8 +90,8 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       ...[...TRACKS, ...own].map((t) =>
         kit.button(
           [el('b', { text: t.name }), el('small', { text: t.place })],
-          () => pick('trackId')(t.id),
-          { class: 'track-item', key: `track:${t.id}`, pressed: t.id === track.id },
+          () => pick('trackId')(layoutOf(t, track.mirrored === true).id),
+          { class: 'track-item', key: `track:${t.id}`, pressed: t.id === baseOf(track.id) },
         ),
       ),
       kit.button(
@@ -116,8 +118,8 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const board = (): Node => {
       const record = trials.record(track.id, ride.power);
       const lines = marks.map((m) => ({ name: m.name, car: carById(m.carId).name, time: m.time, me: false, note: record && record.time < m.time ? 'Beaten' : m.prize > 0 ? `${m.prize} credits` : '' }));
-      if (friend) lines.push({ name: 'A friend', car: carById(friend.carId).name, time: friend.time, me: false, note: record && record.time < friend.time ? 'Beaten' : '' });
-      if (record) lines.push({ name: 'You', car: carById(record.carId).name, time: record.time, me: true, note: '' });
+      if (friend) lines.push({ name: friend.driver ?? 'A friend', car: carById(friend.carId).name, time: friend.time, me: false, note: record && record.time < friend.time ? 'Beaten' : '' });
+      if (record) lines.push({ name: driverName(ctx.settings), car: carById(record.carId).name, time: record.time, me: true, note: '' });
       lines.sort((a, b) => a.time - b.time);
       if (lines.length === 0) return kit.field('Lap board', el('p', { class: 'field-note', text: 'Nobody has a time on this layout yet. Yours will be the first, and the ghost to beat.' }));
       return el(
@@ -136,7 +138,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
             ctx.services.get(GarageService).setPower(ride.carId, lap.power);
             ctx.settings.set('trial.ghost', 'friend');
             env.choose({ trackId: lap.trackId });
-            news = 'Your friend is on the board and drives the ghost.';
+            news = `${lap.driver ?? 'Your friend'} is on the board and drives the ghost.`;
             kit.sound('accept');
           } catch (error) {
             news = error instanceof Error ? error.message : 'That file holds no lap.';
@@ -157,7 +159,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       return kit.field(
         'Challenge a friend',
         el('div', { class: 'actions' }, mine && kit.button('Save my lap', send, { key: 'lap-save' }), kit.button("Open a friend's lap", () => open.click(), { key: 'lap-open' }), open),
-        news || (mine ? (own.includes(track) ? 'Your best lap as a small file. To open it a friend needs the layout too: save that at the drawing board.' : 'Your best lap as a small file to send. Theirs becomes a ghost here.') : 'Drive a lap to have one to send. Theirs becomes a ghost here.'),
+        news || (mine ? (own.includes(track) ? 'Your best lap as a small file. To open it a friend needs the layout too: save that at the drawing board.' : 'Your best lap as a small file to send, with your name on it if you gave one in the settings. Theirs becomes a ghost here.') : 'Drive a lap to have one to send. Theirs becomes a ghost here.'),
       );
     };
     const tune = bestTune(ride, track, mode === 'quick' ? limit : { kind: 'open' }, difficulty, weather);
@@ -165,6 +167,11 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const suited = bestTire(track, weather);
     const fitted = flow.ride().setup.tire;
     const local = mode === 'quick' && !ladder ? localAt(track.id) : null;
+    const sponsors = ctx.services.get(SponsorService);
+    const brand = mode === 'quick' ? BRANDS.find((b) => b.id === sponsors.deal?.firm.id) : undefined;
+    const cars = (choices.guest === 'none' ? 1 : 2) + (ladder ? opponentRange(choices.guest).length : opponentsOf(choices));
+    const outside = brand && sponsors.outside({ trackId: track.id, time, difficulty, power: ride.power, cars });
+    const sponsored = brand && `${brand.name}${outside ? `. Will not count: ${outside}` : ''}`;
     const preview = el(
       'section',
       { class: 'setup-preview' },
@@ -174,12 +181,12 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
         'dl',
         { class: 'facts' },
         el('dt', { text: 'Surface' }),
-        el('dd', { text: surfaceAt(surfaceIndex(track.surface)).name }),
-        el('dt', { text: 'Lap' }),
-        el('dd', { text: `${Math.round(plan.length)} m` }),
+        el('dd', { text: `${surfaceAt(surfaceIndex(track.surface)).name}, ${Math.round(plan.length)} m a lap` }),
         ...(duty
           ? [el('dt', { text: 'Best shift' }), el('dd', { text: shifts.best > 0 ? `${shifts.best} points` : 'None yet' }), el('dt', { text: 'Cars put back' }), el('dd', { text: String(shifts.cars) })]
           : [
+              el('dt', { text: 'Quickest cars' }),
+              el('dd', { text: quickestCars(track, ride.power).map((id) => carById(id).name).join(', ') }),
               el('dt', { text: 'Quickest tyre' }),
               el('dd', { text: fitted === suited ? `${tireName(suited)}, fitted` : `${tireName(suited)}. You run ${tireName(fitted)}.` }),
               el('dt', { text: 'Chassis' }),
@@ -188,6 +195,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
               el('dd', { text: `${TUNES[ride.power][tune]}${mine === tune ? ', set' : ''}` }),
             ]),
         ...(local ? [el('dt', { text: 'Home track of' }), el('dd', { text: local })] : []),
+        ...(sponsored ? [el('dt', { text: 'Sponsor' }), el('dd', { text: sponsored })] : []),
         ...(mode === 'trial' || duty ? [] : [...best('electric', 'Best electric'), ...best('nitro', 'Best nitro')]),
       ),
       !duty && swapTires(env, suited, () => redraw(env, root, render)),
@@ -208,6 +216,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const steering = ctx.settings.number('driving.steering');
     const assistLevel = steering === ctx.settings.number('driving.stability') ? steering : null;
 
+    const garageRow = ownCars(env, () => redraw(env, root, render));
     const options = el(
       'section',
       { class: 'setup-options' },
@@ -216,22 +225,28 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       mode === 'trial' &&
         kit.field(
           'Ghost',
-          kit.segmented('ghost', [...(marks.length > 0 ? [{ value: 'mark', label: 'Next mark' }] : []), { value: 'best', label: 'Your best' }, ...(friend ? [{ value: 'friend', label: 'A friend' }] : []), { value: 'off', label: 'None' }], (ghost === 'friend' && !friend) || ghost === 'mark' ? (marks.length > 0 ? 'mark' : 'best') : ghost, (v) => {
+          kit.segmented('ghost', [...(marks.length > 0 ? [{ value: 'mark', label: 'Next mark' }] : []), { value: 'best', label: 'Your best' }, ...(friend ? [{ value: 'friend', label: friend.driver ?? 'A friend' }] : []), { value: 'off', label: 'None' }], (ghost === 'friend' && !friend) || ghost === 'mark' ? (marks.length > 0 ? 'mark' : 'best') : ghost, (v) => {
             ctx.settings.set('trial.ghost', v);
             redraw(env, root, render);
           }),
-          `${marks.length > 0 ? 'The next mark is driven by a club member in the car named on the board. ' : ''}On the map the lap turns green where you gain on the ghost and red where you lose.`,
+          `${marks.length > 0 ? 'The next mark is driven by a club member in the car named on the board. ' : ''}On the map the lap turns ${ctx.settings.choice('ui.gain')} where you gain on the ghost and red where you lose.`,
         ),
       mode === 'trial' && challenge(),
-      kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time')), time === 'dusk' ? 'The light goes while you race: after nine minutes the first stars are out.' : undefined),
-      mode !== 'trial' &&
-        weathersOf(track).length > 1 &&
+      // What decides whether a race is any fun comes first: the rest may lie below the edge of a small window.
+      mode === 'quick' &&
+        !ladder &&
         kit.field(
-          'Track',
-          kit.segmented('weather', weatherOptions(track), weather, pick('weather')),
-          duty ? undefined : weather === 'shower' && snows(track) ? SNOW_NOTE : WEATHER_NOTES[weather],
+          'Difficulty',
+          kit.segmented<Difficulty>(
+            'difficulty',
+            [{ value: 'easy', label: 'Easy' }, { value: 'medium', label: 'Medium' }, { value: 'hard', label: 'Hard' }],
+            choices.difficulty,
+            pick('difficulty'),
+          ),
+          FIELD_NOTES[choices.difficulty],
         ),
       mode === 'quick' &&
+        format !== 'knockout' &&
         kit.field(
           'Race length',
           el(
@@ -247,7 +262,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           'Format',
           kit.segmented(
             'format',
-            [{ value: 'main' as const, label: 'One main' }, { value: 'heat' as const, label: 'Heat first' }, { value: 'handicap' as const, label: 'Handicap' }, ...(choices.guest === 'none' ? [{ value: 'ladder' as const, label: 'C, B, A main' }] : [])],
+            [{ value: 'main' as const, label: 'One main' }, { value: 'heat' as const, label: 'Heat first' }, { value: 'handicap' as const, label: 'Handicap' }, { value: 'knockout' as const, label: 'Last one out' }, { value: 'teams' as const, label: 'Teams' }, ...(choices.guest === 'none' ? [{ value: 'ladder' as const, label: 'C, B, A main' }] : [])],
             format,
             pick('format'),
           ),
@@ -255,12 +270,17 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
             ? `Start in the C main. The first ${MOVE_UP === 2 ? 'two' : MOVE_UP} of each main move up to the back of the next: newcomers, club members, then the finalists in the A main.`
             : format === 'heat'
               ? `${HEAT_SECONDS / 60} minute staggered heat sets the grid for the main.`
-              : format === 'handicap'
+              : format === 'knockout'
+                ? `Lap 1 is safe. After that the last car over the line is out, every lap, until one is left: ${limit.kind === 'laps' ? limit.laps : 0} laps with this field.`
+                : format === 'teams'
+                ? `Three teams of two. ${choices.guest === 'none' ? 'Your mate starts in front, you' : 'The two of you are one, and'} start at the back. The places of both cars count: ${TEAM_POINTS.join(', ')} points.`
+                : format === 'handicap'
                 ? 'The slowest car leaves first, the quickest last, so that all should reach the flag together. The club goes by your latest race here.'
                 : 'Straight to the grid, you start at the back.',
         ),
       mode === 'quick' &&
         !ladder &&
+        format !== 'teams' &&
         kit.field(
           'Opponents',
           kit.segmented(
@@ -270,24 +290,36 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
             pick('opponents'),
           ),
         ),
-      mode === 'quick' &&
-        !ladder &&
+      kit.field('Time of day', kit.segmented('time', TIMES.filter((t) => track.times.includes(t)).map((t) => ({ value: t, label: TIME_NAMES[t] })), time, pick('time')), time === 'dusk' ? 'The light goes while you race: after nine minutes the first stars are out.' : undefined),
+      !own.includes(track) &&
         kit.field(
-          'Difficulty',
-          kit.segmented<Difficulty>(
-            'difficulty',
-            [{ value: 'easy', label: 'Easy' }, { value: 'medium', label: 'Medium' }, { value: 'hard', label: 'Hard' }],
-            choices.difficulty,
-            pick('difficulty'),
-          ),
-          FIELD_NOTES[choices.difficulty],
+          'Layout',
+          kit.segmented('layout', [{ value: false, label: 'As built' }, { value: true, label: 'Mirrored' }], track.mirrored === true, (mirrored) => pick('trackId')(layoutOf(track, mirrored).id)),
+          track.mirrored ? `Every left is a right and the lap runs the other way round.${mode === 'trial' ? ' Laps are kept apart, and the club pays for the marks on the track as built only.' : ''}` : undefined,
+        ),
+      mode !== 'trial' &&
+        weathersOf(track).length > 1 &&
+        kit.field(
+          'Track',
+          kit.segmented('weather', weatherOptions(track), weather, pick('weather')),
+          duty ? undefined : weather === 'shower' && snows(track) ? SNOW_NOTE : WEATHER_NOTES[weather],
         ),
       mode === 'quick' &&
         kit.field(
           'Class',
           kit.segmented('class', [{ value: false, label: 'Class race' }, { value: true, label: 'Open class' }], choices.openClass, pick('openClass')),
-          choices.openClass ? 'Any car that suits the track.' : `Everyone drives a ${car.className.toLowerCase()}.`,
+          choices.openClass ? 'Any car that suits the track.' : `Everyone drives a ${car.className.replace(/[A-Z][a-z]+/g, (word) => word.toLowerCase())}.`,
         ),
+      mode === 'quick' &&
+        kit.field(
+          'Breakages',
+          kit.segmented('breakages', [{ value: false, label: 'Nothing breaks' }, { value: true, label: 'Arms can bend' }], ctx.settings.toggle('race.breakages'), (on) => {
+            ctx.settings.set('race.breakages', on);
+            redraw(env, root, render);
+          }),
+          ctx.settings.toggle('race.breakages') ? 'A hard knock bends an arm: the car pulls and slows until your crew straightens it. Your rivals break too. Championships and rallies as well.' : undefined,
+        ),
+      !duty && garageRow && kit.field('Your car', garageRow),
       !duty && kit.field(
         `${car.name} power`,
         kit.segmented(
@@ -311,7 +343,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
           ctx.settings.set('driving.stability', v);
           redraw(env, root, render);
         }),
-        assistLevel === null ? 'Custom mix, see Settings.' : 'Steering help and stability control.',
+        ASSISTS.find((level) => level.value === assistLevel)?.note ?? 'Custom mix, see Settings.',
       ),
     );
 

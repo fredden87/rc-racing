@@ -40,6 +40,10 @@ const WIDTHS: Record<BodyStyle, readonly [number, number]> = {
   monster: [1.1, 1.1],
   shortcourse: [0.85, 0.85],
   touring: [0.8, 0.8],
+  formula: [0.84, 1.18],
+  crawler: [0.92, 0.92],
+  drift: [0.86, 0.92],
+  rally: [0.78, 0.78],
 };
 
 export const carDims = (spec: CarSpec, power: PowerType, setup: CarSetup): Dims => {

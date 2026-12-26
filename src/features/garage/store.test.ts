@@ -18,6 +18,7 @@ const player = () => {
     ownership: {
       ownsCar: (id: string) => carById(id).price === 0 || cars.has(id),
       ownsLivery: (car: string, id: string) => carById(car).liveries.some((l) => l.id === id && (l.price === 0 || liveries.has(`${car}/${id}`))),
+      ownsPart: () => parts,
       allows: (car: string, s: { tire: string; gearing: number; stiffness: number; rideHeight: number }) =>
         parts || (s.tire === carById(car).defaultTire && s.gearing === 0 && s.stiffness === 0 && s.rideHeight === 0),
     },
@@ -49,6 +50,23 @@ describe('drag brake', () => {
     delete data.cars[free.id]?.setup['dragBrake'];
     other.load(data);
     expect(other.forCar(free.id).setup.dragBrake).toBe(0);
+  });
+});
+
+describe('sponsor stickers', () => {
+  it('are on every car while a deal runs, and never kept with the paint', () => {
+    let brand: 'owl' | null = 'owl';
+    const store = createGarageStore(
+      () => player().ownership,
+      () => undefined,
+      () => brand,
+    );
+    const { look } = store.forCar(free.id);
+    expect(look.sponsor).toBe('owl');
+    store.setLook(free.id, { ...look, number: 12 });
+    expect(JSON.stringify(store.dump())).not.toContain('owl');
+    brand = null;
+    expect(store.forCar(free.id).look).toEqual({ livery: look.livery, custom: null, number: 12 });
   });
 });
 
@@ -113,6 +131,31 @@ describe('selection rules', () => {
     const poor = garage().store;
     poor.load(JSON.parse(JSON.stringify(store.dump())));
     expect(poor.forCar(other.id).look.mask).toBeUndefined();
+  });
+
+  it('dyes the wheels for nothing, keeps them in the save and refuses a dye it does not know', () => {
+    const { store } = garage();
+    expect(store.setLook(free.id, { ...store.forCar(free.id).look, rims: 'orange' })).toBe(true);
+    const saved = JSON.stringify(store.dump());
+    const again = garage().store;
+    again.load(JSON.parse(saved));
+    expect(again.forCar(free.id).look.rims).toBe('orange');
+    expect(() => garage().store.load(JSON.parse(saved.replace('"orange"', '"plaid"')))).toThrow('bad wheels');
+  });
+
+  it('puts the light kit on any car once it is bought, and keeps it in the save', () => {
+    const { p, store } = garage();
+    const lit = { ...store.forCar(free.id).look, lights: true };
+    expect(store.setLook(free.id, lit)).toBe(false);
+    p.buyParts();
+    expect(store.setLook(free.id, lit)).toBe(true);
+    const again = createGarageStore(() => p.ownership);
+    again.load(JSON.parse(JSON.stringify(store.dump())));
+    expect(again.forCar(free.id).look.lights).toBe(true);
+    // Nobody lights up without having paid.
+    const poor = garage().store;
+    poor.load(JSON.parse(JSON.stringify(store.dump())));
+    expect(poor.forCar(free.id).look.lights).toBeUndefined();
   });
 
   it('names a livery for every mask', () => {

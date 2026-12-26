@@ -1,8 +1,9 @@
+import type { BrandId } from '@/shared';
 import type { ElectricSpec, NitroSpec } from '@/features/powertrain';
 import type { TireId } from '@/features/surfaces';
 import type { VehicleParams } from '@/features/vehicle-dynamics';
 
-export type BodyStyle = 'buggy2' | 'buggy4' | 'truggy' | 'monster' | 'shortcourse' | 'touring';
+export type BodyStyle = 'buggy2' | 'buggy4' | 'truggy' | 'monster' | 'shortcourse' | 'touring' | 'formula' | 'crawler' | 'drift' | 'rally';
 export type LiveryPattern = 'sweep' | 'split' | 'bolt' | 'stripes' | 'checker' | 'scallop' | 'blocks' | 'plain';
 
 /** Colours are CSS hex strings in sRGB. */
@@ -18,6 +19,9 @@ export interface Livery {
 }
 
 /** How one particular car is painted. Custom colours replace the livery's own. */
+/** The dyes for the nylon of a wheel. */
+export type RimDye = 'white' | 'yellow' | 'black' | 'grey' | 'orange' | 'blue' | 'green';
+
 export interface CarLook {
   readonly livery: string;
   readonly custom: { readonly base: string; readonly accent: string; readonly trim: string } | null;
@@ -25,6 +29,12 @@ export interface CarLook {
   readonly mask?: LiveryPattern | null;
   /** 0..99 */
   readonly number: number;
+  /** The colour of its wheels. None is that of the kit. */
+  readonly rims?: RimDye | null;
+  /** Wears the light kit. */
+  readonly lights?: boolean;
+  /** Whose stickers are on the bonnet and the wing. Without one they are those of the game itself. */
+  readonly sponsor?: BrandId | null;
 }
 
 /** Workshop choices. Sliders run from -1 to 1, 0 is the kit setup. */

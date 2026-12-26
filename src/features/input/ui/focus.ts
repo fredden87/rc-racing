@@ -1,6 +1,6 @@
 import { activePad } from './pad';
 
-/** Arrow keys, Escape and the gamepad on menu screens. Tab and Enter are the browser's own. */
+/** Arrow keys, Page Up and Down, Escape and the gamepad on menu screens. Tab and Enter are the browser's own. */
 export interface MenuInput {
   /** The screen now in front, and what Escape or the B button does there. Null leaves the keys and the pad to the car. */
   attach(root: HTMLElement | null, back: (() => void) | null): void;
@@ -18,6 +18,8 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]):not([type="file
 const BUTTONS = [0, 1, 12, 13, 14, 15] as const;
 const REPEAT_AFTER = 0.4;
 const REPEAT_EVERY = 0.13;
+/** Pixels a second with the right stick pushed all the way. */
+const SCROLL_SPEED = 1100;
 
 export const createMenuInput = (sound: (kind: 'move' | 'back') => void): MenuInput => {
   let root: HTMLElement | null = null;
@@ -40,6 +42,15 @@ export const createMenuInput = (sound: (kind: 'move' | 'back') => void): MenuInp
     list[next]?.scrollIntoView({ block: 'nearest' });
     sound('move');
     return true;
+  };
+
+  /** Moves what there is to read but not to press: the part with the focus in it, or else the first that is too long. */
+  const scroll = (pixels: number): boolean => {
+    const long = (n: Element): boolean => n.scrollHeight > n.clientHeight + 1;
+    const here = document.activeElement?.closest('[data-scroll]');
+    const target = here && root?.contains(here) && long(here) ? here : [...(root?.querySelectorAll('[data-scroll]') ?? [])].find(long);
+    target?.scrollBy({ top: pixels, behavior: 'instant' });
+    return target !== undefined;
   };
 
   /** Left and right change a focused slider; anywhere else they move. */
@@ -71,6 +82,8 @@ export const createMenuInput = (sound: (kind: 'move' | 'back') => void): MenuInp
     } else if (typing) return;
     else if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
       if (move(e.code === 'ArrowDown' ? 1 : -1)) e.preventDefault();
+    } else if (e.code === 'PageUp' || e.code === 'PageDown') {
+      if (scroll((e.code === 'PageDown' ? 0.8 : -0.8) * root.clientHeight)) e.preventDefault();
     } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       // A slider handles these itself.
       if (node instanceof HTMLInputElement && node.type === 'range') return;
@@ -115,6 +128,8 @@ export const createMenuInput = (sound: (kind: 'move' | 'back') => void): MenuInp
       }
       const pad = activePad();
       if (!pad) return;
+      const read = pad.axes[3] ?? 0;
+      if (Math.abs(read) > 0.2) scroll(read * SCROLL_SPEED * dt);
       const stick = pad.axes[1] ?? 0;
       const down = BUTTONS.find(
         (b) => (pad.buttons[b]?.value ?? 0) > 0.5 || (b === 12 && stick < -0.6) || (b === 13 && stick > 0.6),

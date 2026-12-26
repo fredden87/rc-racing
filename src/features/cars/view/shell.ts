@@ -268,14 +268,15 @@ const cap = (out: Surface, ring: readonly (readonly [number, number])[], z: numb
     out.uv.push(...regionUv(region, clamp01((facing * x + xMax) / (2 * xMax)), clamp01((hi - y) / Math.max(1e-4, hi - lo))));
   };
   const base = out.position.length / 3;
-  push(0, (lo + hi) / 2);
   for (const [x, y] of ring) push(x, y);
-  const n = ring.length;
-  for (let j = 0; j < n; j++) {
-    const a = base + 1 + j;
-    const b = base + 1 + ((j + 1) % n);
-    if (facing > 0) out.index.push(base, b, a);
-    else out.index.push(base, a, b);
+  // The end of a truck bed is hollow: a fan from the middle would fold over itself there.
+  const points = ring.map(([x, y]) => new THREE.Vector2(x, y));
+  for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(points, []) as [number, number, number][]) {
+    const [a, b, c] = [points[i], points[j], points[k]];
+    if (!a || !b || !c) continue;
+    const turn = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    if (turn * facing > 0) out.index.push(base + i, base + j, base + k);
+    else out.index.push(base + i, base + k, base + j);
   }
 };
 
@@ -396,8 +397,8 @@ const BOTTOM: readonly (readonly [number, number])[] = [
 
 const WING_ANGLE = 0.14;
 
-/** A wing with end plates, ready placed. Its upper face has its own space in the paint. */
-export const wingGeometries = (wing: WingShape): THREE.BufferGeometry[] => {
+/** A wing with end plates, ready placed. The upper face of one with lettering has its own space in the paint. */
+export const wingGeometries = (wing: WingShape, lettered = true): THREE.BufferGeometry[] => {
   const { chord, span } = wing;
   const half = (profile: readonly (readonly [number, number])[], top: boolean): THREE.BufferGeometry => {
     const out = surface();
@@ -428,7 +429,7 @@ export const wingGeometries = (wing: WingShape): THREE.BufferGeometry[] => {
     g.translate(x + 0.0011, 0, 0);
     return painted(g, SWATCH.trim);
   };
-  const parts = [half(TOP, true), half(BOTTOM, false), plate(-span / 2), plate(span / 2)];
+  const parts = [half(TOP, lettered), half(BOTTOM, false), plate(-span / 2), plate(span / 2)];
   for (const g of parts) {
     g.rotateX(WING_ANGLE);
     g.translate(0, wing.y, wing.z);

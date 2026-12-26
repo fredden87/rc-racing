@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { carById, CARS, defaultSetup } from '@/features/cars';
-import type { ResultRow } from '@/features/race';
+import type { ResultRow, Team } from '@/features/race';
 import { TRACKS } from '@/features/tracks';
 import { marksOf, newlyBeaten } from '@/features/time-trial';
 import { badgesFor, BADGES } from './badges';
@@ -155,6 +155,14 @@ describe('club badges', () => {
     expect(race(field(3, { lapLog: laps(20.2, 20.1, 20.3, 20, 20.4, 20.2) }))).toEqual([]);
     expect(race(field(1), { config: { difficulty: 'easy', start: 'staggered' } })).toEqual(['pole']);
     expect(race(field(4), { tracks: TRACKS.length })).toEqual(['tour']);
+  });
+
+  it('go to both of a team that wins', () => {
+    const team = (name: string, ...cars: number[]): Team => ({ name, cars });
+    const results = field(3).map((r, i) => ({ ...r, index: i }));
+    const with_ = (teams: Team[]) => race(results, { config: { difficulty: 'easy', start: 'grid', teams } });
+    expect(with_([team('Ours', 0, 2), team('Theirs', 1, 3)])).toEqual(['team']);
+    expect(with_([team('Theirs', 0, 1), team('Ours', 2, 3)])).toEqual([]);
   });
 
   it('are handed out once, and kept', () => {

@@ -40,6 +40,10 @@ export interface BodyShape {
   /** Wheel arches cut out of the sides, or null when the wheels stand clear of the shell. */
   readonly arches: { readonly radius: number; readonly frontY: number; readonly rearY: number } | null;
   readonly wing: WingShape | null;
+  /** Ahead of the front wheels, on a car with open ones. */
+  readonly frontWing?: WingShape;
+  /** Where the driver's helmet looks out of an open cockpit. */
+  readonly driver?: { readonly y: number; readonly z: number; readonly radius: number };
   /** Buggies carry separate pods beside the cab. */
   readonly pods: { readonly from: number; readonly to: number; readonly inner: number; readonly outer: number; readonly top: number } | null;
   /** A dorsal fin from the roof to the tail. */
@@ -194,6 +198,102 @@ export const bodyShape = (d: Dims): BodyShape => {
         fin: false,
         door: f - 0.135,
         posts: [f - 0.02, r - 0.012],
+      };
+    case 'rally':
+      // A hatchback: short bonnet, tall cab, and a roof that runs on to the tail and ends in a wing.
+      return {
+        stations: stationsOf([
+          [r - 0.068, -0.01, 0.084, 0.022, 0.09, 0.044, 0.076, 0.046],
+          [r - 0.058, -0.021, 0.094, 0.032, 0.098, 0.053, 0.076, 0.056],
+          [r - 0.026, -0.024, 0.098, 0.046, 0.103, 0.088, 0.06, 0.093],
+          [r, -0.024, 0.101, 0.049, 0.107, 0.093, 0.06, 0.099],
+          [f - 0.15, -0.024, 0.092, 0.044, 0.098, 0.095, 0.061, 0.101],
+          [f - 0.106, -0.024, 0.092, 0.044, 0.098, 0.093, 0.062, 0.099],
+          [f - 0.056, -0.024, 0.094, 0.045, 0.1, 0.055, 0.079, 0.059],
+          [f, -0.024, 0.101, 0.049, 0.107, 0.051, 0.08, 0.051],
+          [f + 0.044, -0.023, 0.097, 0.026, 0.102, 0.039, 0.084, 0.04],
+          [f + 0.06, -0.02, 0.09, 0.014, 0.095, 0.03, 0.078, 0.032],
+          [f + 0.068, -0.016, 0.083, 0.006, 0.087, 0.022, 0.073, 0.024],
+        ]),
+        greenhouse: { cowl: f - 0.056, roofFront: f - 0.106, roofRear: r - 0.022, back: r - 0.058 },
+        arches: { radius: d.front.radius + 0.005, frontY: d.front.rest + 0.007, rearY: d.rear.rest + 0.007 },
+        wing: { z: r - 0.056, y: 0.106, span: d.halfWidth * 1.45, chord: 0.036, plate: 0.02 },
+        pods: null,
+        fin: false,
+        door: f - 0.148,
+        posts: [f + 0.032, r + 0.012],
+      };
+    case 'drift':
+      // A two-door saloon with three clear boxes: long flat bonnet, upright cab, a boot with a wing on tall struts, and wide arches.
+      return {
+        stations: stationsOf([
+          [r - 0.07, -0.018, 0.082, 0.02, 0.088, 0.033, 0.074, 0.034],
+          [r - 0.06, -0.027, 0.093, 0.03, 0.097, 0.042, 0.078, 0.043],
+          [r, -0.029, 0.101, 0.043, 0.107, 0.046, 0.072, 0.046],
+          [f - 0.224, -0.029, 0.093, 0.035, 0.097, 0.046, 0.072, 0.047],
+          [f - 0.184, -0.029, 0.09, 0.031, 0.094, 0.073, 0.054, 0.078],
+          [f - 0.13, -0.029, 0.09, 0.031, 0.094, 0.073, 0.055, 0.078],
+          [f - 0.082, -0.029, 0.092, 0.032, 0.095, 0.041, 0.074, 0.044],
+          [f, -0.029, 0.101, 0.043, 0.107, 0.041, 0.074, 0.037],
+          [f + 0.05, -0.031, 0.097, 0.018, 0.101, 0.03, 0.084, 0.031],
+          [f + 0.068, -0.031, 0.092, 0.013, 0.096, 0.025, 0.08, 0.027],
+          [f + 0.076, -0.029, 0.086, 0.007, 0.09, 0.018, 0.075, 0.02],
+        ]),
+        greenhouse: { cowl: f - 0.082, roofFront: f - 0.13, roofRear: f - 0.184, back: f - 0.224 },
+        arches: { radius: d.front.radius + 0.005, frontY: d.front.rest + 0.004, rearY: d.rear.rest + 0.004 },
+        wing: { z: r - 0.052, y: 0.084, span: d.halfWidth * 1.9, chord: 0.042, plate: 0.03 },
+        pods: null,
+        fin: false,
+        door: f - 0.155,
+        posts: [f + 0.03, r - 0.012],
+      };
+    case 'crawler':
+      // An old pickup, cut down to what fits between the wheels: short nose, upright cab, an open bed that tapers off.
+      return {
+        stations: stationsOf([
+          [f + 0.052, 0.014, 0.036, 0.034, 0.044, 0.05, 0.036, 0.052],
+          [f + 0.036, 0.006, 0.046, 0.044, 0.053, 0.058, 0.043, 0.061],
+          [f - 0.02, 0.0, 0.05, 0.048, 0.058, 0.063, 0.046, 0.067],
+          [f - 0.062, -0.006, 0.068, 0.05, 0.075, 0.066, 0.058, 0.07],
+          [f - 0.085, -0.008, 0.076, 0.052, 0.082, 0.114, 0.06, 0.12],
+          [f - 0.16, -0.008, 0.076, 0.052, 0.082, 0.116, 0.061, 0.122],
+          [f - 0.176, -0.008, 0.074, 0.052, 0.08, 0.066, 0.064, 0.068],
+          [f - 0.19, -0.006, 0.07, 0.052, 0.076, 0.044, 0.062, 0.044, true],
+          [r + 0.02, 0.004, 0.056, 0.052, 0.062, 0.044, 0.05, 0.044, true],
+          [r - 0.045, 0.02, 0.046, 0.052, 0.052, 0.046, 0.042, 0.046, true],
+        ]),
+        greenhouse: { cowl: f - 0.062, roofFront: f - 0.085, roofRear: f - 0.16, back: f - 0.176 },
+        arches: null,
+        wing: null,
+        pods: null,
+        fin: false,
+        door: f - 0.122,
+        posts: [f + 0.012, r - 0.01],
+      };
+    case 'formula':
+      return {
+        stations: stationsOf([
+          [f + 0.064, -0.015, 0.008, -0.011, 0.01, -0.007, 0.006, -0.006],
+          [f + 0.03, -0.015, 0.013, -0.006, 0.015, 0.001, 0.009, 0.003],
+          [f, -0.016, 0.018, 0, 0.021, 0.01, 0.013, 0.012],
+          [f - 0.045, -0.017, 0.026, 0.006, 0.029, 0.019, 0.019, 0.022],
+          [f - 0.082, -0.018, 0.034, 0.01, 0.036, 0.024, 0.024, 0.026],
+          [f - 0.122, -0.018, 0.039, 0.011, 0.041, 0.026, 0.024, 0.026],
+          [f - 0.134, -0.018, 0.04, 0.012, 0.042, 0.042, 0.011, 0.048],
+          [f - 0.165, -0.018, 0.041, 0.012, 0.042, 0.039, 0.011, 0.045],
+          [f - 0.215, -0.018, 0.039, 0.009, 0.039, 0.024, 0.013, 0.029],
+          [r - 0.004, -0.016, 0.026, 0.004, 0.026, 0.012, 0.011, 0.015],
+          [r - 0.03, -0.012, 0.014, 0, 0.014, 0.006, 0.007, 0.008],
+        ]),
+        greenhouse: { cowl: f - 0.082, roofFront: f - 0.134, roofRear: f - 0.165, back: f - 0.215 },
+        arches: null,
+        wing: { z: r - 0.05, y: 0.043, span: d.rear.half * 1.86, chord: 0.038, plate: 0.05 },
+        frontWing: { z: f + 0.057, y: -0.018, span: d.front.half * 2.1, chord: 0.036, plate: 0.02 },
+        driver: { y: 0.031, z: f - 0.112, radius: 0.0125 },
+        pods: { from: r + 0.058, to: f - 0.084, inner: 0.037, outer: 0.07, top: d.deck + 0.031 },
+        fin: true,
+        door: f - 0.152,
+        posts: [f + 0.014, r + 0.012],
       };
   }
 };

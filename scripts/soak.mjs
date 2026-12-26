@@ -1,5 +1,5 @@
 /* global window, document, gc */
-// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, wins every other one, marshals after every fourth and jumps in the yard after every other fourth.
+// Starts one race after another in the dev server, on every track and on drawn layouts, with every car, in every weather, alone and with a second driver, as a knockout or in teams, wins every other one, marshals after every fourth jumps in the yard after every other fourth, and drives a drag pass, a go on the boulders and a drift run after the others, and a stage of a rally after every series.
 // node scripts/soak.mjs [--url http://localhost:5199] [--races 20]
 // Prints memory after each and fails on an error, a lost car or anything that keeps growing.
 import { chromium } from '@playwright/test';
@@ -20,24 +20,29 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
     const { ctx, stage } = window.tenths;
     const { RaceControlService, SessionFinished } = await import('/src/features/race/index.ts');
     const { CARS, defaultSetup } = await import('/src/features/cars/index.ts');
-    const { TRACKS, drawLayout, setOwnTracks, survey, trackById, weathersOf } = await import('/src/features/tracks/index.ts');
+    const { BOULDERS, MIRRORED, TRACKS, drawLayout, setOwnTracks, survey, trackById, weathersOf } = await import('/src/features/tracks/index.ts');
     const { planEvent, DEFAULT_CHOICES } = await import('/src/features/menu/event.ts');
     const { beginnersHeat } = await import('/src/features/marshal-duty/index.ts');
     const { freestyleRun } = await import('/src/features/freestyle/index.ts');
+    const { battleRun, driftRun, DriftNightService, openBattle } = await import('/src/features/drift-night/index.ts');
+    const { crawlRun, RockCrawlService } = await import('/src/features/rock-crawl/index.ts');
+    const { RALLIES, RallyService } = await import('/src/features/rally/index.ts');
+    const { DragNightService } = await import('/src/features/drag-night/index.ts');
     const { PodiumService } = await import('/src/features/podium/index.ts');
     const wait = (ms) => new Promise((r) => window.setTimeout(r, ms));
     const control = ctx.services.get(RaceControlService);
+    ctx.settings.set('race.breakages', i % 2 === 1);
     const car = CARS[i % CARS.length];
     const ride = { carId: car.id, power: i % 2 ? 'nitro' : 'electric', setup: defaultSetup(car), look: { livery: car.liveries[0].id, custom: null, number: 7 } };
     // Every fifth race on a layout nobody has seen before.
     const drawn = i % 5 === 3 ? survey(drawLayout(`own-${i}`, 'Drawn', TRACKS[(i * 3) % TRACKS.length].id, i)).def : null;
     setOwnTracks(drawn ? [drawn] : []);
-    const trackId = drawn?.id ?? TRACKS[i % TRACKS.length].id;
+    const trackId = drawn?.id ?? (i % 4 === 2 ? MIRRORED : TRACKS)[i % TRACKS.length].id;
     // All kinds of weather in turn. Where one never comes, take the last that does: in the winter wood that is snow.
     const kinds = weathersOf(trackById(trackId));
     const turn = ['dry', 'shower', 'wet', 'dry', 'drying'][i % 5];
     const weather = kinds.includes(turn) ? turn : kinds.at(-1);
-    const choices = { ...DEFAULT_CHOICES, trackId, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', weather };
+    const choices = { ...DEFAULT_CHOICES, trackId, difficulty: 'hard', guest: i % 3 === 1 ? 'nitro' : 'none', format: i % 3 === 2 ? 'knockout' : i % 6 === 3 ? 'teams' : 'main', weather };
     // Every fourth race ends a series, for the ceremony with the paper cannons.
     const last = i % 4 === 0;
     const race = planEvent('quick', choices, ride, { steering: 0.5, stability: 0.5 }, i).first;
@@ -91,6 +96,47 @@ for (let i = 0; i < Number(opt('races', 20)); i++) {
       ctx.nav.go('race');
       await wait(1200);
       if (!document.querySelector('.jam:not([hidden])')) after = 'no freestyle';
+    }
+    if (i % 4 === 2) {
+      // A pass down the drag strip, with its tree, its boards and the slip that comes after it.
+      const night = ctx.services.get(DragNightService);
+      const entry = control.session.config.entries.find((e) => e.driver === 'player');
+      night.open(entry, 0, 'dusk', i);
+      control.start(night.next(entry, { steering: 0.5, stability: 0.5 }));
+      ctx.nav.go('race');
+      await wait(1200);
+      const { session } = control;
+      while (session.phase !== 'finished') session.step(1 / 240);
+      await wait(200);
+      if (!night.last?.evening) after = 'no drag night';
+      // And a go on the boulders, which the clock ends.
+      control.start(crawlRun(BOULDERS[(i >> 2) % BOULDERS.length], 'noon', 7, i));
+      ctx.nav.go('race');
+      await wait(1200);
+      const go = control.session;
+      while (go.phase !== 'finished') go.step(1 / 240);
+      await wait(200);
+      if (ctx.services.get(RockCrawlService).last?.session !== go) after = 'no crawl';
+      // Three laps before the judges, which the clock ends.
+      control.start(i % 8 === 1 ? battleRun(openBattle((i >> 3) % 5, 'night', i, true), 7) : driftRun('night', 7, i));
+      ctx.nav.go('race');
+      await wait(1200);
+      const drift = control.session;
+      while (drift.phase !== 'finished') drift.step(1 / 240);
+      await wait(200);
+      if (i % 8 !== 1 && ctx.services.get(DriftNightService).last?.session !== drift) after = 'no drift night';
+    }
+    if (i % 4 === 0) {
+      // A stage of a rally, with its notes and the runs of the others.
+      const rallies = ctx.services.get(RallyService);
+      const entry = control.session.config.entries.find((e) => e.driver === 'player');
+      rallies.open(RALLIES[(i >> 2) % RALLIES.length], i + 1);
+      control.start(rallies.next(entry, { steering: 0.5, stability: 0.5 }));
+      ctx.nav.go('race');
+      await wait(1500);
+      const stage = control.session;
+      ctx.bus.emit(SessionFinished, { session: stage, results: stage.results().map((r) => ({ ...r, time: 70 })) });
+      if (rallies.last?.session !== stage || rallies.last.rally.driven[0].length !== 6) after = 'no rally';
     }
     ctx.nav.go('menu');
     // The menu drives a race of its own on any of the tracks, and those differ by 25 MB. The garage has none.

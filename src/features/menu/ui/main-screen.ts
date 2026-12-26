@@ -2,6 +2,7 @@ import { el, ordinal } from '@/shared';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
 import { ProgressionService, RankingService } from '@/features/progression';
+import { SponsorService } from '@/features/sponsors';
 import { clubNight, dayOf } from '../club-night';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
@@ -29,6 +30,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
     const ride = flow.ride();
     const today = dayOf(new Date());
     const car = carById(ride.carId);
+    const { deal } = ctx.services.get(SponsorService);
     return [
       el(
         'aside',
@@ -38,6 +40,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
           { class: 'wordmark' },
           el('h1', { text: 'Tenths' }),
           el('p', {}, el('b', { text: '1/10' }), ' radio controlled racing'),
+          kit.button('Settings', () => ctx.nav.go('settings'), { class: 'btn-quiet wordmark-settings', key: 'Settings' }),
         ),
         el(
           'div',
@@ -53,20 +56,24 @@ export const mainScreen: ScreenBuilder = (env, root) => {
           entry('Quick race', 'Five rivals, your rules', () => ctx.nav.go('setup', { mode: 'quick' }), true),
           entry('Championship', 'Heats, mains, prizes', () => ctx.nav.go('championship')),
           entry('Club night', club.best(today) ? `Tonight: ${ordinal(club.best(today)?.place ?? 0)}` : `Tonight: ${clubNight(today).name.toLowerCase()}`, () => ctx.nav.go('club')),
-          entry('Time trial', 'Lap board and ghost', () => ctx.nav.go('setup', { mode: 'trial' })),
+          entry('Rally', 'Stages by the notes', () => ctx.nav.go('rally')),
           group(
             'At the track',
+            entry('Time trial', 'Lap board and ghost', () => ctx.nav.go('setup', { mode: 'trial' })),
             entry('Free practice', 'No clock to fear', () => ctx.nav.go('setup', { mode: 'practice' })),
-            entry('How to drive', 'Short guided laps', () => flow.leaveTo('tutorial')),
             entry('Freestyle', 'Flips in the jump yard', () => ctx.nav.go('freestyle')),
+            entry('Drag night', 'Two lanes, one light', () => ctx.nav.go('drag')),
+            entry('Drift night', 'Tail out for points', () => ctx.nav.go('drift')),
+            entry('Rock crawl', 'Slow is fast', () => ctx.nav.go('crawl')),
             entry('Marshal duty', 'Help the beginners', () => ctx.nav.go('setup', { mode: 'duty' })),
+            entry('Sponsors', deal ? `${deal.good} of ${deal.firm.need} good mains` : 'Race for a firm', () => ctx.nav.go('sponsors')),
           ),
           group(
             'In the clubhouse',
             entry('Garage', 'Cars, paint, setup', () => flow.leaveTo('garage')),
             entry('Drawing board', 'Your own track', () => flow.leaveTo('track-builder')),
             entry('Records', ranking.races > 0 ? `${ordinal(ranking.table.findIndex((r) => r.isPlayer) + 1)} in the club` : 'Your laps and cups', () => ctx.nav.go('records')),
-            entry('Settings', 'Controls, sound, save', () => ctx.nav.go('settings')),
+            entry('How to drive', 'Short guided laps', () => flow.leaveTo('tutorial')),
           ),
         ),
       ),

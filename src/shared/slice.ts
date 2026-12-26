@@ -55,7 +55,14 @@ export interface ChoiceSetting extends SettingBase<string> {
   readonly kind: 'choice';
   readonly options: readonly { readonly value: string; readonly label: string }[];
 }
-export type Setting = ToggleSetting | SliderSetting | ChoiceSetting;
+/** A few words of the player's own. */
+export interface TextSetting extends SettingBase<string> {
+  readonly kind: 'text';
+  readonly most: number;
+  /** Shown while it is empty. */
+  readonly blank: string;
+}
+export type Setting = ToggleSetting | SliderSetting | ChoiceSetting | TextSetting;
 
 export interface Settings {
   readonly items: readonly Setting[];
@@ -63,6 +70,7 @@ export interface Settings {
   toggle(id: string): boolean;
   number(id: string): number;
   choice(id: string): string;
+  text(id: string): string;
   set(id: string, value: SettingValue): void;
   onChange(handler: (id: string) => void): () => void;
   /** Every current value, for saving. */
@@ -132,9 +140,13 @@ export const createServices = (): Services => {
   };
 };
 
+/** One line without spaces to spare or signs that cannot be seen, cut to a length. */
+export const tidyText = (text: string, most: number): string => [...text.replace(/[\s\p{C}]+/gu, ' ').trim()].slice(0, most).join('').trim();
+
 const isValid = (s: Setting, v: unknown): v is SettingValue => {
   if (s.kind === 'toggle') return typeof v === 'boolean';
   if (s.kind === 'slider') return typeof v === 'number' && v >= s.min && v <= s.max;
+  if (s.kind === 'text') return typeof v === 'string' && v === tidyText(v, s.most);
   return typeof v === 'string' && s.options.some((o) => o.value === v);
 };
 
@@ -164,6 +176,7 @@ export const createSettings = (): Settings => {
     toggle: (id) => read(id) === true,
     number: (id) => Number(read(id)),
     choice: (id) => String(read(id)),
+    text: (id) => String(read(id)),
     set,
     onChange: (h) => {
       handlers.add(h);

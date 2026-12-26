@@ -3,8 +3,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createBarrierField, createHeightGrid, FIXED_DT } from '@/shared';
 import type { PowerType } from '@/features/powertrain';
 import { buildCar, defaultSetup, vehicleParams } from '../build';
-import { CARS } from '../catalog';
-import type { CarSetup, CarSpec } from '../types';
+import { CARS, CRAWLER, DRIFTER } from '../catalog';
+import { RIMS } from '../paint';
+import type { CarSetup, CarSpec, RimDye } from '../types';
+import { carDims } from './dims';
 import { createCarModel } from './car-model';
 
 /** Paint is drawn on a 2D canvas, which node lacks: swallow the calls. */
@@ -27,7 +29,7 @@ afterAll(() => {
 });
 
 const POWERS: readonly PowerType[] = ['electric', 'nitro'];
-const cases = CARS.flatMap((spec) => POWERS.map((power) => ({ name: `${spec.name} ${power}`, spec, power })));
+const cases = [...CARS, CRAWLER, DRIFTER].flatMap((spec) => POWERS.map((power) => ({ name: `${spec.name} ${power}`, spec, power })));
 
 const model = (spec: CarSpec, power: PowerType, quality: 'low' | 'high', setup: CarSetup = defaultSetup(spec)) =>
   createCarModel(spec, power, { livery: spec.liveries[0]?.id ?? '', custom: null, number: 42 }, setup, quality);
@@ -76,14 +78,17 @@ const flatPaint = (group: THREE.Group): number => {
 };
 
 /** Where wheel `i` is drawn: the tyres are the first instanced mesh of the close-up version. */
-const wheelCentre = (group: THREE.Group, i: number): THREE.Vector3 => {
+const wheelMatrix = (group: THREE.Group, i: number): THREE.Matrix4 => {
   const lod = group.children[0] as THREE.LOD;
   const tyres = lod.levels[0]?.object.children.find((o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh);
   if (!tyres) throw new Error('no tyres');
   const m = new THREE.Matrix4();
   tyres.getMatrixAt(i, m);
-  return new THREE.Vector3().setFromMatrixPosition(m);
+  return m;
 };
+const wheelCentre = (group: THREE.Group, i: number): THREE.Vector3 => new THREE.Vector3().setFromMatrixPosition(wheelMatrix(group, i));
+/** Which way its axle points. */
+const axleOf = (group: THREE.Group, i: number): THREE.Vector3 => new THREE.Vector3().setFromMatrixColumn(wheelMatrix(group, i), 0).normalize();
 
 describe.each(cases)('$name model', ({ spec, power }) => {
   it('stays inside the budget and is made of real numbers', () => {
@@ -148,7 +153,14 @@ describe.each(cases)('$name model', ({ spec, power }) => {
     }
     const w = vehicle.wheels[0];
     expect(wheelCentre(car.group, 0).y).toBeCloseTo(w.mount.y + w.compression, 5);
+    // A bent arm lets its wheel lean, which moves nothing else.
+    vehicle.wheels[0].bend = 1;
+    car.update(vehicle, pose, 0);
+    expect(wheelCentre(car.group, 0).y).toBeCloseTo(w.mount.y + w.compression, 5);
+    expect(axleOf(car.group, 0).y).toBeLessThan(-0.2);
+    expect(Math.abs(axleOf(car.group, 1).y)).toBeLessThan(0.01);
     car.setDirt(0.7, [0.4, 0.2, 0.1]);
+    car.scrape(0.3, 0.2, -0.2, 0.5);
     expect(allFinite(car.group)).toBe(true);
     car.dispose();
   });
@@ -167,4 +179,49 @@ it('every tyre, setup extreme and livery pattern builds', () => {
       car.dispose();
     }
   }
+});
+
+it.each(cases)('wears a light kit outside its shell, $name', ({ spec, power }) => {
+  const setup = defaultSetup(spec);
+  const car = createCarModel(spec, power, { livery: spec.liveries[0]?.id ?? '', custom: null, number: 42, lights: true }, setup, 'low');
+  const lamps = car.group.children.flatMap((o) => (o instanceof THREE.Mesh && o.material instanceof THREE.MeshBasicMaterial ? [o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>] : []));
+  expect(lamps).toHaveLength(2);
+  expect(allFinite(car.group)).toBe(true);
+  const [front, rear] = lamps.map((l) => new THREE.Box3().setFromBufferAttribute(l.geometry.getAttribute('position') as THREE.BufferAttribute));
+  if (!front || !rear) throw new Error('no lamps');
+  expect(front.min.z).toBeGreaterThan(0);
+  expect(rear.max.z).toBeLessThan(0);
+  const d = carDims(spec, power, setup);
+  for (const box of [front, rear]) {
+    expect(box.max.x).toBeCloseTo(-box.min.x, 5);
+    expect(box.max.x).toBeLessThan(d.halfWidth + 0.01);
+    expect(box.min.y).toBeGreaterThan(d.floor - 0.01);
+  }
+  // No light by day costs nothing, and at night there is one lamp.
+  const spots = (): number => car.group.children.filter((o) => o instanceof THREE.SpotLight).length;
+  car.shine(0);
+  expect(spots()).toBe(0);
+  car.shine(5);
+  car.shine(6);
+  expect(spots()).toBe(1);
+  car.dispose();
+});
+
+it.each(cases)('has its wheels dyed near and far, $name', ({ spec, power }) => {
+  const dyed = (rims: RimDye | null): Set<string> => {
+    const car = createCarModel(spec, power, { livery: spec.liveries[0]?.id ?? '', custom: null, number: 7, rims }, defaultSetup(spec), 'low');
+    const seen = new Set<string>();
+    car.group.traverse((o) => {
+      if (!(o instanceof THREE.InstancedMesh)) return;
+      const color = (o.geometry as THREE.BufferGeometry).getAttribute('color');
+      if (!color) return;
+      for (let i = 0; i < color.count; i++) seen.add(`${o.id - car.group.id}:${new THREE.Color().fromBufferAttribute(color as THREE.BufferAttribute, i).getHexString()}`);
+    });
+    car.dispose();
+    return seen;
+  };
+  const green = new THREE.Color(RIMS.find((r) => r.id === 'green')?.color).getHexString();
+  const count = (set: Set<string>): number => [...set].filter((c) => c.endsWith(green)).length;
+  expect(count(dyed(null))).toBe(0);
+  expect(count(dyed('green'))).toBe(2);
 });

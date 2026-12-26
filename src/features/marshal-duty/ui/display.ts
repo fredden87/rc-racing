@@ -1,4 +1,4 @@
-import { addStyles, clamp, el } from '@/shared';
+import { addStyles, clamp, el, overlay } from '@/shared';
 import type { Session } from '@/features/race';
 import type { DutyNote } from '../duty';
 import { FAULT, MARKS, tallyOf } from '../duty';
@@ -7,7 +7,7 @@ import { freePlace } from '../labels';
 import type { DutyScene, Wish } from '../view/layer';
 
 const CSS = `
-.duty { position: fixed; inset: 0; z-index: 2; touch-action: none; user-select: none; -webkit-user-select: none; font-variant-numeric: tabular-nums; text-transform: uppercase;
+.duty { position: fixed; inset: 0; z-index: 2; container: duty / size; touch-action: none; user-select: none; -webkit-user-select: none; font-variant-numeric: tabular-nums; text-transform: uppercase;
   --edge-t: max(10px, env(safe-area-inset-top)); --edge-l: max(10px, env(safe-area-inset-left)); --edge-r: max(10px, env(safe-area-inset-right)); --edge-b: max(10px, env(safe-area-inset-bottom)); }
 .duty[hidden], .duty [hidden] { display: none; }
 .duty-box { position: absolute; background: var(--panel); border-radius: 2px; }
@@ -17,11 +17,11 @@ const CSS = `
 .duty-score b { font-size: 26px; font-weight: 800; line-height: 1.05; }
 .duty-clock { top: var(--edge-t); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; min-width: 118px; padding: 3px 16px 4px; border-bottom: 2px solid var(--signal); }
 .duty-clock b { font-size: 32px; font-weight: 800; line-height: 1.05; }
-.duty-call { position: absolute; top: clamp(76px, 15vh, 170px); left: 50%; transform: translateX(-50%); padding: 4px 18px 6px; width: max-content; max-width: 92vw; background: var(--panel); border-radius: 2px;
-  font-size: clamp(18px, 3.6vh, 28px); font-weight: 800; letter-spacing: 0.04em; text-align: center; text-wrap: balance; }
+.duty-call { position: absolute; top: clamp(76px, 15cqh, 170px); left: 50%; transform: translateX(-50%); padding: 4px 18px 6px; width: max-content; max-width: 92cqw; background: var(--panel); border-radius: 2px;
+  font-size: clamp(18px, 3.6cqh, 28px); font-weight: 800; letter-spacing: 0.04em; text-align: center; text-wrap: balance; }
 .duty-call.is-good { color: var(--good); }
 .duty-call.is-bad { color: var(--bad); }
-.duty-hint { bottom: var(--edge-b); left: 50%; transform: translateX(-50%); padding: 5px 14px; width: max-content; max-width: 92vw; font-size: 15px; font-weight: 700; text-align: center; text-wrap: balance; }
+.duty-hint { bottom: var(--edge-b); left: 50%; transform: translateX(-50%); padding: 5px 14px; width: max-content; max-width: 92cqw; font-size: 15px; font-weight: 700; text-align: center; text-wrap: balance; }
 .duty-pause { position: absolute; top: var(--edge-t); right: var(--edge-r); min-width: 64px; min-height: 44px; font: 800 13px var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--paper); background: var(--panel); border: 1px solid var(--line); border-radius: 2px; cursor: pointer; }
 /* A car that waits: its number, and how long it has. */
 .duty-tag { position: absolute; left: 0; top: 0; width: 46px; margin: -52px 0 0 -23px; padding: 1px 0 3px; pointer-events: none; will-change: transform; text-align: center; background: var(--paper); color: var(--ink); font-size: 20px; font-weight: 800; line-height: 1.15; border-radius: 2px; }
@@ -36,7 +36,7 @@ const CSS = `
 .duty-tag.is-spot { width: 92px; margin-left: -46px; font-size: 15px; background: var(--signal); }
 .duty-tag.is-spot::after { border-top-color: var(--signal); }
 .duty-tag.is-spot i { display: none; }
-@media (max-width: 560px) { .duty-score { top: calc(var(--edge-t) + 62px); } .duty-call { top: 146px; } }
+@container duty (max-width: 560px) { .duty-score { top: calc(var(--edge-t) + 62px); } .duty-call { top: 146px; } }
 `;
 
 export interface DutyDisplay {
@@ -86,7 +86,7 @@ export const createDisplay = (session: Session, scene: DutyScene, wish: Wish, pa
   spotTag.hidden = true;
   const node = el('div', { class: 'duty' }, score, el('div', { class: 'duty-box duty-clock' }, el('span', { class: 'duty-label', text: "Beginners' heat" }), clock), call, hint, stop, ...tags, spotTag);
   node.hidden = true;
-  document.body.append(node);
+  overlay().append(node);
 
   let finger: number | null = null;
   const move = (e: PointerEvent): void => {
@@ -116,8 +116,8 @@ export const createDisplay = (session: Session, scene: DutyScene, wish: Wish, pa
   /** Puts a tag over a place, or at the edge of the picture on the side where it is. */
   const pin = (tag: HTMLElement, p: { readonly x: number; readonly y: number; readonly z: number }, wide: number): void => {
     const seen = scene.project(p, 0.35);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = node.clientWidth;
+    const h = node.clientHeight;
     const wantX = (0.5 + seen.x / 2) * w;
     const wantY = (0.5 - seen.y / 2) * h;
     const room = { x0: 56, x1: w - 56, y0: 122, y1: h - 56 };

@@ -22,11 +22,18 @@ export type TrackFeature =
   | { readonly kind: 'kicker'; readonly at: number; readonly up: number; readonly height: number; readonly surface?: SurfaceId }
   | { readonly kind: 'rollers'; readonly at: number; readonly count: number; readonly spacing: number; readonly height: number }
   /** Banked outer edge of the corner between node `at` and node `to`. */
-  | { readonly kind: 'berm'; readonly at: number; readonly to: number; readonly height: number };
+  | { readonly kind: 'berm'; readonly at: number; readonly to: number; readonly height: number }
+  /** A bend that leans as a whole, as on an oval: the outer edge lies `height` above the inner one. */
+  | { readonly kind: 'bank'; readonly at: number; readonly to: number; readonly height: number };
+
+/** A clipping point the nose should all but touch, or a zone along the edge that the tail should fill. */
+export type DriftPlan =
+  | { readonly kind: 'clip'; readonly at: number; readonly side: 1 | -1 }
+  | { readonly kind: 'zone'; readonly from: number; readonly to: number; readonly side: 1 | -1 };
 
 export type TimeOfDay = 'morning' | 'noon' | 'dusk' | 'night';
 export type EdgeStyle = 'pipe' | 'board' | 'hose' | 'curb';
-export type VenueStyle = 'claypark' | 'hall' | 'backyard' | 'beach' | 'floodlit' | 'harbour' | 'pitch' | 'winter' | 'arena';
+export type VenueStyle = 'claypark' | 'hall' | 'backyard' | 'beach' | 'floodlit' | 'harbour' | 'pitch' | 'winter' | 'arena' | 'rooftop' | 'fair';
 
 export interface TrackDef {
   readonly id: string;
@@ -47,6 +54,16 @@ export interface TrackDef {
   readonly pit: { readonly at: number; readonly to: number; readonly side: 1 | -1 };
   /** Start line position in nodes. */
   readonly start: number;
+  /** A drag strip: metres from the start line to the finish, for two cars side by side. */
+  readonly strip?: number;
+  /** Boulders all over the course, for crawling: gates to steer through, how high the rocks stand in metres and how close, 0..1. */
+  readonly crawl?: { readonly gates: number; readonly height: number; readonly cover: number };
+  /** For drifting: what the judges look at, in the order it comes up. Places count nodes, as features do. side: 1 = left of travel. */
+  readonly drift?: readonly DriftPlan[];
+  /** The mirrored twin of a track, see `mirror.ts`. */
+  readonly mirrored?: boolean;
+  /** Laps run anticlockwise: on a mirrored track, and on an oval as built. */
+  readonly anticlockwise?: boolean;
   /** Where the drivers' stand is, for the prop and the fixed camera. */
   readonly stand: { readonly x: number; readonly z: number; readonly height: number };
   /** Tables for the judges of a show, one for each jump in order. `yaw` is where they look. */
@@ -95,6 +112,12 @@ export interface RacingLine {
   curvatureAt(s: number): number;
 }
 
+/** A piece of the lap, as distances along the centre line. */
+export interface Stretch {
+  readonly from: number;
+  readonly to: number;
+}
+
 export interface JumpInfo {
   /** Take-off and landing distance along the centre line. */
   readonly takeoff: number;
@@ -114,6 +137,25 @@ export interface GridSlot {
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
+}
+
+/** Two markers on a boulder course, `half` metres left and right of the middle. `yaw` is the way through. */
+export interface Gate extends GridSlot {
+  readonly half: number;
+}
+
+export interface Course {
+  readonly gates: readonly Gate[];
+  /** Points every few centimetres from the start through all gates. */
+  readonly route: readonly { readonly x: number; readonly z: number }[];
+}
+
+/** The same on the built track. A clipping point is a stretch without length. */
+export interface DriftMark extends Stretch {
+  readonly kind: DriftPlan['kind'];
+  readonly side: 1 | -1;
+  /** From the centre line to the clipping point, or to the edge that a zone lies along, m. Never negative. */
+  readonly out: number;
 }
 
 export interface PitLane {
@@ -141,10 +183,18 @@ export interface Track {
   readonly furniture: readonly Furniture[];
   readonly center: CenterLine;
   readonly racing: RacingLine;
+  /** How steeply a banked bend leans at a distance, metres up per metre outwards. 0 on the flat. */
+  bankAt(s: number): number;
   readonly jumps: readonly JumpInfo[];
+  /** Rows of rollers, where a quick car hops from crest to crest. */
+  readonly rollers: readonly Stretch[];
   /** Distances of the timing gates. The first is the start line. */
   readonly checkpoints: readonly number[];
   readonly startS: number;
+  /** On a boulder course: its gates in order, and a way through them that can be driven. */
+  readonly course?: Course;
+  /** On a drift course: the clipping points and zones, in order. */
+  readonly marks?: readonly DriftMark[];
   readonly grid: readonly GridSlot[];
   readonly pit: PitLane;
   /** Posts of the turn marshals, spread evenly round the lap just outside the edging. */

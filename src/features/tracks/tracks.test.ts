@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { wrap } from '@/shared';
 import { surfaceIndex } from '@/features/surfaces';
 import { featureSpans } from './line';
-import { buildTrack, indoors, TRACKS, trackById, weathersOf } from './index';
+import { baseOf, buildTrack, indoors, isInfield, MIRRORED, TRACKS, trackById, weathersOf } from './index';
 import type { LinePoint, Projection, Track } from './index';
 
 const linePoint = (): LinePoint => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, half: 1, curvature: 0, surface: 0 });
@@ -42,8 +42,8 @@ const segmentDistance = (x: number, z: number, ax: number, az: number, bx: numbe
 };
 
 describe('track catalog', () => {
-  it('holds the nine venues under their ids', () => {
-    expect(TRACKS.map((t) => t.id).sort()).toEqual(['backyard', 'boxwood', 'foxhole', 'kettledrum', 'lanternfield', 'larchhollow', 'quayside', 'saltpan', 'touchline']);
+  it('holds the eleven venues under their ids', () => {
+    expect(TRACKS.map((t) => t.id).sort()).toEqual(['backyard', 'boxwood', 'ferrisbowl', 'foxhole', 'kettledrum', 'lanternfield', 'larchhollow', 'levelnine', 'quayside', 'saltpan', 'touchline']);
     for (const def of TRACKS) expect(trackById(def.id)).toBe(def);
     expect(() => trackById('nowhere')).toThrow();
   });
@@ -64,7 +64,7 @@ describe('track catalog', () => {
   });
 });
 
-describe.each(TRACKS.map((def) => [def.id, def] as const))('track %s', (_, def) => {
+describe.each([...TRACKS, ...MIRRORED].map((def) => [def.id, def] as const))('track %s', (_, def) => {
   const track = buildTrack(def);
   const { length } = track.center;
   const walls = track.edging;
@@ -98,7 +98,7 @@ describe.each(TRACKS.map((def) => [def.id, def] as const))('track %s', (_, def) 
     for (let d = 0; d < 4; d += 0.5) expect(track.center.at(track.startS + d, linePoint()).half * 2).toBeGreaterThanOrEqual(3 - 1e-6);
   });
 
-  it('runs clockwise seen from above', () => {
+  it('runs clockwise seen from above, but for ovals and mirrored tracks', () => {
     // With x to the right and z towards the viewer's feet, a clockwise lap has positive area here.
     const points = sample(track, 0.5);
     let area = 0;
@@ -106,7 +106,7 @@ describe.each(TRACKS.map((def) => [def.id, def] as const))('track %s', (_, def) 
       const b = points[(i + 1) % points.length] as LinePoint;
       area += a.x * b.z - b.x * a.z;
     });
-    expect(area).toBeGreaterThan(0);
+    expect(def.anticlockwise ? -area : area).toBeGreaterThan(0);
   });
 
   it('stays within 50 m of the drivers stand, which stands clear of it', () => {
@@ -204,5 +204,26 @@ describe.each(TRACKS.map((def) => [def.id, def] as const))('track %s', (_, def) 
       expect(at.distance).toBeGreaterThan(track.center.at(at.s, linePoint()).half + 0.3);
       for (const box of track.pit.boxes) expect(Math.hypot(m.x - box.x, m.z - box.z)).toBeGreaterThan(0.6);
     }
+  });
+});
+
+describe.each(TRACKS.map((def, i) => [def.id, buildTrack(def), buildTrack(MIRRORED[i] as (typeof MIRRORED)[number])] as const))('%s in the mirror', (id, track, twin) => {
+  it('is the same lap with left and right changed over', () => {
+    expect(trackById(twin.def.id)).toBe(twin.def);
+    expect(baseOf(twin.def.id)).toBe(id);
+    expect(twin.center.length).toBeCloseTo(track.center.length, 1);
+    expect(twin.jumps).toHaveLength(track.jumps.length);
+    for (let s = 0; s < track.center.length; s += 2) {
+      const a = track.center.at(s, linePoint());
+      const b = twin.center.at(s, linePoint());
+      expect(b.x).toBeCloseTo(-a.x, 1);
+      expect(b.z).toBeCloseTo(a.z, 1);
+      expect(b.half).toBeCloseTo(a.half, 2);
+    }
+    expect(twin.pit.side).toBe(-track.pit.side);
+  });
+
+  it('keeps tents and the podium out of the infield', () => {
+    for (const f of twin.furniture.filter((x) => x.kind === 'tent' || x.kind === 'podium')) expect(isInfield(twin.def, twin.center.project(f.x, f.z, projection()).offset)).toBe(false);
   });
 });

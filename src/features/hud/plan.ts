@@ -23,6 +23,10 @@ export interface TrackPlan {
   readonly startLine: string;
   /** Small arrow just past the line, showing the direction of travel. */
   readonly arrow: string;
+  /** The gates of a boulder course in order, each with the middle and the line from post to post. */
+  readonly gates: readonly { readonly x: number; readonly y: number; readonly line: string }[];
+  /** What the judges of a drift course look at, in order: the place of its number, and for a zone the line along the edge. */
+  readonly marks: readonly { readonly x: number; readonly y: number; readonly line: string }[];
   readonly stand: { readonly x: number; readonly y: number };
   /** 1, or -1 when the plan is turned half round so that the drivers' stand is at the bottom. */
   readonly flip: 1 | -1;
@@ -83,6 +87,20 @@ export const trackPlan = (track: Track): TrackPlan => {
   const startLine = `M${at(startS, half)}L${at(startS, -half)}`;
   const arrow = `M${at(startS + 3.2, 0)}L${at(startS + 2, 0.7)}L${at(startS + 2, -0.7)}Z`;
 
+  const gates = (track.course?.gates ?? []).map((g) => {
+    const [dx, dz] = [Math.cos(g.yaw) * g.half, -Math.sin(g.yaw) * g.half];
+    return { x: g.x * flip, y: g.z * flip, line: `M${point(g.x + dx, g.z + dz)}L${point(g.x - dx, g.z - dz)}` };
+  });
+
+  const marks = (track.marks ?? []).map((m) => {
+    const long = wrap(m.to - m.from, center.length);
+    const out = m.side * m.out;
+    const steps = m.kind === 'zone' ? Math.ceil(long / SPACING) : 0;
+    const line = Array.from({ length: steps && steps + 1 }, (_, i) => at(m.from + (i / steps) * long, out)).join('L');
+    center.at(wrap(m.from + long / 2, center.length), p);
+    return { x: (p.x + p.tz * out) * flip, y: (p.z - p.tx * out) * flip, line: line && `M${line}` };
+  });
+
   const lapBox = around();
   point(stand.x, stand.z);
 
@@ -95,6 +113,8 @@ export const trackPlan = (track: Track): TrackPlan => {
     pitSign,
     startLine,
     arrow,
+    gates,
+    marks,
     stand: { x: stand.x * flip, y: stand.z * flip },
     flip,
   };

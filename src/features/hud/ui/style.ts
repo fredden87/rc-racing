@@ -5,7 +5,7 @@ export const HUD_CSS = `
   --edge-l: max(10px, env(safe-area-inset-left)); --edge-r: max(10px, env(safe-area-inset-right)); }
 /* Two drivers: a rule of ink between the halves. */
 .hud.is-half { box-shadow: 0 0 0 2px var(--ink); }
-.hud[hidden], .hud [hidden], .hud.is-jam .hud-tl, .hud.is-jam .hud-times, .hud.is-lesson .hud-map, .hud.is-lesson .hud-times, .hud.is-lesson .hud-call { display: none !important; }
+.hud[hidden], .hud [hidden], .hud.is-jam .hud-tl, .hud.is-jam .hud-times, .hud.is-strip :is(.hud-tl, .hud-top, .hud-times, .hud-map, .hud-calls), .hud.is-lesson .hud-map, .hud.is-lesson .hud-times, .hud.is-lesson .hud-call { display: none !important; }
 .hud-marker { position: fixed; left: -13px; top: -20px; z-index: 1; width: 26px; height: 19px; pointer-events: none; will-change: transform; background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .hud-marker[hidden] { display: none; }
 .hud-marker::after { content: ''; position: absolute; inset: 2px 4px 4px; background: var(--signal); clip-path: inherit; }
@@ -20,13 +20,24 @@ export const HUD_CSS = `
 .hud-penalty { color: var(--bad); font-size: 13px; }
 .hud-order { list-style: none; margin: 0; padding: 3px 0; width: 188px; font-size: 14px; font-weight: 700; }
 .hud-order li { display: grid; grid-template-columns: 14px 6px 1fr auto auto; gap: 6px; align-items: baseline; padding: 1px 8px; white-space: nowrap; }
+.hud-order li.is-mate { box-shadow: inset 3px 0 0 var(--signal); }
+.hud-team { display: flex; align-items: baseline; gap: 10px; width: 188px; box-sizing: border-box; padding: 4px 8px 3px; border-left: 3px solid var(--signal); font-size: 14px; font-weight: 700; }
+.hud-team span:nth-child(2) { font-size: 18px; font-weight: 800; line-height: 1; }
+.hud-team span:last-child { margin-left: auto; }
+.hud-sponsor { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; width: 188px; box-sizing: border-box; padding: 5px 8px 4px; font-size: 14px; font-weight: 700; }
+.hud-sponsor .hud-label { grid-column: 1 / -1; justify-self: start; padding: 1px 6px; border-radius: 1px; font-size: 10px; }
+.hud-sponsor span:last-child { text-align: right; color: var(--muted); }
+.hud-sponsor[data-state='on'] span:last-child { color: var(--good); }
+.hud-sponsor[data-state='gone'] span:last-child { color: var(--bad); }
 .hud-paint { align-self: center; height: 12px; border-radius: 1px; }
 .hud-order li.is-me .hud-paint { box-shadow: 0 0 0 1px var(--ink); }
 .hud-order li span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; }
 .hud-order li span:last-child { color: var(--muted); min-width: 36px; text-align: right; }
 .hud-order .hud-stops { font-size: 11px; opacity: 0.75; }
+.hud-order li.is-out { opacity: 0.45; }
+.hud-order li.is-last span:first-child, .hud-order li.is-last span:last-child { color: var(--bad); }
 .hud-order li.is-me { background: var(--signal); color: var(--ink); }
-.hud-order li.is-me span:last-child { color: var(--ink); }
+.hud-order li.is-me span:first-child, .hud-order li.is-me span:last-child { color: var(--ink); }
 
 .hud-top { position: absolute; top: var(--edge-t); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .hud-clock { display: flex; flex-direction: column; align-items: center; padding: 3px 16px 4px; min-width: 118px; border-bottom: 2px solid var(--signal); }
@@ -50,7 +61,7 @@ export const HUD_CSS = `
 .hud-duel-trend.is-faster { color: var(--good); }
 .hud-duel-trend.is-slower { color: var(--bad); }
 /* Under the thumbs and in a small picture there is only room for the numbers, or none at all. */
-.hud.has-touch .hud-duel { display: none; }
+.hud.has-touch :is(.hud-duel, .hud-sponsor) { display: none; }
 
 .hud-beside { position: absolute; top: 34%; height: 32%; width: clamp(10px, 1.4cqw, 22px); opacity: 0; background: var(--signal); }
 .hud-beside.is-left { left: 0; clip-path: polygon(0 0, 100% 22%, 100% 78%, 0 100%); }
@@ -90,6 +101,8 @@ export const HUD_CSS = `
 .hud-map .pit { stroke: var(--muted); stroke-width: 0.55; stroke-dasharray: 1.3 0.6; }
 .hud-map .pit.is-called { stroke: var(--signal); stroke-width: 1.1; stroke-dasharray: none; animation: hud-blink 0.9s steps(2, jump-none) infinite; }
 .hud-map .line { stroke: var(--paper); stroke-width: 0.6; }
+.hud-map .mark { fill: var(--signal); }
+.hud-map .gate { stroke: var(--signal); stroke-width: 0.35; }
 .hud-map .arrow { fill: var(--paper); }
 .hud-map .car circle { stroke: var(--ink); stroke-width: 0.3; }
 .hud-map .car text { fill: var(--ink); font-weight: 800; text-anchor: middle; }
@@ -202,4 +215,8 @@ export const HUD_CSS = `
   .hud-steer { width: calc(50cqw - 16px); }
   .hud-drive { width: calc(50cqw - 16px); }
 }
+/* On a rally stage the notes hang below the clock, and everything else that is called out goes below them. */
+.hud.is-rally .hud-ticker { margin-top: 132px; }
+.hud.is-rally .hud-calls { top: 250px; }
+@container hud (max-height: 480px) { .hud.is-rally .hud-ticker { margin-top: 82px; } .hud.is-rally .hud-calls { top: 178px; } }
 `;

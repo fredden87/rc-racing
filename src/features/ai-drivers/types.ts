@@ -4,12 +4,17 @@ import type { VehicleBody } from '@/features/vehicle-dynamics';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
+/** A way of driving somebody is known for: closes the door, dives in late, makes no mistakes, makes many, or is first away from the line. */
+export type Habit = 'wall' | 'diver' | 'steady' | 'wild' | 'starter';
+
 /** What a driver can see of another car. */
 export interface Rival {
   readonly car: VehicleBody;
   /** Distance along the centre line and offset from it. */
   readonly s: number;
   readonly offset: number;
+  /** Whom it races for. Without a team it is everybody for themselves. */
+  readonly team?: number;
 }
 
 export interface AiOptions {
@@ -21,6 +26,7 @@ export interface AiOptions {
   /** Where that puts the driver in this field, from 0 for the weakest to 1 for the best. */
   readonly standing: number;
   readonly rng: Rng;
+  readonly habit?: Habit;
   /** Pit box index. */
   readonly box: number;
   /** Cars that leave one by one each race their own clock, so nobody fights. False for a handicap, where they race each other. */
@@ -39,7 +45,8 @@ export interface AiSituation {
   remaining: number;
   /** Being serviced, waiting on the grid or in the hands of a marshal. */
   held: boolean;
-  pitServed: boolean;
+  /** So much is bent that a stop pays. */
+  broken: boolean;
 }
 
 export interface AiDriver {

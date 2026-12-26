@@ -56,6 +56,8 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
 
   const ground = new Uint8Array(n);
   const slope = new Float64Array(n);
+  /** What a banked bend holds by itself, m/s2: gravity pulls the car into it. */
+  const held = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const s = i * step;
     center.at(s, p);
@@ -63,6 +65,7 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
     let curve = 0;
     for (let k = -2; k <= 2; k++) curve += Math.abs(racing.curvatureAt(s + k * 0.2));
     bend[i] = Math.max(1e-4, curve / 5);
+    held[i] = GRAVITY * track.bankAt(s);
     slope[i] = Math.max(-0.18, Math.min(0.18, (height(s + 1) - height(s - 1)) / 2));
   }
 
@@ -75,10 +78,10 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
       const mu = surface.grip * (params.tires.table[ground[i] ?? 0] ?? 1) * Math.min(params.tires.front, params.tires.rear);
       const curve = bend[i] ?? 0;
       grip[i] = mu * share * loose;
-      // v^2 * curve = grip * (g + downforce * v^2)
+      // v^2 * curve = grip * (g + downforce * v^2) + held
       const spare = curve - (grip[i] ?? 0) * downforce;
-      const slide = spare > 1e-4 ? ((grip[i] ?? 0) * GRAVITY) / spare : style.top ** 2;
-      corner[i] = Math.sqrt(Math.min(slide, rollLimit / curve, style.top ** 2));
+      const slide = spare > 1e-4 ? ((grip[i] ?? 0) * GRAVITY + (held[i] ?? 0)) / spare : style.top ** 2;
+      corner[i] = Math.sqrt(Math.min(slide, (rollLimit + (held[i] ?? 0)) / curve, style.top ** 2));
 
       const stop = style.braking * Math.min(params.brakes.torque / (radius * mass), mu * GRAVITY);
       brake[i] = Math.max(1.5, stop + GRAVITY * (slope[i] ?? 0) * 0.8);
@@ -141,7 +144,7 @@ export const createSpeedProfile = (track: Track, car: VehicleBody, style: Style,
     for (let k = 2 * n - 1; k >= 0; k--) {
       const i = k % n;
       const next = speed[(k + 1) % n] ?? 0;
-      const lateral = Math.min(1, (next * next * (bend[i] ?? 0)) / ((grip[i] ?? 1) * (GRAVITY + downforce * next * next)));
+      const lateral = Math.min(1, Math.max(0, next * next * (bend[i] ?? 0) - (held[i] ?? 0)) / ((grip[i] ?? 1) * (GRAVITY + downforce * next * next)));
       const slow = (brake[i] ?? 1) * (gentle[i] ?? 1) * Math.sqrt(Math.max(0.2, 1 - lateral * lateral));
       speed[i] = Math.min(speed[i] ?? 0, Math.sqrt(next * next + 2 * slow * step));
     }

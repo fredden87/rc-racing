@@ -8,7 +8,7 @@ import { surfaceAt, SURFACES } from '@/features/surfaces';
 import { snows } from '@/features/tracks';
 import type { ContactKind, Vehicle, WheelState } from '@/features/vehicle-dynamics';
 import type { Rng, SliceContext, Vec3 } from '@/shared';
-import { clamp, createRng, rotate, set3, vec3 } from '@/shared';
+import { clamp, createRng, rotate, set3, unrotate, vec3 } from '@/shared';
 import type { Quality, Stage } from '@/shared/render';
 import {
   CLIP_RATE,
@@ -25,10 +25,14 @@ import {
   MIST_SHARE,
   SMOKE,
   smokeRate,
+  TYRE_SMOKE,
+  TYRE_SMOKE_RATE,
+  tyreSmoke,
   SPARK,
   splashing,
   throwing,
   throwOf,
+  wearOf,
 } from '../emission';
 import { createMarks } from '../marks';
 import { createEmission, createParticles } from '../particles';
@@ -96,6 +100,7 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
   const fwd = vec3();
   const left = vec3();
   const port = vec3();
+  const knock = vec3();
   const replay = ctx.services.get(ReplayService);
   let revision = replay.revision ?? 0;
   let age = 0;
@@ -176,6 +181,15 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
         emit.g = rng.range(0.22, 0.36);
         emit.b = 0.04;
         chips.spawn(CLIPPING, emit, rng);
+      }
+
+    if (!w.front && !wet && car.params.steering.gyro)
+      for (let n = due(carry, slot + 2, TYRE_SMOKE_RATE * tyreSmoke(spray, w.slideSpeed, w.load) * rate * dt); n > 0; n--) {
+        place(c.x + jitter(0.025), c.y + 0.025, c.z + jitter(0.025), c.y);
+        aim(v.x * 0.3 - wx * spin * 0.12 + jitter(0.22), rng.range(0.08, 0.35), v.z * 0.3 - wz * spin * 0.12 + jitter(0.22));
+        emit.r = emit.g = emit.b = rng.range(0.6, 0.75);
+        emit.size = rng.range(0.8, 1.2);
+        puffs.spawn(TYRE_SMOKE, emit, rng);
       }
 
     // The front wheels run in the tracks of the rear ones, so they only add to them when sliding.
@@ -299,8 +313,21 @@ export const createEffectsLayer = (ctx: SliceContext, session: Session, stage: S
     }
   };
 
+  /** A hard knock scrapes the shell where it was hit. */
+  const scrape = (index: number, kind: ContactKind, speed: number, at: Readonly<Vec3>): void => {
+    const car = session.competitors[index]?.car;
+    const amount = wearOf(kind, speed);
+    if (!car || amount <= 0) return;
+    set3(knock, at.x - car.position.x, at.y - car.position.y, at.z - car.position.z);
+    unrotate(knock, car.rotation, knock);
+    // A car that bottoms out scrapes its chassis plate, which nobody sees.
+    if (kind === 'ground' && knock.y < 0) return;
+    ctx.services.get(CarModelsService).models[index]?.scrape(knock.x, knock.y, knock.z, amount);
+  };
+
   const offContact = ctx.bus.on(CarContact, (e) => {
     if (e.session !== session || replay.active === true) return;
+    scrape(e.index, e.kind, e.speed, e.point);
     impact(e.index, e.kind, e.speed, e.point);
     for (const f of fists) if (e.index === f.me.index) f.rumble.knock(e.kind, e.speed);
   });

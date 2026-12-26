@@ -15,6 +15,11 @@ export const raceStory = (rows: readonly ResultRow[]): string | null => {
   const me = rows.find((r) => r.isPlayer);
   if (!me || me.time === null) return null;
   const mine = me.time;
+  if (rows.some((r) => r.out !== undefined)) {
+    const next = rows.find((r) => r.place === (me.place === 1 ? 2 : me.place - 1));
+    if (!next) return null;
+    return me.place === 1 ? `${next.name} was the last to go.` : `Last over the line on lap ${me.out ?? me.laps}, behind ${next.name}.`;
+  }
   if (me.place === 1) {
     const second = rows.find((r) => r.place === 2);
     if (!second) return null;

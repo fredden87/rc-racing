@@ -3,6 +3,7 @@ import { fbm2, lerp, smoothstep } from '@/shared';
 import { arena, arenaLamps } from './arena';
 import { beach, shore } from './beach';
 import { clayPark } from './clay-park';
+import { fair, fairLamps } from './fair';
 import { floodlit, mastSpots } from './floodlit';
 import type { Canopy } from './foliage';
 import { garden } from './garden';
@@ -13,6 +14,7 @@ import type { Site } from './kit';
 import type { Terrain, VenueLife } from './outskirts';
 import { footballGround, PITCH_ROUND } from './pitch';
 import type { Kit } from './props';
+import { deckLamps, rooftop, STREET } from './rooftop';
 import { winterWood, woodedHills } from './winter';
 
 const hills: Horizon = (x, z, beyond) => {
@@ -41,6 +43,12 @@ export const venueTerrain = (site: Site): Terrain => {
       lamp: new THREE.Color('#dce8ff').multiplyScalar(night ? 1.15 : 0.6),
       horizon: hills,
     };
+  if (venue === 'fair')
+    return {
+      pools: fairLamps(site).map((p) => ({ x: p.x, z: p.aimZ, radius: 11, strength: night ? 0.6 : 0.2 })),
+      lamp: new THREE.Color('#ffe6c0').multiplyScalar(night ? 1.1 : 0.5),
+      horizon: (x, z, beyond) => hills(x, z, beyond) * smoothstep(24, 40, beyond),
+    };
   if (venue === 'beach') {
     const sea = shore(site);
     return {
@@ -53,6 +61,12 @@ export const venueTerrain = (site: Site): Terrain => {
     };
   }
   if (venue === 'harbour') return { pools: [], lamp: new THREE.Color(0), horizon: (_x, z) => (z > site.bounds.z1 + QUAY - 5 ? -4 : 0) };
+  if (venue === 'rooftop')
+    return {
+      pools: deckLamps(site).map((p) => ({ x: p.aimX, z: p.aimZ, radius: 10, strength: night ? 0.6 : 0.2 })),
+      lamp: new THREE.Color('#ffe3bd').multiplyScalar(night ? 1.1 : 0.5),
+      horizon: () => -STREET,
+    };
   if (venue === 'pitch') return { pools: [], lamp: new THREE.Color(0), horizon: (x, z, beyond) => hills(x, z, beyond) * smoothstep(PITCH_ROUND, PITCH_ROUND + 12, beyond) };
   if (venue === 'winter') return { pools: [], lamp: new THREE.Color(0), horizon: woodedHills };
   return { pools: [], lamp: new THREE.Color(0), horizon: hills };
@@ -65,8 +79,10 @@ export const dressVenue = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THR
   if (venue === 'backyard') return garden(kit, canopy, terrain);
   if (venue === 'beach') return beach(kit, canopy, terrain, root);
   if (venue === 'harbour') return harbour(kit, root);
+  if (venue === 'rooftop') return rooftop(kit, root);
   if (venue === 'pitch') return footballGround(kit, canopy, terrain);
   if (venue === 'winter') return winterWood(kit, canopy, terrain, root);
+  if (venue === 'fair') return fair(kit, canopy, terrain, root);
   if (venue === 'floodlit') return floodlit(kit, canopy, terrain, root);
   return clayPark(kit, canopy, terrain);
 };

@@ -125,7 +125,7 @@ export const layLine = (def: TrackDef): Line => {
 export const featureSpans = (def: TrackDef): { readonly kind: TrackFeature['kind']; readonly from: number; readonly length: number }[] => {
   const line = layLine(def);
   return def.features.flatMap((f) => {
-    if (f.kind === 'berm') return [];
+    if (f.kind === 'berm' || f.kind === 'bank') return [];
     const length =
       f.kind === 'tabletop' ? f.up + f.flat + f.down : f.kind === 'double' ? f.up + f.gap + f.down : f.kind === 'kicker' ? f.up + 0.25 : f.count * f.spacing;
     return [{ kind: f.kind, from: line.nodeS(f.at), length }];

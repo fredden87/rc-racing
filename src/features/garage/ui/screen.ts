@@ -1,10 +1,11 @@
 import type { SliceContext } from '@/shared';
-import { addStyles, clamp, el, UiSound } from '@/shared';
+import { addStyles, clamp, el, speedNumber, speedText, UiSound } from '@/shared';
 import { StageService } from '@/shared/render';
 import { CameraRigService } from '@/features/camera';
 import type { CarModel, CarSetup, CarSpec } from '@/features/cars';
 import { carById, CARS, createCarModel, defaultSetup, setupGrip, vehicleParams } from '@/features/cars';
 import { createMenuInput } from '@/features/input';
+import { LogBookService, logText } from '@/features/logbook';
 import type { PowerType } from '@/features/powertrain';
 import type { PartId } from '@/features/progression';
 import { PARTS, ProgressionService } from '@/features/progression';
@@ -12,7 +13,7 @@ import { RaceControlService } from '@/features/race';
 import type { SurfaceId } from '@/features/surfaces';
 import { surfaceIndex, TIRES } from '@/features/surfaces';
 import { trackById } from '@/features/tracks';
-import { carStats, STAT_ROWS } from '../stats';
+import { carStats, sprintName, STAT_ROWS } from '../stats';
 import type { CarStats } from '../stats';
 import type { GarageStore, Loadout } from '../store';
 import { createWorkshop } from '../view/workshop';
@@ -51,10 +52,10 @@ const gripNote = (key: 'stiffness' | 'rideHeight', value: number): string => {
 /** What the slider does where it stands now. */
 const effect = (key: Slider, value: number, now: CarStats, kitStats: () => CarStats): string => {
   if (key === 'gearing') {
-    if (value === 0) return `Kit gearing: ${Math.round(now.topSpeed * 3.6)} km/h, 0-30 in ${now.sprint.toFixed(2)} s.`;
+    if (value === 0) return `Kit gearing: ${speedText(now.topSpeed)}, ${sprintName()} in ${now.sprint.toFixed(2)} s.`;
     const kit = kitStats();
     const lead = value > 0 ? 'Taller: built for the long straight.' : 'Shorter: punchier out of slow corners.';
-    return `${lead} ${Math.round(now.topSpeed * 3.6)} km/h (kit ${Math.round(kit.topSpeed * 3.6)}), 0-30 in ${now.sprint.toFixed(2)} s (kit ${kit.sprint.toFixed(2)}).`;
+    return `${lead} ${speedText(now.topSpeed)} (kit ${speedNumber(kit.topSpeed)}), ${sprintName()} in ${now.sprint.toFixed(2)} s (kit ${kit.sprint.toFixed(2)}).`;
   }
   if (key === 'stiffness') {
     if (value === 0) return 'Kit springs and oil: a fair answer to smooth and rough ground alike.';
@@ -68,7 +69,7 @@ const effect = (key: Slider, value: number, now: CarStats, kitStats: () => CarSt
   }
   if (key === 'timing') {
     if (value === 0) return 'Kit timing: the motor stays cool enough however long the race is.';
-    const speed = `${Math.round(now.topSpeed * 3.6)} km/h (kit ${Math.round(kitStats().topSpeed * 3.6)})`;
+    const speed = `${speedText(now.topSpeed)} (kit ${speedNumber(kitStats().topSpeed)})`;
     return value > 0
       ? `Advanced: ${speed}, but it runs hotter. Good for a sprint; in a race of more than five minutes the controller cuts the power.`
       : `Mild: ${speed}. Runs cool and stretches the pack, for heavy trucks and long mains.`;
@@ -216,7 +217,8 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
         return { row, node, value, delta, fill, mark };
       });
       const compared = el('p', { class: 'g-note' });
-      const carTab = el('section', {}, personality, drivetrain, ...rows.map((r) => r.node), compared);
+      const logged = el('p', { class: 'g-log' });
+      const carTab = el('section', {}, personality, drivetrain, ...rows.map((r) => r.node), compared, logged);
 
       const paint = createPaintTab(store, progression, () => viewing, () => update());
 
@@ -377,6 +379,10 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
         compared.textContent = against
           ? `Orange marks and differences compare with your ${carById(mine.carId).name} (${mine.power}).`
           : 'Pick another car to compare it with this one.';
+
+        const log = ctx.services.get(LogBookService).of(viewing);
+        logged.hidden = log.laps === 0;
+        logged.replaceChildren(el('b', { text: 'Log book' }), logText(log));
 
         paint.refresh(l, owned);
 

@@ -34,7 +34,17 @@ export interface VehicleParams {
     readonly front: number;
     readonly rear: number;
   };
-  readonly steering: { readonly maxAngle: number; readonly rate: number };
+  /** Speed below which slip is measured against a constant, m/s. A car made for creeping needs a lower one, or it slides off every slope. */
+  readonly slipFloor?: number;
+  readonly steering: {
+    readonly maxAngle: number;
+    readonly rate: number;
+    /**
+     * A drift car's gyro: the angle in radians it hangs its tail out at with the wheel held right over. The front wheels then look where the car
+     * is going by themselves, and the driver steers how far it stands across.
+     */
+    readonly gyro?: number;
+  };
   readonly drive: {
     /** Share of torque to the front axle. 0 = rear-wheel drive. */
     readonly front: number;
@@ -73,6 +83,8 @@ export interface Assists {
   stability: number;
   /** Freestyle: in the air the trigger turns the car right over, and letting go of it brings the wheels down again. */
   tricks?: boolean;
+  /** Keeps a nitro engine on its toes while the car rolls, so that it pulls as soon as the trigger does. */
+  revs?: boolean;
 }
 
 export interface WheelState {
@@ -88,6 +100,8 @@ export interface WheelState {
   omega: number;
   angle: number;
   grounded: boolean;
+  /** 0..1 how far its arm is bent: the wheel points outwards and holds less. */
+  bend: number;
   load: number;
   /** Combined slip relative to the tyre's peak. Above 1 the tyre slides. */
   slip: number;

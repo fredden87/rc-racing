@@ -14,6 +14,34 @@ const oval = (half: number, deep: number): DesignPoint[] => {
 const texts = (d: TrackDesign): string => survey(d).faults.map((f) => f.text).join(' ');
 
 describe('a layout of your own', () => {
+  it('gets a lower jump where a bend follows soon after a fast straight', () => {
+    // The lower straight, driven from point 8 to point 12: early on it there is room to land, at its end there is not.
+    const jump = (half: number, at: number) => {
+      const { def, lowered, faults } = survey(design(oval(half, 12), [{ kind: 'tabletop', at }]));
+      expect(faults).toEqual([]);
+      return { height: def.features.flatMap((f) => (f.kind === 'tabletop' ? [f.height] : []))[0] ?? 0, lowered };
+    };
+    const early = jump(16, 8.6);
+    const late = jump(16, 10.9);
+    expect(early).toEqual({ height: 0.36, lowered: 0 });
+    expect(late.lowered).toBe(1);
+    expect(late.height).toBeLessThan(0.3);
+    expect(late.height).toBeGreaterThan(0.1);
+  });
+
+  it('is banked no steeper than a car can follow off the end of the bend', () => {
+    for (let seed = 0; seed < 12; seed++) {
+      const track = buildTrack(survey(drawLayout('own-9', 'Drawn', 'foxhole', seed)).def);
+      for (const f of track.def.features) {
+        if (f.kind !== 'berm') continue;
+        const count = track.def.nodes.length;
+        // Counted in points, which lie some 4 m apart: a bank of a single point or two has to stay low.
+        if (wrap(f.to - f.at, count) < 1) expect(f.height).toBeLessThan(0.26);
+        expect(f.height).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('has nothing wrong with a plain oval, and gets its start, pits and stand', () => {
     const { def, faults, length } = survey(design(oval(14, 12)));
     expect(faults).toEqual([]);

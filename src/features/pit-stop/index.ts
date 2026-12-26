@@ -31,8 +31,8 @@ export interface PitStop {
    * on the `throttle` calls a fuel stop off early, with what is in the tank by then.
    */
   step(dt: number, s: number, offset: number, half: number, speed: number, throttle: number, powertrain: Powertrain): 'start' | 'done' | null;
-  /** Has the crew change the tyres as well in the service that has just begun. */
-  changeTyres(): void;
+  /** Gives the crew more to do in the service that has just begun, once the tank or the pack is seen to. */
+  alsoWork(seconds: number): void;
 }
 
 /** Fuel goes in by the second, a pack is swapped in one go. */
@@ -48,14 +48,14 @@ export const createPitStop = (lane: PitLane, box: number, length: number): PitSt
   let served = false;
   let rested = false;
   let short = false;
-  /** Seconds at the end that belong to the tyres. No throttle shortens those. */
-  let tyres = 0;
+  /** Seconds at the end that belong to tyres and repairs. No throttle shortens those. */
+  let more = 0;
   return {
     status,
-    changeTyres: () => {
-      tyres = TYRE_SECONDS;
-      total += tyres;
-      left += tyres;
+    alsoWork: (seconds) => {
+      more += seconds;
+      total += seconds;
+      left += seconds;
     },
     step: (dt, s, offset, half, speed, throttle, powertrain) => {
       const middle = lane.laneOffset(s);
@@ -72,11 +72,11 @@ export const createPitStop = (lane: PitLane, box: number, length: number): PitSt
         left -= dt;
         status.progress = Math.min(1, 1 - left / total);
         if (throttle < 0.1) rested = true;
-        if (powertrain.state.type === 'nitro' && left < total - CAP_SECONDS && left > CAP_SECONDS + tyres) {
+        if (powertrain.state.type === 'nitro' && left < total - CAP_SECONDS && left > CAP_SECONDS + more) {
           powertrain.addEnergy(dt / REFUEL_SECONDS);
           if (rested && throttle > 0.5) {
             short = true;
-            left = CAP_SECONDS + tyres;
+            left = CAP_SECONDS + more;
           }
         }
         powertrain.cool(9 * dt);
@@ -92,7 +92,7 @@ export const createPitStop = (lane: PitLane, box: number, length: number): PitSt
         total = left = serviceSeconds(powertrain);
         status.servicing = true;
         rested = short = false;
-        tyres = 0;
+        more = 0;
         status.progress = 0;
         return 'start';
       }

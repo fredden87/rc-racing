@@ -80,6 +80,7 @@ export const TYRE_SOUNDS: Readonly<Record<SurfaceId, TyreSound>> = {
   snow: { roll: 430, rollGain: 0.6, scrub: 2300, scrubQ: 0.6, scrubGain: 0.5, grain: 0.12 },
   ice: { roll: 1500, rollGain: 0.3, scrub: 3400, scrubQ: 2.5, scrubGain: 0.35, grain: 0 },
   powder: { roll: 300, rollGain: 0.75, scrub: 1900, scrubQ: 0.5, scrubGain: 0.55, grain: 0.1 },
+  rock: { roll: 900, rollGain: 0.4, scrub: 1500, scrubQ: 0.8, scrubGain: 0.7, grain: 0.3 },
 };
 
 /** How much of each background a venue has, 0..1, and how much the room rings. */
@@ -103,14 +104,14 @@ export const ambiencePlan = (venue: VenueStyle, time: TimeOfDay): AmbiencePlan =
   const birdsByTime = { morning: 1, noon: 0.45, dusk: 0.3, night: 0 }[time];
   const crickets = roofed || venue === 'winter' ? 0 : { morning: 0, noon: 0, dusk: 0.7, night: 1 }[time];
   return {
-    birds: roofed ? 0 : venue === 'beach' || venue === 'harbour' || venue === 'winter' ? birdsByTime * 0.3 : venue === 'backyard' ? birdsByTime : birdsByTime * 0.7,
-    wind: roofed ? 0 : venue === 'beach' ? 0.9 : venue === 'harbour' ? 0.65 : venue === 'backyard' ? 0.25 : 0.45,
+    birds: roofed ? 0 : venue === 'beach' || venue === 'harbour' || venue === 'winter' || venue === 'rooftop' ? birdsByTime * 0.3 : venue === 'backyard' ? birdsByTime : birdsByTime * 0.7,
+    wind: roofed ? 0 : venue === 'beach' ? 0.9 : venue === 'harbour' || venue === 'rooftop' ? 0.65 : venue === 'backyard' ? 0.25 : 0.45,
     sea: venue === 'beach' ? 1 : venue === 'harbour' ? 0.45 : 0,
     fans: roofed ? 1 : 0,
-    crickets: venue === 'harbour' ? 0 : venue === 'beach' ? crickets * 0.4 : crickets,
+    crickets: venue === 'harbour' || venue === 'rooftop' ? 0 : venue === 'beach' ? crickets * 0.4 : crickets,
     generator: roofed || venue === 'backyard' || venue === 'pitch' ? 0 : venue === 'floodlit' ? 1 : 0.5,
     compressor: venue === 'backyard' ? 0 : 0.6,
-    crowd: { pitch: 1, hall: 0.6, floodlit: 0.35, claypark: 0.3, harbour: 0.3, beach: 0.15, backyard: 0, winter: 0.3, arena: 1 }[venue],
+    crowd: { pitch: 1, hall: 0.6, floodlit: 0.35, claypark: 0.3, harbour: 0.3, rooftop: 0.35, beach: 0.15, backyard: 0, winter: 0.3, arena: 1, fair: 0.8 }[venue],
     pitEngines: venue === 'backyard' || roofed ? 0.3 : 1,
     reverb: venue === 'arena' ? 0.44 : roofed ? 0.34 : 0.035,
   };

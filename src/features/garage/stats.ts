@@ -1,4 +1,4 @@
-import { clamp01, FIXED_DT } from '@/shared';
+import { clamp01, FIXED_DT, speedNumber, speedText } from '@/shared';
 import type { CarSetup, CarSpec } from '@/features/cars';
 import { CARS, defaultSetup, powertrainSpec, ruggedness, vehicleParams } from '@/features/cars';
 import type { PowerType, PowertrainOutput } from '@/features/powertrain';
@@ -61,6 +61,9 @@ export const carStats = (spec: CarSpec, power: PowerType, setup: CarSetup): CarS
   };
 };
 
+/** The sprint is always the same: 0 to 30 km/h, or 19 mph. */
+export const sprintName = (): string => `0-${speedNumber(SPRINT_SPEED)}`;
+
 export interface StatRow {
   readonly id: keyof CarStats;
   readonly label: string;
@@ -89,14 +92,14 @@ export const STAT_ROWS: readonly StatRow[] = [
     id: 'topSpeed',
     label: 'Top speed',
     bar: (s) => clamp01(s.topSpeed / most((x) => x.topSpeed)),
-    value: (s) => `${Math.round(s.topSpeed * 3.6)} km/h`,
-    delta: (s, o) => difference(s.topSpeed * 3.6 - o.topSpeed * 3.6, 0, ''),
+    value: (s) => speedText(s.topSpeed),
+    delta: (s, o) => difference(speedNumber(s.topSpeed) - speedNumber(o.topSpeed), 0, ''),
   },
   {
     id: 'sprint',
     label: 'Acceleration',
     bar: (s) => clamp01(least((x) => x.sprint) / s.sprint),
-    value: (s) => (Number.isFinite(s.sprint) ? `0-30 in ${s.sprint.toFixed(2)} s` : '-'),
+    value: (s) => (Number.isFinite(s.sprint) ? `${sprintName()} in ${s.sprint.toFixed(2)} s` : '-'),
     delta: (s, o) => difference(s.sprint - o.sprint, 2, ' s', true),
   },
   {

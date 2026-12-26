@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildTrack, standEyes, TRACKS } from './index';
+import { buildTrack, MIRRORED, standEyes, TRACKS } from './index';
 import { createSight } from './sight';
 
-describe.each(TRACKS.map((def) => [def.id, def] as const))('the view from the stand at %s', (_, def) => {
+describe.each([...TRACKS, ...MIRRORED].map((def) => [def.id, def] as const))('the view from the stand at %s', (_, def) => {
   const track = buildTrack(def);
   const hides = createSight(track);
   const eye = standEyes(track);

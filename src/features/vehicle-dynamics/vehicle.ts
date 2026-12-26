@@ -19,14 +19,13 @@ import {
 } from '@/shared';
 import type { Powertrain, PowertrainOutput } from '@/features/powertrain';
 import { surfaceAt } from '@/features/surfaces';
+import { createBalance, TIPPING } from './balance';
 import type { Assists, DriveInput, Vehicle, VehicleParams, WheelState } from './types';
 
 const GRAVITY = 9.81;
 /** Below this speed slip is measured against a constant, which keeps standing cars calm. */
 const SLIP_FLOOR = 1;
 const PEAK_LONG = 0.13;
-/** How fast a freestyle car turns over with the trigger held, rad/s. */
-const FLIP_RATE = 9;
 /** Slip angle the steering help allows the front tyres, over the one at which they peak: more lock than that only scrubs speed. */
 const FRONT_REACH = 1.2;
 /** Part of that lock taken away flat out, where a thumb is always late. It costs next to no grip, but the car weaves less. */
@@ -40,9 +39,6 @@ const TAP_TIME = 0.45;
 const ANTI_LOCK = 0.92;
 /** Part of it that is there for braking however hard the car corners. */
 const TRAIL_BRAKE = 0.35;
-/** How firmly the stability help lines a flying car up with its course, 1/s2, and how it settles there, 1/s. */
-const NOSE_HOME = 140;
-const NOSE_CALM = 20;
 
 interface Body {
   readonly position: Vec3;
@@ -59,6 +55,29 @@ export interface VehicleBody extends Vehicle {
   velocityAt(offset: Readonly<Vec3>, out: Vec3): Vec3;
 }
 
+/** A tyre rolls over an edge up to this share of its radius; anything taller stops it, however high the belly rides. */
+const CLIMB = 0.55;
+/** A gyro works from this speed on, m/s, and is all there this much later. Until it moves properly the car is asked for no more than part of the angle. */
+const GYRO_FROM = 0.3;
+const GYRO_FULL = 0.4;
+const SETTING_OFF = 2;
+/** Turned further across than this, rad, the car is on its way round: the gas goes, so that the rear tyres hold again. */
+const LOST = 1;
+/** How firmly it steers towards the angle asked for, 1/rad, how it calms the swing on the way there, s, and the slip angle the front tyres get for it.
+ * Firmer than this and the front wheels twitch from lock to lock. */
+const GYRO_HOLD = 2.6;
+const GYRO_CALM = 0.35;
+const GYRO_REACH = 0.3;
+
+/**
+ * A bent arm: how far its wheel points outwards at worst, rad, how much it scrubs, as a share of its load, and at the rear the share of its
+ * grip that is gone. The front keeps its grip: with less of it a car sways less, and a thumb on keys would be quicker with an arm bent.
+ */
+const BENT_TOE = 0.09;
+const BENT_SCRUB_FRONT = 0.6;
+const BENT_SCRUB_REAR = 0.35;
+const BENT_GRIP = 0.4;
+
 /** Nylon and polycarbonate slide easily over dirt and carpet. */
 const HULL_FRICTION = 0.25;
 
@@ -70,6 +89,7 @@ export const createVehicle = (
 ): VehicleBody => {
   const p = params;
   const sus = p.suspension;
+  const slipFloor = p.slipFloor ?? SLIP_FLOOR;
   const body: Body = { position: vec3(), rotation: quat(), velocity: vec3(), angularVelocity: vec3() };
   const { position, rotation, velocity, angularVelocity } = body;
   const prevPosition = vec3();
@@ -95,6 +115,7 @@ export const createVehicle = (
       omega: 0,
       angle: 0,
       grounded: false,
+      bend: 0,
       load: 0,
       slip: 0,
       slideSpeed: 0,
@@ -111,6 +132,9 @@ export const createVehicle = (
       hullPoints.push(vec3(sx * p.hull.halfWidth * 0.95, p.hull.floor * 0.3, sz * p.hull.halfLength * 0.95));
       hullPoints.push(vec3(sx * p.hull.halfWidth * 0.6, p.hull.roof, sz * p.hull.halfLength * 0.45));
     }
+
+  /** The lowest part of the car that an edge stops, from the CG. */
+  const underside = Math.min(p.hull.floor, Math.min(p.wheelRadiusFront, p.wheelRadiusRear) * CLIMB - p.cgHeight);
 
   let airTime = 0;
   let steerAngle = 0;
@@ -135,6 +159,8 @@ export const createVehicle = (
   const hit: GroundHit = { height: 0, normal: vec3(0, 1, 0), surface: 0 };
   const drive: PowertrainOutput = { torque: 0, inertia: 0 };
   const springs = [0, 0, 0, 0];
+
+  const balance = createBalance({ velocity, angularVelocity, torque, up, fwd, left, inertia: vec3(ix, iy, iz), airControl: p.airControl, assists });
 
   const velocityAt = (offset: Readonly<Vec3>, out: Vec3): Vec3 => {
     cross(out, angularVelocity, offset);
@@ -201,12 +227,27 @@ export const createVehicle = (
       target += (clamp(target, flow - reach, flow + reach) - target) * Math.min(1, a * 2);
       target = clamp(target, -limit, limit);
     }
+    const { gyro } = p.steering;
+    if (gyro !== undefined && airTime === 0 && forwardSpeed > -0.3) {
+      // The wheel asks for an angle across the course, and the front wheels look where their axle is going, a little more or less to get there.
+      const ahead = Math.max(0.05, forwardSpeed);
+      const pace = Math.hypot(velocity.x, velocity.z);
+      const across = Math.atan2(dot(velocity, left), ahead);
+      const swing = dot(angularVelocity, up);
+      const flow = Math.atan2(dot(velocity, left) + swing * wheels[0].mount.z, ahead);
+      // How fast the course itself bends, by the forces of the step before: only what the car turns beyond that is swing.
+      const course = dot(cross(tmp, velocity, force), up) / Math.max(0.25, dot(velocity, velocity)) / p.mass;
+      const ask = clamp((wheel * gyro * clamp01(pace / SETTING_OFF) - across) * GYRO_HOLD + (swing - course) * GYRO_CALM, -1, 1);
+      target += (clamp(flow - ask * GYRO_REACH, -p.steering.maxAngle, p.steering.maxAngle) - target) * clamp01((pace - GYRO_FROM) / GYRO_FULL);
+    }
     const max = p.steering.rate * dt;
     steerAngle += clamp(target - steerAngle, -max, max);
-    // Mild Ackermann: the inner wheel turns further.
-    const k = steerAngle * Math.abs(steerAngle) * 0.22;
-    wheels[0].steer = steerAngle + k;
-    wheels[1].steer = steerAngle - k;
+    // Mild Ackermann: the inner wheel turns further, whichever side that is.
+    const k = steerAngle * steerAngle * 0.1;
+    wheels[0].steer = steerAngle + k + wheels[0].bend * BENT_TOE;
+    wheels[1].steer = steerAngle - k - wheels[1].bend * BENT_TOE;
+    wheels[2].steer = wheels[2].bend * BENT_TOE;
+    wheels[3].steer = -wheels[3].bend * BENT_TOE;
   };
 
   /** Pushes one hull point out of the ground. `share` is its part when its mirror image touches too. */
@@ -274,7 +315,7 @@ export const createVehicle = (
     for (let k = -1; k <= 1; k++) {
       const cx = position.x + fwd.x * reach * k;
       const cz = position.z + fwd.z * reach * k;
-      const bottom = position.y + fwd.y * reach * k + p.hull.floor;
+      const bottom = position.y + fwd.y * reach * k + underside;
       for (const b of near) {
         if (bottom > b.top) continue;
         const ex = b.bx - b.ax;
@@ -327,6 +368,14 @@ export const createVehicle = (
       brake = 0;
     }
 
+    // Nor does a car on its front wheels alone keep its brakes on: that would throw it over its nose.
+    if (assists.stability > 0 && fwd.y < -TIPPING && wheels[0].grounded && !wheels[2].grounded && !wheels[3].grounded) brake *= 1 - Math.min(1, assists.stability * 2);
+
+    if (p.steering.gyro !== undefined && Math.hypot(velocity.x, velocity.z) > GYRO_FROM) {
+      const across = Math.abs(Math.atan2(dot(velocity, left), forwardSpeed));
+      throttle *= 1 - 0.9 * clamp01((across - LOST) / 0.3);
+    }
+
     steerWheels(dt, forwardSpeed);
     set3(force, 0, -(p.mass + fuel) * GRAVITY, 0);
     set3(torque, 0, 0, 0);
@@ -374,7 +423,7 @@ export const createVehicle = (
     if (assists.stability > 0 && throttle > 0) {
       let worst = 0;
       // Only wheelspin counts: a car sliding sideways through a corner keeps its power.
-      const pace = Math.max(SLIP_FLOOR, Math.abs(forwardSpeed));
+      const pace = Math.max(slipFloor, Math.abs(forwardSpeed));
       for (const w of wheels)
         if (w.grounded && (!w.front || p.drive.front > 0)) worst = Math.max(worst, (w.omega * w.radius - forwardSpeed) / pace / PEAK_LONG);
       throttle *= 1 - Math.min(0.92, assists.stability * 1.3) * clamp01((worst - 0.9) * 0.9);
@@ -384,7 +433,7 @@ export const createVehicle = (
     const drivenSpeed = awd
       ? (wheels[0].omega + wheels[1].omega + wheels[2].omega + wheels[3].omega) / 4
       : (wheels[2].omega + wheels[3].omega) / 2;
-    powertrain.step(dt, throttle, brake, drivenSpeed, drive);
+    powertrain.step(dt, throttle, brake, drivenSpeed, drive, assists.revs);
     const motorInertia = drive.inertia / (awd ? 4 : 2);
 
     for (let i = 0; i < 4; i++) {
@@ -418,7 +467,7 @@ export const createVehicle = (
         velocityAt(r, v);
         vLong = dot(v, wf);
         const vLat = dot(v, wl);
-        const ref = Math.max(SLIP_FLOOR, Math.abs(vLong));
+        const ref = Math.max(slipFloor, Math.abs(vLong));
         const sx = (w.omega * w.radius - vLong) / ref / PEAK_LONG;
         const sy = Math.atan(vLat / ref) / surf.peakSlip;
         const s = Math.hypot(sx, sy);
@@ -430,7 +479,8 @@ export const createVehicle = (
           surf.grip *
           (p.tires.table[hit.surface] ?? 1) *
           (w.front ? p.tires.front : p.tires.rear) *
-          clamp(1.06 - 0.06 * (load / nominal), 0.72, 1.06);
+          clamp(1.06 - 0.06 * (load / nominal), 0.72, 1.06) *
+          (w.front ? 1 : 1 - BENT_GRIP * w.bend);
         w.slip = s;
         w.slideSpeed = Math.hypot(w.omega * w.radius - vLong, vLat);
         stiffness = (mu * load * perSlip) / (PEAK_LONG * ref);
@@ -442,7 +492,7 @@ export const createVehicle = (
           const most = Math.max(0, hold + Math.min(0, driveTorque));
           if (brakeTorque > most) brakeTorque += (most - brakeTorque) * Math.min(1, assists.stability * 2);
         }
-        brakeTorque += surf.rolling * load * w.radius;
+        brakeTorque += (surf.rolling + (w.front ? BENT_SCRUB_FRONT : BENT_SCRUB_REAR) * w.bend) * load * w.radius;
 
         // Normal force at the contact, side force raised to the roll centre.
         set3(f, n.x * load, n.y * load, n.z * load);
@@ -492,11 +542,12 @@ export const createVehicle = (
     if (touching === 0) {
       airTime += dt;
       reversing = false;
-      if (assists.tricks) trickControl(throttle, brake);
-      else if (up.y > -0.2) flyControl(throttle, brake);
+      if (assists.tricks) balance.trick(throttle, brake, airTime);
+      else if (up.y > -0.2) balance.fly(throttle, brake);
     } else {
       if (airTime > 0.18 && self.onContact) self.onContact('landing', Math.max(0, -velocity.y), wheels[2].contact);
       airTime = 0;
+      balance.steady(touching, !wheels[2].grounded && !wheels[3].grounded);
       if (assists.stability > 0 && touching >= 3 && speed > 1.5) {
         // Yaw damping towards the rate the steering asks for.
         const grip = surfaceAt(wheels[2].surface).grip * GRAVITY;
@@ -527,46 +578,6 @@ export const createVehicle = (
     collideBarriers();
     addScaled(position, velocity, dt);
     integrateQuat(rotation, angularVelocity, dt);
-  };
-
-  /** Wheels spinning up or stopping twist the light chassis the other way: throttle lifts the nose. */
-  const flyControl = (throttle: number, brake: number): void => {
-    const pitchRate = dot(angularVelocity, left);
-    // Positive pitch about +x (left) is nose down.
-    let want = (brake - Math.max(0, throttle)) * 5.5;
-    const a = assists.stability;
-    const path = velocity.y / Math.max(2, Math.hypot(velocity.x, velocity.z));
-    const nose = fwd.y - clamp(path, -0.35, 0.35);
-    // Help from half way up: the trigger still tips the car, but a finger that stays on it does not flip it over.
-    if (a > 0) want *= 1 - Math.min(1, a * 2) * clamp01((Math.abs(nose) - 0.12) / 0.33) * (nose * want < 0 ? 1 : 0);
-    const command = Math.abs(want) > 0.2;
-    addScaled(torque, left, clamp((want - pitchRate) * (command ? 7 : 0.8), -38, 38) * ix * p.airControl);
-    if (a > 0) {
-      // Level the roll, and with no trigger input follow the flight path.
-      const rollRate = dot(angularVelocity, fwd);
-      addScaled(torque, fwd, (-left.y * 170 - rollRate * 20) * iz * a);
-      if (!command) addScaled(torque, left, (nose * 30 - pitchRate * 6) * ix * a);
-      // Taken with lock on, a jump leaves the car turning: bring the nose back over its course, or it lands crooked and darts off.
-      const along = dot(velocity, fwd);
-      const astray = along > 2 ? clamp(Math.atan2(dot(velocity, left), along), -0.8, 0.8) : 0;
-      addScaled(torque, up, (astray * NOSE_HOME - dot(angularVelocity, up) * NOSE_CALM) * iy * Math.min(1, a * 2));
-    }
-  };
-
-  /** The same twist, by a car made for it: a full turn takes three quarters of a second. */
-  const trickControl = (throttle: number, brake: number): void => {
-    const pitchRate = dot(angularVelocity, left);
-    const command = brake - Math.max(0, throttle);
-    // A hop over a bump on the throttle is no trick yet.
-    if (Math.abs(command) > 0.2 && airTime > 0.08) addScaled(torque, left, clamp((command * FLIP_RATE - pitchRate) * 8, -70, 70) * ix * p.airControl);
-    else {
-      // The short way round to wheels down, nose along the flight path.
-      const path = Math.atan2(velocity.y, Math.max(2, Math.hypot(velocity.x, velocity.z)));
-      const nose = Math.atan2(fwd.y, up.y) - clamp(path, -0.5, 0.35);
-      addScaled(torque, left, (Math.atan2(Math.sin(nose), Math.cos(nose)) * 55 - pitchRate * 12) * ix);
-    }
-    addScaled(torque, fwd, (-left.y * 170 - dot(angularVelocity, fwd) * 20) * iz);
-    addScaled(torque, up, -dot(angularVelocity, up) * 2.5 * iy);
   };
 
   const self: VehicleBody = {

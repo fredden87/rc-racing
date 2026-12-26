@@ -5,7 +5,7 @@ export const needle: CarSpec = {
   id: 'needle',
   name: 'Needle GT',
   className: 'Touring car',
-  personality: 'Millimetres off the ground and nervous about dirt. On a smooth track nothing is faster.',
+  personality: 'Millimetres off the ground and nervous about dirt. On a smooth track only a wing car gets near it.',
   price: 3600,
   style: 'touring',
   defaultTire: 'slick',

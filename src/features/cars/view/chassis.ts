@@ -32,10 +32,13 @@ export const buildChassis = (
   const { front, rear, deck } = d;
   const k = front.radius / 0.045;
   const buggy = d.style === 'buggy2' || d.style === 'buggy4';
+  const formula = d.style === 'formula';
   const inboard = Math.min(front.half - front.width / 2, rear.half - rear.width / 2);
   const mid = Math.min(d.halfWidth * 0.46, inboard - 0.008);
-  const nose = Math.max(front.z + front.radius * 0.9, profile.zMax + 0.004);
-  const tail = Math.min(rear.z - rear.radius * 0.95, profile.zMin - 0.003);
+  // Road cars have their bumpers inside the shell, everything else in front of it.
+  const road = d.style === 'touring' || d.style === 'drift' || d.style === 'rally';
+  const nose = road ? profile.zMax - 0.01 : Math.max(front.z + front.radius * 0.9, profile.zMax + 0.004);
+  const tail = road ? profile.zMin + 0.01 : Math.min(rear.z - rear.radius * 0.95, profile.zMin - 0.003);
 
   // Main plate, anodised alloy, or carbon on the road car.
   const plate = mirrored([
@@ -47,7 +50,7 @@ export const buildChassis = (
     [0.036 * k, rear.z + 0.022],
     [0.026 * k, rear.z - rear.radius * 0.7],
   ]);
-  if (d.style === 'touring') deckPlate(plastic, CARBON, plate, deck - 0.004, 0.004);
+  if (formula || road) deckPlate(plastic, CARBON, plate, deck - 0.004, 0.004);
   else deckPlate(metal, ALLOY, plate, deck - 0.004, 0.004);
   // Screws along the plate.
   for (const x of [-1, 1])
@@ -59,28 +62,30 @@ export const buildChassis = (
     for (const z of [front.z - 0.075, rear.z + 0.065]) rod(plastic, BLACK, [x * mid * 0.5, deck - 0.001, z], [x * (mid + 0.003), deck - 0.001, z], 0.0025, 6);
   }
 
-  // Bumpers.
-  const wide = Math.min(front.half * 0.62, d.halfWidth * 0.8);
-  tube(
-    plastic,
-    BLACK,
-    [
-      [-wide, deck - 0.001, nose - 0.012],
-      [-wide * 0.62, deck + 0.003, nose - 0.001],
-      [0, deck + 0.004, nose + 0.002],
-      [wide * 0.62, deck + 0.003, nose - 0.001],
-      [wide, deck - 0.001, nose - 0.012],
-    ],
-    0.0044 * k,
-    18,
-    6,
-  );
-  deckPlate(plastic, BLACK, mirrored([[wide * 0.8, nose - 0.004], [0.022 * k, front.z + front.radius * 0.3]]), deck - 0.006, 0.0025);
-  for (const x of [-1, 1]) rod(plastic, BLACK, [x * 0.014 * k, deck, front.z], [x * wide * 0.55, deck + 0.002, nose - 0.003], 0.003 * k, 6);
-  if (!buggy) {
-    const w = rear.half * 0.66;
-    tube(plastic, BLACK, [[-w, deck + 0.002, tail + 0.014], [-w * 0.6, deck + 0.004, tail + 0.001], [w * 0.6, deck + 0.004, tail + 0.001], [w, deck + 0.002, tail + 0.014]], 0.0042 * k, 14, 6);
-    for (const x of [-1, 1]) rod(plastic, BLACK, [x * 0.02 * k, deck, rear.z - 0.012], [x * w * 0.55, deck + 0.004, tail + 0.003], 0.0032 * k, 6);
+  // Bumpers. A formula car has its front wing to break instead.
+  if (!formula) {
+    const wide = Math.min(front.half * 0.62, d.halfWidth * 0.8);
+    tube(
+      plastic,
+      BLACK,
+      [
+        [-wide, deck - 0.001, nose - 0.012],
+        [-wide * 0.62, deck + 0.003, nose - 0.001],
+        [0, deck + 0.004, nose + 0.002],
+        [wide * 0.62, deck + 0.003, nose - 0.001],
+        [wide, deck - 0.001, nose - 0.012],
+      ],
+      0.0044 * k,
+      18,
+      6,
+    );
+    deckPlate(plastic, BLACK, mirrored([[wide * 0.8, nose - 0.004], [0.022 * k, front.z + front.radius * 0.3]]), deck - 0.006, 0.0025);
+    for (const x of [-1, 1]) rod(plastic, BLACK, [x * 0.014 * k, deck, front.z], [x * wide * 0.55, deck + 0.002, nose - 0.003], 0.003 * k, 6);
+    if (!buggy) {
+      const w = rear.half * 0.66;
+      tube(plastic, BLACK, [[-w, deck + 0.002, tail + 0.014], [-w * 0.6, deck + 0.004, tail + 0.001], [w * 0.6, deck + 0.004, tail + 0.001], [w, deck + 0.002, tail + 0.014]], 0.0042 * k, 14, 6);
+      for (const x of [-1, 1]) rod(plastic, BLACK, [x * 0.02 * k, deck, rear.z - 0.012], [x * w * 0.55, deck + 0.004, tail + 0.003], 0.0032 * k, 6);
+    }
   }
 
   // Gearbox and differential cases, shock towers and hinge pins at both ends.
@@ -161,12 +166,16 @@ export const buildChassis = (
       rod(metal, BRIGHT, [x - s * 0.004, top + 0.0085, z], [x + s * 0.006, top + 0.0085, z], 0.0007, 4);
     }
 
+  // The front wing hangs under the nose on two pylons.
+  if (shape.frontWing)
+    for (const s of [-1, 1]) box(plastic, BLACK, [0.0024, 0.012, 0.018], [s * 0.007, shape.frontWing.y + 0.004, shape.frontWing.z - 0.002]);
+
   // Wing mounts.
   const wing = shape.wing;
   if (wing) {
     for (const s of [-1, 1]) {
       const x = s * 0.016 * k;
-      if (buggy || d.style === 'truggy') {
+      if (buggy || formula || d.style === 'truggy') {
         rod(plastic, BLACK, [x, rear.rest + rear.radius * 0.2, rear.z - 0.008], [x, wing.y - 0.003, wing.z + 0.004], 0.003 * k, 6);
         rod(plastic, BLACK, [x, deck, rear.z - rear.radius * 0.55], [x, wing.y - 0.012, wing.z + 0.006], 0.0022 * k, 6);
         box(plastic, BLACK, [0.008, 0.004, wing.chord * 0.6], [x, wing.y - 0.004, wing.z], 0.14);

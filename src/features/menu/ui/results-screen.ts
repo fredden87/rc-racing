@@ -2,7 +2,10 @@ import { el, formatTime, ordinal } from '@/shared';
 import type { ClubRanking, RankingMove } from '@/features/progression';
 import { nextGoal, ProgressionService, RankingService } from '@/features/progression';
 import type { LapLog, ResultRow } from '@/features/race';
+import { driverName, teamsAfter } from '@/features/race';
 import { ReplayService } from '@/features/replay';
+import type { Outcome } from '@/features/sponsors';
+import { SponsorService } from '@/features/sponsors';
 import { trackById } from '@/features/tracks';
 import { betterField, gapText, outpaced } from '../event';
 import { RUNGS } from '../ladder';
@@ -10,7 +13,9 @@ import { isSlow, readLaps } from '../laps';
 import { raceStory } from '../story';
 import { lapChartOf } from './lap-chart';
 import { legsTable, standingsTable } from './championship-screen';
+import { teamSheet } from './team-sheet';
 import type { ScreenBuilder } from './env';
+import { nameplate } from './nameplate';
 import type { ResultSheet } from './flow';
 
 const title = ({ config, championship, club }: ResultSheet): string => {
@@ -86,6 +91,12 @@ const rankingLine = ({ from, to, points, passed, lostTo }: RankingMove, table: C
   );
 };
 
+const SPONSOR_MOOD: Readonly<Record<Outcome['kind'], string>> = { met: 'is-up', good: 'is-up', missed: '', over: 'is-down', uncounted: '' };
+
+/** What the race did for the deal with a sponsor. */
+const sponsorLine = ({ brand, kind, text }: Outcome): HTMLElement =>
+  el('p', { class: `sponsor-move ${SPONSOR_MOOD[kind]}` }, nameplate(brand), el('span', { text }));
+
 const REASON: Readonly<Record<LapLog['note'], string>> = { clean: '', stop: ', with the pit stop', marshal: ', waiting for a marshal' };
 const NOTE: Readonly<Record<LapLog['note'], string>> = { clean: '', stop: 'Pit', marshal: 'Marshal' };
 
@@ -133,13 +144,16 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
   const guest = rows.find((r) => sheet.config.entries[r.index]?.driver === 'guest');
   /** With a friend at the wheel next to you, who beat whom is the news. */
   const duel = me && guest ? (me.place < guest.place ? `${me.name} beats ${guest.name}` : `${guest.name} beats ${me.name}`) : null;
-  const headline = duel ?? (!me ? 'Result' : heat ? `You qualified P${me.place}` : me.laps === 0 ? 'You did not finish' : `You finished ${ordinal(me.place)}`);
+  const teams = sheet.config.teams ? teamsAfter(sheet.config.teams, rows) : null;
+  const ours = teams?.find((t) => me && t.team.cars.includes(me.index));
+  const headline = (ours && (ours.rank === 1 ? 'Your team wins' : `Your team is ${ordinal(ours.rank)}`)) ?? duel ?? (!me ? 'Result' : heat ? `You qualified P${me.place}` : me.laps === 0 ? 'You did not finish' : `You finished ${ordinal(me.place)}`);
   const story = heat || guest ? null : raceStory(rows);
   const earned = sheet.earned;
   const total = earned.reduce((sum, i) => sum + i.amount, 0);
   const wallet = ctx.services.get(ProgressionService);
   const goal = nextGoal(wallet);
   const move = ctx.services.get(RankingService).last;
+  const sponsor = ctx.services.get(SponsorService).last;
   const pay = el(
     'section',
     { class: 'pay' },
@@ -213,13 +227,15 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
         'div',
         { class: 'page-body', attrs: { 'data-scroll': '' } },
         el('p', { class: 'headline', text: headline }),
-        story && el('p', { class: 'story', text: story }),
+        story && el('p', { class: 'story', text: teams && me ? `You finished ${ordinal(me.place)}. ${story}` : story }),
         heat && el('p', { class: 'field-note', text: 'This order is the grid for the main.' }),
         lower && el('p', { class: 'field-note', text: sheet.main ? `The first two move up. You start the ${sheet.main.title} from the back.` : 'The first two move up, so your meeting ends here.' }),
         !heat && !guest && me && me.time === null && me.laps > 0 && el('p', { class: 'field-note', text: 'The race closed before you were round again. Every lap you completed counts.' }),
         move && rankingLine(move, ctx.services.get(RankingService).table),
+        sponsor && !heat && sponsorLine(sponsor),
         advice,
         coaching,
+        teams && me && teamSheet(teams, rows, me.index),
         table(sheet, rows),
         el(
           'div',
@@ -231,8 +247,8 @@ export const resultsScreen: ScreenBuilder = (env, root) => {
           series &&
             series.before.stage === 'main' &&
             (series.after.legs.length > 0
-              ? el('section', {}, el('h3', { text: 'This round, lowest leads' }), legsTable(series.after))
-              : el('section', {}, el('h3', { text: over ? 'Final standings' : 'Championship points' }), standingsTable(series.after))),
+              ? el('section', {}, el('h3', { text: 'This round, lowest leads' }), legsTable(series.after, driverName(ctx.settings)))
+              : el('section', {}, el('h3', { text: over ? 'Final standings' : 'Championship points' }), standingsTable(series.after, driverName(ctx.settings)))),
         ),
       ),
       el(

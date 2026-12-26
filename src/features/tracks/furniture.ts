@@ -2,6 +2,7 @@ import { IN_SIGHT } from './sight';
 import type { Hides } from './sight';
 import type { Barrier, Ground, Rng } from '@/shared';
 import type { Clearance } from './clearance';
+import { isInfield } from './mirror';
 import type { CenterLine, Rect, TrackDef, VenueStyle } from './types';
 import { groundsAround } from './venue';
 
@@ -56,6 +57,16 @@ const STOCK: Readonly<Record<VenueStyle, readonly Batch[]>> = {
     { kind: 'tyres', count: 8, room: 0.55, size: [2, 3] },
     { kind: 'crate', count: 8, room: 0.6, size: [0.4, 0.65] },
   ],
+  rooftop: [
+    { kind: 'tent', count: 3, room: 2.3, size: [1, 1] },
+    { kind: 'crate', count: 7, room: 0.6, size: [0.4, 0.65] },
+    { kind: 'tyres', count: 9, room: 0.55, size: [2, 4] },
+  ],
+  fair: [
+    { kind: 'bale', count: 16, room: 0.75, size: [1, 1] },
+    { kind: 'tyres', count: 8, room: 0.55, size: [2, 4] },
+    { kind: 'tent', count: 2, room: 2.3, size: [1, 1] },
+  ],
   harbour: [
     { kind: 'tent', count: 4, room: 2.3, size: [1, 1] },
     { kind: 'crate', count: 12, room: 0.6, size: [0.5, 0.8] },
@@ -106,7 +117,7 @@ const podiumSpot = ({ def, center, reach, clearance, hides, marshals, boxes, sta
       if (Math.hypot(x - def.stand.x, z - def.stand.z) <= 4.4 + room) continue;
       if (marshals.some((m) => Math.hypot(x - m.x, z - m.z) < 0.5 + room) || boxes.some((b) => Math.hypot(x - b.x, z - b.z) < 3.4 + room)) continue;
       center.project(x, z, probe);
-      if (probe.offset < 0) continue;
+      if (isInfield(def, probe.offset)) continue;
       center.at(probe.s, point);
       const yaw = Math.atan2(point.x - x, point.z - z);
       const vx = x + Math.sin(yaw) * PODIUM_VIEW;
@@ -141,8 +152,7 @@ export const furnish = (around: Around, rng: Rng): Furniture[] => {
       if (Math.hypot(x - def.stand.x, z - def.stand.z) <= 4 + room || clearance(x, z) <= room) continue;
       if (marshals.some((m) => Math.hypot(x - m.x, z - m.z) < 0.5 + room)) continue;
       center.project(x, z, probe);
-      // Laps run clockwise, so the infield is always on the right.
-      if (kind === 'tent' && probe.offset < 0) continue;
+      if (kind === 'tent' && isInfield(def, probe.offset)) continue;
       center.at(probe.s, point);
       const facing = Math.atan2(point.x - x, point.z - z);
       const yaw = kind === 'tent' ? Math.round(facing / (Math.PI / 2)) * (Math.PI / 2) : kind === 'bale' ? facing + Math.PI / 2 : rng.range(0, 3);

@@ -1,7 +1,7 @@
 import { CameraRigService } from '@/features/camera';
 import { ActionPressed, activePad, PlayerInputService } from '@/features/input';
 import type { Session } from '@/features/race';
-import { CarContact, CarModelsService, CarReset, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
+import { CarContact, CarModelsService, CarReset, KnockedOut, RaceControlService, SessionFinished, SessionLayers } from '@/features/race';
 import { TIRES } from '@/features/surfaces';
 import type { Vehicle } from '@/features/vehicle-dynamics';
 import type { SliceContext } from '@/shared';
@@ -11,6 +11,8 @@ import type { Moment } from '../moments';
 import { findMoments } from '../moments';
 import type { PlaybackCar } from '../playback';
 import { capture, createPlaybackCar } from '../playback';
+import type { PhotoView } from '../photo';
+import { reachOf, sizeOf } from '../photo';
 import type { CarSample, ReplayEvent } from '../recorder';
 import { createCarSample, createRecorder, REPLAY_HZ } from '../recorder';
 import type { Cut, Shot } from '../shots';
@@ -19,6 +21,8 @@ import type { CameraChoice, Highlight, ReplayDeck } from '../types';
 import { ReplayContact, ReplayService } from '../types';
 import { createReplayPad } from '../pad';
 import { createReplayBar } from '../ui/bar';
+import type { PhotoPanel } from '../ui/photo';
+import { createPhotoPanel } from '../ui/photo';
 import { createReplayCamera } from './cameras';
 
 const SPEEDS = [1, 2, 0.25, 0.5];
@@ -31,6 +35,9 @@ const MIN_LENGTH = 3;
 const MARSHAL_TRIP = 15;
 /** A camera stays at least this long before it gives up on a car that drives away. */
 const MIN_HOLD = 1.5;
+/** Winding back starts this much earlier and comes up at this speed, so that dust and smoke are in the picture. */
+const RUN_IN = 0.8;
+const WIND = 4;
 
 interface Controller extends ReplayDeck {
   readonly available: boolean;
@@ -59,6 +66,7 @@ export const registerReplay = (ctx: SliceContext): void => {
   let frameDt = 0;
   let onFrame: (() => void) | null = null;
   let exit: (() => void) | null = null;
+  let panel: PhotoPanel | null = null;
   let revision = 0;
 
   ctx.services.provide(ReplayService, {
@@ -123,6 +131,9 @@ export const registerReplay = (ctx: SliceContext): void => {
     let target: number | null = null;
     let steps = 0;
     let stopAt = Infinity;
+    let photo: PhotoView | null = null;
+    /** The moment the tape is being wound to, null while it is not. */
+    let windTo: number | null = null;
 
     const read = (car: number, out: CarSample): void => {
       const c = session.competitors[car];
@@ -133,9 +144,11 @@ export const registerReplay = (ctx: SliceContext): void => {
     const offContact = ctx.bus.on(CarContact, (e) => {
       if (e.session === session && !active && steps <= stopAt && e.speed > 0.5) recorder.mark(e.index, e.kind, e.speed, e.point);
     });
-    const offReset = ctx.bus.on(CarReset, (e) => {
+    const sent = (e: { session: Session; index: number; post: number; seconds: number }): void => {
       if (e.session === session && !active && steps <= stopAt) recorder.call(e.index, e.post, e.seconds);
-    });
+    };
+    const offReset = ctx.bus.on(CarReset, sent);
+    const offOut = ctx.bus.on(KnockedOut, sent);
     const offFinish = ctx.bus.on(SessionFinished, (e) => {
       if (e.session === session) stopAt = steps + AFTER_FINISH / FIXED_DT;
     });
@@ -152,6 +165,7 @@ export const registerReplay = (ctx: SliceContext): void => {
     /** Playback jumps: everything that remembers the past starts afresh from here. */
     const jump = (to: number): void => {
       time = to;
+      windTo = null;
       shown = -1;
       revision++;
       ctx.services.get(CarModelsService).scenery?.recallMarshals();
@@ -282,6 +296,7 @@ export const registerReplay = (ctx: SliceContext): void => {
       },
       leave: () => {
         if (!active) return;
+        self.photograph(null);
         active = false;
         step = 0;
         rate = 0;
@@ -301,6 +316,7 @@ export const registerReplay = (ctx: SliceContext): void => {
         stage.cut();
       },
       toggle: () => {
+        windTo = null;
         if (!playing && time >= duration() - 0.05) jump(0);
         playing = !playing;
       },
@@ -333,12 +349,42 @@ export const registerReplay = (ctx: SliceContext): void => {
         }
         director.look(turn, tilt, zoom);
       },
-      save: () => {
-        // The canvas forgets its picture once the browser has shown it: draw it again and read it in the same breath.
-        stage.render(0);
-        stage.renderer.domElement.toBlob((blob) => {
-          if (blob) download(blob, `tenths-${session.config.trackId}-${time.toFixed(1)}s.png`);
-        }, 'image/png');
+      photograph: (view, frame) => {
+        const began = photo === null && view !== null;
+        if (photo === null && view === null) return;
+        photo = view;
+        const { camera } = stage;
+        if (!view || !frame) {
+          director.photograph(null);
+          stage.setLens(null);
+          camera.clearViewOffset();
+          shown = -1;
+          return;
+        }
+        const half = reachOf(view.lens);
+        const angle = (reach: number): number => (Math.atan(reach) * 360) / Math.PI;
+        director.photograph({ ...view, fov: angle(half / frame.height), high: angle(half), wide: angle(half * frame.shape) });
+        stage.setLens(view.blur, frame.height);
+        // The middle of the lens is the middle of the frame, wherever the panel leaves room for that.
+        const { aspect } = camera;
+        camera.setViewOffset(aspect, 1, (0.5 - frame.x) * aspect, 0.5 - frame.y, aspect, 1);
+        if (!began) return;
+        playing = false;
+        choice = 'free';
+        shown = -1;
+      },
+      wind: (by) => {
+        const to = clamp((windTo ?? time) + by, 0, duration());
+        playing = false;
+        if (to < time) jump(Math.max(0, to - RUN_IN));
+        windTo = to;
+      },
+      take: async () => {
+        if (!photo) return false;
+        const { width, height } = sizeOf(photo.format, stage.renderer.capabilities.maxTextureSize);
+        const blob = await stage.picture(width, height, (Math.atan(reachOf(photo.lens)) * 360) / Math.PI);
+        if (blob) download(blob, `tenths-${session.config.trackId}-${time.toFixed(2)}s.png`);
+        return blob !== null;
       },
       record: () => {
         if (active) return;
@@ -349,9 +395,10 @@ export const registerReplay = (ctx: SliceContext): void => {
       },
       update: () => {
         if (!active) return;
-        rate = playing ? speed * rateAt(cut.slow, time) : 0;
+        rate = windTo !== null ? (windTo - time > 0.2 ? WIND : 1) : playing ? speed * rateAt(cut.slow, time) : 0;
         const before = time;
-        time = Math.min(duration(), time + frameDt * rate);
+        time = Math.min(windTo ?? duration(), time + frameDt * rate);
+        if (windTo !== null && time >= windTo) windTo = null;
         step = time - before;
         if (playing && time >= duration()) playing = false;
         const cars = ctx.services.get(CarModelsService);
@@ -382,6 +429,7 @@ export const registerReplay = (ctx: SliceContext): void => {
         self.leave();
         offContact();
         offReset();
+        offOut();
         offFinish();
         if (current === self) current = null;
       },
@@ -418,16 +466,37 @@ export const registerReplay = (ctx: SliceContext): void => {
       }
       deck.enter();
       const leave = (): void => ctx.nav.go(back);
-      const bar = createReplayBar(root, deck, leave, (kind) => ctx.bus.emit(UiSound, kind), () => ctx.services.get(PlayerInputService).own.device === 'pad');
-      const pad = createReplayPad(deck, bar.press);
+      const sound = (kind: 'move' | 'accept' | 'back'): void => ctx.bus.emit(UiSound, kind);
+      const onPad = (): boolean => ctx.services.get(PlayerInputService).own.device === 'pad';
+      let pad: ReturnType<typeof createReplayPad>;
+      const closePhoto = (): void => {
+        panel?.close();
+        panel = null;
+        bar.hide(false);
+        exit = leave;
+        // Afresh, as the button that closed it is still down.
+        pad = createReplayPad(deck, bar.press);
+      };
+      const openPhoto = (): void => {
+        if (panel) return;
+        bar.hide(true);
+        panel = createPhotoPanel(root, deck, closePhoto, sound, onPad);
+        exit = closePhoto;
+      };
+      const bar = createReplayBar(root, deck, leave, openPhoto, sound, onPad);
+      pad = createReplayPad(deck, bar.press);
       onFrame = () => {
-        pad(activePad(), frameDt);
+        if (panel) panel.pad(activePad(), frameDt);
+        else pad(activePad(), frameDt);
+        panel?.refresh();
         bar.refresh();
       };
       exit = leave;
       return () => {
         onFrame = null;
         exit = null;
+        panel?.close();
+        panel = null;
         bar.dispose();
         deck.leave();
       };
@@ -438,6 +507,8 @@ export const registerReplay = (ctx: SliceContext): void => {
   ctx.bus.on(ActionPressed, (action) => {
     if (ctx.nav.current !== 'replay') return;
     if (action === 'pause') exit?.();
-    if (action === 'camera') current?.nextCamera();
+    if (action !== 'camera') return;
+    if (panel) panel.format();
+    else current?.nextCamera();
   });
 };

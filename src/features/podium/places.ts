@@ -32,7 +32,7 @@ export const seriesHonours = (standings: readonly Placing[], entries: readonly P
   if (!top.some((s) => s.isPlayer)) return [];
   return top.flatMap((s) => {
     const index = entries.findIndex((e) => (s.isPlayer ? e.driver === 'player' : e.driver === 'ai' && e.name === s.name));
-    return index < 0 ? [] : [{ index, name: s.name, isPlayer: s.isPlayer, note: `${s.points} points` }];
+    return index < 0 ? [] : [{ index, name: entries[index]?.name ?? s.name, isPlayer: s.isPlayer, note: `${s.points} points` }];
   });
 };
 

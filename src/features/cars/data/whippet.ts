@@ -1,0 +1,41 @@
+import type { CarSpec } from '../types';
+import { electric, nitro } from './base';
+
+export const whippet: CarSpec = {
+  id: 'whippet',
+  name: 'Whippet',
+  className: 'Formula car',
+  personality: 'All wings and rear tyres. Glued down in fast bends, touchy out of slow ones, and lost without a smooth track.',
+  price: 4200,
+  style: 'formula',
+  defaultTire: 'slick',
+  chassis: {
+    rollerMass: 0.86,
+    gyration: { x: 0.118, y: 0.124, z: 0.056 },
+    cgHeight: 0.032,
+    wheelbase: 0.27,
+    trackFront: 0.16,
+    trackRear: 0.155,
+    weightFront: 0.4,
+    wheelRadiusFront: 0.031,
+    wheelRadiusRear: 0.032,
+    wheelInertia: 5e-5,
+    suspension: { travel: 0.028, stiffness: 340, bump: 9.5, rebound: 12.5, antiRollFront: 190, antiRollRear: 110, rollCenter: 0.6 },
+    steering: { maxAngle: 0.46, rate: 11 },
+    drive: { front: 0, lock: 0.45 },
+    brakes: { torque: 1.06, front: 0.5 },
+    aero: { drag: 0.0085, downforce: 0.014 },
+    hull: { halfWidth: 0.092, halfLength: 0.205, floor: -0.014, roof: 0.062 },
+    airControl: 0.7,
+    tank: { x: 0.006, y: 0.005, z: -0.03 },
+    gripFront: 1.03,
+    gripRear: 1.22,
+  },
+  electric: { spec: electric({ name: 'Volta 8.5', gearRatio: 6.7, kv: 3650, maxCurrent: 57, resistance: 0.029, capacity: 3900 }), mass: 0.4 },
+  nitro: { spec: nitro({ name: 'Sizzle .12F', ratios: [9.4, 6.1], peakTorque: 0.148, maxRpm: 37000, peakRpm: 29000, shiftRpm: 30500 }), mass: 0.5 },
+  liveries: [
+    { id: 'marigold', name: 'Marigold', base: '#f2b01e', accent: '#1d3a5f', trim: '#f5f0e4', pattern: 'stripes', price: 0 },
+    { id: 'heron', name: 'Grey Heron', base: '#c9d0d3', accent: '#d8352a', trim: '#1b2026', pattern: 'sweep', price: 700 },
+    { id: 'bramble', name: 'Bramble', base: '#6d1f3c', accent: '#8fd0b5', trim: '#f3ead9', pattern: 'split', price: 1100 },
+  ],
+};

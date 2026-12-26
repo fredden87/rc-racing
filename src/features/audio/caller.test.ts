@@ -39,6 +39,19 @@ describe('what race control says', () => {
     expect(caller.next()).toBeNull();
   });
 
+  it('says who is out of a knockout, and leaves the last word to the winner', () => {
+    const { caller } = race();
+    caller.out(2, 4, 3);
+    expect(caller.next()).toEqual({ text: 'Car 7 is out.', urgent: false });
+    caller.out(3, 3, 2);
+    expect(caller.next()?.text).toBe('Car 8 is out. Two left.');
+    caller.finished(0, 1);
+    caller.out(1, 2, 1);
+    expect(caller.next()?.text).toBe('Finished. Car 5 takes the win.');
+    caller.out(0, 2, 1);
+    expect(caller.next()).toEqual({ text: 'Car 5, you are out. Second place.', urgent: true });
+  });
+
   it('praises a best lap, and the fastest of the race', () => {
     const { me, cars, caller } = race();
     me.lap = 2;
@@ -104,6 +117,16 @@ describe('what race control says', () => {
     caller.lap(0, 21, false);
     expect(caller.next()).toEqual({ text: 'Last lap. First. 21.0.', urgent: true });
     expect(caller.next()).toBeNull();
+  });
+
+  it('calls a driver with a name by it once there is something to celebrate', () => {
+    const { me, caller } = race();
+    me.entry.name = 'Alex Rowe';
+    me.finished = true;
+    caller.finished(0, 1);
+    expect(caller.next()?.text).toBe('Finished. Alex Rowe takes the win.');
+    caller.podium([0, 1, 2], null);
+    expect(caller.next()?.text).toBe('In third place, Priya Dass. Second, Juno Park. And the winner: Alex Rowe.');
   });
 
   it('names the winner once and places the driver', () => {

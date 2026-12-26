@@ -5,19 +5,34 @@ import type { ChampionshipDef, ChampionshipRound, Stage } from './types';
 
 const minutes = (m: number): RaceLimit => ({ kind: 'time', seconds: m * 60 });
 
+/** In the order of a career: two easy ones to learn on, as a newcomer comes last in a medium field, then harder and better paid step by step. */
 export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
   {
     id: 'club-cup',
     name: 'Harvest Club Cup',
-    blurb: 'Three short club nights. Qualify, start where you earned it, and collect points.',
+    blurb: 'Three short club days on loose ground. Qualify, start where you earned it, and collect points.',
     difficulty: 'easy',
     scoring: 'points',
     rounds: [
       { trackId: 'foxhole', time: 'noon', qualifying: minutes(1), limit: minutes(2) },
-      { trackId: 'boxwood', time: 'noon', qualifying: minutes(1), limit: minutes(2) },
+      { trackId: 'saltpan', time: 'noon', qualifying: minutes(1), limit: minutes(2) },
       { trackId: 'backyard', time: 'dusk', qualifying: minutes(1), limit: minutes(2) },
     ],
     prizes: [900, 500, 250],
+  },
+  {
+    id: 'grass-roots',
+    name: 'Grass Roots League',
+    blurb: 'A lawn, a football ground and a clay park on Sunday mornings. Longer mains, room to jump, and one of them in the wet.',
+    difficulty: 'easy',
+    scoring: 'points',
+    rounds: [
+      { trackId: 'touchline', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'backyard', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'touchline', time: 'noon', weather: 'wet', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'foxhole', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+    ],
+    prizes: [1200, 700, 350],
   },
   {
     id: 'tarmac-trophy',
@@ -33,20 +48,6 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
     prizes: [1500, 900, 450],
   },
   {
-    id: 'grass-roots',
-    name: 'Grass Roots League',
-    blurb: 'A lawn, a football ground and a clay park on Sunday mornings. Pins or blocks, and room to jump.',
-    difficulty: 'medium',
-    scoring: 'points',
-    rounds: [
-      { trackId: 'touchline', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
-      { trackId: 'backyard', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
-      { trackId: 'touchline', time: 'noon', weather: 'wet', qualifying: minutes(1.25), limit: minutes(3) },
-      { trackId: 'foxhole', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
-    ],
-    prizes: [1700, 1000, 500],
-  },
-  {
     id: 'frost-cup',
     name: 'Frost Cup',
     blurb: 'Snow in the morning, carpet to thaw your fingers, and snow again as the light goes. Mind the frozen bend.',
@@ -58,6 +59,21 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
       { trackId: 'larchhollow', time: 'dusk', weather: 'shower', qualifying: minutes(1.25), limit: minutes(4) },
     ],
     prizes: [1600, 950, 480],
+  },
+  {
+    id: 'big-wheels',
+    name: 'Big Wheel Cup',
+    blurb: 'Trucks only, three kinds of them on one grid. Gravel, a wet lawn, fresh snow, and a finale on the banked oval at the county fair, by night.',
+    difficulty: 'medium',
+    scoring: 'points',
+    cars: ['haulaway', 'brackish', 'thunderbox'],
+    rounds: [
+      { trackId: 'saltpan', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'backyard', time: 'noon', weather: 'wet', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'larchhollow', time: 'noon', weather: 'shower', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'ferrisbowl', time: 'night', qualifying: minutes(1.25), limit: minutes(4) },
+    ],
+    prizes: [1900, 1100, 580],
   },
   {
     id: 'mixed-season',
@@ -73,6 +89,21 @@ export const CHAMPIONSHIPS: readonly ChampionshipDef[] = [
       { trackId: 'lanternfield', time: 'night', weather: 'shower', qualifying: minutes(1.25), limit: minutes(3) },
     ],
     prizes: [2200, 1300, 700],
+  },
+  {
+    id: 'low-flyers',
+    name: 'Low Flyers Cup',
+    blurb: 'Touring cars against formula cars, on asphalt and carpet only. Millimetres off the ground, tenths apart, rain at the harbour and a finale above the lights of the city.',
+    difficulty: 'hard',
+    scoring: 'points',
+    cars: ['needle', 'whippet'],
+    rounds: [
+      { trackId: 'quayside', time: 'morning', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'boxwood', time: 'noon', qualifying: minutes(1.25), limit: minutes(3) },
+      { trackId: 'quayside', time: 'dusk', weather: 'shower', qualifying: minutes(1.25), limit: minutes(4) },
+      { trackId: 'levelnine', time: 'night', qualifying: minutes(1.25), limit: minutes(4) },
+    ],
+    prizes: [2700, 1600, 850],
   },
   {
     id: 'lantern-endurance',

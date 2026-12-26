@@ -5,11 +5,11 @@ import { carById, CARS, defaultSetup } from '@/features/cars';
 import type { CarLook, CarSetup } from '@/features/cars';
 import type { PowerType } from '@/features/powertrain';
 import type { EntryConfig, RaceLimit, ResultRow, SessionConfig } from '@/features/race';
-import { bestTire, createField, gridFromResults } from '@/features/race';
+import { bestTire, createField, gridFromResults, teamUp } from '@/features/race';
 import type { TireId, Weather } from '@/features/surfaces';
 import { beforeTheChange, WEATHER_KINDS } from '@/features/surfaces';
 import type { TimeOfDay, TrackDef } from '@/features/tracks';
-import { JUMP_YARD, snows, trackById, weathersOf } from '@/features/tracks';
+import { DRAG_STRIP, JUMP_YARD, snows, trackById, weathersOf } from '@/features/tracks';
 import type { ClubNight } from './club-night';
 import type { Rung } from './ladder';
 import { MOVE_UP, RUNGS } from './ladder';
@@ -20,8 +20,8 @@ const LENGTHS = ['2m', '5m', '10m', 'short', 'normal', 'long'] as const;
 /** Minutes plus the last lap, or one of the track's lap counts. */
 export type Length = (typeof LENGTHS)[number];
 
-const FORMATS = ['main', 'heat', 'ladder', 'handicap'] as const;
-/** One race, a staggered qualifying heat before it, the lower mains first with the way up to be raced for, or a handicap. */
+const FORMATS = ['main', 'heat', 'ladder', 'handicap', 'knockout', 'teams'] as const;
+/** One race, a staggered qualifying heat before it, the lower mains first with the way up to be raced for, a handicap, or a race in which the last car goes every lap. */
 export type Format = (typeof FORMATS)[number];
 
 /** What a second person at the same screen drives, if there is one. */
@@ -97,6 +97,18 @@ export const raceLimit = (track: TrackDef, length: Length): RaceLimit => {
   return { kind: 'time', seconds: Number.parseInt(length, 10) * 60 };
 };
 
+/** How many club members line up: two people alone make a race, one needs somebody to beat. */
+export const opponentsOf = ({ guest, opponents, format }: Pick<Choices, 'guest' | 'opponents' | 'format'>): number => {
+  const range = opponentRange(guest);
+  // Teams of two need an even grid, and three of them make a race.
+  if (format === 'teams') return range.at(-1) ?? 1;
+  return Math.min(range.at(-1) ?? 1, Math.max(range[0] ?? 1, opponents));
+};
+
+/** How long the race chosen is. A knockout has a lap for each car in it. */
+export const limitFor = (track: TrackDef, choices: Choices): RaceLimit =>
+  formatFor(choices) === 'knockout' ? { kind: 'laps', laps: opponentsOf(choices) + (choices.guest === 'none' ? 1 : 2) } : raceLimit(track, choices.length);
+
 export interface Ride {
   readonly carId: string;
   readonly power: PowerType;
@@ -141,11 +153,12 @@ const twoOf = (choices: Choices, power: PowerType, ride: Ride, tire: TireId): En
 export const yardEntries = (choices: Choices, ride: Ride): EntryConfig[] =>
   choices.guest === 'none' ? [playerEntry(ride)] : twoOf(choices, choices.guest, ride, bestTire(JUMP_YARD, 'dry'));
 
+/** Two friends on the drag strip. */
+export const stripEntries = (choices: Choices, ride: Ride): EntryConfig[] => twoOf(choices, choices.guest === 'none' ? 'electric' : choices.guest, ride, bestTire(DRAG_STRIP, 'dry'));
+
 const fieldFor = (track: TrackDef, choices: Choices, ride: Ride, seed: number, weather: Weather): EntryConfig[] => {
-  const range = opponentRange(choices.guest);
-  const opponents = Math.min(range.at(-1) ?? 1, Math.max(range[0] ?? 1, choices.opponents));
   const me = playerEntry(ride);
-  const field = createField(track, me, opponents, seed, { openClass: choices.openClass, lots: true, weather, tuned: { limit: raceLimit(track, choices.length), difficulty: choices.difficulty } });
+  const field = createField(track, me, opponentsOf(choices), seed, { openClass: choices.openClass, lots: true, weather, tuned: { limit: limitFor(track, choices), difficulty: choices.difficulty } });
   if (choices.guest === 'none') return field;
   // The two start side by side at the back; the seed says who of them is ahead.
   const pair = twoOf(choices, choices.guest, ride, bestTire(track, weather));
@@ -200,12 +213,14 @@ export const planEvent = (
   }
   const main: SessionConfig = {
     ...base,
-    limit: raceLimit(track, choices.length),
+    limit: limitFor(track, choices),
     start: 'grid',
     difficulty: choices.difficulty,
     entries: fieldFor(track, choices, ride, seed, weather),
   };
   if (format === 'main') return { first: main, main: null };
+  if (format === 'knockout') return { first: { ...main, title: 'Last one out', knockout: true }, main: null };
+  if (format === 'teams') return { first: { ...main, title: 'Team race', ...teamUp(main.entries, seed) }, main: null };
   if (format === 'handicap') return { first: { ...main, title: 'Handicap' }, main: null, handicap: true };
   // The weather turns in the main.
   return { first: { ...main, weather: beforeTheChange(weather), limit: { kind: 'time', seconds: HEAT_SECONDS }, start: 'staggered' }, main };
@@ -244,6 +259,7 @@ export const betterField = (raced: Difficulty, results: readonly ResultRow[]): D
  * shows its time, the cars behind it on the same laps their gap to it. A car still out when the race closed has none. `rows` is the sheet in order.
  */
 export const gapText = (row: ResultRow, rows: readonly ResultRow[]): string => {
+  if (row.out !== undefined) return `Out, lap ${row.out}`;
   const down = (rows[0]?.laps ?? row.laps) - row.laps;
   if (row.time === null) return down > 0 ? `+${down} ${down === 1 ? 'lap' : 'laps'}` : row.laps > 0 ? 'No flag' : 'DNF';
   const lead = rows.find((r) => r.laps === row.laps && r.time !== null) ?? row;

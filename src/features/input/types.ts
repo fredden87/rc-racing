@@ -14,6 +14,8 @@ export interface Hands {
   readonly steer: number;
   readonly throttle: number;
   readonly brake: number;
+  /** The pedals are keys, buttons or a spot on the glass, which know only on and off. */
+  readonly onOff: boolean;
   /** Advances the key ramps. The race calls it once per physics step, before reading the values. */
   step(dt: number): void;
   readonly lookingBack: boolean;

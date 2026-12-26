@@ -1,5 +1,6 @@
 /** What race control says over the speakers: the timing computer that calls lap times, places and the clock. */
 import type { Competitor, ResultRow, Session } from '@/features/race';
+import { isNamed } from '@/features/race';
 
 export interface Call {
   readonly text: string;
@@ -10,6 +11,8 @@ export interface Call {
 export interface Caller {
   lap(index: number, time: number, best: boolean): void;
   finished(index: number, place: number): void;
+  /** A knockout is over for this car, with so many still in it. */
+  out(index: number, place: number, left: number): void;
   jumpStart(index: number, seconds: number): void;
   marshal(index: number): void;
   /** Calls the person on marshal duty to a car. */
@@ -56,8 +59,12 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
   const racing = config.limit.kind !== 'open' && competitors.length > 1;
   const freestyle = config.mode === 'freestyle';
   const heat = config.start === 'staggered';
+  /** On a stage the air belongs to the notes. */
+  const rally = config.mode === 'rally';
   const drivers = [player, guest].filter((c): c is Competitor => c !== null);
   const name = (c: Competitor): string => `car ${c.entry.look.number}`;
+  /** At the finish and on the podium people have names, also those at the controls if they gave one. */
+  const honoured = (c: Competitor): string => (driver(c.index) && !isNamed(c.entry) ? name(c) : c.entry.name);
   const driver = (index: number): Competitor | undefined => drivers.find((c) => c.index === index);
   /** With two at the controls everybody has to hear who is meant. */
   const lead = (c: Competitor, text: string): string => (guest ? `${name(c)}. ${text}` : text);
@@ -119,7 +126,7 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
   return {
     lap: (index, time, best) => {
       const c = driver(index);
-      if (!c || c.finished || freestyle) return;
+      if (!c || c.finished || freestyle || rally) return;
       const fastest = racing && best && competitors.every((o) => o === c || o.bestLap === null || o.bestLap > time);
       const praise = c.lap > 1 && best ? (fastest ? 'Fastest lap, ' : 'Best lap, ') : '';
       laps.set(index, `${praise}${spokenTime(time)}`);
@@ -129,10 +136,17 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
       if (!c || !racing) return;
       laps.delete(index);
       if (driver(index)) {
-        lines.push(heat ? lead(c, 'Heat complete') : place === 1 ? `Finished. ${upper(name(c))} takes the win` : lead(c, `Finished, ${placeName(place).toLowerCase()} place`));
+        lines.push(heat ? lead(c, 'Heat complete') : place === 1 ? `Finished. ${upper(honoured(c))} takes the win` : lead(c, `Finished, ${placeName(place).toLowerCase()} place`));
         urgent = true;
       } else if (place === 1 && !heat) lines.push(`${c.entry.name} takes the win`);
       if (place === 1) won = true;
+    },
+    out: (index, place, left) => {
+      const c = competitors[index];
+      if (!c || (left < 2 && !driver(index))) return;
+      laps.delete(index);
+      lines.push(driver(index) ? `${upper(name(c))}, you are out. ${placeName(place)} place` : `${upper(name(c))} is out${left === 2 ? '. Two left' : ''}`);
+      if (driver(index)) urgent = true;
     },
     jumpStart: (index, seconds) => {
       const c = driver(index);
@@ -167,10 +181,10 @@ export const createCaller = (session: Pick<Session, 'config' | 'competitors' | '
       if (!racing || won || heat) return;
       const first = rows.find((r) => r.place === 1);
       const c = first && competitors[first.index];
-      if (c) lines.push(`${driver(c.index) ? name(c) : c.entry.name} takes the win`);
+      if (c) lines.push(`${honoured(c)} takes the win`);
     },
     podium: (order, series) => {
-      const called = order.flatMap((i) => competitors[i] ?? []).map((c) => (driver(c.index) ? name(c) : c.entry.name));
+      const called = order.flatMap((i) => competitors[i] ?? []).map(honoured);
       const [first, second, third] = called;
       if (series !== null) lines.push(`The final standings of the ${series}`);
       if (third) lines.push(`In third place, ${third}`);

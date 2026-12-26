@@ -2,7 +2,7 @@
 import type { ReplayDeck } from './types';
 import { SEEK } from './types';
 
-export type BarButton = 'play' | 'speed' | 'save' | 'exit' | 'moment' | 'car';
+export type BarButton = 'play' | 'speed' | 'photo' | 'exit' | 'moment' | 'car';
 
 export interface PadReading {
   readonly axes: readonly number[];
@@ -19,7 +19,7 @@ const REPEAT_EVERY = 0.15;
 /** X changes the camera and Start leaves; those arrive as actions of the input slice. */
 const [A, B, Y, LB, RB, LT, RT, UP, DOWN, LEFT, RIGHT] = [0, 1, 3, 4, 5, 6, 7, 12, 13, 14, 15] as const;
 
-const stick = (v = 0): number => (Math.abs(v) < DEADZONE ? 0 : (v - Math.sign(v) * DEADZONE) / (1 - DEADZONE));
+export const stick = (v = 0): number => (Math.abs(v) < DEADZONE ? 0 : (v - Math.sign(v) * DEADZONE) / (1 - DEADZONE));
 
 /** `press` clicks a button of the bar, so that it sounds and answers as with the mouse. */
 export const createReplayPad = (deck: ReplayDeck, press: (button: BarButton) => void): ((pad: PadReading | null, dt: number) => void) => {
@@ -31,7 +31,7 @@ export const createReplayPad = (deck: ReplayDeck, press: (button: BarButton) => 
     if (button === A) press('play');
     else if (button === B) press('exit');
     else if (button === RB) press('speed');
-    else if (button === Y) press('save');
+    else if (button === Y) press('photo');
     else if (button === LB) press('moment');
     else if (button === DOWN) press('car');
     else if (button === UP) deck.nextCar(-1);

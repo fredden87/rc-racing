@@ -20,8 +20,19 @@ export interface Spectators {
 const UP_FROM_SEAT = 0.34;
 const RISE = 3.2;
 const SETTLE = 0.42;
+/** How roused the crowd is when the first gets up. */
+const FIRST_UP = 0.08;
 /** Share of the people on their feet who bring an umbrella when rain is forecast. */
 const PREPARED = 0.65;
+
+/** Sides of the ground the crowd is sorted by, so that those behind the camera are not drawn. People face the track. */
+const SIDES = 4;
+
+/** Figures that are drawn together: of one side, and either all at rest or all roused. */
+class Block {
+  readonly builder = new Builder();
+  readonly fans: number[] = [];
+}
 
 // x: when this person gets up, below 0 for the figure that is up; y: beat of their own; z: height of their feet.
 const VERTEX = /* glsl */ `
@@ -42,8 +53,8 @@ export const createSpectators = (shapes: Shapes, rainComing = false, shadows = t
   const tip = new THREE.Vector3();
   const down = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
-  const builder = new Builder();
-  const fans: number[] = [];
+  const blocks = Array.from({ length: SIDES * 2 }, () => new Block());
+  const roused: THREE.Mesh[] = [];
   const uCheer = { value: new THREE.Vector2(0, 0) };
   let level = 0;
   let target = 0;
@@ -60,6 +71,8 @@ export const createSpectators = (shapes: Shapes, rainComing = false, shadows = t
     return material;
   };
   const place = (x: number, y: number, z: number, yaw: number, look: Look, pose: Pose, scale: number, when: number, beat: number, remote: boolean): void => {
+    const side = ((Math.round((yaw / (Math.PI * 2)) * SIDES) % SIDES) + SIDES) % SIDES;
+    const { builder, fans } = blocks[side + (when < 0 ? SIDES : 0)] as Block;
     if (remote) remoteFigure(builder, shapes, x, y, z, yaw, look, pose === 'sit' ? 'sit' : 'cheer', scale, beat);
     else figure(builder, shapes, x, y, z, yaw, look, pose, scale, beat);
     while (fans.length < builder.count * 3) fans.push(when, beat, y);
@@ -68,7 +81,7 @@ export const createSpectators = (shapes: Shapes, rainComing = false, shadows = t
   return {
     add: (x, y, z, yaw, look, seated, scale, roll, remote = false) => {
       // From the keen ones to those who only get up for a win.
-      const when = 0.08 + 0.84 * roll;
+      const when = FIRST_UP + 0.84 * roll;
       const beat = (roll * 97.31) % 1;
       // Those who listened to the forecast. With an umbrella in hand nobody jumps about.
       if (rainComing && !seated && beat < PREPARED) {
@@ -85,15 +98,26 @@ export const createSpectators = (shapes: Shapes, rainComing = false, shadows = t
     },
     finish: (root) => {
       umbrellas.finish(root);
-      if (builder.empty) return;
-      const geometry = builder.geometry();
-      geometry.setAttribute('aFan', new THREE.Float32BufferAttribute(fans, 3));
-      fans.length = 0;
-      const mesh = new THREE.Mesh(geometry, moving(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 }), 'tenths-fans'));
-      if (shadows) mesh.customDepthMaterial = moving(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'tenths-fans-depth');
-      mesh.castShadow = shadows;
-      mesh.receiveShadow = true;
-      root.add(mesh);
+      const material = moving(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 }), 'tenths-fans');
+      const depth = shadows ? moving(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'tenths-fans-depth') : null;
+      blocks.forEach(({ builder, fans }, i) => {
+        if (builder.empty) return;
+        const geometry = builder.geometry();
+        geometry.setAttribute('aFan', new THREE.Float32BufferAttribute(fans, 3));
+        fans.length = 0;
+        const mesh = new THREE.Mesh(geometry, material);
+        if (depth) mesh.customDepthMaterial = depth;
+        mesh.castShadow = shadows;
+        mesh.receiveShadow = true;
+        // Drawn once whatever the camera sees, so that the first cheer does not have to wait for the graphics card.
+        mesh.frustumCulled = false;
+        mesh.onAfterRender = () => {
+          mesh.frustumCulled = true;
+          mesh.onAfterRender = () => undefined;
+          if (i >= SIDES) roused.push(mesh);
+        };
+        root.add(mesh);
+      });
     },
     cheer: (strength) => {
       target = Math.max(target, clamp01(strength));
@@ -104,6 +128,7 @@ export const createSpectators = (shapes: Shapes, rainComing = false, shadows = t
       hold = Math.max(0, hold - dt);
       if (hold === 0) target = 0;
       level = target > level ? Math.min(target, level + RISE * dt) : Math.max(target, level - SETTLE * dt);
+      for (const mesh of roused) mesh.visible = level > FIRST_UP;
       uCheer.value.set(level, (uCheer.value.y + dt) % 600);
     },
   };

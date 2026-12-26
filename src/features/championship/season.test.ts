@@ -3,10 +3,10 @@ import { createEventBus, createRegistry, createServices, createSettings } from '
 import type { FrameSystem, SaveSection, Screen, SliceContext } from '@/shared';
 import { carById, defaultSetup } from '@/features/cars';
 import type { EntryConfig, ResultRow, SessionConfig } from '@/features/race';
-import { bestTire, DRIVERS } from '@/features/race';
+import { bestTire, DRIVERS, suits } from '@/features/race';
 import { drawLayout, setOwnTracks, survey, trackById, TRACKS, weathersOf } from '@/features/tracks';
 import type { Championships } from './index';
-import { ChampionshipFinished, championshipSlice, ChampionshipService, OWN_SERIES, roundAt, roundWeather } from './index';
+import { ChampionshipFinished, championshipSlice, ChampionshipService, mayEnter, OWN_SERIES, roundAt, roundWeather } from './index';
 
 const player: EntryConfig = {
   name: 'You',
@@ -66,11 +66,38 @@ const round = (champ: Championships, order: readonly string[], fastest?: string)
 };
 
 describe('championship data', () => {
+  it('gives a newcomer two series to learn on, and never a step down after that', () => {
+    const { defs } = game().champ;
+    const step = defs.map((d) => ['easy', 'medium', 'hard'].indexOf(d.difficulty));
+    expect(step.slice(0, 3)).toEqual([0, 0, 1]);
+    expect(step).toEqual([...step].sort((a, b) => a - b));
+    const pay = defs.map((d) => d.prizes[0] ?? 0);
+    expect(pay).toEqual([...pay].sort((a, b) => a - b));
+  });
+
   it('has several series on tracks that exist, one of them in three-leg format', () => {
     const { champ } = game();
     expect(champ.defs.length).toBeGreaterThanOrEqual(3);
     expect(champ.defs.some((d) => d.scoring === 'legs')).toBe(true);
     for (const def of champ.defs) for (const r of def.rounds) expect(TRACKS.map((t) => t.id)).toContain(r.trackId);
+  });
+
+  it('keeps a series for some cars to those cars, all of them on one grid and each rival in the same one all season', () => {
+    const { champ } = game();
+    const closed = champ.defs.filter((d) => d.cars);
+    expect(closed.length).toBeGreaterThan(1);
+    for (const def of closed) {
+      const mine = { ...player, carId: def.cars?.[0] ?? '' };
+      expect(mayEnter(def, mine.carId)).toBe(true);
+      expect(mayEnter(def, 'skitter')).toBe(false);
+      champ.begin(def.id);
+      const first = champ.nextRace(mine, assists).entries.map((e) => [e.name, e.carId]);
+      expect(new Set(first.map(([, car]) => car))).toEqual(new Set(def.cars));
+      round(champ, names);
+      expect(champ.nextRace(mine, assists).entries.map((e) => [e.name, e.carId])).toEqual(first);
+      for (const r of def.rounds) for (const car of def.cars ?? []) expect(suits(carById(car), trackById(r.trackId))).toBe(true);
+    }
+    expect(mayEnter({}, 'skitter')).toBe(true);
   });
 
   it('only forecasts weather a track can have, and sends the rivals out on the tyres for it', () => {
@@ -255,7 +282,7 @@ describe('saving', () => {
 
 describe('a series of your own', () => {
   const home = survey(drawLayout('own-1', 'Home', 'backyard', 9)).def;
-  const calendar = { rounds: [roundAt(home, 'dusk', 'wet'), roundAt(trackById('boxwood'), 'noon', 'wet'), roundAt(home)], minutes: 5, difficulty: 'hard', scoring: 'points' } as const;
+  const calendar = { rounds: [roundAt(home, 'dusk', 'wet'), roundAt(trackById('boxwood-mirrored'), 'noon', 'wet'), roundAt(home)], minutes: 5, difficulty: 'hard', scoring: 'points' } as const;
 
   it('races the calendar as it was planned, on your own layouts too, and pays nothing extra', () => {
     setOwnTracks([home]);
@@ -288,7 +315,7 @@ describe('a series of your own', () => {
     champ.begin(OWN_SERIES);
     round(champ, names);
     setOwnTracks([]);
-    expect(champ.active?.def.rounds.map((r) => r.trackId)).toEqual(['own-1', 'boxwood']);
+    expect(champ.active?.def.rounds.map((r) => r.trackId)).toEqual(['own-1', 'boxwood-mirrored']);
     round(champ, names);
     expect(champ.active?.round).toBe(2);
     expect(() => champ.nextRace(player, assists)).toThrow('no championship');

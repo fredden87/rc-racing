@@ -19,7 +19,7 @@
   <a href="#development">Development</a>
 </p>
 
-![Three RC cars side by side under the floodlights of Lanternfield](docs/images/hero.jpg)
+![Buggies streaming off the straight under the floodlights of Lanternfield](docs/images/hero.jpg)
 
 Tenths is a racing game about the real hobby: small, light, very quick cars on purpose-built tracks, with marshals, pit
 stops and drivers on a stand. Pick a car, choose **nitro** or **electric**, and race five rivals on clay, carpet, grass,
@@ -35,14 +35,20 @@ sounds: everything you see and hear is generated in code.
 - **Racing by the book.** Timed mains plus the last lap, staggered qualifying, jump-start penalties, fuel and battery stops,
   and a marshal who runs out to put your car back. Based on the ROAR and EFRA rulebooks; every deviation is
   [written down](docs/RC-RACING.md).
-- **Seven championships**, from short club nights to endurance races and a triple A-main final.
+- **Five regulars you get to know.** One closes the door, one dives in late, one never makes a mistake. The club ranking says who, and how often you have beaten them.
+- **Ways to race.** One main, a heat first, C to A mains, a handicap, last one out, where the last car goes every lap, or teams of two, with a club driver or a friend as your mate.
+- **Nine championships**, two of them for trucks or road cars only, from short club nights to endurance races and a triple A-main final.
+- **Every track both ways.** All eleven can be raced as built or mirrored, with laps kept apart.
+- **Breakages**, if you like. A hard knock bends an arm, for your rivals too, and the crew has to straighten it.
 - **Changing weather.** Wet and drying tracks, showers in mid-race, and snowfall in the winter wood.
 - **Split screen** for two players on one computer.
-- **More than racing.** Time trials against a ghost, freestyle flips, marshal duty, guided driving lessons and a new club night
+- **More than racing.** Time trials against a ghost, freestyle flips, drag nights off a start tree, drift nights before the judges and side by side with five drivers of the club or a friend, rock crawling between numbered gates, rallies with spoken pace notes, marshal duty, guided driving lessons and a new club night
   every day.
 - **Your own tracks.** Draw a layout on the drawing board and race it straight away.
+- **Log book.** Every car remembers its laps, kilometres, mains and wins.
+- **Sponsors.** Seven firms with wishes of their own pay for good races and put their stickers on your car. The better you do in the club, the more of them want you.
 - **Garage.** Paint, tyres, chassis and engine tuning, paid for with prize money.
-- **Replays** with broadcast cameras, and a podium for the first three.
+- **Replays** with broadcast cameras, a photo mode that saves in 4K, and a podium for the first three.
 
 | | |
 |:---:|:---:|
@@ -52,12 +58,19 @@ sounds: everything you see and hear is generated in code.
 | **The garage** | **The drawing board** |
 | ![The main menu](docs/images/menu.jpg) | ![The first three on the podium](docs/images/podium.jpg) |
 | **Main menu** | **The podium** |
+| ![A rally stage with pace notes below the clock](docs/images/rally.jpg) | ![The crawler with its nose down between two boulders](docs/images/rockcrawl.jpg) |
+| **A rally stage, by the notes** | **Rock crawling** |
+
+![The drift car sideways on the roof at night, with a trail of smoke behind it](docs/images/drift.jpg)
+<p align="center"><b>Drift night, before the judges</b></p>
 
 ## Cars
 
-Six classes, each in nitro and electric.
+Eight classes, each in nitro and electric.
 
-![The six cars on the pit table](docs/images/cars.jpg)
+![Six of the cars on the pit table](docs/images/cars.jpg)
+![The Whippet on the pit table](docs/images/whippet.jpg)
+![The Switchback with its light kit on](docs/images/switchback.jpg)
 
 | Car | Class | Character |
 |---|---|---|
@@ -67,6 +80,8 @@ Six classes, each in nitro and electric.
 | **Brackish** | Truggy | Long, wide and unbothered by ground that throws buggies around. |
 | **Needle GT** | Touring car | Millimetres off the ground. Fastest where it is smooth, nervous about dirt. |
 | **Thunderbox** | Monster truck | Balloon tyres, too much power and a high centre of gravity. |
+| **Whippet** | Formula car | All wings and rear tyres. Glued down in fast bends, touchy out of slow ones. |
+| **Switchback** | Rally car | Short, upright and eager to turn. Seldom the quickest, at home on every ground. |
 
 ## Tracks
 
@@ -78,6 +93,8 @@ Six classes, each in nitro and electric.
 | **Saltpan Pit**<br>Gravel and sand | **Lanternfield**<br>Asphalt and clay | **Cordage Quay**<br>Flat asphalt |
 | ![Touchline Park](docs/images/touchline.jpg) | ![Larch Hollow](docs/images/larchhollow.jpg) | ![Kettledrum Arena](docs/images/kettledrum.jpg) |
 | **Touchline Park**<br>Artificial turf | **Larch Hollow**<br>Snow and ice | **Kettledrum Arena**<br>Indoor clay |
+| ![Level Nine](docs/images/levelnine.jpg) | ![Ferris Bowl](docs/images/ferrisbowl.jpg) | |
+| **Level Nine**<br>Asphalt on a roof | **Ferris Bowl**<br>Banked dirt oval | |
 
 ## Quick start
 
@@ -97,7 +114,8 @@ npm run build
 ```
 
 Then open `dist/index.html` in Chrome, Firefox or Safari. It needs no server and no connection. Progress is
-saved in the browser and can be exported from the settings.
+saved in the browser and can be exported from the settings. Give your name there too, and it goes on
+timing boards, result sheets, the podium and the laps you send to friends.
 
 ## Controls
 
@@ -108,9 +126,10 @@ saved in the browser and can be exported from the settings.
 | Steer | <kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> | Left stick or d-pad |
 | Call a marshal | <kbd>R</kbd> | Y |
 | Change camera | <kbd>C</kbd> | X |
-| Look back | <kbd>B</kbd> | |
+| Look back | <kbd>B</kbd> | B |
 | Pause | <kbd>Esc</kbd> / <kbd>P</kbd> | Start |
 | Full screen | <kbd>F</kbd> | |
+| Scroll a long menu | <kbd>Page Up</kbd> <kbd>Page Down</kbd> | Right stick |
 
 Keys can be changed in the settings, and touch screens get controls of their own. In the air, throttle raises the nose
 and braking lowers it.

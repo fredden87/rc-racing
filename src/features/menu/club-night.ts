@@ -6,7 +6,7 @@ import type { PowerType } from '@/features/powertrain';
 import { bestTire, suits } from '@/features/race';
 import type { Weather } from '@/features/surfaces';
 import type { TimeOfDay } from '@/features/tracks';
-import { trackById, TRACKS, weathersOf } from '@/features/tracks';
+import { layoutOf, trackById, TRACKS, weathersOf } from '@/features/tracks';
 import type { Format, Length, Ride } from './event';
 
 interface Kind {
@@ -22,6 +22,8 @@ const KINDS: readonly Kind[] = [
   { name: 'Lap race night', note: 'A set number of laps: first one home wins.', length: 'normal', format: 'main' },
   { name: 'Long night', note: 'Five minutes and the lap you are on. Look after the car.', length: '5m', format: 'main' },
   { name: 'Handicap night', note: 'Cars of every class. The slowest leaves first and the quickest last, so that all of them should meet on the last lap.', length: 'normal', format: 'handicap' },
+  { name: 'Knockout night', note: 'Lap 1 is safe. After that the last car over the line is out, every lap, until one is left.', length: 'short', format: 'knockout' },
+  { name: 'Team night', note: 'Three teams of two, in the same colours. The places of both cars count, and the purse goes by the place of your team.', length: '2m', format: 'teams' },
 ];
 
 export interface ClubNight extends Kind {
@@ -55,10 +57,9 @@ export const clubNight = (day: number): ClubNight => {
   const kinds = weathersOf(track);
   const sky = kinds.length > 1 ? rng.next() : 1;
   const weather = sky < 0.16 ? 'wet' : sky < 0.29 ? 'drying' : sky < 0.4 ? 'shower' : 'dry';
-  return {
+  const night: Omit<ClubNight, 'trackId'> = {
     ...turnOf(KINDS, day, 2),
     day,
-    trackId: track.id,
     time: rng.pick(track.times),
     // In the cold every kind of shower is snow.
     weather: weather === 'dry' || kinds.includes(weather) ? weather : 'shower',
@@ -66,6 +67,8 @@ export const clubNight = (day: number): ClubNight => {
     power: rng.next() < 0.5 ? 'electric' : 'nitro',
     seed: rng.int(1, 1e9),
   };
+  // Now and then the club turns the layout round.
+  return { ...night, trackId: layoutOf(track, rng.next() < 0.3).id };
 };
 
 /** The lent car: club colours, the player's number, the tyres for the night. */

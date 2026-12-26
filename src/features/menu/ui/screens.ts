@@ -12,29 +12,37 @@ import { clubScreen } from './club-screen';
 import { registerAfterFlag } from './after-flag';
 import { createDemo } from './demo';
 import { dutyScreen } from './duty-screen';
+import { crawlCardScreen, crawlScreen } from './crawl-screen';
+import { battleScreen } from './battle-screen';
+import { driftCardScreen, driftScreen } from './drift-screen';
+import { dragScreen, slipScreen } from './drag-screen';
 import { freestyleScreen, judgesScreen } from './freestyle-screen';
 import type { Env, ScreenBuilder, ScreenView } from './env';
 import { createFlow } from './flow';
 import { watchFullscreen } from './fullscreen';
 import { createKit } from './kit';
 import { mainScreen } from './main-screen';
+import { registerDisplay } from './display';
 import { raceScreen } from './race-screen';
+import { rallyScreen, stageScreen } from './rally-screen';
 import { recordsScreen } from './records-screen';
 import { resultsScreen } from './results-screen';
 import { settingsScreen } from './settings-screen';
+import { sponsorsScreen } from './sponsors-screen';
 import { setupScreen } from './setup-screen';
 import { MENU_CSS } from './style';
 
 /** Screens the background race plays behind. */
-const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'calendar', 'records', 'settings', 'freestyle'];
+const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'calendar', 'records', 'sponsors', 'settings', 'freestyle', 'drag', 'crawl', 'drift', 'rally'];
 
 export const registerMenu = (ctx: SliceContext): void => {
   addStyles('menu', MENU_CSS);
   for (const [id, label, hint] of [
-    ['driving.steering', 'Steering assist', 'Holds the front tyres at their best and catches slides'],
-    ['driving.stability', 'Stability control', 'Anti-lock brakes, traction control, spin damping, straight landings'],
+    ['driving.steering', 'Steering assist', 'Best use of the front tyres, catches slides, lines up for jumps'],
+    ['driving.stability', 'Stability control', 'Anti-lock brakes, traction control, spin damping, keeps the car on its wheels and a nitro engine on its revs'],
   ] as const)
     ctx.settings.add({ id, kind: 'slider', group: 'Driving', label, hint, min: 0, max: 1, step: 0.05, initial: 0.5 });
+  registerDisplay(ctx);
 
   let choices: Choices = DEFAULT_CHOICES;
   ctx.saves.add({
@@ -101,12 +109,22 @@ export const registerMenu = (ctx: SliceContext): void => {
   add('championship', championshipScreen);
   add('calendar', calendarScreen);
   add('records', recordsScreen);
+  add('sponsors', sponsorsScreen);
   add('settings', settingsScreen);
   add('race', raceScreen);
   add('results', resultsScreen);
   add('duty', dutyScreen);
   add('freestyle', freestyleScreen);
   add('judges', judgesScreen);
+  add('drag', dragScreen);
+  add('slip', slipScreen);
+  add('drift', driftScreen);
+  add('drift-card', driftCardScreen);
+  add('battle-card', battleScreen);
+  add('crawl', crawlScreen);
+  add('crawl-card', crawlCardScreen);
+  add('rally', rallyScreen);
+  add('stage', stageScreen);
 
   ctx.systems.add({
     id: 'menu',

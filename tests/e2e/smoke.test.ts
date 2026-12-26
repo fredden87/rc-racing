@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Page } from '@playwright/test';
@@ -50,6 +50,17 @@ test.beforeAll(() => {
 test('starts a race from disk, renders it and drives', async ({ page }) => {
   const problems = await open(page);
   await press(page, /quick race/i);
+  // How hard it will be is the first choice, in sight without scrolling where there is room for three columns.
+  const wide = (page.viewportSize()?.width ?? 0) > 1020;
+  if (wide) await expect(page.getByRole('button', { name: /^hard$/i })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(/^quadrel, brackish$/i)).toBeVisible();
+  // Without the assists the car is another one: the screen says what to expect.
+  await press(page, /^off$/i);
+  await expect(page.getByText(/the raw car/i)).toBeVisible();
+  // Down there the chosen track is still in sight.
+  if (wide) await expect(page.locator('.setup-preview .plan')).toBeInViewport({ ratio: 1 });
+  await press(page, /^some$/i);
+  await expect(page.getByText(/the raw car/i)).toHaveCount(0);
   await press(page, /^nitro$/i);
   await press(page, /start race/i);
   await expect(page.locator('.hud')).toBeVisible();
@@ -109,6 +120,29 @@ test('remembers settings after a reload', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('signs with a sponsor, who is still there after a reload', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^sponsors/i);
+  // The last firm of the list is out of reach for a newcomer, but can be read without a mouse.
+  const last = page.getByRole('button', { name: /3rd in the club/i });
+  await expect(last).toBeDisabled();
+  await expect(last).not.toBeInViewport({ ratio: 1 });
+  // As often as the window is low.
+  await expect(async () => {
+    await page.keyboard.press('PageDown');
+    await expect(last).toBeInViewport({ ratio: 1, timeout: 300 });
+  }).toPass({ timeout: 8_000 });
+  await press(page, /^sign, mudlark/i);
+  await expect(page.getByRole('button', { name: /^sign, kilowatt/i })).toBeDisabled();
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await press(page, /^sponsors/i);
+  await expect(page.locator('.deal')).toContainText('Mudlark', { ignoreCase: true });
+  await press(page, /end the deal/i);
+  await expect(page.getByRole('button', { name: /^sign, mudlark/i })).toBeEnabled();
+  expect(problems).toEqual([]);
+});
+
 test('opens every screen without an error', async ({ page }) => {
   const problems = await open(page);
   for (const [name, landmark] of [
@@ -163,7 +197,8 @@ test('gets a gamepad into the garage and the lessons, and out again', async ({ p
   const [A, B, START, DOWN] = [0, 1, 9, 13];
   const go = async (name: RegExp): Promise<void> => {
     const target = page.getByRole('button', { name }).first();
-    for (let i = 0; i < 12 && !(await target.evaluate((n) => n === document.activeElement)); i++) await tap(DOWN);
+    // At most once round the longest list, the main menu.
+    for (let i = 0; i < 20 && !(await target.evaluate((n) => n === document.activeElement)); i++) await tap(DOWN);
     await expect(target).toBeFocused();
     await tap(A);
   };
@@ -235,6 +270,85 @@ test('lets the player into the jump yard and out again', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('runs a pass on drag night, from the tree to the slip', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^drag night/i);
+  await press(page, /to the start/i);
+  await expect(page.locator('.hud-order')).toBeHidden();
+  // Full throttle long before the green: that is a red light, and the end of the night.
+  await page.keyboard.down('KeyW');
+  await expect(page.getByRole('heading', { name: 'Quarterfinal' }).first()).toBeVisible({ timeout: 40_000 });
+  await page.keyboard.up('KeyW');
+  await expect(page.locator('.headline')).toContainText(/red light/i);
+  await expect(page.getByRole('button', { name: /another night/i })).toBeFocused();
+  await press(page, /^menu/i);
+  await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('sets off on a rally with the notes in sight, and warns before it is given up', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^rally/i);
+  await press(page, /to the first stage/i);
+  await expect(page.locator('.notes-card.is-next b')).toHaveText(/hairpin/i, { timeout: 40_000 });
+  await page.keyboard.press('Escape');
+  await expect(page.getByText(/ends your rally/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^restart/i })).toHaveCount(0);
+  await press(page, /quit to menu/i);
+  await expect(page.getByRole('button', { name: /quick race/i })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('takes the crawler to the boulders and is judged there', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^rock crawl/i);
+  await expect(page.locator('.plan .gate').first()).toBeVisible();
+  await press(page, /to the first gate/i);
+  // Backwards as soon as the car is free to go: that is the first point.
+  await page.keyboard.down('KeyS');
+  await expect(page.getByText(/reverse/i).first()).toBeVisible({ timeout: 40_000 });
+  await page.keyboard.up('KeyS');
+  await expect(page.locator('.hud-order')).toBeHidden();
+  expect(problems).toEqual([]);
+});
+
+test('goes to a drift night, and drifts there with two keys', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^drift night/i);
+  await expect(page.getByText(/hana sorel/i)).toBeVisible();
+  await press(page, /to the start/i);
+  await expect(page.locator('.drift-mark')).toHaveCount(7);
+  await page.keyboard.down('KeyW');
+  // From side to side down the straight, until the tail comes round.
+  const swing = async (): Promise<void> => {
+    for (const key of ['KeyD', 'KeyA']) {
+      await page.keyboard.down(key);
+      const out = await page.locator('.drift-cell.is-on').waitFor({ timeout: 700 }).then(() => true, () => false);
+      await page.keyboard.up(key);
+      if (out) return;
+    }
+    throw new Error('no drift yet');
+  };
+  await expect(swing).toPass({ timeout: 40_000, intervals: [0] });
+  await page.keyboard.up('KeyW');
+  await expect(page.locator('.hud-order')).toBeHidden();
+  expect(problems).toEqual([]);
+});
+
+test('goes into a twin battle behind somebody of the club, and quits it', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /^drift night/i);
+  await press(page, /^twin battle/i);
+  await expect(page.getByRole('button', { name: /gus okoro/i })).toBeVisible();
+  await press(page, /to the start/i);
+  await expect(page.getByText(/^you chase/i)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText(/ends the battle/i)).toBeVisible();
+  await press(page, /quit to menu/i);
+  await expect(page.getByRole('button', { name: /^drift night/i })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('says what is wrong when there is no 3D graphics', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
@@ -281,6 +395,49 @@ test('counts the driver back in after a pause on the move', async ({ page }) => 
   await expect(count).toBeVisible();
   await expect(count).toBeHidden({ timeout: 10_000 });
   await expect(page.locator('.hud-clock-v')).not.toHaveText(clock);
+  expect(problems).toEqual([]);
+});
+
+test('takes a photo of the replay, framed by hand, in 4K', async ({ page }) => {
+  const problems = await open(page);
+  await press(page, /free practice/i);
+  await press(page, /go practise/i);
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => speed(page), { timeout: 20_000 }).toBeGreaterThan(10);
+  await page.keyboard.up('KeyW');
+  // A replay takes three seconds of driving, which a slow computer needs longer for.
+  const replay = page.getByRole('button', { name: /replay/i });
+  await expect(async () => {
+    await page.waitForTimeout(3000);
+    await page.keyboard.press('Escape');
+    if (await replay.isVisible()) return;
+    await page.keyboard.press('Escape');
+    throw new Error('nothing to replay yet');
+  }).toPass({ timeout: 60_000 });
+  await replay.click();
+  await press(page, /^photo$/i);
+  const panel = page.locator('.photo-panel');
+  await expect(panel).toBeVisible();
+  await expect(page.locator('.replay-bar')).toBeHidden();
+  await page.getByRole('slider', { name: 'Lens' }).fill('0.9');
+  await expect(panel).toContainText('157 mm', { ignoreCase: true });
+  await press(page, /format: wide/i);
+  const saved = page.waitForEvent('download');
+  await page.keyboard.press('Space');
+  const file = await (await saved).path();
+  // The size stands at the head of a PNG.
+  const head = readFileSync(file);
+  const [width, height] = [head.readUInt32BE(16), head.readUInt32BE(20)];
+  expect(width / height).toBeCloseTo(1.5, 2);
+  expect(width).toBeGreaterThan(2000);
+  await expect(panel).toContainText('Saved', { ignoreCase: true });
+  // One step back is the replay, the next one leaves it.
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(page.locator('.replay-bar')).toBeVisible();
+  expect(await colours(page)).toBeGreaterThan(40);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.replay-bar')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '@/shared';
-import { dirtAfter, due, DUST, GRAIN, markStrength, smokeRate, splashing, SPRAY, throwing, throwOf } from './emission';
+import { dirtAfter, due, DUST, GRAIN, markStrength, smokeRate, tyreSmoke, splashing, SPRAY, throwing, throwOf, wearOf } from './emission';
 import { createMarks } from './marks';
 import { createEmission, createParticles } from './particles';
 import { createRumble } from './rumble';
@@ -21,6 +21,15 @@ describe('wet ground', () => {
     expect(splashing(8, 0, 6)).toBeGreaterThan(throwing(8, 0, 6) * 1.5);
     expect(splashing(0.5, 0, 6)).toBe(0);
     expect(splashing(8, 3, 0)).toBe(0);
+  });
+});
+
+describe('scrapes', () => {
+  it('come from hard knocks only, and most of all from the ground', () => {
+    expect(wearOf('ground', 0.8)).toBe(0);
+    expect(wearOf('landing', 4)).toBe(0);
+    expect(wearOf('ground', 3)).toBeGreaterThan(wearOf('wall', 3));
+    expect(wearOf('wall', 3)).toBeGreaterThan(wearOf('car', 3));
   });
 });
 
@@ -79,6 +88,14 @@ describe('what a wheel throws', () => {
       expect(darker, id).toBeGreaterThan(0.12);
       expect(darker, id).toBeLessThan(0.3);
     }
+  });
+
+  it('smokes off the tyres of a car that slides over hard ground, and off nothing else', () => {
+    expect(tyreSmoke(SPRAY.asphalt, 4, 3)).toBeGreaterThan(0.6);
+    expect(tyreSmoke(SPRAY.asphalt, 1.5, 3)).toBeLessThan(tyreSmoke(SPRAY.asphalt, 2.5, 3));
+    expect(tyreSmoke(SPRAY.asphalt, 0.8, 3)).toBe(0);
+    expect(tyreSmoke(SPRAY.asphalt, 4, 0)).toBe(0);
+    expect(tyreSmoke(SPRAY.clay, 4, 3)).toBe(0);
   });
 
   it('smokes more at idle and on the starter than flat out', () => {
