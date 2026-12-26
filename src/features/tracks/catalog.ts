@@ -9,6 +9,7 @@ import { levelnine } from './data/levelnine';
 import { quayside } from './data/quayside';
 import { saltpan } from './data/saltpan';
 import { strip } from './data/strip';
+import { topdeck } from './data/topdeck';
 import { touchline } from './data/touchline';
 import { yard } from './data/yard';
 import type { Weather } from '@/features/surfaces';
@@ -22,6 +23,8 @@ export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan,
 export const JUMP_YARD: TrackDef = yard;
 /** For drag nights, likewise. */
 export const DRAG_STRIP: TrackDef = strip;
+/** For drift nights. */
+export const DRIFT_COURSE: TrackDef = topdeck;
 /** For crawling, from the easiest to the hardest. */
 export const BOULDERS: readonly TrackDef[] = boulders;
 
@@ -33,7 +36,7 @@ export const setOwnTracks = (tracks: readonly TrackDef[]): void => {
 };
 
 /** A track of the catalog or of the player's own, null for one that is gone. */
-export const findTrack = (id: string): TrackDef | null => TRACKS.find((t) => t.id === id) ?? own.find((t) => t.id === id) ?? [yard, strip, ...boulders].find((t) => t.id === id) ?? null;
+export const findTrack = (id: string): TrackDef | null => TRACKS.find((t) => t.id === id) ?? own.find((t) => t.id === id) ?? [yard, strip, topdeck, ...boulders].find((t) => t.id === id) ?? null;
 
 export const trackById = (id: string): TrackDef => {
   const t = findTrack(id);

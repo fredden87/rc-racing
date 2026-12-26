@@ -1,11 +1,11 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 231 · Status: baseline playable, independent review approved · Last push: iteration 229
+Iteration: 232 · Status: baseline playable, independent review approved · Last push: iteration 232
 
 ## Backlog (in priority order)
-1. Drift night, in progress. Done: the club's drift car (`DRIFTER`, a gyro in `steerWheels`), which nothing in the game uses yet. To do, in this order: a course on asphalt in no list of tracks and a judge in `race`
-   (session mode `drift`, modelled on `race/crawl.ts`) for line (inside clipping points, outside zones), angle and style, with somebody on keys who gets round in a test; a slice and menu screen modelled on `rock-crawl`
-   (grep `'crawl'` for the places that need the mode); sources and house rules in docs/RC-RACING.md; a body of its own for the car.
+1. Drift night, in progress. Done: the club's drift car (`DRIFTER`), the course (`DRIFT_COURSE`), judge and session (`race/drift.ts`, mode `drift`), the rules in the docs. Nothing in the menu leads there yet. To do: a slice `drift-night`
+   and a menu screen modelled on `rock-crawl` (grep `'crawl'` for the places that need the mode): marks on the ground and posts, a display with the angle, the marks and the points of each lap, a card with the best of the club, purses, badges, sounds;
+   then a body of its own for the car, and tyre smoke.
 
 ## Blocked
 (nothing)
@@ -66,6 +66,7 @@ Iteration: 231 · Status: baseline playable, independent review approved · Last
 229. Beginners at Foxhole went over their noses: they flew across the rollers, landed on the face of the last one and rolled on forwards at 9 rad/s, because the stability help caught a dive only while a front wheel was on the ground. It now does so in the air too, once the nose is 0.2 (sine) below the flight path; without the help nothing changes. Over 480 first races marshal calls fall from 18 to 6 and time on the roof from 36 s to none; the six other cars go from 7 calls to 5 in as many. Tried 0.35 as well: 9 calls. Lap boards move by hundredths, balance by 0.2 points at most. The new test fails without the change.
 230. Health. All three browsers pass, and twenty races in a row leak nothing (98 MB from the eighth on). Frame times on the four tracks with the most trees are what they were before the new ones. The README still showed the old lollipop trees and a blurred title picture: ten new pictures. Three exports that nobody used are private again.
 231. Drift night, the car. Sidestep hangs its tail out as far as the wheel asks (40 degrees at full lock) and keeps it there; the gas sets the speed, 2.9 m/s at half and 4.9 at full. A gyro points the front wheels where their axle is going. What had it spin on every change of sides was the steering fault of 228 and too little damping. It also finds its drift from a standstill and after a knock that turns it round, wheel held over: below walking pace it asks for less angle, and past 60 degrees the gas goes. A firmer gyro held the angle as well, but the front wheels twitched from lock to lock.
+232. Drift night, the judges. A course of linked arcs on the roof, four clipping points for the nose and three zones for the tail, three laps of which the best counts. Drivers on keys with quick, usual and slow hands get 76 to 85 out of 100 and never need a marshal; whoever drives round tidily gets 0. The bends are as wide as the car drifts on full gas, 4.7 m: the lock says how far it stands across, the gas how wide it runs.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,

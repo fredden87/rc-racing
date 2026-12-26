@@ -1,5 +1,6 @@
 export type {
   CenterLine,
+  DriftMark,
   EdgeStyle,
   GridSlot,
   JumpInfo,
@@ -14,7 +15,7 @@ export type {
   TrackNode,
   VenueStyle,
 } from './types';
-export { BOULDERS, DRAG_STRIP, findTrack, JUMP_YARD, ownTracks, setOwnTracks, snows, TRACKS, trackById, weathersOf } from './catalog';
+export { BOULDERS, DRAG_STRIP, DRIFT_COURSE, findTrack, JUMP_YARD, ownTracks, setOwnTracks, snows, TRACKS, trackById, weathersOf } from './catalog';
 export { indoors } from './venue';
 export { buildTrack } from './build';
 export { EDGE_GAP } from './clearance';
