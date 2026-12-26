@@ -88,12 +88,15 @@ export interface Linkage {
   /** Puts another set of tyres on the rims. */
   fit(tire: TireId): void;
   /** Places wheel `i` (front left, front right, rear left, rear right) and all that hangs on it. */
-  setWheel(i: number, x: number, y: number, z: number, steer: number, angle: number): void;
+  setWheel(i: number, x: number, y: number, z: number, steer: number, angle: number, bend?: number): void;
   /** Call after the wheels of a frame are set. */
   commit(): void;
 }
 
 const Y = new THREE.Vector3(0, 1, 0);
+const Z = new THREE.Vector3(0, 0, 1);
+/** How far the wheel on a bent arm leans outwards at the top, rad. */
+const BENT_LEAN = 0.3;
 const DOWN = new THREE.Vector3(0, -1, 0);
 const X = new THREE.Vector3(1, 0, 0);
 
@@ -168,6 +171,7 @@ export const createLinkage = (
   const size = new THREE.Vector3();
   const direction = new THREE.Vector3();
   const steering = new THREE.Quaternion();
+  const leaning = new THREE.Quaternion();
   const spinning = new THREE.Quaternion();
   const turned = new THREE.Quaternion();
   const rotation = new THREE.Quaternion();
@@ -184,7 +188,7 @@ export const createLinkage = (
     mesh.setMatrixAt(i, matrix.compose(position, rotation, size));
   };
 
-  const setWheel = (i: number, x: number, y: number, z: number, steer: number, angle: number): void => {
+  const setWheel = (i: number, x: number, y: number, z: number, steer: number, angle: number, bend = 0): void => {
     const a = anchors[i < 2 ? 0 : 1];
     const axle = a.axle;
     const side = i % 2 === 0 ? 1 : -1;
@@ -192,6 +196,7 @@ export const createLinkage = (
     const wk = axle.width / f.width;
     const r = axle.radius;
     steering.setFromAxisAngle(Y, steer);
+    if (bend > 0) steering.multiply(leaning.setFromAxisAngle(Z, -side * bend * BENT_LEAN));
     spinning.setFromAxisAngle(X, angle);
     turned.copy(side > 0 ? none : about);
     position.set(x, y, z);

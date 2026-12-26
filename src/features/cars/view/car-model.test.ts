@@ -78,14 +78,17 @@ const flatPaint = (group: THREE.Group): number => {
 };
 
 /** Where wheel `i` is drawn: the tyres are the first instanced mesh of the close-up version. */
-const wheelCentre = (group: THREE.Group, i: number): THREE.Vector3 => {
+const wheelMatrix = (group: THREE.Group, i: number): THREE.Matrix4 => {
   const lod = group.children[0] as THREE.LOD;
   const tyres = lod.levels[0]?.object.children.find((o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh);
   if (!tyres) throw new Error('no tyres');
   const m = new THREE.Matrix4();
   tyres.getMatrixAt(i, m);
-  return new THREE.Vector3().setFromMatrixPosition(m);
+  return m;
 };
+const wheelCentre = (group: THREE.Group, i: number): THREE.Vector3 => new THREE.Vector3().setFromMatrixPosition(wheelMatrix(group, i));
+/** Which way its axle points. */
+const axleOf = (group: THREE.Group, i: number): THREE.Vector3 => new THREE.Vector3().setFromMatrixColumn(wheelMatrix(group, i), 0).normalize();
 
 describe.each(cases)('$name model', ({ spec, power }) => {
   it('stays inside the budget and is made of real numbers', () => {
@@ -150,6 +153,12 @@ describe.each(cases)('$name model', ({ spec, power }) => {
     }
     const w = vehicle.wheels[0];
     expect(wheelCentre(car.group, 0).y).toBeCloseTo(w.mount.y + w.compression, 5);
+    // A bent arm lets its wheel lean, which moves nothing else.
+    vehicle.wheels[0].bend = 1;
+    car.update(vehicle, pose, 0);
+    expect(wheelCentre(car.group, 0).y).toBeCloseTo(w.mount.y + w.compression, 5);
+    expect(axleOf(car.group, 0).y).toBeLessThan(-0.2);
+    expect(Math.abs(axleOf(car.group, 1).y)).toBeLessThan(0.01);
     car.setDirt(0.7, [0.4, 0.2, 0.1]);
     car.scrape(0.3, 0.2, -0.2, 0.5);
     expect(allFinite(car.group)).toBe(true);

@@ -8,6 +8,7 @@ const REPLAY_SECONDS = 90;
 export interface WheelSample {
   compression: number;
   steer: number;
+  bend: number;
   angle: number;
   omega: number;
   load: number;
@@ -85,7 +86,7 @@ export interface Recorder {
   clear(): void;
 }
 
-const wheel = (): WheelSample => ({ compression: 0, steer: 0, angle: 0, omega: 0, load: 0, slip: 0, slideSpeed: 0, surface: 0, grounded: false });
+const wheel = (): WheelSample => ({ compression: 0, steer: 0, bend: 0, angle: 0, omega: 0, load: 0, slip: 0, slideSpeed: 0, surface: 0, grounded: false });
 
 export const createCarSample = (): CarSample => ({
   position: vec3(),
@@ -109,7 +110,7 @@ export const createCarSample = (): CarSample => ({
   tire: 0,
 });
 
-const WHEEL = 9;
+const WHEEL = 10;
 const WHEELS_AT = 13;
 const STATE_AT = WHEELS_AT + 4 * WHEEL;
 const AIR_AT = STATE_AT + 11;
@@ -167,6 +168,7 @@ export const createRecorder = (cars: number, seconds = REPLAY_SECONDS): Recorder
       data[p + 6] = w.slideSpeed;
       data[p + 7] = w.surface;
       data[p + 8] = w.grounded ? 1 : 0;
+      data[p + 9] = w.bend;
     }
     const q = o + STATE_AT;
     data[q] = s.rpm;
@@ -227,6 +229,7 @@ export const createRecorder = (cars: number, seconds = REPLAY_SECONDS): Recorder
       w.slideSpeed = mix(p + 6);
       w.surface = at(near + p + 7);
       w.grounded = at(near + p + 8) > 0.5;
+      w.bend = at(near + p + 9);
     }
     out.rpm = mix(STATE_AT);
     out.throttle = mix(STATE_AT + 1);

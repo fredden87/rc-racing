@@ -43,6 +43,13 @@ describe('replay recorder', () => {
     expect([on(0), on(5), on(5.4), on(5.6), on(9)]).toEqual([2, 2, 2, 0, 0]);
   });
 
+  it('keeps an arm bent until the crew has straightened it', () => {
+    const recorder = createRecorder(1);
+    for (let i = 0; i < 10; i++) recorder.push((_car, out) => (out.wheels[2].bend = i < 6 ? 0.5 : 0));
+    const bent = (frame: number): number[] => recorder.sample(frame / REPLAY_HZ, 0, createCarSample()).wheels.map((w) => w.bend);
+    expect([bent(5), bent(6)]).toEqual([[0, 0, 0.5, 0], [0, 0, 0, 0]]);
+  });
+
   it('does not glide a car that a marshal carried', () => {
     const recorder = createRecorder(1);
     recorder.push((_car, out) => (out.position.x = 0));

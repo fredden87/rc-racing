@@ -5,6 +5,7 @@ import type { Stage } from '@/shared/render';
 import { castInstanced, disposeTree } from '@/shared/render';
 import { snows, trackById } from '../catalog';
 import { podiumOf } from '../furniture';
+import { dissolveNearLens } from './dissolve';
 import { createMarshalRun } from '../marshal-run';
 import type { Weather } from '@/features/surfaces';
 import { baseOf } from '../mirror';
@@ -80,8 +81,6 @@ interface Marshals {
 const MARSHALS = 3;
 /** Step used to work out where a marshal called some time ago has got to. */
 const CATCH_UP = 1 / 30;
-/** A marshal on the run this close to the camera would be nothing but a pair of legs across the picture, metres. */
-const IN_THE_WAY = 0.85;
 const NOWHERE = new THREE.Vector3(0, 0, 0);
 
 /**
@@ -90,7 +89,8 @@ const NOWHERE = new THREE.Vector3(0, 0, 0);
  */
 const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object3D): Marshals => {
   const people = Array.from({ length: Math.min(MARSHALS, site.track.marshals.length) }, (_, i) => marshalPoses(shapes, site.track.def.seed + 900 + i * 13));
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+  const cloth = { vertexColors: true, roughness: 0.85 };
+  const material = dissolveNearLens(new THREE.MeshStandardMaterial(cloth));
   const posts = site.track.marshals.map((m, i) => {
     const who = people[i % people.length] as (typeof people)[number];
     const home = facingTrack(kit, m.x, m.z);
@@ -102,7 +102,7 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
     p.runner.visible = false;
     root.add(p.runner);
   }
-  const still = material.clone();
+  const still = dissolveNearLens(new THREE.MeshStandardMaterial(cloth));
   const meshes = people.map((who, k) => castInstanced(new THREE.InstancedMesh(who.standing, still, posts.filter((_, i) => i % people.length === k).length)));
   const m = new THREE.Matrix4();
   const place = (i: number): void => {
@@ -171,7 +171,6 @@ const createMarshals = (site: Site, kit: Kit, shapes: Shapes, root: THREE.Object
       if (!p) continue;
       if (p.car) {
         follow(i, dt);
-        if (p.car) p.runner.visible = Math.hypot(eye.x - p.runner.position.x, eye.z - p.runner.position.z) > IN_THE_WAY;
         continue;
       }
       const want = i === near ? Math.atan2(eye.x - p.x, eye.z - p.z) : p.home;

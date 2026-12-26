@@ -16,6 +16,7 @@ export const capture = (car: Vehicle, place: number, out: CarSample): void => {
     if (!w || !o) continue;
     o.compression = w.compression;
     o.steer = w.steer;
+    o.bend = w.bend;
     o.angle = w.angle;
     o.omega = w.omega;
     o.load = w.load;
@@ -145,6 +146,7 @@ export const createPlaybackCar = (live: Vehicle, ground: Ground): PlaybackCar =>
         if (!o) continue;
         w.compression = o.compression;
         w.steer = o.steer;
+        w.bend = o.bend;
         w.angle = o.angle;
         w.omega = o.omega;
         w.load = o.load;
