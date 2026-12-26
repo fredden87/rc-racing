@@ -109,6 +109,7 @@ Hard constraints:
   quickest cars (`QUICKEST`) in `time-trial/board.ts` (`DRIVE_REPORT=1 npx vitest run src/features/championship/trial-marks --disable-console-intercept` measures them). Track
   validity and AI race tests run over the whole catalog.
   Its mirrored twin (`mirror.ts`, `MIRRORED`) comes by itself, with an id of its own: whatever goes by track id asks `baseOf(id)`, and whatever asks for the infield `isInfield`.
+  A `bank` feature leans a whole bend (`track.bankAt`), as on the oval, which is also the one track that is `anticlockwise` as built: ask `isInfield` or the flag, never assume that tracks turn right.
   Changing a layout: the same, and raise `RECORDS_VERSION` with the track in `RELAID` (`time-trial/records.ts`), as old laps no longer count.
 - Own layouts: `survey(design)` in `tracks/design.ts` turns a drawing into a `TrackDef` and lists its faults. A rule for tracks belongs there too, or players can draw what the game cannot race.
   Better still, build it so that it works (`levelled` lowers jumps, short banks stay low): a new fault locks layouts people have saved. If the same drawing is built another way, raise `BUILT`. The screen for it is the slice `track-builder`.

@@ -3,6 +3,7 @@ import { fbm2, lerp, smoothstep } from '@/shared';
 import { arena, arenaLamps } from './arena';
 import { beach, shore } from './beach';
 import { clayPark } from './clay-park';
+import { fair, fairLamps } from './fair';
 import { floodlit, mastSpots } from './floodlit';
 import type { Canopy } from './foliage';
 import { garden } from './garden';
@@ -42,6 +43,12 @@ export const venueTerrain = (site: Site): Terrain => {
       lamp: new THREE.Color('#dce8ff').multiplyScalar(night ? 1.15 : 0.6),
       horizon: hills,
     };
+  if (venue === 'fair')
+    return {
+      pools: fairLamps(site).map((p) => ({ x: p.x, z: p.aimZ, radius: 11, strength: night ? 0.6 : 0.2 })),
+      lamp: new THREE.Color('#ffe6c0').multiplyScalar(night ? 1.1 : 0.5),
+      horizon: (x, z, beyond) => hills(x, z, beyond) * smoothstep(24, 40, beyond),
+    };
   if (venue === 'beach') {
     const sea = shore(site);
     return {
@@ -75,6 +82,7 @@ export const dressVenue = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THR
   if (venue === 'rooftop') return rooftop(kit, root);
   if (venue === 'pitch') return footballGround(kit, canopy, terrain);
   if (venue === 'winter') return winterWood(kit, canopy, terrain, root);
+  if (venue === 'fair') return fair(kit, canopy, terrain, root);
   if (venue === 'floodlit') return floodlit(kit, canopy, terrain, root);
   return clayPark(kit, canopy, terrain);
 };

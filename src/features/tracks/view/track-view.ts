@@ -66,6 +66,7 @@ const MEADOWS: Record<VenueStyle, MeadowOptions> = {
   harbour: { lawnTrack: false, grass: 'none', clover: 0, leaves: 60, pebbles: 500, crumbs: 0 },
   rooftop: { lawnTrack: false, grass: 'none', clover: 0, leaves: 40, pebbles: 300, crumbs: 0 },
   pitch: { lawnTrack: false, grass: 'mown', clover: 500, leaves: 160, pebbles: 120, crumbs: 0 },
+  fair: { lawnTrack: false, grass: 'mown', clover: 500, leaves: 300, pebbles: 900, crumbs: 2600 },
   floodlit: { lawnTrack: false, grass: 'lush', clover: 700, leaves: 250, pebbles: 900, crumbs: 1400 },
 };
 

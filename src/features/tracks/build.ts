@@ -55,9 +55,10 @@ const landscape = (line: Line, x0: number, z0: number, width: number, depth: num
 };
 
 /** Raises the profile for jumps and rollers, and returns where they are. */
-const buildFeatures = (def: TrackDef, line: Line): { lift: Float64Array; berm: Float64Array; jumps: JumpInfo[]; rollers: Stretch[] } => {
+const buildFeatures = (def: TrackDef, line: Line): { lift: Float64Array; berm: Float64Array; tilt: Float64Array; jumps: JumpInfo[]; rollers: Stretch[] } => {
   const lift = new Float64Array(line.n);
   const berm = new Float64Array(line.n);
+  const tilt = new Float64Array(line.n);
   const jumps: JumpInfo[] = [];
   const rollers: Stretch[] = [];
   const paint = (from: number, len: number, f: (d: number) => number, surface?: number): void => {
@@ -106,11 +107,12 @@ const buildFeatures = (def: TrackDef, line: Line): { lift: Float64Array; berm: F
       const outer = turn > 0 ? -1 : 1;
       for (let i = 0; i <= m; i++) {
         const t = i / m;
-        berm[wrap(i0 + i, line.n)] = outer * f.height * smoothstep(0, 0.22, t) * (1 - smoothstep(0.78, 1, t));
+        const share = f.kind === 'bank' ? smoothstep(0, 0.3, t) * (1 - smoothstep(0.7, 1, t)) : smoothstep(0, 0.22, t) * (1 - smoothstep(0.78, 1, t));
+        (f.kind === 'bank' ? tilt : berm)[wrap(i0 + i, line.n)] = outer * f.height * share;
       }
     }
   }
-  return { lift, berm, jumps, rollers };
+  return { lift, berm, tilt, jumps, rollers };
 };
 
 const makeCenter = (line: Line, heights: Float64Array): CenterLine => {
@@ -232,8 +234,8 @@ const STAGED = 0.32;
 
 export const buildTrack = (def: TrackDef): Track => {
   const line = layLine(def);
-  const { lift, berm, jumps, rollers } = buildFeatures(def, line);
-  const profile = line.y.map((y, i) => y + (lift[i] ?? 0));
+  const { lift, berm, tilt, jumps, rollers } = buildFeatures(def, line);
+  const profile = line.y.map((y, i) => y + (lift[i] ?? 0) + Math.abs(tilt[i] ?? 0) / 2);
   const center = makeCenter(line, profile);
 
   // Pit lane as an extra strip on one side of the track.
@@ -319,10 +321,13 @@ export const buildTrack = (def: TrackDef): Track => {
         const raised = lerp(at(lift, i), at(lift, i + 1), f);
         const b = lerp(at(berm, i), at(berm, i + 1), f);
         const bank = b !== 0 && Math.sign(b) === Math.sign(offset) ? Math.abs(b) * smoothstep(half * 0.15, half * 1.05, dist) ** 1.4 : 0;
+        // A bend that leans does so from edge to edge, and stays up as far as the boards.
+        const lean = lerp(at(tilt, i), at(tilt, i + 1), f);
+        const leaned = Math.abs(lean) * clamp(0.5 + (Math.sign(lean) * offset) / (2 * half), 0, 1.06);
         // Mounds end at the edging; the ground blends out over the next 1.4 m.
         const shoulder = 1 - smoothstep(half + 0.05, half + 0.6, dist);
         const blend = smoothstep(half + extra + 0.25, half + extra + 1.7, away);
-        h = lerp(base + raised * shoulder + bank * (1 - smoothstep(half + 0.2, half + 0.9, dist)), h, blend);
+        h = lerp(base + raised * shoulder + (bank + leaned) * (1 - smoothstep(half + 0.2, half + 0.9, dist)), h, blend);
         cover[q] = dist / half;
         if (dist < half + EDGE_GAP + extra) surf = dist < half + EDGE_GAP ? (line.surface[o] ?? outside) : surfaceIndex(def.surface);
       }
@@ -458,6 +463,11 @@ export const buildTrack = (def: TrackDef): Track => {
     furniture,
     center,
     racing: makeRacingLine(line),
+    bankAt: (s) => {
+      const u = wrap(s, line.length) / line.step;
+      const i = Math.floor(u);
+      return Math.abs(lerp(at(tilt, i), at(tilt, i + 1), u - i)) / (2 * at(line.half, i));
+    },
     jumps: jumps.sort((a, b) => a.takeoff - b.takeoff),
     rollers,
     checkpoints: Array.from({ length: gates }, (_, i) => (i === 0 ? startS : wrap(startS + (i * line.length) / gates, line.length))),

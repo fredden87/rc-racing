@@ -16,7 +16,7 @@ export type {
   VenueStyle,
 } from './types';
 export { BOULDERS, DRAG_STRIP, DRIFT_COURSE, findTrack, JUMP_YARD, layoutOf, MIRRORED, ownTracks, setOwnTracks, snows, TRACKS, trackById, weathersOf } from './catalog';
-export { baseOf } from './mirror';
+export { baseOf, isInfield } from './mirror';
 export { indoors } from './venue';
 export { buildTrack } from './build';
 export { EDGE_GAP } from './clearance';

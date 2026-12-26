@@ -1,6 +1,7 @@
 import { backyard } from './data/backyard';
 import { boulders } from './data/boulders';
 import { boxwood } from './data/boxwood';
+import { ferrisbowl } from './data/ferrisbowl';
 import { foxhole } from './data/foxhole';
 import { kettledrum } from './data/kettledrum';
 import { lanternfield } from './data/lanternfield';
@@ -18,8 +19,8 @@ import { baseOf, mirror } from './mirror';
 import type { TrackDef } from './types';
 import { indoors } from './venue';
 
-export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline, larchhollow, kettledrum, levelnine];
-/** The same ten the other way round, to be raced and timed like them. */
+export const TRACKS: readonly TrackDef[] = [foxhole, boxwood, backyard, saltpan, lanternfield, quayside, touchline, larchhollow, kettledrum, levelnine, ferrisbowl];
+/** The same tracks the other way round, to be raced and timed like them. */
 export const MIRRORED: readonly TrackDef[] = TRACKS.map(mirror);
 
 /** A track of the club as built or mirrored. A layout of the player's own is what it is. */

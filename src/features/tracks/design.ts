@@ -99,7 +99,7 @@ const LOWEST = 0.35;
 
 /** Builds a jump no higher than the ground behind it allows: at the end of a fast straight cars would fly on into the bend. */
 const levelled = (f: TrackFeature, line: Line): TrackFeature => {
-  if (f.kind === 'rollers' || f.kind === 'berm') return f;
+  if (f.kind === 'rollers' || f.kind === 'berm' || f.kind === 'bank') return f;
   const lip = line.nodeS(f.at) + f.up;
   const clear = (way: 1 | -1): number => {
     let d = 0;

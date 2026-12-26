@@ -111,7 +111,7 @@ export const ambiencePlan = (venue: VenueStyle, time: TimeOfDay): AmbiencePlan =
     crickets: venue === 'harbour' || venue === 'rooftop' ? 0 : venue === 'beach' ? crickets * 0.4 : crickets,
     generator: roofed || venue === 'backyard' || venue === 'pitch' ? 0 : venue === 'floodlit' ? 1 : 0.5,
     compressor: venue === 'backyard' ? 0 : 0.6,
-    crowd: { pitch: 1, hall: 0.6, floodlit: 0.35, claypark: 0.3, harbour: 0.3, rooftop: 0.35, beach: 0.15, backyard: 0, winter: 0.3, arena: 1 }[venue],
+    crowd: { pitch: 1, hall: 0.6, floodlit: 0.35, claypark: 0.3, harbour: 0.3, rooftop: 0.35, beach: 0.15, backyard: 0, winter: 0.3, arena: 1, fair: 0.8 }[venue],
     pitEngines: venue === 'backyard' || roofed ? 0.3 : 1,
     reverb: venue === 'arena' ? 0.44 : roofed ? 0.34 : 0.035,
   };

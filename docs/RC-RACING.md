@@ -144,6 +144,8 @@ marked **House rule** with the reason. Things we could not source are marked *co
 - **House rule:** on layouts of their own players may put a jump at the end of a straight; the club then builds it lower, so that a car comes down before the bend.
 - Game: `tracks` tests enforce width, length, stand distance and grid position. All layouts run clockwise seen from above
   unless a venue has a reason not to.
+- Real: dirt oval is a class of its own in the ROAR book [R 2.11], which prescribes a direction for road courses only and recommends one off road [R 5.3.3, 5.3.4].
+  Ovals are run to the left (*convention*). Game: Ferris Bowl is a banked dirt oval and runs anticlockwise as built. *House rule:* every class may race there, and it can be mirrored like any other track.
 - **House rule:** every track can also be raced mirrored, and then runs anticlockwise. The club does so on some of its nights. Clubs do turn their layouts round to freshen them up (*convention*).
 - **House rule:** besides the start loop the game has hidden gates round the lap. One passed beside the track counts only
   when the car rejoins within 4 m; otherwise a marshal brings it back. Real race control watches for cutting by eye.
