@@ -178,6 +178,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
         box: index,
         ownClock: staggered,
         novice: config.duty === true,
+        ...(entry.habit && { habit: entry.habit }),
         // Filled below, once every car exists.
         rivals: rivals as readonly Rival[],
       }),
@@ -188,7 +189,7 @@ export const createSession = (config: SessionConfig, bus: EventBus, control: Pla
       overFor: 0,
       gateGap: signed(track.startS - p.s),
       wide: false,
-      go: staggered ? index * STAGGER : (config.headStarts?.[index] ?? 0) + (isPerson ? 0 : rng.range(0.1, 0.32) - entry.skill * 0.06),
+      go: staggered ? index * STAGGER : (config.headStarts?.[index] ?? 0) + (isPerson ? 0 : (rng.range(0.1, 0.32) - entry.skill * 0.06) * (entry.habit === 'starter' ? 0.35 : 1)),
       slotX: slot.x,
       slotZ: slot.z,
       parked: false,

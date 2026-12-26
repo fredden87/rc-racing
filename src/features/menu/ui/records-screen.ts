@@ -3,6 +3,7 @@ import { carById } from '@/features/cars';
 import { ChampionshipService } from '@/features/championship';
 import { GarageService } from '@/features/garage';
 import type { PowerType } from '@/features/powertrain';
+import { DRIVERS, HABITS } from '@/features/race';
 import { beaten, marksOf, nextMark, TimeTrialService } from '@/features/time-trial';
 import type { Badge } from '@/features/progression';
 import { BADGES, ProgressionService, RankingService } from '@/features/progression';
@@ -18,6 +19,12 @@ const POWERS: readonly { id: PowerType; name: string }[] = [
 ];
 
 /** Everything the player has to their name: the lap boards of all tracks, the cups and the club's badges. A lap leads to its time trial. */
+/** What there is to know about somebody before racing them. */
+const habitOf = (name: string): string => {
+  const driver = DRIVERS.find((d) => d.name === name);
+  return driver ? HABITS[driver.habit] : '';
+};
+
 export const recordsScreen: ScreenBuilder = (env, root) => {
   const { ctx, kit, flow } = env;
   const trials = ctx.services.get(TimeTrialService);
@@ -74,7 +81,7 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
       el('h3', { text: 'Club ranking' }),
       el(
         'table',
-        { class: 'sheet' },
+        { class: 'sheet ranking' },
         el('thead', {}, el('tr', {}, el('th', { text: 'Pos' }), el('th', { class: 'grow', text: 'Driver' }), el('th', { text: 'You beat' }), el('th', { text: 'Points' }))),
         el(
           'tbody',
@@ -84,7 +91,7 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
               'tr',
               { class: r.isPlayer ? 'is-me' : '' },
               el('td', { text: String(i + 1) }),
-              el('td', { class: 'grow', text: r.name }),
+              el('td', { class: 'grow' }, r.name, el('small', { text: habitOf(r.name) })),
               el('td', { text: r.isPlayer || r.met === 0 ? '' : `${r.beaten} of ${r.met}` }),
               el('td', { text: String(r.points) }),
             ),

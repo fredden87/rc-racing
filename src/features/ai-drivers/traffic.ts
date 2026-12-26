@@ -133,9 +133,9 @@ export const createTraffic = (car: VehicleBody, rivals: readonly Rival[], length
           // Make way for the leader, or for a mate who is quicker: lift slightly off line.
           plan.offset = Math.max(-room, Math.min(room, r.offset > now.offset ? r.offset - 0.6 : r.offset + 0.6));
           if (ds > -1.4) plan.cap = Math.min(plan.cap, Math.max(2, along - 0.6));
-        } else if (style.defends && !lapping && !mate && !road.qualifying && ds > -1.5 && closing < 0.4 && road.turnIn > 1 && road.turnIn < 5) {
+        } else if (style.hold > 0 && !lapping && !mate && !road.qualifying && ds > -1.5 && closing < 0.4 && road.turnIn > 1 && road.turnIn < 5) {
           // Hold the inside for the coming corner. One move, no weaving.
-          plan.offset += (road.turn >= 0 ? 1 : -1) * 0.22;
+          plan.offset += (road.turn >= 0 ? 1 : -1) * style.hold;
           plan.offset = Math.max(-room, Math.min(room, plan.offset));
         }
       }

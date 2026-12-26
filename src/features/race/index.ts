@@ -6,7 +6,7 @@ export { DRIFT_POINTS, DRIFTING } from './drift-judge';
 export { covers, CRAWL_POINTS, createCrawlSession } from './crawl';
 export { createDragSession, idealPass, LANE_LIGHTS } from './drag';
 export { createSession, DUTY_PATIENCE, heldToTone, JUMP_START_PENALTY, SETTLED } from './session';
-export { bestChassis, bestTire, createField, DRIVERS, freshTire, gridFromResults, localAt, suits } from './field';
+export { bestChassis, bestTire, createField, DRIVERS, freshTire, gridFromResults, HABITS, localAt, suits } from './field';
 export { fieldPace, headStartsFor, withHandicap } from './handicap';
 export type { Roster } from './field';
 export type { TeamStanding } from './teams';

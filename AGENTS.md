@@ -116,6 +116,8 @@ Hard constraints:
 - Weather: the kinds and what they do to the ground are in `surfaces` (`WEATHER_KINDS`, `wetnessAt`, `rainAt`); a new kind needs its name and note in `menu` (the type checker
   points there), its sky in `tracks/view/sky.ts` and its calls in the HUD. Views ask `session.weatherAt(time)`, so that a replay shows the weather of its moment.
   Where `snows(track)` holds, a shower is snowfall: wetness is then the depth of fresh snow, and nothing may splash, patter or put up an umbrella.
+- Habits: every club driver has one (`Habit` in ai-drivers, `styleOf` in `tuning.ts`, given out in `race/field.ts`), and it goes with the name, not the race. It must not make anybody quicker over a race: after a change look at `race/habits.test.ts` with `DRIVE_REPORT=1`, over
+  several tracks and fields, as fifteen races leave 0.4 of a place to luck.
 - Marshal duty (`marshal-duty`): `SessionConfig.duty` makes the drivers beginners (`novice` in ai-drivers) and leaves cars that need help to the person on duty (`lift`, `carry`, `setDown`).
 - Freestyle (`freestyle`): session mode of its own on `JUMP_YARD`, which is in no list of tracks. `assists.tricks` lets the trigger turn a car right over; upside down its yaw points
   backwards, so whatever follows its course asks `courseOf`. The judge (`tricks.ts`) only watches, one for each car: two friends jump at the same time (`RunReport.duel`), off the book. Changing ramps or the turn rate moves what a double takes: run its tests.

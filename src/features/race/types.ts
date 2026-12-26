@@ -1,5 +1,5 @@
 import type { CarLook, CarSetup, CarSpec } from '@/features/cars';
-import type { Difficulty } from '@/features/ai-drivers';
+import type { Difficulty, Habit } from '@/features/ai-drivers';
 import type { PitStatus } from '@/features/pit-stop';
 import type { PowerType } from '@/features/powertrain';
 import type { TireId, Weather } from '@/features/surfaces';
@@ -43,6 +43,8 @@ export interface EntryConfig {
   readonly skill: number;
   /** 0..1 share of the field this driver is better than on the day. Worked out from the field unless it is given. */
   readonly standing?: number;
+  /** What this driver is known for. Ignored for people. */
+  readonly habit?: Habit;
 }
 
 /** Two cars that race for the same points. */

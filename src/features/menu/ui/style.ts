@@ -46,7 +46,7 @@ export const MENU_CSS = `
 .page-head h2 { margin: 0; flex: 1; font-size: clamp(22px, 3.4cqw, 34px); font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1.1; }
 .page-foot { border-top: 1px solid var(--line); flex-wrap: wrap; justify-content: flex-end; }
 .foot-note { flex: 1; min-width: 140px; color: var(--muted); font-size: 14px; }
-.foot-note.is-end { flex: none; min-width: 0; }
+.foot-note.is-end { flex: 0 1 auto; min-width: 0; text-align: right; }
 .page-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px clamp(12px, 3cqw, 36px); }
 .rules { margin: 0; padding-left: 18px; }
 .rules li { margin: 0 0 6px; line-height: 1.35; }
@@ -159,7 +159,7 @@ export const MENU_CSS = `
 /* A series of one's own */
 .calendar .rounds { margin-top: 6px; }
 .calendar .rounds li { align-content: start; padding: 10px 0; }
-.calendar-head { display: flex; align-items: center; gap: 4px 12px; }
+.calendar-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .rounds .calendar-head b { align-self: center; }
 .calendar-day { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }
 .calendar .rounds .btn { font-size: 13px; padding-inline: 10px; }
@@ -203,7 +203,10 @@ export const MENU_CSS = `
 .sheet td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); font-weight: 700; white-space: nowrap; }
 .sheet .grow { width: 100%; text-align: left; }
 .lap-board { margin-bottom: 14px; }
+.lap-board .grow { white-space: normal; }
 .lap-board caption { padding-bottom: 4px; border-bottom: 2px solid var(--paper); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; text-align: left; color: var(--muted); }
+/* Under the name: beside it the points would not fit. */
+.sheet.ranking td small { display: block; margin: 1px 0 0; white-space: normal; }
 .team-sheet { margin-bottom: 18px; }
 .team-sheet .team { text-align: left; }
 .team-sheet td.grow { white-space: normal; }
