@@ -95,6 +95,12 @@ await Promise.all(
             const { SponsorService } = await import('/src/features/sponsors/index.ts');
             window.tenths.ctx.services.get(SponsorService).sign('parrot');
           }
+          // Pages of the log book, as long as they get.
+          if (name === 'garage' || name === 'records') {
+            const { CARS } = await import('/src/features/cars/index.ts');
+            const log = { laps: 12345, metres: 1_612_345, mains: 1234, wins: 456, podiums: 789, marshals: 2345 };
+            window.tenths.ctx.saves.get('logbook').load(Object.fromEntries(CARS.map((c) => [c.id, log])));
+          }
           const press = (t) => [...document.querySelectorAll('button')].find((b) => b.textContent.toUpperCase().startsWith(t))?.click();
           if (name === 'results') {
             // Everybody home after five laps, the player first.

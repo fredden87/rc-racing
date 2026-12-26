@@ -10,10 +10,10 @@ const FIELD: Readonly<Record<string, string>> = { easy: 'Any field', medium: 'Me
 const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The firms round the track: one deal at a time, for a few good mains. */
-export const sponsorsScreen: ScreenBuilder = (env, root) => {
+export const sponsorsScreen: ScreenBuilder = (env, root, params) => {
   const { ctx, kit } = env;
   const sponsors = ctx.services.get(SponsorService);
-  const back = (): void => ctx.nav.go('menu');
+  const back = (): void => ctx.nav.go(params['from'] === 'records' ? 'records' : 'menu');
   const row = (label: string, value: string): Node[] => [el('dt', { text: label }), el('dd', { text: value })];
 
   const running = (deal: Deal, offer: Offer | undefined): HTMLElement => {

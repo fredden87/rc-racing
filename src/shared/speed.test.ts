@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { setSpeedUnit, speedNumber, speedText } from './index';
+import { distanceText, setSpeedUnit, speedNumber, speedText } from './index';
 
 describe('speeds', () => {
   afterEach(() => setSpeedUnit('kmh'));
@@ -9,5 +9,11 @@ describe('speeds', () => {
     setSpeedUnit('mph');
     expect(speedText(10)).toBe('22 mph');
     expect(speedNumber(0)).toBe(0);
+  });
+
+  it('take the distances with them', () => {
+    expect(distanceText(42_195)).toBe('42.2 km');
+    setSpeedUnit('mph');
+    expect(distanceText(42_195)).toBe('26.2 miles');
   });
 });

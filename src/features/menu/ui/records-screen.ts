@@ -1,7 +1,8 @@
-import { el, formatTime, ordinal } from '@/shared';
-import { carById } from '@/features/cars';
+import { distanceText, el, formatTime, ordinal } from '@/shared';
+import { carById, CARS } from '@/features/cars';
 import { ChampionshipService } from '@/features/championship';
 import { GarageService } from '@/features/garage';
+import { LogBookService } from '@/features/logbook';
 import type { PowerType } from '@/features/powertrain';
 import { DRIVERS, HABITS } from '@/features/race';
 import { beaten, marksOf, nextMark, TimeTrialService } from '@/features/time-trial';
@@ -18,13 +19,23 @@ const POWERS: readonly { id: PowerType; name: string }[] = [
   { id: 'nitro', name: 'Nitro' },
 ];
 
-/** Everything the player has to their name: the lap boards of all tracks, the cups and the club's badges. A lap leads to its time trial. */
+/** Where a badge is won that no race is good for, and how to say so. */
+const PLACES = {
+  freestyle: 'Go to the jump yard',
+  drag: 'Go to the drag strip',
+  crawl: 'Go to the boulders',
+  drift: 'Go to the drift course',
+  rally: 'Go to the rallies',
+  sponsors: 'Go to the sponsors',
+} as const;
+
 /** What there is to know about somebody before racing them. */
 const habitOf = (name: string): string => {
   const driver = DRIVERS.find((d) => d.name === name);
   return driver ? HABITS[driver.habit] : '';
 };
 
+/** Everything the player has to their name: the lap boards of all tracks, the cups and the club's badges. A lap leads to its time trial. */
 export const recordsScreen: ScreenBuilder = (env, root) => {
   const { ctx, kit, flow } = env;
   const trials = ctx.services.get(TimeTrialService);
@@ -64,13 +75,14 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
   /** A badge leads to where it is won. */
   const badge = (b: Badge): HTMLElement => {
     const has = club.hasBadge(b.id);
+    const at = b.at === undefined || b.at === 'duty' ? null : b.at;
     return kit.button(
       [
         el('span', { class: 'badge-pin', text: b.mark, attrs: { 'aria-hidden': 'true' } }),
         el('span', {}, el('b', { text: b.name }), el('small', { text: has ? b.how : `${b.how}: ${b.prize} credits` })),
       ],
-      () => (b.at === 'freestyle' || b.at === 'drag' || b.at === 'crawl' || b.at === 'drift' || b.at === 'rally' ? ctx.nav.go(b.at, { from: 'records' }) : ctx.nav.go('setup', { mode: b.at === 'duty' ? 'duty' : 'quick', from: 'records' })),
-      { class: has ? 'badge is-won' : 'badge', key: `badge:${b.id}`, label: `${b.name}, ${has ? 'won' : `not won yet, ${b.prize} credits`}. ${b.how}. ${b.at === 'duty' ? 'Go on marshal duty' : b.at === 'freestyle' ? 'Go to the jump yard' : b.at === 'drag' ? 'Go to the drag strip' : b.at === 'crawl' ? 'Go to the boulders' : b.at === 'drift' ? 'Go to the drift course' : b.at === 'rally' ? 'Go to the rallies' : 'Set up a race'}` },
+      () => (at ? ctx.nav.go(at, { from: 'records' }) : ctx.nav.go('setup', { mode: b.at === 'duty' ? 'duty' : 'quick', from: 'records' })),
+      { class: has ? 'badge is-won' : 'badge', key: `badge:${b.id}`, label: `${b.name}, ${has ? 'won' : `not won yet, ${b.prize} credits`}. ${b.how}. ${at ? PLACES[at] : b.at === 'duty' ? 'Go on marshal duty' : 'Set up a race'}` },
     );
   };
 
@@ -100,6 +112,27 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
       ),
       el('p', { class: 'field-note', text: 'Every main counts. Finish ahead of somebody to take points from them: more from a stronger driver, and more in a harder field.' }),
     );
+
+  /** What every car has done so far, those driven most on top. */
+  const logBook = (): HTMLElement => {
+    const log = ctx.services.get(LogBookService);
+    const cars = CARS.map((car) => ({ name: car.name, log: log.of(car.id) })).filter((c) => c.log.laps > 0).sort((a, b) => b.log.metres - a.log.metres);
+    const line = (name: string, l: typeof log.total, sum = false): HTMLElement =>
+      el('tr', { class: sum ? 'is-sum' : '' }, el('td', { class: 'grow', text: name }), ...[l.laps, distanceText(l.metres), l.mains, l.wins, l.podiums].map((v) => el('td', { text: String(v) })), el('td', { class: 'optional', text: String(l.marshals) }));
+    return el(
+      'section',
+      { class: 'log-book' },
+      el('h3', { text: 'Log book' }),
+      cars.length === 0
+        ? el('p', { class: 'field-note', text: 'Every lap you finish is written down here, car by car.' })
+        : el(
+            'table',
+            { class: 'sheet' },
+            el('thead', {}, el('tr', {}, el('th', { class: 'grow', text: 'Car' }), ...['Laps', 'Driven', 'Mains', 'Won', 'Podiums'].map((text) => el('th', { text })), el('th', { class: 'optional', text: 'Marshal calls' }))),
+            el('tbody', {}, ...cars.map((c) => line(c.name, c.log)), cars.length > 1 && line('All together', log.total, true)),
+          ),
+    );
+  };
 
   const render = (): Node[] => {
     const boards = TRACKS.flatMap((t) => POWERS.map((p) => ({ marks: marksOf(t.id, p.id), time: trials.record(t.id, p.id)?.time ?? null })));
@@ -136,6 +169,7 @@ export const recordsScreen: ScreenBuilder = (env, root) => {
               );
             }),
           ),
+          logBook(),
           el(
             'section',
             { class: 'badges' },

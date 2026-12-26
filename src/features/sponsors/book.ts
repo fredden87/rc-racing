@@ -12,6 +12,8 @@ export interface SponsorHooks {
   readonly table: () => readonly Ranked[];
   readonly pay: (credits: number, reason: string) => void;
   readonly changed: () => void;
+  /** The best deal a firm has to offer was met. */
+  readonly works: () => void;
 }
 
 export interface SponsorBook {
@@ -24,7 +26,7 @@ export interface SponsorBook {
 const mains = (n: number): string => `${n} ${n === 1 ? 'main' : 'mains'}`;
 
 /** Deals between the player and the firms round the track: one at a time, for a few mains. */
-export const createSponsorBook = ({ table, pay, changed }: SponsorHooks): SponsorBook => {
+export const createSponsorBook = ({ table, pay, changed, works }: SponsorHooks): SponsorBook => {
   let deal: Deal | null = null;
   let met = new Map<BrandId, number>();
   let last: Outcome | null = null;
@@ -118,7 +120,10 @@ export const createSponsorBook = ({ table, pay, changed }: SponsorHooks): Sponso
       touched();
       changed();
       if (good) pay(worth(firm.pay, level), `Sponsor: ${firm.paid}`);
-      if (last.kind === 'met') pay(worth(firm.bonus, level), 'Sponsor: deal met');
+      if (last.kind === 'met') {
+        pay(worth(firm.bonus, level), 'Sponsor: deal met');
+        if (level === LEVELS.length - 1) works();
+      }
     },
     section: {
       id: 'sponsors',

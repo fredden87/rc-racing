@@ -5,6 +5,7 @@ import { CameraRigService } from '@/features/camera';
 import type { CarModel, CarSetup, CarSpec } from '@/features/cars';
 import { carById, CARS, createCarModel, defaultSetup, setupGrip, vehicleParams } from '@/features/cars';
 import { createMenuInput } from '@/features/input';
+import { LogBookService, logText } from '@/features/logbook';
 import type { PowerType } from '@/features/powertrain';
 import type { PartId } from '@/features/progression';
 import { PARTS, ProgressionService } from '@/features/progression';
@@ -216,7 +217,8 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
         return { row, node, value, delta, fill, mark };
       });
       const compared = el('p', { class: 'g-note' });
-      const carTab = el('section', {}, personality, drivetrain, ...rows.map((r) => r.node), compared);
+      const logged = el('p', { class: 'g-log' });
+      const carTab = el('section', {}, personality, drivetrain, ...rows.map((r) => r.node), compared, logged);
 
       const paint = createPaintTab(store, progression, () => viewing, () => update());
 
@@ -377,6 +379,10 @@ export const registerGarageScreen = (ctx: SliceContext, store: GarageStore): voi
         compared.textContent = against
           ? `Orange marks and differences compare with your ${carById(mine.carId).name} (${mine.power}).`
           : 'Pick another car to compare it with this one.';
+
+        const log = ctx.services.get(LogBookService).of(viewing);
+        logged.hidden = log.laps === 0;
+        logged.replaceChildren(el('b', { text: 'Log book' }), logText(log));
 
         paint.refresh(l, owned);
 

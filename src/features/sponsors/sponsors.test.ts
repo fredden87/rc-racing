@@ -16,8 +16,9 @@ const main = (place: number, change: Partial<Driven> = {}): Driven => {
 const club = (place = 6) => {
   const table = Array.from({ length: 6 }, (_, i): Ranked => ({ name: `Rival ${i}`, number: i, isPlayer: i === place - 1, points: 1000 - i, met: 0, beaten: 0 }));
   const paid: number[] = [];
-  const book = createSponsorBook({ table: () => table, pay: (credits) => paid.push(credits), changed: () => undefined });
-  return { book, sponsors: book.service, paid };
+  const works: number[] = [];
+  const book = createSponsorBook({ table: () => table, pay: (credits) => paid.push(credits), changed: () => undefined, works: () => works.push(paid.length) });
+  return { book, sponsors: book.service, paid, works };
 };
 
 describe('a deal', () => {
@@ -57,7 +58,7 @@ describe('a deal', () => {
   });
 
   it('asks for a better field and pays more every time it is renewed', () => {
-    const { book, sponsors } = club();
+    const { book, sponsors, works } = club();
     const offer = () => sponsors.offers.find((o) => o.firm.id === 'kilowatt');
     const pay = [offer()?.pay ?? 0];
     for (const { field } of LEVELS) {
@@ -65,6 +66,7 @@ describe('a deal', () => {
       if (field !== 'easy') expect(sponsors.outside(main(1))).toContain(field);
       for (let i = 0; i < 3; i++) book.race(main(1, { difficulty: field }));
       expect(sponsors.deal).toBeNull();
+      expect(works).toHaveLength(field === 'hard' ? 1 : 0);
       pay.push(offer()?.pay ?? 0);
     }
     expect(pay).toEqual([90, 140, 220, 220]);
