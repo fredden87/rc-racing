@@ -53,6 +53,23 @@ describe('drag brake', () => {
   });
 });
 
+describe('sponsor stickers', () => {
+  it('are on every car while a deal runs, and never kept with the paint', () => {
+    let brand: 'owl' | null = 'owl';
+    const store = createGarageStore(
+      () => player().ownership,
+      () => undefined,
+      () => brand,
+    );
+    const { look } = store.forCar(free.id);
+    expect(look.sponsor).toBe('owl');
+    store.setLook(free.id, { ...look, number: 12 });
+    expect(JSON.stringify(store.dump())).not.toContain('owl');
+    brand = null;
+    expect(store.forCar(free.id).look).toEqual({ livery: look.livery, custom: null, number: 12 });
+  });
+});
+
 describe('selection rules', () => {
   it('starts with the free car, electric, kit setup and number 7', () => {
     const { store } = garage();

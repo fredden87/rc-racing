@@ -2,6 +2,7 @@ import { el, ordinal } from '@/shared';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
 import { ProgressionService, RankingService } from '@/features/progression';
+import { SponsorService } from '@/features/sponsors';
 import { clubNight, dayOf } from '../club-night';
 import type { ScreenBuilder } from './env';
 import { redraw } from './env';
@@ -29,6 +30,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
     const ride = flow.ride();
     const today = dayOf(new Date());
     const car = carById(ride.carId);
+    const { deal } = ctx.services.get(SponsorService);
     return [
       el(
         'aside',
@@ -64,6 +66,7 @@ export const mainScreen: ScreenBuilder = (env, root) => {
             entry('Drift night', 'Tail out for points', () => ctx.nav.go('drift')),
             entry('Rock crawl', 'Slow is fast', () => ctx.nav.go('crawl')),
             entry('Marshal duty', 'Help the beginners', () => ctx.nav.go('setup', { mode: 'duty' })),
+            entry('Sponsors', deal ? `${deal.good} of ${deal.firm.need} good mains` : 'Race for a firm', () => ctx.nav.go('sponsors')),
           ),
           group(
             'In the clubhouse',

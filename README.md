@@ -43,6 +43,7 @@ sounds: everything you see and hear is generated in code.
 - **More than racing.** Time trials against a ghost, freestyle flips, drag nights off a start tree, drift nights before the judges and side by side with five drivers of the club or a friend, rock crawling between numbered gates, rallies with spoken pace notes, marshal duty, guided driving lessons and a new club night
   every day.
 - **Your own tracks.** Draw a layout on the drawing board and race it straight away.
+- **Sponsors.** Seven firms with wishes of their own pay for good races and put their stickers on your car. The better you do in the club, the more of them want you.
 - **Garage.** Paint, tyres, chassis and engine tuning, paid for with prize money.
 - **Replays** with broadcast cameras, a photo mode that saves in 4K, and a podium for the first three.
 
@@ -122,6 +123,7 @@ saved in the browser and can be exported from the settings.
 | Look back | <kbd>B</kbd> | B |
 | Pause | <kbd>Esc</kbd> / <kbd>P</kbd> | Start |
 | Full screen | <kbd>F</kbd> | |
+| Scroll a long menu | <kbd>Page Up</kbd> <kbd>Page Down</kbd> | Right stick |
 
 Keys can be changed in the settings, and touch screens get controls of their own. In the air, throttle raises the nose
 and braking lowers it.

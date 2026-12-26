@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { Brand } from '@/shared';
 import { clamp, FONT, isLight, lerp } from '@/shared';
 import { canvasTexture } from '@/shared/render';
 import type { PowerType } from '@/features/powertrain';
@@ -16,6 +17,7 @@ export interface PaintJob {
   readonly pattern: LiveryPattern;
   readonly number: number;
   readonly power: PowerType;
+  readonly sponsor: Brand | null;
 }
 
 const DARK = '#14171a';
@@ -193,12 +195,12 @@ const stamp = (g: CanvasRenderingContext2D, at: Point, kx: number, ky: number, a
   g.restore();
 };
 
-const text = (g: CanvasRenderingContext2D, words: string, x: number, y: number, height: number, color: string, style = '900'): void => {
+const text = (g: CanvasRenderingContext2D, words: string, x: number, y: number, height: number, color: string, style = '900', most?: number): void => {
   g.font = `${style} ${height}px ${FONT}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = color;
-  g.fillText(words, x, y + height * 0.05);
+  g.fillText(words, x, y + height * 0.05, most);
 };
 
 /** A sponsor decal, drawn around the origin in millimetres. */
@@ -386,7 +388,7 @@ export const paintLivery = (
 
       const hood = lerp(cab.cowl, profile.zMax, shape.arches ? 0.42 : 0.3);
       const hoodWidth = clamp(beltX(hood) * 1300, 30, 62);
-      if (!open) stamp(g, world(hood, 0), kz, kx, -Math.PI / 2, () => sticker(g, 'TENTHS', hoodWidth, hoodWidth * 0.25, job.trim, inkOn(job.trim)));
+      if (!open) stamp(g, world(hood, 0), kz, kx, -Math.PI / 2, () => sticker(g, job.sponsor?.short ?? 'TENTHS', hoodWidth, hoodWidth * 0.25, job.sponsor?.back ?? job.trim, job.sponsor?.ink ?? inkOn(job.trim)));
 
       if (d.style === 'touring' || d.style === 'truggy') {
         const z = profile.zMax - 0.022;
@@ -408,11 +410,11 @@ export const paintLivery = (
       g.translate(wing.x * size, wing.y * size);
       const w = wing.w * size;
       const h = wing.h * size;
-      g.fillStyle = job.trim;
+      g.fillStyle = job.sponsor?.back ?? job.trim;
       g.fillRect(-2, -2, w + 4, h + 4);
-      g.fillStyle = job.accent;
+      g.fillStyle = job.sponsor?.bar ?? job.accent;
       g.fillRect(-2, h * 0.76, w + 4, h * 0.1);
-      text(g, 'TENTHS', w * 0.42, h * 0.42, h * 0.6, inkOn(job.trim), 'italic 900');
+      text(g, job.sponsor?.short ?? 'TENTHS', w * 0.4, h * 0.42, h * 0.6, job.sponsor?.ink ?? inkOn(job.trim), 'italic 900', w * 0.68);
       g.fillStyle = DECAL_WHITE;
       g.fillRect(w * 0.77, h * 0.1, w * 0.17, h * 0.62);
       text(g, String(job.number), w * 0.855, h * 0.41, h * 0.58, DARK);
@@ -450,7 +452,15 @@ export const paintLivery = (
           // Between the lamps, however wide the tail is, and below the edge of an open bed.
           const bed = shape.stations[0];
           const top = bed?.rail ? (bed.y1 - bed.yc) / (bed.y1 - bed.y0) : 0;
-          text(g, 'TENTHS', w / 2, h * Math.max(0.38, top + 0.21), Math.min(h * 0.3, w * 0.11), inkOn(job.base));
+          const y = h * Math.max(0.38, top + 0.21);
+          const tall = Math.min(h * 0.3, w * 0.11);
+          // Without a wing this is where a sponsor is read from behind.
+          const brand = shape.wing ? null : job.sponsor;
+          if (brand) {
+            g.fillStyle = brand.back;
+            g.fillRect(w * 0.29, y - tall * 0.68, w * 0.42, tall * 1.36);
+          }
+          text(g, brand?.short ?? 'TENTHS', w / 2, y, tall, brand?.ink ?? inkOn(job.base), '900', w * 0.39);
         }
       });
     }

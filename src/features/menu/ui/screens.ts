@@ -28,11 +28,12 @@ import { rallyScreen, stageScreen } from './rally-screen';
 import { recordsScreen } from './records-screen';
 import { resultsScreen } from './results-screen';
 import { settingsScreen } from './settings-screen';
+import { sponsorsScreen } from './sponsors-screen';
 import { setupScreen } from './setup-screen';
 import { MENU_CSS } from './style';
 
 /** Screens the background race plays behind. */
-const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'calendar', 'records', 'settings', 'freestyle', 'drag', 'crawl', 'drift', 'rally'];
+const BACKDROP: readonly string[] = ['menu', 'setup', 'club', 'championship', 'calendar', 'records', 'sponsors', 'settings', 'freestyle', 'drag', 'crawl', 'drift', 'rally'];
 
 export const registerMenu = (ctx: SliceContext): void => {
   addStyles('menu', MENU_CSS);
@@ -108,6 +109,7 @@ export const registerMenu = (ctx: SliceContext): void => {
   add('championship', championshipScreen);
   add('calendar', calendarScreen);
   add('records', recordsScreen);
+  add('sponsors', sponsorsScreen);
   add('settings', settingsScreen);
   add('race', raceScreen);
   add('results', resultsScreen);

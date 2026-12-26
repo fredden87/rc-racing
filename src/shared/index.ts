@@ -11,3 +11,4 @@ export * from './colour';
 export * from './ui-sound';
 export * from './files';
 export * from './speed';
+export * from './brands';

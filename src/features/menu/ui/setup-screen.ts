@@ -1,9 +1,10 @@
-import { clamp, el, filePicker, formatTime, saveFile } from '@/shared';
+import { BRANDS, clamp, el, filePicker, formatTime, saveFile } from '@/shared';
 import type { Difficulty } from '@/features/ai-drivers';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
 import { MarshalDutyService } from '@/features/marshal-duty';
 import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime } from '@/features/race';
+import { SponsorService } from '@/features/sponsors';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { marksOf, quickestCars, TimeTrialService, tryOut } from '@/features/time-trial';
 import type { Weather } from '@/features/surfaces';
@@ -166,6 +167,13 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
     const suited = bestTire(track, weather);
     const fitted = flow.ride().setup.tire;
     const local = mode === 'quick' && !ladder ? localAt(track.id) : null;
+    const sponsors = ctx.services.get(SponsorService);
+    const brand = mode === 'quick' ? BRANDS.find((b) => b.id === sponsors.deal?.firm.id) : undefined;
+    const range = opponentRange(choices.guest);
+    const people = choices.guest === 'none' ? 1 : 2;
+    const cars = ladder ? people + range.length : people + clamp(choices.opponents, range[0] ?? 1, range.at(-1) ?? 5);
+    const outside = brand && sponsors.outside({ trackId: track.id, time, difficulty, power: ride.power, cars });
+    const sponsored = brand && `${brand.name}${outside ? `. Will not count: ${outside}` : ''}`;
     const preview = el(
       'section',
       { class: 'setup-preview' },
@@ -189,6 +197,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
               el('dd', { text: `${TUNES[ride.power][tune]}${mine === tune ? ', set' : ''}` }),
             ]),
         ...(local ? [el('dt', { text: 'Home track of' }), el('dd', { text: local })] : []),
+        ...(sponsored ? [el('dt', { text: 'Sponsor' }), el('dd', { text: sponsored })] : []),
         ...(mode === 'trial' || duty ? [] : [...best('electric', 'Best electric'), ...best('nitro', 'Best nitro')]),
       ),
       !duty && swapTires(env, suited, () => redraw(env, root, render)),
