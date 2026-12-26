@@ -123,7 +123,7 @@ const stall = (kit: Kit, x: number, y: number, z: number, yaw: number, color: st
   }
   // Prizes and jars on the shelf at the back, in the light of the stall.
   sets.glow.part(shapes.box, bulb('#ffcf8a', bright * 0.16), 0, 1.7, -1.04, wide - 0.2, 1, 0.02);
-  for (let k = 0; k < 9; k++) s.part(shapes.ball, rng.pick(BRIGHT), (k / 8 - 0.5) * (wide - 0.6), 1.42 + (k % 2) * 0.42, -0.95, 0.13, 0.16, 0.1);
+  for (let k = 0; k < 9; k++) s.part(shapes.bead, rng.pick(BRIGHT), (k / 8 - 0.5) * (wide - 0.6), 1.42 + (k % 2) * 0.42, -0.95, 0.13, 0.16, 0.1);
   sign(sets.signs, bannerRect(sponsor(i)), x + Math.sin(yaw) * 0.32, y + 0.55, z + Math.cos(yaw) * 0.32, Math.sin(yaw), Math.cos(yaw), 1.9, 0.42);
 };
 
@@ -165,7 +165,7 @@ const bleachers = (kit: Kit, x: number, z: number, yaw: number, length: number, 
       if (rng.next() < 0.28) continue;
       const sx = (i + 1) * 0.62 - length / 2;
       const [wx, wz] = [x + Math.cos(yaw) * sx - Math.sin(yaw) * row * deep, z - Math.sin(yaw) * sx - Math.cos(yaw) * row * deep];
-      spectators.add(wx, y + top - 0.45, wz, yaw + rng.range(-0.25, 0.25), randomLook(rng), true, rng.range(0.9, 1.04), rng.next());
+      spectators.add(wx, y + top - 0.45, wz, yaw + rng.range(-0.25, 0.25), randomLook(rng), true, rng.range(0.9, 1.04), rng.next(), row >= 2);
     }
   }
   for (let i = 0; i <= Math.round(length / 2); i++) {
@@ -312,7 +312,7 @@ export const fair = (kit: Kit, canopy: Canopy, terrain: Terrain, root: THREE.Obj
     const x = rng.range(rect.x0, rect.x1);
     const z = rect.z1 + rng.range(5.2, 6.6);
     if (Math.abs(x - round.x) < 4) continue;
-    kit.spectators.add(x, ground(x, z), z, rng.range(-Math.PI, Math.PI), randomLook(rng), false, rng.next() < 0.3 ? 0.68 : rng.range(0.92, 1.04), rng.next());
+    kit.spectators.add(x, ground(x, z), z, rng.range(-Math.PI, Math.PI), randomLook(rng), false, rng.next() < 0.3 ? 0.68 : rng.range(0.92, 1.04), rng.next(), true);
   }
   treeLine(kit, canopy, rect, 26, '#b08a3e', ground, (x, z) => z < rect.z1 + 4 || Math.hypot(x - wheel.x, z - wheel.z) > 14);
 
