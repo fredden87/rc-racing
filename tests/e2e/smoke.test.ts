@@ -382,9 +382,16 @@ test('takes a photo of the replay, framed by hand, in 4K', async ({ page }) => {
   await page.keyboard.down('KeyW');
   await expect.poll(() => speed(page), { timeout: 20_000 }).toBeGreaterThan(10);
   await page.keyboard.up('KeyW');
-  await page.waitForTimeout(3000);
-  await page.keyboard.press('Escape');
-  await press(page, /replay/i);
+  // A replay takes three seconds of driving, which a slow computer needs longer for.
+  const replay = page.getByRole('button', { name: /replay/i });
+  await expect(async () => {
+    await page.waitForTimeout(3000);
+    await page.keyboard.press('Escape');
+    if (await replay.isVisible()) return;
+    await page.keyboard.press('Escape');
+    throw new Error('nothing to replay yet');
+  }).toPass({ timeout: 60_000 });
+  await replay.click();
   await press(page, /^photo$/i);
   const panel = page.locator('.photo-panel');
   await expect(panel).toBeVisible();

@@ -1,6 +1,6 @@
 # LOOP.md - loop memory between sessions
 
-Iteration: 249 · Status: baseline playable, independent review approved · Last push: iteration 248
+Iteration: 250 · Status: baseline playable, independent review approved · Last push: iteration 248
 
 ## Backlog (in priority order)
 (empty: play as a critical driver and find the weakest part)
@@ -51,7 +51,6 @@ Iteration: 249 · Status: baseline playable, independent review approved · Last
 - A timed race closes 40 s after the winner for everybody, as in the EFRA rules. Lap races wait for the player.
 
 ## Last 10 iterations
-240. Health. Firefox and WebKit pass, twenty races in a row leak nothing (107 MB at most, now with twin battles among them). A twin battle draws at 16.7 ms in the middle and 33 at worst on medium, on split screen as well. All documents match the code.
 241. Night races had floodlights but no car had lamps. An LED light kit (350 credits, once for all cars, tried on in the garage before it is paid): white lamps on the nose, red ones under the wing or on the tail that flare up under braking, and from dusk on a beam that lights the track, boards and cars ahead. Every other club driver has one, and all drift cars do. Only the player's car and a friend's throw real light. Frame times are the same with and without (25.7 ms on high at Lanternfield). From the real height of the lamps the light only grazed the ground and made a blob before the nose, so it comes from 45 cm above them.
 242. Everybody at the track had the build of one man, in different shirts. Nearly half of the people are women now, with a waist, narrower shoulders and five ways to wear their hair; children have the larger head of a child and neither beard nor grey hair. Trousers no longer poke through the hem of the shirt. It follows from the colours somebody wears, so nobody stands anywhere else than before. Measured on the way: no frame over 45 ms in a race on three tracks, only while it loads.
 243. Wheels can be dyed. They came in the colour of the kit and nothing else, on cars where everything else could be painted. The paint tab now has seven dyes for nothing, for every car and near or far, kept in the save, and the rivals wear them too, each always the same, so that a field of one class is easier to tell apart. Looked at but not built: finals over three legs, which championships already have.
@@ -61,6 +60,7 @@ Iteration: 249 · Status: baseline playable, independent review approved · Last
 247. The settings had a tab for the interface that nothing was ever put in. It now holds two choices: speeds in km/h or mph, everywhere from the gauge to the boards of the drag strip, and time gained in green or blue, as about one man in twelve cannot tell green from red on the map of the lap.
 248. On a large screen everything written was tiny: at 2560x1440 the menu took a sixth of the width, and at 4K it would have been half that again. Menus and displays now grow with a window larger than 1920x1080, and the interface settings offer two larger sizes for tired eyes and a sofa. The audit reads every screen at the largest size too, and found two old faults in windows 600 to 700 pixels high: names of tracks printed over each other, and a menu that had to be scrolled. The drawing board still takes the pencil to the centimetre in all three browsers.
 249. A photo mode. Replays had a button that saved the window as it was, always with the car in the middle. Now a photographer takes over: any moment in steps of a twentieth of a second, with the dust that hung in the air then, a lens from 18 to 200 mm, blur, tilt, where the car stands in the picture, five formats up to a phone's, and a file in 4K that shows just what was in the frame. Mouse, touch, keys and gamepad reach all of it. Seen on the way: close up, springs are angular.
+250. Health. All three browsers pass, twenty races in a row leak nothing (107 MB at most), no frame of a race takes longer than 45 ms. Photos leave nothing behind on the graphics card either; one takes a third of a second. The photo test waits for enough driving instead of three seconds on the wall: WebKit without a graphics card had not got that far.
 
 ## Milestones
 - Iteration 5: BASELINE COMPLETE. 6 cars in nitro and electric, 5 tracks, 4 modes, 434+ tests, 3 end-to-end tests,
