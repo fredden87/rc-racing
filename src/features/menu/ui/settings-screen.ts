@@ -1,5 +1,5 @@
 import type { Setting } from '@/shared';
-import { el, filePicker, saveFile } from '@/shared';
+import { el, filePicker, saveFile, tidyText } from '@/shared';
 import type { Control } from '@/features/input';
 import { PlayerInputService } from '@/features/input';
 import { keyLabel } from '@/features/hud';
@@ -58,6 +58,18 @@ export const settingsScreen: ScreenBuilder = (env, root, params) => {
     if (s.kind === 'toggle')
       return kit.field(s.label, kit.segmented(s.id, [{ value: true, label: 'On' }, { value: false, label: 'Off' }], ctx.settings.toggle(s.id), set), s.hint);
     if (s.kind === 'choice') return kit.field(s.label, kit.segmented(s.id, s.options, ctx.settings.choice(s.id), set), s.hint);
+    if (s.kind === 'text') {
+      const input = el('input', { class: 'words', type: 'text', value: ctx.settings.text(s.id), attrs: { maxlength: String(s.most), placeholder: s.blank, 'aria-label': s.label, spellcheck: 'false', autocomplete: 'off' } });
+      input.dataset['key'] = s.id;
+      const keep = (): void => ctx.settings.set(s.id, tidyText(input.value, s.most));
+      // Kept at every letter, as a click on Back takes the field away before it can say that it changed.
+      input.oninput = keep;
+      input.onchange = () => (input.value = ctx.settings.text(s.id));
+      input.addEventListener('keydown', (e) => {
+        if (e.code === 'Enter') input.blur();
+      });
+      return kit.field(s.label, input, s.hint);
+    }
     const percent = s.min >= 0 && s.max <= 1;
     const digits = String(s.step).split('.')[1]?.length ?? 0;
     return kit.field(

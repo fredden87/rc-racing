@@ -66,7 +66,7 @@ const CSS = `
   .replay-bottom { padding: 8px 12px; }
   .replay-bar .replay-car { min-width: 0; }
   .replay-bar .replay-camera { min-width: 0; }
-  .replay-hint { display: none; }
+  .replay-hint, .replay-slow:not(.on) { display: none; }
 }
 @container ui (max-height: 480px) {
   .replay-top { height: 30px; font-size: 12px; }

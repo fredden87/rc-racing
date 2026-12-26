@@ -1,7 +1,7 @@
 import { el, formatTime, ordinal } from '@/shared';
 import { carById } from '@/features/cars';
 import { ProgressionService } from '@/features/progression';
-import { bestTire } from '@/features/race';
+import { bestTire, driverName } from '@/features/race';
 import type { Rally, RallyDef, RallyStage } from '@/features/rally';
 import { nextStage, placeIn, RALLIES, rallyById, RallyService, standings } from '@/features/rally';
 import { ReplayService } from '@/features/replay';
@@ -148,7 +148,7 @@ export const stageScreen: ScreenBuilder = (env, root) => {
           'tbody',
           {},
           ...rows.map((r, i) =>
-            el('tr', { class: r.isPlayer ? 'is-me' : '' }, el('td', { text: String(i + 1) }), el('td', { class: 'grow', text: r.isPlayer ? 'You' : r.name }), el('td', { text: formatTime(r.time, 1) }), el('td', { text: i === 0 ? '' : gap(r.time - (rows[0]?.time ?? 0)) })),
+            el('tr', { class: r.isPlayer ? 'is-me' : '' }, el('td', { text: String(i + 1) }), el('td', { class: 'grow', text: r.isPlayer ? driverName(ctx.settings) : r.name }), el('td', { text: formatTime(r.time, 1) }), el('td', { text: i === 0 ? '' : gap(r.time - (rows[0]?.time ?? 0)) })),
           ),
         ),
       );

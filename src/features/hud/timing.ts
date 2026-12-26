@@ -62,8 +62,14 @@ export const bentState = (wheels: readonly { readonly bend: number }[]): string 
   return bent.length > 1 ? `${bent.length} bent` : (bent[0] ?? '');
 };
 
-/** A rival by surname, as on a timing screen. */
-export const shortName = ({ entry: { name, driver } }: Competitor): string => (driver === 'ai' ? name.slice(name.lastIndexOf(' ') + 1) : name);
+/** What a line of the timing board has room for, letters. */
+const ROOM = 10;
+
+/** By surname, as on a timing screen, cut short if need be. A number is none: "Player 2" stays whole. */
+export const shortName = ({ entry: { name } }: { readonly entry: { readonly name: string } }): string => {
+  const last = / \D+$/.test(name) ? name.slice(name.lastIndexOf(' ') + 1) : name;
+  return last.length > ROOM ? `${last.slice(0, ROOM - 1)}.` : last;
+};
 
 /** 125 -> "2:05". */
 export const formatClock = (seconds: number): string => {

@@ -3,6 +3,7 @@ import { registerRace } from './view/system';
 
 export * from './types';
 export { DRIFT_POINTS, DRIFTING } from './drift-judge';
+export { driverName, isNamed, signedBy } from './driver-name';
 export { REPAIR_SECONDS } from './breakages';
 export { covers, CRAWL_POINTS, createCrawlSession } from './crawl';
 export { createDragSession, idealPass, LANE_LIGHTS } from './drag';

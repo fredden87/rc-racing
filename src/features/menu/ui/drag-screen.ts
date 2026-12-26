@@ -5,6 +5,7 @@ import { COMPANY, DragNightService, nextRival, ROUNDS } from '@/features/drag-ni
 import { GarageService } from '@/features/garage';
 import { ProgressionService } from '@/features/progression';
 import type { EntryConfig, Lane } from '@/features/race';
+import { signedBy } from '@/features/race';
 import { ReplayService } from '@/features/replay';
 import { DRAG_STRIP } from '@/features/tracks';
 import type { ScreenBuilder } from './env';
@@ -142,7 +143,7 @@ const table = (heads: readonly string[], rows: readonly (readonly string[])[], m
   );
 
 /** The slip the timing prints after every pass. */
-const slipSheet = ({ duel, lane }: PassReport): HTMLElement => {
+const slipSheet = ({ duel }: PassReport, names: readonly string[]): HTMLElement => {
   const [a, b] = duel.slips;
   const row = (label: string, of: (l: Lane) => string): string[] => [label, of(a), of(b)];
   return el(
@@ -150,7 +151,7 @@ const slipSheet = ({ duel, lane }: PassReport): HTMLElement => {
     {},
     el('h3', { text: 'Time slip' }),
     table(
-      ['', ...duel.entries.map((e, i) => (i === lane && e.driver === 'player' && !duel.entries.some((o) => o.driver === 'guest') ? 'You' : e.name))],
+      ['', ...names],
       [
         ['Car', ...duel.entries.map(carName)],
         row('Leaves after', (l) => `${l.green.toFixed(3)} s`),
@@ -199,8 +200,8 @@ export const slipScreen: ScreenBuilder = (env, root) => {
   const main = open ? button(`To the ${ROUNDS[round + 1]?.toLowerCase() ?? 'next round'}`, 'again', () => flow.nextDrag()) : button(evening ? 'Another night' : 'Once more', 'again', () => flow.startDrag(session.config.time, env.choices(), evening ? COMPANY.indexOf(evening.company) : 0));
   main.classList.add('btn-primary');
   main.dataset['main'] = '';
-  const name = (i: 0 | 1): string => duel.entries[i].name;
-  const headline = !evening ? `${name(duel.winner)} wins` : evening.ended === 'won' ? 'The night is yours' : passStory(own, other, won);
+  const names = signedBy(duel.entries, ctx.settings).map((e) => e.name);
+  const headline = !evening ? `${names[duel.winner] ?? ''} wins` : evening.ended === 'won' ? 'The night is yours' : passStory(own, other, won);
   root.append(
     el(
       'div',
@@ -216,7 +217,7 @@ export const slipScreen: ScreenBuilder = (env, root) => {
           el(
             'section',
             { class: 'pay' },
-            ...slipSheet(last).childNodes,
+            ...slipSheet(last, names).childNodes,
             ...(evening?.ended === 'won' ? [el('p', { class: 'field-note', text: passStory(own, other, won) })] : []),
             ...(record ? [el('p', { class: 'field-note', text: 'Your quickest pass with this kind of power.' })] : []),
             ...(rival ? [el('p', { class: 'field-note', text: `Next: ${rival.name}, ${carName(rival)}. Another car from the garage is allowed.` })] : []),

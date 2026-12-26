@@ -3,7 +3,7 @@ import type { Difficulty } from '@/features/ai-drivers';
 import { carById } from '@/features/cars';
 import { GarageService } from '@/features/garage';
 import { MarshalDutyService } from '@/features/marshal-duty';
-import { bestChassis, bestTire, bestTune, expectedStops, localAt, runtime, TEAM_POINTS } from '@/features/race';
+import { bestChassis, bestTire, bestTune, driverName, expectedStops, localAt, runtime, TEAM_POINTS } from '@/features/race';
 import { SponsorService } from '@/features/sponsors';
 import { surfaceAt, surfaceIndex } from '@/features/surfaces';
 import { marksOf, quickestCars, TimeTrialService, tryOut } from '@/features/time-trial';
@@ -119,7 +119,7 @@ export const setupScreen: ScreenBuilder = (env, root, params) => {
       const record = trials.record(track.id, ride.power);
       const lines = marks.map((m) => ({ name: m.name, car: carById(m.carId).name, time: m.time, me: false, note: record && record.time < m.time ? 'Beaten' : m.prize > 0 ? `${m.prize} credits` : '' }));
       if (friend) lines.push({ name: 'A friend', car: carById(friend.carId).name, time: friend.time, me: false, note: record && record.time < friend.time ? 'Beaten' : '' });
-      if (record) lines.push({ name: 'You', car: carById(record.carId).name, time: record.time, me: true, note: '' });
+      if (record) lines.push({ name: driverName(ctx.settings), car: carById(record.carId).name, time: record.time, me: true, note: '' });
       lines.sort((a, b) => a.time - b.time);
       if (lines.length === 0) return kit.field('Lap board', el('p', { class: 'field-note', text: 'Nobody has a time on this layout yet. Yours will be the first, and the ghost to beat.' }));
       return el(

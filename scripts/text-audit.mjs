@@ -82,6 +82,8 @@ await Promise.all(
     await page.evaluate((size) => {
       window.tenths.stage.setQuality('low');
       window.tenths.ctx.settings.set('ui.size', size);
+      // As long as a name gets, and in one piece.
+      window.tenths.ctx.settings.set('race.driver', 'Thomas-Wilhelmin');
       document.documentElement.style.setProperty('--font', 'Arial, sans-serif');
     }, sizes === LARGE ? 'largest' : 'normal');
     for (const screen of screens) {

@@ -119,6 +119,16 @@ describe('what race control says', () => {
     expect(caller.next()).toBeNull();
   });
 
+  it('calls a driver with a name by it once there is something to celebrate', () => {
+    const { me, caller } = race();
+    me.entry.name = 'Alex Rowe';
+    me.finished = true;
+    caller.finished(0, 1);
+    expect(caller.next()?.text).toBe('Finished. Alex Rowe takes the win.');
+    caller.podium([0, 1, 2], null);
+    expect(caller.next()?.text).toBe('In third place, Priya Dass. Second, Juno Park. And the winner: Alex Rowe.');
+  });
+
   it('names the winner once and places the driver', () => {
     const { me, caller } = race();
     caller.finished(1, 1);
