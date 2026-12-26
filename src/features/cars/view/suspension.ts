@@ -1,7 +1,5 @@
 import * as THREE from 'three';
-import { clamp } from '@/shared';
 import { castInstanced } from '@/shared/render';
-import type { V3 } from './geometry';
 import { at, Mesher } from './geometry';
 import type { Axle, Dims } from './dims';
 import type { LinkageMaterials } from './materials';
@@ -22,26 +20,63 @@ export interface AxleAnchors {
   readonly shockZ: number;
   /** Distance from the wheel centre inwards to the outer pivots. */
   readonly pivot: number;
+  /** Share of the shock, from its top, that is under the bodywork of the standing car. The spring starts below it, or it would show through the paint. */
+  readonly covered: number;
 }
+
+/** The tower reaches this far beyond the shocks, and its top stays this far under the paint. */
+const TOWER_EDGE = 0.006;
+const UNDER = 0.009;
+
+/** Where a shock stands on its lower arm, as a share of the way out. */
+const FOOT = 0.74;
+const springRadius = (d: Dims): number => 0.0078 * (d.front.radius / 0.045);
+
+/** Foot of the shock on the arm of a wheel whose centre is at `x`, `y`, for the car's left side. */
+const footOf = (d: Dims, a: Omit<AxleAnchors, 'covered'>, x: number, y: number): readonly [number, number] => {
+  const low = y - a.axle.radius * 0.34;
+  const hinge = d.deck + 0.001;
+  return [a.inner + (x - a.pivot - a.inner) * FOOT, hinge + (low - hinge) * FOOT + 0.004];
+};
+
+/** How far down the coil would cut through the paint. A shock that stands free under a wing does not. */
+const coveredShare = (d: Dims, profile: Profile, a: Omit<AxleAnchors, 'covered'>): number => {
+  const [footX, footY] = footOf(d, a, a.axle.half, a.axle.rest);
+  const coil = springRadius(d) * 1.2;
+  for (let t = 1; t >= 0; t -= 0.02) {
+    const x = a.towerX + (footX - a.towerX) * t;
+    const y = a.towerY + (footY - a.towerY) * t;
+    const inside = profile.topAt(a.shockZ, x - coil) > y;
+    if (inside && profile.topAt(a.shockZ, x + coil) < y + coil * 0.4) return Math.min(0.75, t);
+  }
+  return 0;
+};
 
 export const anchorsOf = (d: Dims, profile: Profile): readonly [AxleAnchors, AxleAnchors] => {
   const one = (axle: Axle): AxleAnchors => {
     const k = axle.radius / 0.045;
     const inner = 0.019 * k;
     const pivot = axle.width / 2 + 0.008;
-    const towerX = Math.min(inner * 2.2, axle.half - pivot - 0.006);
+    let towerX = Math.min(inner * 2.2, axle.half - pivot - 0.006);
     const shockZ = axle.z - (axle.front ? 0.011 : 0.013);
     // A formula car keeps everything as low as its nose.
     const formula = d.style === 'formula';
+    const open = formula || d.style === 'buggy2' || d.style === 'buggy4';
     let towerY = axle.rest + (formula ? 0.025 : Math.max(0.046, d.travel * 1.1));
     // Under a full body the towers must stay below the paint.
-    if (!formula && d.style !== 'buggy2' && d.style !== 'buggy4') {
-      const roof = profile.topAt(shockZ, towerX);
+    if (!open) {
       // But never so low that the shock has no stroke left.
       const lowest = axle.rest + Math.min(0.044, d.travel * 0.9 + 0.012);
-      if (roof > -Infinity) towerY = clamp(towerY, lowest, Math.max(lowest, roof - 0.009));
+      const roofAt = (x: number): number => Math.min(profile.topAt(shockZ, x), profile.topAt(shockZ, x + TOWER_EDGE));
+      // Where the bonnet falls away to its sides they stand closer together, and where it is low all over they are shorter.
+      let x = towerX;
+      while (x > inner * 1.1 && roofAt(x) < lowest + UNDER) x -= 0.001;
+      if (roofAt(x) >= lowest + UNDER) towerX = x;
+      towerY = Math.min(towerY, Math.max(axle.rest + 0.03, roofAt(towerX) - UNDER));
     }
-    return { axle, inner, spread: 0.45 * axle.radius, towerX, towerY, towerZ: shockZ - 0.004, shockZ, pivot };
+    const a = { axle, inner, spread: 0.45 * axle.radius, towerX, towerY, towerZ: shockZ - 0.004, shockZ, pivot };
+    // The body of an open car stands between its shocks and never over them.
+    return { ...a, covered: open ? 0 : coveredShare(d, profile, a) };
   };
   return [one(d.front), one(d.rear)];
 };
@@ -74,18 +109,19 @@ const instanced = (geometry: THREE.BufferGeometry, material: THREE.Material, cou
 
 const solidRod = (color: string): THREE.BufferGeometry => new Mesher().add(new THREE.CylinderGeometry(1, 1, 1, 7, 1), color).build();
 
-/** A coil spring of unit length hanging from the origin. */
+/** A coil spring of unit length hanging from the origin, with the cup it stands in. */
 const springGeometry = (radius: number, wire: number, color: string, fine: boolean): THREE.BufferGeometry => {
-  const turns = 7;
-  const points: V3[] = [];
-  const steps = turns * (fine ? 10 : 6);
+  const turns = 6;
+  const steps = turns * (fine ? 14 : 7);
+  const points: THREE.Vector3[] = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const a = t * turns * Math.PI * 2;
-    points.push([Math.cos(a) * radius, -t, Math.sin(a) * radius]);
+    points.push(new THREE.Vector3(Math.cos(a) * radius, -t, Math.sin(a) * radius));
   }
-  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
-  return new Mesher().add(new THREE.TubeGeometry(curve, steps, wire, fine ? 4 : 3, false), color).build();
+  const m = new Mesher();
+  m.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), steps, wire, fine ? 6 : 3, false), color);
+  return m.add(new THREE.CylinderGeometry(radius * 1.2, radius * 0.7, 0.07, fine ? 14 : 8), '#24282d', at(0, -1.02, 0)).build();
 };
 
 const shockBodyGeometry = (radius: number, color: string): THREE.BufferGeometry => {
@@ -121,10 +157,10 @@ export const createLinkage = (
   const rims = instanced(rimGeometry(rim, f.width, fine), materials.plastic, 4);
   const nuts = instanced(nutGeometry(rim, f.width, look.anodised), materials.metal, 4);
   const hubs = instanced(hubGeometry(f.radius, f.width), materials.plastic, 4);
-  const arms = instanced(solidRod('#1b1e22'), materials.plastic, 10);
+  const arms = instanced(solidRod('#1b1e22'), materials.plastic, 14);
   const rods = instanced(solidRod('#b9bec4'), materials.metal, 16);
   const scale = f.radius / 0.045;
-  const springs = instanced(springGeometry(0.0078 * scale, 0.0013 * scale, look.spring, fine), materials.metal, 4);
+  const springs = instanced(springGeometry(springRadius(d), 0.0015 * scale, look.spring, fine), materials.metal, 4);
   const bodies = instanced(shockBodyGeometry(0.0052 * scale, look.anodised), materials.metal, 4);
   const meshes = [tyres, rims, nuts, hubs, arms, rods, springs, bodies];
 
@@ -192,13 +228,11 @@ export const createLinkage = (
 
     // Coil-over from the tower down to the lower arm.
     const sx = side * a.towerX;
-    const mix = 0.74;
-    const bx = inX + (outX - inX) * mix;
-    const by = d.deck + 0.001 + (low - d.deck - 0.001) * mix + 0.004;
+    const [footX, by] = footOf(d, a, side * x, y);
+    const bx = side * footX;
     const bz = a.shockZ + 0.004;
-    const restX = side * (a.inner + (axle.half - a.pivot - a.inner) * mix);
-    const restY = d.deck + 0.001 + (axle.rest - r * 0.34 - d.deck - 0.001) * mix + 0.004;
-    const restLength = Math.hypot(restX - sx, restY - a.towerY, 0.004);
+    const [restX, restY] = footOf(d, a, axle.half, axle.rest);
+    const restLength = Math.hypot(restX - a.towerX, restY - a.towerY, 0.004);
     direction.set(bx - sx, by - a.towerY, bz - a.shockZ);
     const length = direction.length() || 1e-6;
     direction.divideScalar(length);
@@ -207,10 +241,14 @@ export const createLinkage = (
     const body = restLength * 0.5;
     size.set(1, body, 1);
     bodies.setMatrixAt(i, matrix.compose(position, rotation, size));
-    size.set(1, length * 0.9, 1);
+    const start = length * a.covered;
+    position.addScaledVector(direction, start);
+    size.set(1, length * 0.9 - start, 1);
     springs.setMatrixAt(i, matrix.compose(position, rotation, size));
     const from = body * 0.9;
     link(rods, 12 + i, sx + direction.x * from, a.towerY + direction.y * from, a.shockZ + direction.z * from, bx, by, bz, thick * 0.45);
+    // The lug on the arm that holds its foot.
+    link(arms, 10 + i, bx, by + 0.0035 * k, bz, bx, by - 0.0055 * k, bz, thick * 1.5);
   };
 
   return {

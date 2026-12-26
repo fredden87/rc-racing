@@ -35,8 +35,10 @@ export const buildChassis = (
   const formula = d.style === 'formula';
   const inboard = Math.min(front.half - front.width / 2, rear.half - rear.width / 2);
   const mid = Math.min(d.halfWidth * 0.46, inboard - 0.008);
-  const nose = Math.max(front.z + front.radius * 0.9, profile.zMax + 0.004);
-  const tail = Math.min(rear.z - rear.radius * 0.95, profile.zMin - 0.003);
+  // Road cars have their bumpers inside the shell, everything else in front of it.
+  const road = d.style === 'touring' || d.style === 'drift';
+  const nose = road ? profile.zMax - 0.01 : Math.max(front.z + front.radius * 0.9, profile.zMax + 0.004);
+  const tail = road ? profile.zMin + 0.01 : Math.min(rear.z - rear.radius * 0.95, profile.zMin - 0.003);
 
   // Main plate, anodised alloy, or carbon on the road car.
   const plate = mirrored([
@@ -48,7 +50,7 @@ export const buildChassis = (
     [0.036 * k, rear.z + 0.022],
     [0.026 * k, rear.z - rear.radius * 0.7],
   ]);
-  if (formula || d.style === 'touring' || d.style === 'drift') deckPlate(plastic, CARBON, plate, deck - 0.004, 0.004);
+  if (formula || road) deckPlate(plastic, CARBON, plate, deck - 0.004, 0.004);
   else deckPlate(metal, ALLOY, plate, deck - 0.004, 0.004);
   // Screws along the plate.
   for (const x of [-1, 1])
